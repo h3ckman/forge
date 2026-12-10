@@ -1,6 +1,6 @@
 # How we track work on GitHub
 
-_D-37. Applies to every repo: forge, forge-ios, forge-android, SlicerKit, and the OrcaSlicer fork. Claude follows this automatically (the `track-work` skill and each repo's agent file); it's written so a person can read it and do the same by hand. Free on public repos under a personal account._
+_D-37. Applies to every repo: forge, forge-ios, forge-android, SlicerKit, and the OrcaCore fork (h3ckman/OrcaCore). Claude follows this automatically (the `track-work` skill and each repo's agent file); it's written so a person can read it and do the same by hand. Free on public repos under a personal account._
 
 ## Where things live (one fact, one place)
 | Kind of thing | Home |
@@ -32,7 +32,7 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude's sandbox c
 | **Size** (number) | S = 1 (a session or less), M = 3 (a few sessions), L = 8 (multi-week) | On open; the form's "Rough size" |
 | **Iteration** | Weekly, Monday to Sunday, from 2026-12-07 | Set when work starts and when it closes |
 | **Start date / Target date** | Dates | Phase-level issues only (the ones with sub-issues), for the Roadmap view |
-| **Milestone** (repo) | forge: Phase 0, Phase 1 · forge-ios: Phase 1, Phase 2b · forge-android: After 1.0 · SlicerKit: M0, M1 (G1) · OrcaSlicer fork: iOS build | On open, if it belongs to one |
+| **Milestone** (repo) | forge: Phase 0, Phase 1 · forge-ios: Phase 1, Phase 2b · forge-android: After 1.0 · SlicerKit: M0, M1 (G1) · OrcaCore: core builds | On open, if it belongs to one |
 | **Labels** | One `type:` (task, bug, feature, research, docs, idea) + any `area:` (printer, pi, slicing, engine-build, discover, scanning, design, ui, ci, licensing, upstream, github) | On open; list in `tools/github/labels.tsv` |
 
 Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level issues are parents.
@@ -63,12 +63,12 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 ## The Project: set up once by hand
 GitHub has no API for views, charts, or workflows, so these are clicks (about 10 minutes). `tools/github/setup.py --apply` has already made the fields, statuses, README, and public visibility.
 
-**Repo settings** (each repo › Settings), on in forge, forge-ios, forge-android, SlicerKit and the OrcaSlicer fork:
+**Repo settings** (each repo › Settings), on in forge, forge-ios, forge-android, SlicerKit and OrcaCore:
 - *Auto-close issues with merged linked pull requests* (General): merging a PR closes the issues it links.
 - *Allow GitHub Actions to create and approve pull requests* (Actions › General › Workflow permissions), in SlicerKit and forge-ios: the release-watch and Update SlicerKit workflows open PRs.
 
 **Workflows** (Project › ⋯ › Workflows):
-1. *Auto-add to project*: turn on for each repo (forge, forge-ios, forge-android, SlicerKit, OrcaSlicer), filter `is:issue,pr is:open`.
+1. *Auto-add to project*: turn on for each repo (forge, forge-ios, forge-android, SlicerKit, OrcaCore), filter `is:issue,pr is:open`.
 2. *Item closed* → Status Done; *Pull request merged* → Done; *Item reopened* → In progress: turn on.
 3. *Auto-archive items*: off (the history is the point).
 

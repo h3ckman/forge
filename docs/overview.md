@@ -48,7 +48,7 @@ Each rung is useful on its own; stop at any rung.
 
 ## System at a glance
 - **iPhone and iPad app** (`forge-ios`): Discover (a model catalogue), printer control (Moonraker), **on-device slicing (SlicerKit, choice of slicer)**, Object Capture, model creation, projects in **iCloud Drive** (or a folder you pick). It uses published SlicerKit versions only.
-- **Slicing stack:** our OrcaSlicer fork (`h3ckman/OrcaSlicer`) builds Orca's core per platform (iOS first) and publishes it; SlicerKit wraps it behind its engine-neutral Swift API and publishes versions; the app depends on those (`summary.md`).
+- **Slicing stack:** our OrcaSlicer fork (`h3ckman/OrcaCore`) builds Orca's core per platform (iOS first) and publishes it; SlicerKit wraps it behind its engine-neutral Swift API and publishes versions; the app depends on those (`summary.md`).
 - **Raspberry Pi 5:** Klipper + Moonraker + Fluidd (+ Crowsnest with a camera), installed on first boot by `infra/pi`; optional **forge-hub** in Docker as a Moonraker agent (notifications, macro hooks) plus opt-in heavy jobs (free-form AI design, OpenSCAD, repair of meshes too big for the device, estimates).
 - **Mac:** the code lives side by side in `~/Development` (`forge`, `forge-ios`, and `SlicerKit`, public on GitHub under `h3ckman`, D-35); optional reconstruction helper for detailed scans; desktop Orca/Cura on the same iCloud project folders.
 - **Cloud, opt-in only:** Apple's Private Cloud Compute model or Claude for harder design requests; APNs for notifications.
