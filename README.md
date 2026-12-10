@@ -2,9 +2,9 @@
 
 A native 3D-printing studio for iPhone and iPad. Find a model, or scan or describe one; slice it on the device; print it on your Klipper printer at home or away; and keep a record of every version.
 
-> **Status: planning; the Pi setup scripts are the first code ([`infra/pi`](infra/pi/README.md)).** Working name. Built first for one Creality Ender 3 Pro running Klipper.
+> **Status (2026-12-10): the printer runs Klipper ([`infra/pi`](infra/pi/README.md)); the app controls it and reads your project folders; OrcaSlicer 2.5.3 slices on the iPhone Simulator through SlicerKit. First releases next.** Working name. Built first for one Creality Ender 3 Pro running Klipper. New here? [`docs/summary.md`](docs/summary.md) is the whole project in one page.
 
-**Repos:** this one holds the plan for every repo, the Raspberry Pi setup, and later the optional hub. The iPhone and iPad app is [forge-ios](https://github.com/h3ckman/forge-ios); the Android app, planned after 1.0, is [forge-android](https://github.com/h3ckman/forge-android); slicing is [SlicerKit](https://github.com/h3ckman/SlicerKit) (D-35).
+**Repos:** this one holds the plan for every repo, the Raspberry Pi setup, and later the optional hub. The iPhone and iPad app is [forge-ios](https://github.com/h3ckman/forge-ios); the Android app, planned after 1.0, is [forge-android](https://github.com/h3ckman/forge-android); slicing is [SlicerKit](https://github.com/h3ckman/SlicerKit) (D-35), whose OrcaSlicer engine is built from our fork [h3ckman/OrcaSlicer](https://github.com/h3ckman/OrcaSlicer) (`ios/<version>` branches).
 
 ## The big picture, kept focused
 The long-term goal is an all-in-one studio that also comes to Android and the web, with its own slicing library ([SlicerKit](https://github.com/h3ckman/SlicerKit)) that other apps can use. That's a lot, so the work is cut into gates, and each phase ships something used daily:
@@ -34,6 +34,7 @@ flowchart LR
 ```
 
 ## Where to go next
+- **The whole project in one page** (to share): [`docs/summary.md`](docs/summary.md)
 - **The plan in 5 minutes:** [`docs/overview.md`](docs/overview.md)
 - **What's decided and what's open:** [`docs/decisions/`](docs/decisions/README.md)
 - **What's next:** [`docs/roadmap.md`](docs/roadmap.md)

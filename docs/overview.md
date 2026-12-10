@@ -47,7 +47,8 @@ Each rung is useful on its own; stop at any rung.
 | 7. Stretch | Image-to-3D for decorative parts, OpenSCAD on device, failure detection, Siri/Watch, AR fit checks. | Various |
 
 ## System at a glance
-- **iPhone and iPad app** (`forge-ios`): Discover (a model catalogue), printer control (Moonraker), **on-device slicing (SlicerKit, choice of slicer)**, Object Capture, model creation, projects in **iCloud Drive** (or a folder you pick).
+- **iPhone and iPad app** (`forge-ios`): Discover (a model catalogue), printer control (Moonraker), **on-device slicing (SlicerKit, choice of slicer)**, Object Capture, model creation, projects in **iCloud Drive** (or a folder you pick). It uses published SlicerKit versions only.
+- **Slicing stack:** our OrcaSlicer fork (`h3ckman/OrcaSlicer`) builds Orca's core for iOS and publishes it; SlicerKit wraps it behind its engine-neutral Swift API and publishes versions; the app depends on those (`summary.md`).
 - **Raspberry Pi 5:** Klipper + Moonraker + Fluidd (+ Crowsnest with a camera), installed on first boot by `infra/pi`; optional **forge-hub** in Docker as a Moonraker agent (notifications, macro hooks) plus opt-in heavy jobs (free-form AI design, OpenSCAD, repair of meshes too big for the device, estimates).
 - **Mac:** the code lives side by side in `~/Development` (`forge`, `forge-ios`, and `SlicerKit`, public on GitHub under `h3ckman`, D-35); optional reconstruction helper for detailed scans; desktop Orca/Cura on the same iCloud project folders.
 - **Cloud, opt-in only:** Apple's Private Cloud Compute model or Claude for harder design requests; APNs for notifications.
@@ -72,7 +73,7 @@ Details: `architecture.md`. Scanning strategy: `scanning.md`.
 - **Hardware snapshot**: nozzle, hotend, extruder, firmware, bed, and material at the time of slicing (`hardware.md`).
 
 ## Status
-Planning; the first code is the Pi setup in `infra/pi`, which now runs the printer. What happened when: [`log/`](log/). What's next: [`roadmap.md`](roadmap.md).
+As of 2026-12-10: the Pi setup in `infra/pi` runs the printer; the app's Printer and Projects tabs work; OrcaSlicer 2.5.3, built for iOS in our fork, slices through SlicerKit on the iPhone Simulator; CI pipelines for the fork's Orca core, SlicerKit, and the app are in place, with the first releases next. One-page version: [`summary.md`](summary.md). What happened when: [`log/`](log/). What's next: [`roadmap.md`](roadmap.md).
 
 ## Using these docs with Claude Code
 `CLAUDE.md` sits at the repo root and this folder at `docs/`. Start every session with `/kickoff`: Claude reads the docs, checks them against the machine, and writes its own interpretation and plan (in plan mode) before building. Every session ends by updating the session log, the roadmap checkboxes, and any decisions. The order of work across repos and the kickoff prompts: `guides/working-with-claude.md`.
