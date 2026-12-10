@@ -149,7 +149,8 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 
 ## Discover: the model catalogue (D-33)
 - [ ] v1 (Phase 1): the tab, Saved, import from links and the share sheet with source/author/license kept
-- [ ] Spike S16: which catalogue sites offer official APIs, under what terms, keys, and rate limits; record in the session log
+- [x] Spike S16, desk research (2026-12-09): `research/catalogue-apis.md`. First MyMiniFactory, then Thingiverse; Printables and MakerWorld have no public API
+- [ ] S16 hands-on: register a MyMiniFactory key and a Thingiverse app; test search, object, download, limits, and license fields
 - [ ] Content policy written (what Discover filters, how reports work) before any third-party search
 - [ ] Featured (after Phase 2b): `catalog/featured.json` in `forge` (links, licenses, test-print notes); each card shows "fits your bed" and an on-device estimate with the current profile; one tap to Print
 - [ ] Originals (with Phase 5): the template library and hand-made models presented in Discover

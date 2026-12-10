@@ -37,7 +37,7 @@ The plan for every Forge repo. App screens live in the app repos (`forge-ios/doc
 |---|---|
 | [`log/`](log/) | What happened, session by session; one file per month |
 | [`reports/`](reports/) | Point-in-time reviews, e.g. the first reality check (2026-12-09) |
-| [`research/`](research/) | Surveys of what exists (refreshed now and then, with a date): [`landscape.md`](research/landscape.md) (projects, APIs, licenses), [`ux-landscape.md`](research/ux-landscape.md) (how other apps design the same screens) |
+| [`research/`](research/) | Surveys of what exists (refreshed now and then, with a date): [`landscape.md`](research/landscape.md) (projects, APIs, licenses), [`ux-landscape.md`](research/ux-landscape.md) (how other apps design the same screens), [`catalogue-apis.md`](research/catalogue-apis.md) (model sites' official APIs) |
 
 ## Rules (to stay accurate without getting long)
 1. **One fact, one place.** Link to it; don't copy it. If two docs need it, one owns it.
