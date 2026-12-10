@@ -16,6 +16,8 @@ An all-in-one 3D-printing app for iPhone and iPad: get a model (import it, scan 
 - **For developers:** there's no embeddable slicing library for phones. SlicerKit is one, engine-neutral and open; OrcaCore publishes OrcaSlicer's engine prebuilt per platform, so nobody has to fight its build again.
 - **For OrcaSlicer:** its engine reaches platforms its desktop app doesn't, through changes small enough to take upstream.
 
+Slicing on a phone alone is no longer unique (hobby iOS ports appeared in 2026, each rebuilding the engine its own way). The gaps are the shared engine layer nobody publishes, and one private, vendor-neutral app from idea to print with its history ([`research/market-gaps.md`](research/market-gaps.md)).
+
 ## Why it's hard
 Slicing (turning a 3D model into the G-code a printer runs) is done by large C++ desktop engines such as OrcaSlicer and PrusaSlicer. They aren't built for phones, so real slicing on iOS is rare. The core bet is a desktop-grade engine running on the phone behind a clean Swift API.
 
