@@ -12,18 +12,18 @@ Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-wee
 ## Phase 0: Klipper on the Ender (S/M)
 Goal: print from a desktop slicer with no SD card, monitor and get notified on the phone from anywhere, and have the printer on the API the app will target.
 - [ ] Put the seeds in place (`UNPACK.md`): clone `h3ckman/SlicerKit` and copy the SlicerKit seed in; create the `forge` repo the same way; run `/kickoff` in a repo before building in it (`guides/working-with-claude.md`)
-- [ ] **Day one, on the Mac: start the first local OrcaSlicer engine build** (`engines/orca/scripts/build-core.sh --slice ios-simulator`, then `--slice ios`, in `~/Development/SlicerKit`). It runs for hours (Boost alone is 20–40 minutes per slice), so let it build while the Klipper work happens. SlicerKit roadmap M0, track A
+- [ ] **Day one, on the Mac: start the first local OrcaSlicer engine build** (`engines/orca/scripts/build-core.sh --slice ios-simulator`, then `--slice ios`, in `~/Development/SlicerKit`). It runs for hours (Boost alone is 20–40 minutes per slice), so let it build while the Klipper work happens. SlicerKit roadmap M0, track A ([h3ckman/SlicerKit#4](https://github.com/h3ckman/SlicerKit/issues/4))
 - [ ] Answer the open questions in `decisions/README.md`
 - [x] Pi setup scripts in `infra/pi` (D-34): `flash-sd.sh` (Pi OS Lite Trixie + cloud-init from the Mac), first-boot `install.sh` (Klipper, Moonraker, Fluidd, config, firmware build), `deploy.sh` (re-run over SSH; `mcu-flash`). Written and syntax-checked 2026-12-09; not yet run on a Pi
 - [x] **Marlin firmware `.hex` saved** (Marlin repo `firmware/`; ISP backups in `backup/`); values carried into `infra/pi/klipper/printer.cfg`
-- [x] Alex: `./flash-sd.sh`, boot the Pi 5, follow `install.log` (2026-12-09: first-boot install completed; printer connected afterwards + `./deploy.sh config`)
+- [x] Alex: `./flash-sd.sh`, boot the Pi 5, follow `install.log` (2026-12-09: first-boot install completed; printer connected afterwards + `./deploy.sh config`) ([h3ckman/forge#1](https://github.com/h3ckman/forge/issues/1))
 - [x] Alex: `./deploy.sh mcu-flash` (2026-12-09: Klipper v0.14.0-11 on the V1.1.5, 51,800 bytes written and verified at 115200; Klipper reports "Printer is ready")
-- [ ] First checks in Fluidd: home, `PID_CALIBRATE` hotend and bed + `SAVE_CONFIG`, `BED_SCREWS_ADJUST`, extruder 100 mm check (README step 5)
-- [ ] Check that KIAUH recognizes the install (for extras later, D-34); note the result
-- [ ] Tailscale (Pi, iPhone, Mac) (`guides/print-server.md` A3); add `100.64.0.0/10` to `TRUSTED_CLIENTS`
-- [ ] Desktop slicer upload (Orca or Cura) → test cube
-- [ ] Pressure advance tuning; a 0.12 mm mini; compare against a Marlin-era print
-- [ ] Phone: **Mobileraker** + **Mobileraker Companion** for push notifications (A9)
+- [ ] First checks in Fluidd: home, `PID_CALIBRATE` hotend and bed + `SAVE_CONFIG`, `BED_SCREWS_ADJUST`, extruder 100 mm check (README step 5) ([h3ckman/forge#8](https://github.com/h3ckman/forge/issues/8))
+- [ ] Check that KIAUH recognizes the install (for extras later, D-34); note the result ([h3ckman/forge#11](https://github.com/h3ckman/forge/issues/11))
+- [ ] Tailscale (Pi, iPhone, Mac) (`guides/print-server.md` A3); add `100.64.0.0/10` to `TRUSTED_CLIENTS` ([h3ckman/forge#10](https://github.com/h3ckman/forge/issues/10))
+- [x] Desktop slicer upload (Cura's engine) → test cube: printed flawlessly 2026-12-09 ([h3ckman/forge#1](https://github.com/h3ckman/forge/issues/1))
+- [ ] Pressure advance tuning; a 0.12 mm mini; compare against a Marlin-era print ([h3ckman/forge#8](https://github.com/h3ckman/forge/issues/8), [h3ckman/forge#9](https://github.com/h3ckman/forge/issues/9))
+- [ ] Phone: **Mobileraker** + **Mobileraker Companion** for push notifications (A9) ([h3ckman/forge#10](https://github.com/h3ckman/forge/issues/10))
 - [x] Klipper and Moonraker config templates in `infra/pi/klipper` (A11)
 - [ ] Back up `~/printer_data/config` after calibration (copy to the Mac, or Moonraker's backup when added)
 - Fallback if flashing fails: OctoPrint on Marlin (Path B) + OctoPod, and revisit D-03.
@@ -32,7 +32,7 @@ Goal: print from a desktop slicer with no SD card, monitor and get notified on t
 
 ## Phase 1: App skeleton + Moonraker control + projects (M)
 Goal: a daily-driver app for printer control on iPhone and iPad, with projects in iCloud Drive, built so later platforms can share its contracts and design (D-29).
-- [ ] GitHub setup per D-37 (`guides/github.md`): labels and milestones in each repo, the "Forge" Project, issue forms, security settings, rulesets; roadmap tasks become issues as they start
+- [x] GitHub setup per D-37 (2026-12-09: 26 issues across five repos, today's work backfilled; labels, milestones, the Forge Project, security settings) (`guides/github.md`): labels and milestones in each repo, the "Forge" Project, issue forms, security settings, rulesets; roadmap tasks become issues as they start ([h3ckman/forge#7](https://github.com/h3ckman/forge/issues/7))
 - [x] GitHub repos `h3ckman/forge` and `h3ckman/forge-ios` created (Alex, 2026-12-09; both empty)
 - [x] First push of each (2026-12-09); `LICENSE` files per D-23 in every repo and MPL package (2026-12-09)
 - [ ] gitleaks pre-commit hook + CI check in each repo; `.gitignore` (local configs, `.env`, build outputs, `.claude/settings.local.json`), `.env.example`, gitleaks pre-commit hook + CI check (D-14); review docs for personal details first
@@ -40,8 +40,8 @@ Goal: a daily-driver app for printer control on iPhone and iPad, with projects i
 - [ ] Signing via a gitignored local config (Team ID, bundle-ID prefix), e.g., XcodeGen `project.local.yml`
 - [ ] Packages in `forge-ios/Packages/`: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens` (portable: Foundation only, built on Linux in CI; MPL-2.0 with their own `LICENSE`)
 - [ ] In `forge-ios`: Xcode 27 project (iOS 27, iPhone + iPad); packages `ForgeUI`, `ProjectStore`, `ModelViewer`, `LiveActivityShared` (Apple-only) (`architecture.md`); `Forge-dev.xcworkspace` with `../SlicerKit`
-- [ ] UX review before each Phase 1 screen (D-25, `research/ux-landscape.md`): printer control in Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy; projects and files; first entries recorded
-- [ ] Adaptive shell (`ui-design.md`, `forge-ios/docs/app-structure.md`): sidebar-adaptable `TabView` with **Discover · Create · Projects · Printer** and the Search tab; Settings from a toolbar button; `WorkspaceLayout` (compact / medium / expanded / large from the window width, plus compact height); previews and snapshot tests at every class
+- [ ] UX review before each Phase 1 screen (D-25, `research/ux-landscape.md`): printer control in Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy; projects and files; first entries recorded ([h3ckman/forge-ios#1](https://github.com/h3ckman/forge-ios/issues/1))
+- [ ] Adaptive shell (`ui-design.md`, `forge-ios/docs/app-structure.md`): sidebar-adaptable `TabView` with **Discover · Create · Projects · Printer** and the Search tab; Settings from a toolbar button; `WorkspaceLayout` (compact / medium / expanded / large from the window width, plus compact height); previews and snapshot tests at every class ([h3ckman/forge-ios#2](https://github.com/h3ckman/forge-ios/issues/2))
 - [ ] Use-what-you-want first run (D-36): "what would you like to do?" instead of a required setup; every feature usable and tested with no printer, no folder, and no hub configured
 - [ ] Discover v1 (D-33): Saved models; import from a link and from the share sheet (share extension), recording source, author, and license in `forge.json`
 - [ ] Design tokens: `design/tokens/*.tokens.json` (DTCG format) with layout classes, spacing, radii, color roles; a generator that writes `ForgeTokens` (values), mapped to SwiftUI in `ForgeUI` (all in `forge-ios`); domain icons as SVG sources in `design/icons/`, exported as custom SF Symbols when first needed
@@ -152,7 +152,7 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 ## Discover: the model catalogue (D-33)
 - [ ] v1 (Phase 1): the tab, Saved, import from links and the share sheet with source/author/license kept
 - [x] Spike S16, desk research (2026-12-09): `research/catalogue-apis.md`. First MyMiniFactory, then Thingiverse; Printables and MakerWorld have no public API
-- [ ] S16 hands-on: register a MyMiniFactory key and a Thingiverse app; test search, object, download, limits, and license fields
+- [ ] S16 hands-on: register a MyMiniFactory key and a Thingiverse app; test search, object, download, limits, and license fields ([h3ckman/forge#12](https://github.com/h3ckman/forge/issues/12))
 - [ ] Content policy written (what Discover filters, how reports work) before any third-party search
 - [ ] Featured (after Phase 2b): `catalog/featured.json` in `forge` (links, licenses, test-print notes); each card shows "fits your bed" and an on-device estimate with the current profile; one tap to Print
 - [ ] Originals (with Phase 5): the template library and hand-made models presented in Discover
@@ -180,10 +180,10 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 ## Native engine (D-32): right after the MVP
 - [ ] Alex: license and timing (question 15)
 - [ ] While integrating Orca (Phase 2b): note what we'd do differently in SlicerKit `docs/native-engine.md`
-- [ ] Spike S15 right after the end-to-end MVP (Phase 2b); if go, SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase
+- [ ] Spike S15 right after the end-to-end MVP (Phase 2b); if go, SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase ([h3ckman/SlicerKit#7](https://github.com/h3ckman/SlicerKit/issues/7))
 
 ## Later: Android and the web (after 1.0)
-- [ ] Spike S13: Android: an engine `.so` slicing the cube through JNI (SlicerKit M4); Forge's portable packages built with the Swift SDK for Android; one screen with Skip
+- [ ] Spike S13: Android: an engine `.so` slicing the cube through JNI (SlicerKit M4); Forge's portable packages built with the Swift SDK for Android; one screen with Skip ([h3ckman/forge-android#1](https://github.com/h3ckman/forge-android/issues/1))
 - [ ] Spike S14: the web: an engine in WebAssembly slicing the cube in a page served by forge-hub; a WebGPU G-code preview
 - [ ] Decide each app's UI stack from the spikes; generate Compose and CSS from the same tokens; export strings and icons
 
@@ -191,7 +191,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [x] License files per D-23 (2026-12-09): AGPL-3.0 for the apps and engine folders, MPL-2.0 for SlicerKit's core, forge's code, and each MPL package in `forge-ios/Packages/`, CC BY 4.0 for `forge/docs/`, GPL-3.0 note on `printer.cfg`
 - [ ] Each engine package follows its upstream's conventions from day one: `AGENTS.md`, clang tooling, Catch2, `CONTRIBUTING.md` with DCO (D-22)
 - [x] OrcaSlicer fork created: `h3ckman/OrcaSlicer` (2026-12-09)
-- [ ] iOS support in the fork's own CMake on `ios/v2.5.3`; SlicerKit builds from it; offered upstream once it builds cleanly (SlicerKit SK-21, `orca-ios-fork.md`). PrusaSlicer the same way after G2 (D-28)
+- [ ] iOS support in the fork's own CMake on `ios/v2.5.3`; SlicerKit builds from it; offered upstream once it builds cleanly (SlicerKit SK-21, `orca-ios-fork.md`). PrusaSlicer the same way after G2 (D-28) ([h3ckman/OrcaSlicer#1](https://github.com/h3ckman/OrcaSlicer/issues/1))
 - [ ] After SlicerKit 0.1.0 + golden parity, with Alex's OK: small upstream PRs, then a GitHub Discussion with the OrcaSlicer maintainers; PrusaSlicer after G2
 - [ ] SlicerKitOrca's iOS build re-expressed in Orca's CMake (`deps-ios.cmake`, iOS toolchain); the patch set keeps shrinking
 
