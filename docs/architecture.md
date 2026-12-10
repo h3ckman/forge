@@ -133,7 +133,7 @@ flowchart TB
   end
   subgraph Portable["Portable packages (forge, Foundation only, Linux CI)"]
     FC["ForgeCore<br/>domain models · flows"]
-    PK["PrinterKit (MPL-2.0)<br/>Moonraker client"]
+    PK["PrinterKit (MPL-2.0)<br/>connectors · capabilities"]
     PF["ProjectFormat (MPL-2.0)<br/>folders · forge.json · slice.json"]
   end
   subgraph Core["SlicerKit repo (core)"]
@@ -331,7 +331,7 @@ _printer/<printer>/
 - Print projects are user data, never committed to any repo.
 
 ## Printer connectors (`PrinterKit`, D-39)
-The UI asks for **capabilities**, never for a connector type. Every connector implements `PrinterConnection` (connect, state, a `PrinterSnapshot` stream, `capabilities`, identity) and adopts only the capability protocols that are real for it. Klipper object names stay inside the Moonraker connector. A printer record joins the machine definition (from the engine's profile), the connection, and the hardware snapshot. Each connector passes the printer conformance kit (recorded sessions, replayed by a mock).
+The UI asks for **capabilities**, never for a connector type. Every connector implements `PrinterConnection` (connect, state, a `PrinterSnapshot` stream, `capabilities`, identity) and adopts only the capability protocols that are real for it. Klipper object names stay inside the Moonraker connector. A printer record joins the machine definition (from the engine's profile), the connection, and the hardware snapshot. Each connector passes the printer conformance kit (`PrinterKitConformance` in forge-ios: recorded sessions, replayed by a mock).
 
 | Capability | Export | Moonraker | OctoPrint | PrusaLink | Elegoo SDCP | Bambu LAN (Developer Mode) |
 |---|---|---|---|---|---|---|
@@ -343,10 +343,10 @@ The UI asks for **capabilities**, never for a connector type. Every connector im
 | `EmergencyStopping` (immediate only) | — | `printer.emergency_stop` | ○ (`M112` is queued) | ○ | ? | ? |
 | `TemperatureControlling`, `MotionControlling` | — | G-code, tunes | printer endpoints | limited | limited | MQTT |
 | `GCodeConsole`, `MacroRunning` | — | `printer.gcode.script`, `gcode_macro` objects | `/api/printer/command` | ○ | ○ | ○ |
-| `Webcams` | — | `server.webcams.list` | streamer URL | ○ (Core One camera goes through Connect) | ? | RTSPS / JPEG |
+| `Webcams` | — | `server.webcams.list` | `/api/settings` webcam | ○ (Core One camera goes through Connect) | ? | RTSPS / JPEG |
 | `ExcludingObjects` | — | `EXCLUDE_OBJECT` | plugin | ○ | ○ | per-object skip |
 | `MaterialSystem` | — | MMU / Spoolman | ○ | ○ | ○ | AMS |
-| `JobHistory` | records only | `server.history.list` | file stats | ○ | ? | ○ |
+| `JobHistory` | records only | `server.history.list` | file stats (`prints.last`) | ○ | ? | ○ |
 | Order (D-39) | public beta | public beta | public beta | next | later | later, opt-in |
 
 ○ none · ? not checked yet. Each connector's README records its API source and the date checked. USB serial (Android, iPad DriverKit) and ESP3D come after 1.0 (tier 2).

@@ -67,10 +67,10 @@ Goal: a daily-driver app for printer control on iPhone and iPad, with projects i
 - [ ] Design tokens: `design/tokens/*.tokens.json` (DTCG format) with layout classes, spacing, radii, color roles; a generator that writes `ForgeTokens` (values), mapped to SwiftUI in `ForgeUI` (all in `forge-ios`); domain icons as SVG sources in `design/icons/`, exported as custom SF Symbols when first needed
 - [ ] Contracts in `spec/`: JSON Schemas + example files for `forge.json`, `slice.json`, and hardware snapshots; tests read the examples
 - [ ] Optional: iCloud capability + the app's own container (paid Developer Program); not needed when using Alex's own folder
-- [ ] **PrinterKit connectors (D-39):** `PrinterHost` → `PrinterConnection` + capability protocols, `PrinterState` → neutral `PrinterSnapshot` (Klipper names inside the Moonraker connector), printer record = machine definition + connection + hardware snapshot; the Printer tab asks for capabilities; plan in `forge-ios`
-- [ ] Printer conformance kit: recorded sessions per connector, a replaying mock, shared tests
-- [ ] **Export connector** (tier 0): Files, USB-C SD reader, share sheet, AirDrop; hardware snapshot recorded
-- [ ] **OctoPrint connector** (tier 1, for the beta): AppKeys, push socket, upload and start, job control
+- [ ] **PrinterKit connectors (D-39)** (in PR [h3ckman/forge-ios#13](https://github.com/h3ckman/forge-ios/pull/13), [#9](https://github.com/h3ckman/forge-ios/issues/9); not merged): `PrinterHost` → `PrinterConnection` + capability protocols, `PrinterState` → neutral `PrinterSnapshot` (Klipper names inside the Moonraker connector), printer record = machine definition + connection + hardware snapshot; the Printer tab asks for capabilities; plan in `forge-ios`
+- [ ] Printer conformance kit: recorded sessions per connector, a replaying mock, shared tests (`PrinterKitConformance`, PR #13; OctoPrint sessions written from its docs, to be re-recorded against a real OctoPrint)
+- [ ] **Export connector** (tier 0, PR #13, [#10](https://github.com/h3ckman/forge-ios/issues/10)): Files, USB-C SD reader, share sheet, AirDrop; hardware snapshot recorded
+- [ ] **OctoPrint connector** (tier 1, for the beta; PR #13, #10, untested against a real OctoPrint): AppKeys, push socket, upload and start, job control
 - [ ] Discovery: Bonjour/mDNS for Moonraker, OctoPrint and PrusaLink; manual entry; QR
 - [ ] Spike S4 → `MoonrakerHost`: identify, API key/JWT auth, `printer.objects.subscribe`, reconnect/backoff, LAN ↔ Tailscale fallback
 - [ ] Printer tab: status, temps, progress, webcam (`server.webcams.list`), pause/resume/cancel, `printer.emergency_stop` (guarded), presets, jog/home, tunes (speed/flow/fan/PA/Z-adjust), macros list, console
