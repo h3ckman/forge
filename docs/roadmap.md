@@ -16,11 +16,13 @@ Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-wee
 Runs alongside the phases. Alex posts; Claude drafts.
 - [ ] **Name** (before any public post): shortlist checked against the App Store, domains, GitHub, and a basic US/EU trademark search; Alex picks; app display name, bundle name, landing page and docs follow (repos may keep their names)
 - [ ] Apple Developer Program (paid) for TestFlight and the store (question 2)
+- [ ] Alex, with a lawyer, before any paid build: the owner's checklist in D-38 (employment terms, AI-assisted code, individual vs organization seller account or an LLC, trademark after the rename, the store build's ingredients)
 - [ ] **Developer launch at G1:** SlicerKit 0.1 + OrcaCore's first release with DocC, the sample app and the scoreboard (D-41); posts drafted for Swift Forums, r/swift, r/iOSProgramming, Show HN; listed on the Swift Package Index
 - [ ] **Upstream at G1** (Alex approves contacting maintainers): a GitHub Discussion on OrcaSlicer offering the core-only build per platform, linked from #8406; small PRs follow
 - [ ] Invite the other mobile Orca ports (OrcaPad, Orca Slicer Mobile, SliceBeam) to build on `sk_engine.h` or SlicerKit's packages (D-40)
 - [ ] **Launch kit:** landing page (GitHub Pages), 60–90 s demo video, iPhone and iPad screenshots, privacy policy ("collects nothing"), App Store privacy labels, an honest limits page, licences and a source link in the app
-- [ ] `CONTRIBUTING.md` in each repo (DCO for libraries, CLA for apps), `good first issue` labels, connector and profile contributions documented (forge-ios's is in [h3ckman/forge-ios#11](https://github.com/h3ckman/forge-ios/pull/11))
+- [x] `CONTRIBUTING.md` in each repo with its terms (2026-12-10: forge and SlicerKit DCO, forge-android CLA; forge-ios's in [h3ckman/forge-ios#11](https://github.com/h3ckman/forge-ios/pull/11)); OrcaCore keeps OrcaSlicer's own
+- [ ] `good first issue` labels on real starter issues (connectors, profiles)
 - [ ] Forge CLA: draft text in [`CLA.md`](../CLA.md) (2026-12-10); Alex fills in the owner, a lawyer reviews it once, add the employer version; then CLA Assistant Lite in `forge-ios`, `forge-android` and our engine's repo, on before the first outside PR can be merged (D-23)
 - [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
 - [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); a fallback build ready (hub slicing, later our own engine). ~~Alex confirms D-38's store engine~~ (2026-12-10: Orca now, our own engine next)

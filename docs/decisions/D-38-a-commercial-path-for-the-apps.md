@@ -44,3 +44,10 @@ Not legal advice: talk to a lawyer before charging for anything or submitting to
 - no third-party copyleft code (GPL/AGPL) in the store build; MPL and permissive dependencies only, with their notices (checked against D-23);
 - our engine's MPL duties met (its source public, notices in the app); Orca stays in the open build only.
 Trade-offs: anyone can still build the AGPL app themselves, and moving from free to paid can upset early users, so say "free with Orca now, our own engine later" publicly from the start.
+
+**The owner's side of the paid door (2026-12-10, h3ckman/forge#22).** The CLA covers outside contributors. These are the owner's own items, checked before any paid build, with a lawyer:
+- **Employment terms:** if the owner has an employer, confirm that its IP or invention-assignment and side-project clauses don't reach this work (done on personal time and equipment, outside the employer's business). Get a written release if there's doubt.
+- **AI-assisted code:** much of the code is written with Claude Code under Alex's direction. Copyright protects the human contribution (direction, selection, review, edits), and git records Alex as the author. The open question is how far that reaches; it matters for enforcing the licences, not for dual licensing (nobody else holds rights in it).
+- **Who sells it:** an individual Apple developer account shows the owner's legal name as the seller; an organization account needs a legal entity (and a D-U-N-S number). An LLC also holds the IP, the trademark and the store account, and limits liability. The CLA already lets the project move to such an entity ("any person or entity to which he transfers the project").
+- **The brand:** after the rename (D-43), register the domain and file the trademark; the brand isn't licensed (D-23).
+- **The store build's ingredients:** before a paid build, list every dependency and asset in it with its licence. No third-party GPL or AGPL code; MPL and permissive code with their notices. As of 2026-12-10 the app's own sources are all ours (SPDX on every file; only local packages), plus SlicerKit (MPL core, AGPL Orca engine).

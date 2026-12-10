@@ -43,7 +43,7 @@ flowchart TB
 | **Engines plug in behind one C interface** | The app never depends on an engine's internals: OrcaSlicer now, PrusaSlicer next, our own engine soon (MPL-2.0, written from scratch, D-32), which becomes the store build's engine once its prints are good, without rewriting the app. The interface and adapter are the same on every platform |
 | **Each app is native, per platform** (`forge-ios`, `forge-android`, web later) | Each is a first-class product on its platform, sharing engines, file formats, design tokens and flows rather than UI code (D-29) |
 | **Each layer uses only released versions of the one below** | The app never touches CMake or C++; every layer is tested and released on its own |
-| **Licences are kept apart on purpose** | The AGPL engines can't be charged for as such; keeping them in their own packages keeps a paid app or subscription possible later through the routes in D-38, while the libraries stay open for everyone (D-23) |
+| **Licences are kept apart on purpose** | The AGPL engines can't be charged for as such; keeping them in their own packages keeps a paid app or subscription possible later through the routes in D-38, while the libraries stay open for everyone (D-23). The apps and our own engine take outside contributions under the Forge CLA ([`CLA.md`](../CLA.md)), so the project can also offer them under other terms; the libraries use the DCO |
 
 ## Where it stands (2026-12-10)
 - **Printer:** an Ender 3 Pro running Klipper on a Raspberry Pi 5, set up from a Mac by the scripts in [`infra/pi`](../infra/pi/README.md).
