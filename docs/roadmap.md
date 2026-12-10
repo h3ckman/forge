@@ -38,6 +38,7 @@ Goal: a daily-driver app for printer control on iPhone and iPad, with projects i
 - [ ] Signing via a gitignored local config (Team ID, bundle-ID prefix), e.g., XcodeGen `project.local.yml`
 - [ ] In `forge`: packages `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens` (portable: Foundation only, built on Linux in CI); tag 0.1.0 when `forge-ios` first needs them
 - [ ] In `forge-ios`: Xcode 27 project (iOS 27, iPhone + iPad); packages `ForgeUI`, `ProjectStore`, `ModelViewer`, `LiveActivityShared` (Apple-only) (`architecture.md`); `Forge-dev.xcworkspace` with `../forge` and `../SlicerKit`
+- [ ] UX review before each Phase 1 screen (D-25, `research/ux-landscape.md`): printer control in Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy; projects and files; first entries recorded
 - [ ] Adaptive shell (`ui-design.md`, `forge-ios/docs/app-structure.md`): sidebar-adaptable `TabView` with **Discover · Create · Projects · Printer** and the Search tab; Settings from a toolbar button; `WorkspaceLayout` (compact / medium / expanded / large from the window width, plus compact height); previews and snapshot tests at every class
 - [ ] Use-what-you-want first run (D-36): "what would you like to do?" instead of a required setup; every feature usable and tested with no printer, no folder, and no hub configured
 - [ ] Discover v1 (D-33): Saved models; import from a link and from the share sheet (share extension), recording source, author, and license in `forge.json`

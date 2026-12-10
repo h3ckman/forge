@@ -25,6 +25,7 @@ Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `d
 
 ## Working agreements
 - **Use as much or as little as you want (D-36):** every feature, package, and setup step works alone and in any combination. No feature may require another to be set up first (no printer needed for Discover, slicing, or scanning); the apps work with any Klipper + Moonraker, not only `infra/pi`'s; packages stay usable outside Forge. Ask of every change: does it make one piece depend on another the user may not use?
+- **Keep the repos in sync:** when a change here affects another repo (forge, forge-ios, forge-android, SlicerKit: docs, decisions, paths, shared settings), update that repo in the same session and say so in forge's `docs/log/`.
 - **Decisions:** check `docs/decisions/` before architectural choices. When you make or change one, update its file (status, date, rationale) and its row in `docs/decisions/README.md` in the same change; a replaced decision becomes Superseded and links its successor.
 - **Log:** add a dated entry, five to ten lines, to this month's `docs/log/<yyyy-mm>.md` at the end of every session (what changed, what you learned, what's next, open questions).
 - **Roadmap:** tick checkboxes in `docs/roadmap.md` as tasks land; add tasks you discover. Respect the gates: no slicing work in Forge before G1.

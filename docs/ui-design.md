@@ -11,6 +11,7 @@ _Status: proposed (D-25, D-27, D-29), 2026-12-09. Alex wants a real iPad experie
 6. **Unique per platform, unified as a product.** Layout classes, tokens, domain icons, words, and flows are shared across platforms; components and materials are each platform's own (`platforms.md`).
 7. **Settings come from the engine.** The full settings list is rendered from the slicer engine's schema; Forge never hard-codes an engine's setting names.
 8. **Engine-neutral screens.** Every screen works with any linked slicer; features the current engine doesn't have are hidden, not broken; every result says which slicer made it.
+9. **Look around before designing.** Before a screen or control, review how other apps on the web and mobile handle the same job (Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy, OrcaSlicer, and more: `research/ux-landscape.md`), note what's best and what's unique, and record what Forge takes from it.
 
 ## Layout classes
 One table for every platform, in density-independent units (points on Apple ≈ dp on Android ≈ CSS px), using the window size classes Android and Material Design already define, so the Android and web apps inherit the same breakpoints.
