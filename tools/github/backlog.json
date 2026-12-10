@@ -1,0 +1,350 @@
+{
+ "project": "Forge",
+ "owner": "h3ckman",
+ "repos": [
+  "h3ckman/forge",
+  "h3ckman/forge-ios",
+  "h3ckman/forge-android",
+  "h3ckman/SlicerKit",
+  "h3ckman/OrcaSlicer"
+ ],
+ "milestones": {
+  "h3ckman/forge": [
+   [
+    "Phase 0: Klipper on the Ender",
+    "Print from a desktop slicer over the network, watch and get notified from anywhere (roadmap Phase 0)"
+   ],
+   [
+    "Phase 1: Control app",
+    "The app controls the printer and browses projects; platform-side tasks (roadmap Phase 1)"
+   ]
+  ],
+  "h3ckman/forge-ios": [
+   [
+    "Phase 1: Control app",
+    "App skeleton, Moonraker control, projects, Discover v1 (roadmap Phase 1)"
+   ],
+   [
+    "Phase 2b: Slicing in the app",
+    "On-device slicing with SlicerKit, after G1"
+   ]
+  ],
+  "h3ckman/forge-android": [
+   [
+    "After 1.0: Android",
+    "The Android app, after Forge 1.0 on iOS (D-29)"
+   ]
+  ],
+  "h3ckman/SlicerKit": [
+   [
+    "M0: First light",
+    "Engine builds on this Mac; minimal shim; package skeleton (roadmap M0)"
+   ],
+   [
+    "M1: SlicerKit 0.1.0 (G1)",
+    "The Swift API, GCodeKit, the Orca engine package, published (D-31)"
+   ]
+  ],
+  "h3ckman/OrcaSlicer": [
+   [
+    "iOS build (ios/v2.5.3)",
+    "An opt-in iOS build of libslic3r in OrcaSlicer's own CMake (SlicerKit SK-21)"
+   ]
+  ]
+ },
+ "issues": [
+  {
+   "repo": "h3ckman/forge",
+   "title": "Set up the Pi 5 from the Mac: cloud-init card, first-boot install, Klipper on the V1.1.5",
+   "labels": [
+    "type:feature",
+    "area:pi",
+    "area:printer"
+   ],
+   "milestone": "Phase 0: Klipper on the Ender",
+   "state": "closed",
+   "body": "**What and why:** headless Pi setup from the Mac with stock Raspberry Pi OS Lite, no KIAUH (D-34): `infra/pi/flash-sd.sh` writes the card with cloud-init, the first boot runs `install.sh` (Klipper, Moonraker, Fluidd, printer config, firmware build), `deploy.sh mcu-flash` puts Klipper on the board.\n\n**Links:** [infra/pi/README.md](https://github.com/h3ckman/forge/blob/main/infra/pi/README.md) \u00b7 [D-34](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-34-pi-setup-without-kiauh.md) \u00b7 [guides/print-server.md](https://github.com/h3ckman/forge/blob/main/docs/guides/print-server.md)",
+   "close_comment": "Done 2026-12-09 (backfilled when tracking moved to GitHub, D-37). The first-boot install ran unattended; Klipper v0.14.0 flashed over the repaired USB bootloader (51,800 bytes verified); \"Printer is ready\"; a 20 mm cube printed flawlessly from Cura's engine with Normal v2. Fixed along the way: the status check, the hostname in `/etc/hosts`, Moonraker trusting IPv6 LAN ranges, a warning not to connect mid-print. Code: fd18610 and later commits in this repo; log: `docs/log/2026-12.md`."
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Docs layout that stays accurate and short",
+   "labels": [
+    "type:docs",
+    "area:github"
+   ],
+   "milestone": null,
+   "state": "closed",
+   "body": "**What and why:** sort `docs/` by kind (kept-current docs, guides, one file per decision, plans, reports, research, monthly log) with rules against duplication and history inside docs.\n\n**Links:** [docs/README.md](https://github.com/h3ckman/forge/blob/main/docs/README.md)",
+   "close_comment": "Done 2026-12-09, before the first push (fd18610). Backfilled (D-37)."
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Licenses for every repo (D-23)",
+   "labels": [
+    "type:task",
+    "area:licensing"
+   ],
+   "milestone": null,
+   "state": "closed",
+   "body": "**What and why:** a middle ground between open source and protecting the work: AGPL-3.0 for the apps and engine packages, MPL-2.0 for the libraries and this repo's code, CC BY 4.0 for docs, CC BY-NC-SA 4.0 for our 3D models, the brand not licensed.\n\n**Links:** [D-23](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-23-license-boundaries.md)",
+   "close_comment": "Done 2026-12-09: ac75ecd here, h3ckman/forge-ios@d60a63f, h3ckman/forge-android@caaf773, h3ckman/SlicerKit@aeb55f0. GitHub detects MPL-2.0 / AGPL-3.0 on each repo. Backfilled (D-37)."
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Repos, packages, and the Kits (D-35)",
+   "labels": [
+    "type:docs"
+   ],
+   "milestone": null,
+   "state": "closed",
+   "body": "**What and why:** where code lives: `forge` (plan, Pi setup, hub), `forge-ios` (the app and all its packages for now), `forge-android`, SlicerKit. Public libraries: SlicerKit (with GCodeKit) now, PrinterKit later.\n\n**Links:** [D-35](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-35-repos-packages-and-kits.md)",
+   "close_comment": "Decided 2026-12-09 (ac75ecd). Backfilled (D-37)."
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Catalogue sources: which model sites have official APIs (spike S16, desk research)",
+   "labels": [
+    "type:research",
+    "area:discover"
+   ],
+   "milestone": "Phase 1: Control app",
+   "state": "closed",
+   "body": "**Question:** which 3D-model sites can Discover use through official APIs, at what cost and effort?\n\n**Links:** [research/catalogue-apis.md](https://github.com/h3ckman/forge/blob/main/docs/research/catalogue-apis.md) \u00b7 [D-33](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-33-discover-a-model-catalogue.md)",
+   "close_comment": "Answered 2026-12-09 (1efd9a0): MyMiniFactory first, Thingiverse after a hands-on test, Cults3D link-outs, a public-domain shelf; Printables and MakerWorld have no public API. Hands-on test tracked separately. Backfilled (D-37)."
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Study other apps before designing each screen",
+   "labels": [
+    "type:docs",
+    "area:ui"
+   ],
+   "milestone": null,
+   "state": "closed",
+   "body": "**What and why:** before designing a screen, review how Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy, OrcaSlicer and others handle it, and record what Forge takes from them.\n\n**Links:** [research/ux-landscape.md](https://github.com/h3ckman/forge/blob/main/docs/research/ux-landscape.md) \u00b7 rule 9 in [ui-design.md](https://github.com/h3ckman/forge/blob/main/docs/ui-design.md)",
+   "close_comment": "Practice set up 2026-12-09 (e42e2e3); reviews happen per screen (see forge-ios). Backfilled (D-37)."
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Track work in GitHub: templates, labels, milestones, the Forge Project (D-37)",
+   "labels": [
+    "type:task",
+    "area:github"
+   ],
+   "milestone": null,
+   "state": "open",
+   "body": "**What and why:** every chunk of work is an issue; commits, issues, docs, and the log tell the same story.\n\n**Done when:**\n- [x] Issue forms and PR template in forge, forge-ios, forge-android, SlicerKit\n- [ ] Labels and milestones in every repo, Issues enabled in the OrcaSlicer fork\n- [ ] The \"Forge\" Project with every repo's issues\n- [ ] Security settings: secret scanning + push protection, Dependabot, private vulnerability reporting; rulesets on `main`\n- [ ] Today's work backfilled as issues\n\n**Links:** [guides/github.md](https://github.com/h3ckman/forge/blob/main/docs/guides/github.md) \u00b7 [D-37](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-37-github-issues-and-project.md) \u00b7 `tools/github/`",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Calibrate the Ender on Klipper",
+   "labels": [
+    "type:task",
+    "area:printer"
+   ],
+   "milestone": "Phase 0: Klipper on the Ender",
+   "state": "open",
+   "body": "**What and why:** finish tuning after the switch from Marlin.\n\n**Done when:**\n- [x] First print: 20 mm cube, flawless (2026-12-09)\n- [ ] `PID_CALIBRATE` hotend (210) and bed (60), `SAVE_CONFIG` after each\n- [ ] `BED_SCREWS_ADJUST`; Z offset saved if adjusted\n- [ ] Extruder check (100 mm), `rotation_distance` confirmed\n- [ ] Pressure advance tower; value into `printer.cfg`\n- [ ] Copy `~/printer_data/config` to the Mac once tuned\n\n**Links:** [infra/pi/README.md step 5](https://github.com/h3ckman/forge/blob/main/infra/pi/README.md)",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "A 0.12 mm mini on Klipper: compare with Marlin, watch for heat creep",
+   "labels": [
+    "type:task",
+    "area:printer"
+   ],
+   "milestone": "Phase 0: Klipper on the Ender",
+   "state": "open",
+   "body": "**What and why:** the real test of the switch: a mini with Minis v6 (retraction cap 15), side by side with a Marlin-era print, watching retraction-heavy spots for heat creep under Klipper's timing.",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Remote access and notifications: Tailscale, Mobileraker + Companion",
+   "labels": [
+    "type:task",
+    "area:printer",
+    "area:pi"
+   ],
+   "milestone": "Phase 0: Klipper on the Ender",
+   "state": "open",
+   "body": "**Done when:**\n- [ ] Tailscale on the Pi, Mac, and iPhone\n- [ ] `100.64.0.0/10` in `TRUSTED_CLIENTS` (`local.env`), `./deploy.sh config`\n- [ ] Mobileraker on the iPhone; Mobileraker Companion on the Pi; a test notification away from home\n\n**Links:** [guides/print-server.md A3, A9](https://github.com/h3ckman/forge/blob/main/docs/guides/print-server.md)",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Does KIAUH recognize the forge-pi install?",
+   "labels": [
+    "type:research",
+    "area:pi"
+   ],
+   "milestone": "Phase 0: Klipper on the Ender",
+   "state": "open",
+   "body": "**Question:** our install uses KIAUH's layout (`~/printer_data`, `klipper.service`, `moonraker.service`). Can KIAUH still add extras (Crowsnest, KlipperScreen) on top without conflicts? (D-34)",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Catalogue APIs hands-on: MyMiniFactory key and a Thingiverse app",
+   "labels": [
+    "type:research",
+    "area:discover"
+   ],
+   "milestone": "Phase 1: Control app",
+   "state": "open",
+   "body": "**Question:** do the official APIs work as documented today (search, object, download, license fields, rate limits)? Record results with dates in `docs/research/catalogue-apis.md`.",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "Mac prep for engine builds: disk space",
+   "labels": [
+    "type:task",
+    "area:engine-build"
+   ],
+   "milestone": null,
+   "state": "open",
+   "body": "**What and why:** Xcode 27.2 is installed. Engine builds want ~100 GB free; 41 GB free on 2026-12-09. Candidates: Docker's storage (`docker system prune -a`), `~/Downloads`, old Xcode betas and simulators.",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/SlicerKit",
+   "title": "Fix the Orca build scripts before the first run",
+   "labels": [
+    "type:bug",
+    "area:engine-build"
+   ],
+   "milestone": "M0: First light",
+   "state": "closed",
+   "body": "**What happened:** three known problems would have stopped the first build: Qhull cloned a tag that doesn't exist (`v2020.2`), an empty list broke under macOS's bash 3.2 with `set -u`, and the CGAL download didn't fail on HTTP errors.",
+   "close_comment": "Fixed 2026-12-09 in 357e2d7. Backfilled (D-37)."
+  },
+  {
+   "repo": "h3ckman/SlicerKit",
+   "title": "Number the Orca build steps' files in run order",
+   "labels": [
+    "type:task",
+    "area:engine-build"
+   ],
+   "milestone": "M0: First light",
+   "state": "closed",
+   "body": "**What and why:** the build printed \"Step 13\" for `09f_qhull.sh` (PalmSlice's numbering). Files now `00_\u2026` to `19_\u2026`.",
+   "close_comment": "Done 2026-12-09 in d717aa0; old names listed in `docs/orca-scripts.md`. Backfilled (D-37)."
+  },
+  {
+   "repo": "h3ckman/SlicerKit",
+   "title": "Build Orca for iOS from a fork, through Orca's own CMake (SK-21)",
+   "labels": [
+    "type:docs",
+    "area:upstream",
+    "area:engine-build"
+   ],
+   "milestone": null,
+   "state": "closed",
+   "body": "**What and why:** iOS support belongs in OrcaSlicer's own build, in `h3ckman/OrcaSlicer`, so others can use it and it can be offered upstream; SlicerKit keeps only the shim and packaging.\n\n**Links:** [docs/orca-ios-fork.md](https://github.com/h3ckman/SlicerKit/blob/main/docs/orca-ios-fork.md)",
+   "close_comment": "Decided 2026-12-09 (1d7f0d9). The implementation is tracked in the fork. Backfilled (D-37)."
+  },
+  {
+   "repo": "h3ckman/SlicerKit",
+   "title": "First light: the script build for the iOS simulator",
+   "labels": [
+    "type:task",
+    "area:engine-build"
+   ],
+   "milestone": "M0: First light",
+   "state": "open",
+   "body": "**What and why:** `engines/orca/scripts/build-core.sh --slice ios-simulator` to completion on Alex's Mac: dependencies and libslic3r built (the shim step skips until `shim/*.cpp` exists). Started 2026-12-09. Every fix it needs goes into `docs/orca-build-notes.md` too, so the fork gets it.\n\n**Done when:** the build finishes; timings and disk use recorded in the session log.",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/SlicerKit",
+   "title": "Minimal ABI shim for the Orca engine",
+   "labels": [
+    "type:task",
+    "area:slicing"
+   ],
+   "milestone": "M0: First light",
+   "state": "open",
+   "body": "**What and why:** `engines/orca/shim/*.cpp` implementing the ABI subset to slice a cube from Swift: `info_json`, `create`, `load_profiles`, `resolve_profiles`, `job_create`, `job_run` with progress, `job_cancel`, `job_result_json`, `last_error` (roadmap M0 track A).",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/SlicerKit",
+   "title": "Package skeleton, SKTestEngine, ABI schemas, Linux and simulator CI",
+   "labels": [
+    "type:task",
+    "area:slicing",
+    "area:ci"
+   ],
+   "milestone": "M0: First light",
+   "state": "open",
+   "body": "**What and why:** roadmap M0 track B; needs no engine: `Package.swift`, the MPL-2.0 C test engine, JSON Schemas for the ABI documents, CI on Linux and the simulator.",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/OrcaSlicer",
+   "title": "iOS build of libslic3r in OrcaSlicer's own CMake (ios/v2.5.3)",
+   "labels": [
+    "type:feature",
+    "area:engine-build",
+    "area:upstream"
+   ],
+   "milestone": "iOS build (ios/v2.5.3)",
+   "state": "open",
+   "body": "**What and why:** an opt-in iOS build (deps superbuild + main CMake, `build_release_ios.sh`) so libslic3r can be embedded in iOS apps, starting from tag v2.5.3. Desktop builds untouched; one topic per commit; offered upstream once it builds cleanly.\n\n**Done when:**\n- [ ] Branch `ios/v2.5.3` from the tag (tags fetched from upstream)\n- [ ] iOS mode in `deps/` and the main `CMakeLists.txt`, starting from angelo-hub's `deps-ios.cmake` where it fits; `build_release_ios.sh`\n- [ ] Source topics 1\u20135 as commits\n- [ ] Output matches the SlicerKit script build (libraries, symbols, a cube slice)\n- [ ] `.github/workflows/ios.yml`; Orca's own workflows disabled in this fork\n\n**Links:** [SlicerKit docs/orca-ios-fork.md](https://github.com/h3ckman/SlicerKit/blob/main/docs/orca-ios-fork.md) \u00b7 h3ckman/SlicerKit SK-21",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge-ios",
+   "title": "UX review: printer control in Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy",
+   "labels": [
+    "type:research",
+    "area:ui"
+   ],
+   "milestone": "Phase 1: Control app",
+   "state": "open",
+   "body": "**Question:** how do the best web and mobile apps lay out printer status, temperatures, controls, files, and the webcam? What do they do best, what annoys, what's unique? Results go into forge `docs/research/ux-landscape.md`.",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge-ios",
+   "title": "Phase 1: app skeleton, adaptive shell, Moonraker control, projects",
+   "labels": [
+    "type:task",
+    "area:ui",
+    "area:printer"
+   ],
+   "milestone": "Phase 1: Control app",
+   "state": "open",
+   "body": "**What and why:** the first app used daily. Broken into sub-issues at kickoff.\n\n**Links:** [forge roadmap, Phase 1](https://github.com/h3ckman/forge/blob/main/docs/roadmap.md) \u00b7 [docs/app-structure.md](https://github.com/h3ckman/forge-ios/blob/main/docs/app-structure.md)",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge-android",
+   "title": "Android kickoff (after Forge 1.0)",
+   "labels": [
+    "type:idea"
+   ],
+   "milestone": "After 1.0: Android",
+   "state": "open",
+   "body": "**The idea:** start the Android app after 1.0 on iOS (D-29): spike S13, decide the shared-logic approach, move shared packages out of forge-ios (D-35).\n\n**Links:** [docs/architecture.md](https://github.com/h3ckman/forge-android/blob/main/docs/architecture.md)",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/OrcaSlicer",
+   "title": "Review angelo-hub's iOS deps work and talk to them before building ours",
+   "labels": [
+    "type:research",
+    "area:engine-build",
+    "area:upstream"
+   ],
+   "milestone": "iOS build (ios/v2.5.3)",
+   "state": "open",
+   "body": "**Question:** how much of [angelo-hub/orcaslicer](https://github.com/angelo-hub/orcaslicer) (\"Orca Mobile\": `deps/deps-ios.cmake`, iOS recipe changes, `ORCA_MOBILE`, `scripts/build_ios_core.sh`, `build_ios.yml`) can we cherry-pick, and would they join one upstream offer instead of two?\n\n**Why it matters:** it's most of the `deps/` iOS mode we planned. Reaching out to them is outside our repos, so it waits for Alex's OK.\n\n**Links:** [SlicerKit docs/orca-ios-fork.md \u203a Prior work](https://github.com/h3ckman/SlicerKit/blob/main/docs/orca-ios-fork.md)",
+   "close_comment": ""
+  }
+ ]
+}

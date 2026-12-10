@@ -1,0 +1,19 @@
+# name	color	description
+type:task	1d76db	A chunk of work with a clear outcome
+type:bug	d73a4a	Something doesn't work as it should
+type:feature	a2eeef	Something new for people to use
+type:research	5319e7	A question to answer before building
+type:docs	0075ca	Docs, decisions, and plans
+type:idea	c5def5	For later: the backlog
+area:printer	fbca04	Klipper, Moonraker, the Ender
+area:pi	e99695	The Raspberry Pi setup (infra/pi)
+area:slicing	0e8a16	Slicing engines, SlicerKit, GCodeKit
+area:engine-build	006b75	Building engines for iOS (scripts, the Orca fork)
+area:discover	f9d0c4	The model catalogue
+area:scanning	bfdadc	Capture and reconstruction
+area:design	d4c5f9	Model creation
+area:ui	c2e0c6	Screens, navigation, design system
+area:ci	ededed	GitHub Actions and releases
+area:licensing	b60205	Licenses (D-23)
+area:upstream	7057ff	Work with OrcaSlicer, PrusaSlicer, and other upstreams
+area:github	cccccc	How we track work (D-37)
