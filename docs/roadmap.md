@@ -19,7 +19,8 @@ Runs alongside the phases. Alex posts; Claude drafts.
 - [ ] **Upstream at G1** (Alex approves contacting maintainers): a GitHub Discussion on OrcaSlicer offering the core-only build per platform, linked from #8406; small PRs follow
 - [ ] Invite the other mobile Orca ports (OrcaPad, Orca Slicer Mobile, SliceBeam) to build on `sk_engine.h` or SlicerKit's packages (D-40)
 - [ ] **Launch kit:** landing page (GitHub Pages), 60–90 s demo video, iPhone and iPad screenshots, privacy policy ("collects nothing"), App Store privacy labels, an honest limits page, licences and a source link in the app
-- [ ] `CONTRIBUTING.md` in each repo (DCO for libraries, CLA for apps), `good first issue` labels, connector and profile contributions documented
+- [ ] `CONTRIBUTING.md` in each repo (DCO for libraries, CLA for apps), `good first issue` labels, connector and profile contributions documented (forge-ios's is in [h3ckman/forge-ios#11](https://github.com/h3ckman/forge-ios/pull/11))
+- [ ] Alex: pick the CLA text and how contributors sign it (for example a CLA bot), before the first outside PR to an app
 - [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
 - [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); Alex confirms D-38's store engine; a fallback build ready (hub slicing, later the native engine)
 - [ ] **Store gate:** free App Store release; posts for r/ipad, r/iosapps, Product Hunt; reach out to YouTube makers who review apps
@@ -215,6 +216,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 ## Engines everywhere (D-40): right after G1
 - [ ] OrcaCore: macOS, Android (arm64-v8a, x86_64) and WebAssembly cases in `build_core.sh` and the release matrix
 - [ ] SlicerKit: Android AAR on Maven Central (Kotlin API over `sk_engine.h`), npm package for WebAssembly (JS/TS API); SlicerKit's core and GCodeKit on the Swift SDK for Android
+- [ ] Alex: Maven Central (Sonatype) namespace and signing key, and an npm organization, before the first Android and web packages
 - [ ] `sk_engine.h` published as a versioned spec with `SlicerKitConformance` as its test
 - [ ] **Scoreboard (D-41):** CI publishes conformance and golden results per engine and version as a static page; device timings and memory once real devices run them
 
@@ -251,7 +253,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 | S10 | Foundation Models guided generation → template + parameters: accuracy on the eval set, latency on the floor device | 1 session | 5 |
 | S11 | Device budgets: each engine's fixtures on an iPhone 15 Pro (floor) and Alex's iPad; thermal behavior on a long slice | 1 session | 2b |
 | S12 | Two engines in one iOS app: symbol isolation, app size, launch time (SlicerKit M2) | 1 session | 2c |
-| S13 | Android: engine `.so` through JNI; portable packages on the Swift SDK for Android; one Skip screen | 2 sessions | Later |
+| S13 | Android: portable packages on the Swift SDK for Android; one Skip screen (the engine `.so` through JNI moved to *Engines everywhere*, after G1) | 1–2 sessions | Later |
 | S14 | Web: engine in WebAssembly served by forge-hub; WebGPU G-code preview | 2 sessions | Later |
 | S16 | Catalogue sources (D-33): official APIs, terms, keys, rate limits, license data per site | 1 session | Before Discover search |
 | S17 | 3MF metadata: do desktop OrcaSlicer, PrusaSlicer and Bambu Studio keep a Forge namespace on re-save? (D-42) | 1 session | Phase 2b |

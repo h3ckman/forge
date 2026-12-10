@@ -32,7 +32,7 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude's sandbox c
 | **Size** (number) | S = 1 (a session or less), M = 3 (a few sessions), L = 8 (multi-week) | On open; the form's "Rough size" |
 | **Iteration** | Weekly, Monday to Sunday, from 2026-12-07 | Set when work starts and when it closes |
 | **Start date / Target date** | Dates | Phase-level issues only (the ones with sub-issues), for the Roadmap view |
-| **Milestone** (repo) | forge: Phase 0, Phase 1 · forge-ios: Phase 1, Phase 2b · forge-android: After 1.0 · SlicerKit: M0, M1 (G1) · OrcaCore: core builds | On open, if it belongs to one |
+| **Milestone** (repo) | forge: Phase 0, Phase 1 · forge-ios: Phase 1, Phase 2b, Public beta (TestFlight) · forge-android: After 1.0 · SlicerKit: M0, M1 (G1) · OrcaCore: core builds | On open, if it belongs to one |
 | **Labels** | One `type:` (task, bug, feature, research, docs, idea) + any `area:` (printer, pi, slicing, engine-build, discover, scanning, design, ui, ci, licensing, upstream, github) | On open; list in `tools/github/labels.tsv` |
 
 Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level issues are parents.
