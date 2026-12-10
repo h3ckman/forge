@@ -14,3 +14,5 @@
 **Licensing (D-23):** the sources are AGPL (Orca, Bambu, PrusaSlicer), LGPL (Cura) and CC0 (`fdm_materials`). We take facts, not expression; the EU's database right covers substantial extraction from a database, so **a lawyer reviews the sourcing before the library ships**. Not legal advice.
 
 Cura's lessons for profiles, settings and the engine: SlicerKit `docs/slicers/cura.md`.
+
+**Update (2026-12-10, Alex): learn from what profiles produce.** Slice our own reference models with every engine's CLI across the open and community-shared working profiles, measure the G-code, and sweep one setting at a time, to build an evidence-based settings dictionary, consensus values and our engine's spec; community submissions with outcomes welcome. SlicerKit `docs/profiles.md` › *Settings → G-code*.
