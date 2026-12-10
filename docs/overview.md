@@ -28,7 +28,7 @@ Open one app on the iPhone or iPad and go from "I need a thing" to "it's printin
 
 ## Non-goals for now
 - Many users or many printer brands. Design for an adapter; build one (Moonraker).
-- App Store distribution. The code is public; the app is AGPL-3.0 because the engine packages embed libslic3r; the app is installed personally (D-14).
+- App Store distribution, for now. The app is AGPL-3.0 because the engine packages embed libslic3r; a store release would need one of the routes in D-38 first.
 - Android or web apps before Forge 1.0 (only the habits that keep those ports cheap, D-29).
 - Replacing desktop slicers for deep manual tuning.
 - Writing our own slicer engine, CAD kernel, or firmware.

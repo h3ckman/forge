@@ -3,7 +3,7 @@
 **Status:** Decided (Alex) · **Updated:** 2026-12-09
 
 - All repos are public. Licenses per D-23 (AGPL-3.0 for the apps and engine packages, MPL-2.0 for the libraries, CC BY for docs). Third-party notices live in `third_party/*/LICENSE*`, each engine package's `NOTICE.md`, and an in-app Licenses screen.
-- Personal installs via Xcode/TestFlight; no App Store plans.
+- Personal installs via Xcode/TestFlight for now; a possible store release later depends on D-38.
 - **Public-repo hygiene (every repo, enforced in each `CLAUDE.md`):**
   - Never commit secrets: API keys, APNs `.p8`, Moonraker keys, Tailscale auth keys. Use `.env.example` and `*.local.*` templates; `.gitignore` the real files. gitleaks as a pre-commit hook and in CI.
   - Signing: Team ID and bundle-ID prefix in a gitignored local config (e.g., XcodeGen with a gitignored `project.local.yml`).

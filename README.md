@@ -51,4 +51,4 @@ flowchart LR
 | The apps ([forge-ios](https://github.com/h3ckman/forge-ios), [forge-android](https://github.com/h3ckman/forge-android)) | AGPL-3.0 (they link slicer engines built on libslic3r) |
 | [SlicerKit](https://github.com/h3ckman/SlicerKit) | MPL-2.0 core; AGPL-3.0 engines |
 
-The Forge name and logo aren't licensed. The full picture and the reasons: [D-23](docs/decisions/D-23-license-boundaries.md). Personal installs only; no App Store builds.
+The Forge name and logo aren't licensed. The full picture and the reasons: [D-23](docs/decisions/D-23-license-boundaries.md). Personal installs for now; a store release later would need the route in [D-38](docs/decisions/D-38-a-commercial-path-for-the-apps.md).

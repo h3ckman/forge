@@ -345,6 +345,18 @@
    "state": "open",
    "body": "**Question:** how much of [angelo-hub/orcaslicer](https://github.com/angelo-hub/orcaslicer) (\"Orca Mobile\": `deps/deps-ios.cmake`, iOS recipe changes, `ORCA_MOBILE`, `scripts/build_ios_core.sh`, `build_ios.yml`) can we cherry-pick, and would they join one upstream offer instead of two?\n\n**Why it matters:** it's most of the `deps/` iOS mode we planned. Reaching out to them is outside our repos, so it waits for Alex's OK.\n\n**Links:** [SlicerKit docs/orca-ios-fork.md \u203a Prior work](https://github.com/h3ckman/SlicerKit/blob/main/docs/orca-ios-fork.md)",
    "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/forge",
+   "title": "A commercial path for the apps: pick a route before any store release (D-38)",
+   "labels": [
+    "type:idea",
+    "area:licensing"
+   ],
+   "milestone": null,
+   "state": "open",
+   "body": "**The idea:** the Forge apps (never SlicerKit) might earn money if they're adopted. The apps are AGPL (they link libslic3r) and App Store terms conflict with that, so a store release needs a route: no AGPL code in the shipped app (D-32's permissive engine, or off-device slicing), paid services, or staying free.\n\n**Links:** [D-38](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-38-a-commercial-path-for-the-apps.md) \u00b7 question 18",
+   "close_comment": ""
   }
  ]
 }

@@ -20,6 +20,6 @@ A middle ground between open source and protecting the work: code that includes 
 
 - **MPL-2.0 code** never contains AGPL-derived code: written from scratch. Every source file starts with an SPDX line (`// SPDX-License-Identifier: MPL-2.0`, or `AGPL-3.0-only`, `GPL-3.0-only`).
 - **Copyright:** "the Forge authors" (git history); each author keeps their copyright.
-- **Contributions:** DCO sign-off, no CLA; a contribution comes in under the license of the files it touches. Trade-off: selling a commercial license on top of AGPL later would need a CLA first; revisit when outside contributors appear.
+- **Contributions:** SlicerKit and `forge`: DCO sign-off, no CLA; a contribution comes in under the license of the files it touches. The apps (`forge-ios`, `forge-android`): a CLA for outside contributions, so the app's own code can be offered under other terms later (D-38).
 - **Going forward:** every new package, dependency, copied snippet, asset, or model gets its license checked against this table before it lands (rule in each repo's agent file).
 - Not legal advice: talk to a lawyer before any commercial arrangement.
