@@ -211,14 +211,14 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] Strings in the String Catalog only; no platform names in shared docs, specs, or tokens
 - [ ] Recorded Moonraker traffic and slicing fixtures kept as plain files any platform's tests can read
 
-## Our own engine (D-32): decided, right after the MVP
+## Our own engine (D-32): starting now, in parallel
 - [x] Alex: licence and timing (question 15): right after the MVP; **MPL-2.0**, clean-room (2026-12-10)
 - [ ] Aim: the store build's on-device engine once the scoreboard says its prints are good enough, then a paid store build (D-38); first targets draft previews, quick estimates, bounded-memory slices
 - [ ] Alex: where our engine's code lives (its own repo or a folder in SlicerKit), before N0; contributions take the Forge CLA either way (D-32)
 - [ ] Define the scoreboard bar for "good enough for the store": the fixtures, profiles and test prints our engine must match (D-41)
 - [ ] Swap the store build's engine (one engine package for another behind the seam), with Orca kept in the open build and on the hub
 - [ ] While integrating Orca (Phase 2b): note what we'd do differently in SlicerKit `docs/native-engine.md`
-- [ ] N0 (was spike S15) right after the end-to-end MVP (Phase 2b), then SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase ([h3ckman/SlicerKit#7](https://github.com/h3ckman/SlicerKit/issues/7))
+- [ ] N0 now, in parallel, in Rust; from N1 the default engine for supported plates behind GCodeKit's G-code guard, Orca as the automatic fallback (SlicerKit `native-engine.md`); SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase ([h3ckman/SlicerKit#7](https://github.com/h3ckman/SlicerKit/issues/7))
 
 ## Engines everywhere (D-40): right after G1
 - [ ] OrcaCore: macOS, Android (arm64-v8a, x86_64) and WebAssembly cases in `build_core.sh` and the release matrix
@@ -265,4 +265,4 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 | S16 | Catalogue sources (D-33): official APIs, terms, keys, rate limits, license data per site | 1 session | Before Discover search |
 | S17 | 3MF metadata: do desktop OrcaSlicer, PrusaSlicer and Bambu Studio keep a Forge namespace on re-save? (D-42) | 1 session | Phase 2b |
 | S18 | iPad USB serial through a USBDriverKit extension (CDC-ACM) to a Marlin board; entitlements; store review (D-39 tier 2) | 2 sessions | After 1.0 |
-| S15 | Native engine N0 (D-32): spiral vase mode and walls-only slicing in Swift through `SlicingEngine`; speed, memory, size vs Orca; a vase and a cube shell printed; measurements that set scope and pace (no longer a go/no-go) | A few sessions | Right after Phase 2b |
+| S15 | Our engine N0 (D-32): spiral vase mode and walls-only slicing in Rust through `sk_engine.h`; speed, memory, size vs Orca; a vase and a cube shell printed; measurements that set scope and pace (no longer a go/no-go) | A few sessions | Now, in parallel |
