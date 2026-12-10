@@ -20,10 +20,10 @@ A middle ground between open source and protecting the work: code that includes 
 
 - **MPL-2.0 code** never contains AGPL-derived code: written from scratch. Every source file starts with an SPDX line (`// SPDX-License-Identifier: MPL-2.0`, or `AGPL-3.0-only`, `GPL-3.0-only`).
 - **Copyright:** "the Forge authors" (git history); each author keeps their copyright.
-- **Contributions:** SlicerKit and `forge`: DCO sign-off, no CLA; a contribution comes in under the license of the files it touches. The apps (`forge-ios`, `forge-android`): a CLA for outside contributions, so the app's own code can be offered under other terms later (D-38).
+- **Contributions:** SlicerKit's core, GCodeKit, PrinterKit, OrcaCore and `forge`: DCO sign-off, no CLA; a contribution comes in under the license of the files it touches. The apps (`forge-ios`, `forge-android`) **and our own engine (D-32)**: the **Forge CLA** for outside contributions, so their code can be offered under other terms later (D-38). One CLA for both: a licence grant to the Forge project (the contributor keeps their copyright; no assignment), broad enough to relicense and sublicense. Text and signing tool: roadmap › launch track.
 - **Going forward:** every new package, dependency, copied snippet, asset, or model gets its license checked against this table before it lands (rule in each repo's agent file).
 - Not legal advice: talk to a lawyer before any commercial arrangement.
 
 **Update (2026-12-10):** the native engine (D-32) is **MPL-2.0**, like SlicerKit's core: file-level copyleft, a patent grant, embeddable in closed apps and App Store builds, compatible with the AGPL apps. PrinterKit is published early as its own library (D-35). OrcaCore archives and SlicerKit's engine packages stay AGPL; their Android (Maven) and web (npm) packages carry the same split (D-40).
 
-**Update (2026-12-10, Alex):** our own engine (D-32) is written from scratch with no third-party copyleft code, so the Forge authors hold its copyright and the apps can ship it in free, paid and store builds under MPL-2.0. Whether its contributions also take a CLA (to keep relicensing possible) is question 19.
+**Update (2026-12-10, Alex):** our own engine (D-32) is written from scratch with no third-party copyleft code, so the Forge authors hold its copyright and the apps can ship it in free, paid and store builds under MPL-2.0. Its contributions take the Forge CLA (question 19, answered 2026-12-10).

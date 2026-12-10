@@ -21,7 +21,7 @@ Runs alongside the phases. Alex posts; Claude drafts.
 - [ ] Invite the other mobile Orca ports (OrcaPad, Orca Slicer Mobile, SliceBeam) to build on `sk_engine.h` or SlicerKit's packages (D-40)
 - [ ] **Launch kit:** landing page (GitHub Pages), 60–90 s demo video, iPhone and iPad screenshots, privacy policy ("collects nothing"), App Store privacy labels, an honest limits page, licences and a source link in the app
 - [ ] `CONTRIBUTING.md` in each repo (DCO for libraries, CLA for apps), `good first issue` labels, connector and profile contributions documented (forge-ios's is in [h3ckman/forge-ios#11](https://github.com/h3ckman/forge-ios/pull/11))
-- [ ] Alex: pick the CLA text and how contributors sign it (for example a CLA bot), before the first outside PR to an app
+- [ ] Alex: pick the **Forge CLA** text (a licence grant, no assignment; for the apps and our own engine, D-23) and how contributors sign it (for example CLA Assistant Lite, which keeps signatures in the repo), before the first outside PR to an app or the engine; a lawyer reads it first
 - [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
 - [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); a fallback build ready (hub slicing, later our own engine). ~~Alex confirms D-38's store engine~~ (2026-12-10: Orca now, our own engine next)
 - [ ] **Store gate:** free App Store release; posts for r/ipad, r/iosapps, Product Hunt; reach out to YouTube makers who review apps
@@ -211,6 +211,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 ## Our own engine (D-32): decided, right after the MVP
 - [x] Alex: licence and timing (question 15): right after the MVP; **MPL-2.0**, clean-room (2026-12-10)
 - [ ] Aim: the store build's on-device engine once the scoreboard says its prints are good enough, then a paid store build (D-38); first targets draft previews, quick estimates, bounded-memory slices
+- [ ] Alex: where our engine's code lives (its own repo or a folder in SlicerKit), before N0; contributions take the Forge CLA either way (D-32)
 - [ ] Define the scoreboard bar for "good enough for the store": the fixtures, profiles and test prints our engine must match (D-41)
 - [ ] Swap the store build's engine (one engine package for another behind the seam), with Orca kept in the open build and on the hub
 - [ ] While integrating Orca (Phase 2b): note what we'd do differently in SlicerKit `docs/native-engine.md`
