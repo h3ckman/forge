@@ -123,11 +123,16 @@ Feature views know nothing about where they sit. Containers arrange them per cla
 ## The 3D canvas, the same everywhere
 | Action | Touch | Pointer | Keyboard |
 |---|---|---|---|
-| Orbit | One-finger drag | Drag | Arrow keys with ⌥/Alt |
+| Orbit | One-finger drag on empty space | Drag on empty space | Arrow keys with ⌥/Alt |
 | Pan | Two-finger drag | Right- or middle-drag; two-finger trackpad scroll | Shift + arrows |
 | Zoom | Pinch | Scroll wheel; trackpad pinch | ⌘/Ctrl + plus or minus |
-| Select / move | Tap / drag a gizmo handle (Pencil for precision) | Click / drag | Arrows nudge the selection |
-| Reset view | Double-tap with two fingers | Double-click the background | ⌘/Ctrl + 0 |
+| Select | Tap | Click | Esc deselects |
+| Move / rotate / scale | Drag the selected object across the bed, or drag a handle; long-press picks up any object; the Pencil grabs directly with finer snapping | Drag | Arrows nudge the selection; M, R, S pick the tool; F lays on a face |
+| Undo / redo | Two-finger tap / three-finger tap | Menu bar | ⌘/Ctrl + Z / ⇧⌘Z |
+| Tool cycle | Pencil double-tap or squeeze | — | M, R, S |
+| Reset view | Double-tap empty space | Double-click the background | ⌘/Ctrl + 0 |
+
+_Updated 2026-12-10 after the 3D-controls review (`research/ux-landscape.md`, "Plate canvas"): reset moved from a two-finger double tap to a double tap on empty space, because a two-finger tap now undoes (Nomad, Procreate); drags on the selected object move it (PrusaSlicer, Quick Look). The numbers (orbit rate, snapping steps, home view) are in forge-ios `docs/workspace.md`, shared with SlicerKit's G-code preview._
 
 ## Testing all sizes
 - Every screen has Xcode previews at compact, medium, expanded, and large widths, plus compact height, and at a large accessibility text size.

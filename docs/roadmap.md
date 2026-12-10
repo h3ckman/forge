@@ -105,11 +105,11 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built on the published packages.
 - [ ] Add SlicerKit at its published version (products `SlicerKit`, `SlicerKitOrca`) (`upToNextMinor` from 0.1.0; `Package.resolved` pins them); a small Forge seam around `SlicingSession` so tests use a fake `SlicingEngine`; one smoke test with the real engine
 - [ ] Profiles: Orca's Creality Ender-3 Pro machine profile + Alex's Cura settings mapped to process/filament profiles (0.12 detail PLA+, 0.2 standard PLA+, …) in `profiles/`; import/export
-- [ ] Workspace (`ui-design.md`) in Prepare and Preview: navigator, canvas, inspector on iPad; canvas + bottom sheet on iPhone. Plate (move/rotate/scale, lay flat, center, fit), profile pickers, results (time, grams, warnings, slicer and version)
+- [ ] Workspace (`ui-design.md`) in Prepare and Preview: navigator, canvas, inspector on iPad; canvas + bottom sheet on iPhone. Plate (move/rotate/scale, lay flat, center, fit), profile pickers, results (time, grams, warnings, slicer and version). **Prepare built ahead of G1** against a stand-in slicer, with `ModelViewer`'s `PlateCanvas` ([h3ckman/forge-ios#12](https://github.com/h3ckman/forge-ios/issues/12)); Preview and the real profiles wait for SlicerKit
 - [ ] Settings inspector: common settings first, then all settings rendered from the engine's schema (search, modes, override badges)
 - [ ] G-code preview with a layer scrubber (GCodeKit's `GCodePreview` inside `ModelViewer`), colored by the G-code feature-color tokens
 - [ ] Big plates: show SlicerKit's `estimate()` before slicing; memory-pressure cancel with advice; slices continue in the background (`BGContinuedProcessingTask` after a few seconds, notification when done)
-- [ ] iPad: keyboard shortcuts and menu-bar commands (⌘O, ⌘R, ⌘P, ⌘1–5), drag and drop from Files, Pencil gizmo handling
+- [ ] iPad: keyboard shortcuts and menu-bar commands (⌘O, ⌘R, ⌘P, ⌘1–5), drag and drop from Files, Pencil gizmo handling (Prepare's part built in forge-ios#12: ⌘O, ⌘R, ⌘Z, ⌘0, M/R/S/F, drop from Files, Pencil grabs with fine snapping; ⌘P and ⌘1–5 wait for Print and the other modes; Pencil untested on a device)
 - [ ] Slice result → send through the printer's connector, or export (flow 1) → write `slice.json` (engine id and version, SlicerKit version, profile hashes) + `hardware.md` into the iteration folder; provenance also in the 3MF's metadata if S17 says it survives (D-42)
 - [ ] Hardware snapshot editor (nozzle, hotend, extruder, bed, material) in Printer → Hardware
 - [ ] Ask SlicerKit for what the slice screen needs (object labels, arrange/orient, supports) → its M2
