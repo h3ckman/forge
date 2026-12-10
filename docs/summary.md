@@ -1,9 +1,20 @@
 # Forge in one page
 
-_The whole project for someone new to it: what it is, how the pieces fit, where it stands, who does what. Kept current; the detail lives in [`overview.md`](overview.md), [`roadmap.md`](roadmap.md) and the decisions._
+_The whole project for someone new to it: what it is, what it solves, how the pieces fit and why they're split this way, where it stands, who does what. Kept current; the detail lives in [`overview.md`](overview.md), [`roadmap.md`](roadmap.md) and the decisions. Explaining it to someone: [`pitch.md`](pitch.md)._
 
 ## The goal
-An all-in-one 3D-printing app for iPhone and iPad: get a model (import it, scan it, or describe it), **slice it on the phone**, send it to your own printer, and watch it print. No desktop slicer, no cloud, nothing leaves the device unless you send it to your printer. Android and the web come after 1.0.
+An all-in-one 3D-printing app for iPhone and iPad: get a model (import it, scan it, or describe it), **slice it on the phone**, send it to your own printer, and watch it print. No desktop slicer, no cloud, nothing leaves the device unless you send it to your printer. Android and the web come after 1.0, each a native app of its own in the same family.
+
+## What it has to be
+- **On the device and private:** slicing, scanning and design run on the phone; no account, no cloud, nothing uploaded unless you send it to your printer (D-24).
+- **Native and fast:** a real app per platform (SwiftUI on iPhone and iPad, Kotlin on Android, the web as its own app), with the desktop engines' speed and output, not a web view or a remote server (D-29).
+- **Local and yours:** your printer on your network (Klipper), your project folders, every version of a print recorded with what it was sliced for (D-12).
+- **Use as much or as little as you want:** every piece works alone, the libraries included (D-36).
+
+## What it solves
+- **For people who print:** today it's a desktop slicer, an SD card or a vendor cloud, and separate apps for control, models and notes. Forge is one private app from idea to print, on the device in your pocket.
+- **For developers:** there's no embeddable slicing library for phones. SlicerKit is one, engine-neutral and open; OrcaCore publishes OrcaSlicer's engine prebuilt per platform, so nobody has to fight its build again.
+- **For OrcaSlicer:** its engine reaches platforms its desktop app doesn't, through changes small enough to take upstream.
 
 ## Why it's hard
 Slicing (turning a 3D model into the G-code a printer runs) is done by large C++ desktop engines such as OrcaSlicer and PrusaSlicer. They aren't built for phones, so real slicing on iOS is rare. The core bet is a desktop-grade engine running on the phone behind a clean Swift API.
@@ -22,13 +33,21 @@ flowchart TB
 2. **SlicerKit** (`h3ckman/SlicerKit`): a Swift library with one engine-neutral API for slicing on Apple devices. It wraps the Orca core and a small C++ adapter (the "shim") in one framework behind a stable C interface (`sk_engine.h`). The interface and the shim are the same on every platform (only the packaging differs), and engines are swappable: OrcaSlicer now, PrusaSlicer later, perhaps our own engine one day. It also contains **GCodeKit**, for reading and previewing G-code. The core is MPL-2.0 (anyone can build on it); the engine packages are AGPL-3.0, like the slicers they wrap. CI publishes versioned releases.
 3. **Forge** (`h3ckman/forge-ios`, with the plan in `h3ckman/forge`): the app. It depends only on published SlicerKit versions and never touches CMake, C++ or Orca. It talks to the printer (Klipper and Moonraker on a Raspberry Pi), works with your existing project folders, and will slice on the device.
 
-Why the layers: the app never depends on an engine's internals, so a better engine slots in without rewriting it; each layer can be released, tested, and reused on its own (D-36); and the iOS build work can go back upstream to OrcaSlicer.
+## Why it's split this way
+| Split | Why |
+|---|---|
+| **OrcaCore is a fork, not a copy** | Orca's own build gains a core-only mode per platform; each Orca release rebases cleanly, and the changes can go upstream. The desktop app's source stays, unbuilt |
+| **SlicerKit is its own open-source library** | Other developers can slice in their apps; MPL-2.0 core so anyone can use it, AGPL engine packages because the slicers are AGPL. Never sold (D-38) |
+| **Engines plug in behind one C interface** | The app never depends on an engine's internals: OrcaSlicer now, PrusaSlicer next, a permissive engine of our own possibly later (D-32), without rewriting the app. The interface and adapter are the same on every platform |
+| **Each app is native, per platform** (`forge-ios`, `forge-android`, web later) | Each is a first-class product on its platform, sharing engines, file formats, design tokens and flows rather than UI code (D-29) |
+| **Each layer uses only released versions of the one below** | The app never touches CMake or C++; every layer is tested and released on its own |
+| **Licences are kept apart on purpose** | The AGPL engines can't be charged for as such; keeping them in their own packages keeps a paid app or subscription possible later through the routes in D-38, while the libraries stay open for everyone (D-23) |
 
 ## Where it stands (2026-12-10)
 - **Printer:** an Ender 3 Pro running Klipper on a Raspberry Pi 5, set up from a Mac by the scripts in [`infra/pi`](../infra/pi/README.md).
 - **App:** the Printer tab (live status and controls, tried on the real printer) and the Projects tab (reads your own model folders without changing them) work.
 - **Engine:** OrcaSlicer 2.5.3 builds for iOS from the fork and slices through SlicerKit's Swift API on the iPhone Simulator: a 20 mm cube in about 0.04 s, all tests passing. The engine adds about 26 MB to a download.
-- **Releases:** the CI pipelines run end to end; the first Orca core release, SlicerKit version, and the app's switch to published versions are pending.
+- **Releases:** the CI pipelines are in place; the first OrcaCore release (`core-v2.5.3-r1`) is building, then the first SlicerKit version and the app's switch to published versions.
 - **Next:** the slicing screen in the app, a test on a real iPhone (speed and memory), and the first published versions (gate G1).
 
 ## Who does what
@@ -36,4 +55,4 @@ Why the layers: the app never depends on an engine's internals, so a better engi
 - Much of the code is written with Claude Code under that direction, tracked in GitHub issues and the Forge Project ([`guides/github.md`](guides/github.md)).
 
 ## In one line
-An iPhone and iPad app that slices 3D models on the device with a real desktop-grade engine, plus a reusable Swift library and an iOS build of OrcaSlicer that others can use too.
+Native apps that slice 3D models on the device with a real desktop-grade engine, private and local, plus an open slicing library and a per-platform build of OrcaSlicer's engine that others can use too.

@@ -8,7 +8,8 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 
 | Doc | For |
 |---|---|
-| [`summary.md`](summary.md) | The whole project in one page, to share: goal, layers, status, who does what |
+| [`summary.md`](summary.md) | The whole project in one page, to share: goal, principles, what it solves, layers and why they're split, status |
+| [`pitch.md`](pitch.md) | Explaining it by audience: what to say, which files to show, in what order |
 | [`overview.md`](overview.md) | Vision, principles, scope ladder, glossary |
 | [`roadmap.md`](roadmap.md) | Gates, phases, tasks, spikes, the 1.0 bar |
 | [`architecture.md`](architecture.md) | Components, package boundaries, flows, data layout, security |
