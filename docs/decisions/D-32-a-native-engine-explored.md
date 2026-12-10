@@ -7,3 +7,5 @@ Alex asked why depend on other projects' slicer builds at all, now that AI write
 **Update (2026-12-09):** a permissive engine is also the cleanest route to a possible App Store release of the Forge apps, since the shipped app would contain no AGPL code (D-38).
 
 **Update (2026-12-09, Alex):** start with OrcaSlicer for the first end-to-end version, learn along the way what our own engine should be (SlicerKit `docs/native-engine.md` keeps the notes), then follow quickly: spike S15 right after the MVP. Not a pivot: the engine sits behind SlicerKit's ABI.
+
+**Maintenance is the unknown (Alex, 2026-12-09):** nobody knows yet how hard it is to keep our own slicer going for years (bug reports from many printers, new features people expect, keeping up with what Orca and Prusa ship). Spike S15 measures it before any go: effort per feature, the test and print-validation setup it needs, and how much a narrow scope (FDM, common printers, PLA/PETG first) keeps it small. OrcaSlicer stays supported behind SlicerKit's ABI, so a no-go costs nothing but the spike.

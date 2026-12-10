@@ -2,7 +2,7 @@
 
 **Status:** Proposed (Alex's direction, 2026-12-09); the route is **Open** · **Updated:** 2026-12-09
 
-Forge and SlicerKit are personal, unpaid work, done so they're genuinely useful. If enough people adopt it, the Forge apps (never SlicerKit) might earn money later, for example the iOS app in the App Store. Nothing changes today, but choices from now on keep that door open.
+Forge and SlicerKit are personal, unpaid work, done so they're genuinely useful. **Free for a while, or forever, is fine** (Alex, 2026-12-09). But if a user base makes it an option, a paid app or a **subscription** for the Forge apps (never SlicerKit) should be possible without rework. So nothing changes today, and choices from now on keep that door open: plan for it, don't build for it.
 
 **The catch:** the apps are AGPL-3.0 because they link OrcaSlicer's engine (libslic3r). Selling AGPL software is allowed, but:
 - Anyone may rebuild and give away the same app from its source.
@@ -10,8 +10,13 @@ Forge and SlicerKit are personal, unpaid work, done so they're genuinely useful.
 
 **Routes that keep the option open** (to decide before any store release):
 1. **No AGPL code in the shipped app:** on-device slicing through SlicerKit's own permissive engine (D-32, clean-room), with Orca and Prusa slicing kept for builds outside the store, or done off the device (on the user's Pi through forge-hub, D-05). This is the strongest reason to pursue D-32.
-2. **Sell what isn't the AGPL code:** optional hosted services (remote access, notifications, cloud slicing, the catalogue's extras), support, or a paid build under our own brand, with the AGPL source public.
+2. **Sell what isn't the AGPL code:** a subscription for optional hosted services (remote access without Tailscale, push notifications through our server, cloud slicing, catalogue extras, sync), support, or a paid build under our own brand, with the AGPL source public. A subscription fits this best: it pays for running servers, which the free app doesn't need.
 3. **Stay free and AGPL;** earn through sponsorship. The fallback if neither of the above works.
+
+**Planned for, not built (so a paid tier needs no rework):**
+- **Features stay separable:** anything that could be paid later (hosted services, cloud features) is optional and behind a clear seam: the app works fully without it (D-36), so it can be added or switched on later.
+- **Account-free by default:** the app never requires an account; a paid tier would add one only for the services that need it.
+- **Store-ready basics when the time comes:** privacy policy, App Store privacy labels, StoreKit for purchases or subscriptions; none of it now.
 
 **What this means now:**
 - **Own the app's code.** For outside contributions to `forge-ios` and `forge-android`, use a contributor license agreement (CLA) so the app's own code can be offered under other terms later; SlicerKit keeps DCO only (D-23).
