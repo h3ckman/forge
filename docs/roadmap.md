@@ -32,6 +32,7 @@ Goal: print from a desktop slicer with no SD card, monitor and get notified on t
 
 ## Phase 1: App skeleton + Moonraker control + projects (M)
 Goal: a daily-driver app for printer control on iPhone and iPad, with projects in iCloud Drive, built so later platforms can share its contracts and design (D-29).
+- [ ] GitHub setup per D-37 (`guides/github.md`): labels and milestones in each repo, the "Forge" Project, issue forms, security settings, rulesets; roadmap tasks become issues as they start
 - [x] GitHub repos `h3ckman/forge` and `h3ckman/forge-ios` created (Alex, 2026-12-09; both empty)
 - [x] First push of each (2026-12-09); `LICENSE` files per D-23 in every repo and MPL package (2026-12-09)
 - [ ] gitleaks pre-commit hook + CI check in each repo; `.gitignore` (local configs, `.env`, build outputs, `.claude/settings.local.json`), `.env.example`, gitleaks pre-commit hook + CI check (D-14); review docs for personal details first
@@ -188,7 +189,8 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 ## Community and upstream track (alongside Phases 1–5)
 - [x] License files per D-23 (2026-12-09): AGPL-3.0 for the apps and engine folders, MPL-2.0 for SlicerKit's core, forge's code, and each MPL package in `forge-ios/Packages/`, CC BY 4.0 for `forge/docs/`, GPL-3.0 note on `printer.cfg`
 - [ ] Each engine package follows its upstream's conventions from day one: `AGENTS.md`, clang tooling, Catch2, `CONTRIBUTING.md` with DCO (D-22)
-- [ ] Forks of OrcaSlicer (and later PrusaSlicer) under the organization, used as workshops: topic branches for our patches and upstream PRs (D-28)
+- [x] OrcaSlicer fork created: `h3ckman/OrcaSlicer` (2026-12-09)
+- [ ] iOS support in the fork's own CMake on `ios/v2.5.3`; SlicerKit builds from it; offered upstream once it builds cleanly (SlicerKit SK-21, `orca-ios-fork.md`). PrusaSlicer the same way after G2 (D-28)
 - [ ] After SlicerKit 0.1.0 + golden parity, with Alex's OK: small upstream PRs, then a GitHub Discussion with the OrcaSlicer maintainers; PrusaSlicer after G2
 - [ ] SlicerKitOrca's iOS build re-expressed in Orca's CMake (`deps-ios.cmake`, iOS toolchain); the patch set keeps shrinking
 

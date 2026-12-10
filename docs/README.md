@@ -23,6 +23,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | [`guides/print-server.md`](guides/print-server.md) | What the Pi setup does, step by step (the scripts are in `infra/pi`) |
 | [`guides/orca-cli.md`](guides/orca-cli.md) | OrcaSlicer's command line, for the hub and tests |
 | [`guides/working-with-claude.md`](guides/working-with-claude.md) | Chat ↔ Code relay, start ritual, order of work across repos, kickoff prompts |
+| [`guides/github.md`](guides/github.md) | Issues, the Project, labels, milestones, and the GitHub settings we use (D-37) |
 
 **Decisions and plans**
 
