@@ -1,5 +1,7 @@
 # OrcaSlicer CLI notes
 
+_**Exact flag list:** [`orca-cli-flags.md`](orca-cli-flags.md), generated from OrcaSlicer's own source for the version we ship (`tools/orca/cli_reference.py`; 61 options in 2.5.3). Where it and this page disagree, the generated list wins. Printago's reference also lists flags OrcaSlicer 2.5.3 doesn't define (`--export-png`, `--camera-view`, `--skip-useless-pick`, `--import-positions`, `--check-preset`, `--estimate-mode`, `--switch-process`, `--old-to-new-filament-map`); they look inherited from Bambu Studio, whose CLI has them. Orca's code still reads a few of those keys, but its parser has no definition for them, so they're probably rejected (check in spike S1)._
+
 _Reviewed 2026-12-09 from Printago's third-party reference (printago.io/slicer-cli/orca: the index, the long-form guide, and all 71 flag pages). Printago reverse-engineered it from `--help` and the source; it's current to OrcaSlicer 2.5.3. Verify details against the real binary in spike S1 before relying on them._
 
 ## Where we use the CLI
