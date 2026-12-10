@@ -104,7 +104,7 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 ## Phase 2b: Slicing in Forge (M, after G1)
 Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built on the published packages.
 - [ ] Add SlicerKit at its published version (products `SlicerKit`, `SlicerKitOrca`) (`upToNextMinor` from 0.1.0; `Package.resolved` pins them); a small Forge seam around `SlicingSession` so tests use a fake `SlicingEngine`; one smoke test with the real engine
-- [ ] Profiles: Orca's Creality Ender-3 Pro machine profile + Alex's Cura settings mapped to process/filament profiles (0.12 detail PLA+, 0.2 standard PLA+, …) in `profiles/`; import/export
+- [ ] Profiles: Orca's Creality Ender-3 Pro machine profile + Alex's Cura settings mapped to process/filament profiles (0.12 detail PLA+, 0.2 standard PLA+, …) in `profiles/`; import/export (upstream Orca profiles until our own library, D-44, is ready)
 - [ ] Workspace (`ui-design.md`) in Prepare and Preview: navigator, canvas, inspector on iPad; canvas + bottom sheet on iPhone. Plate (move/rotate/scale, lay flat, center, fit), profile pickers, results (time, grams, warnings, slicer and version). **Prepare built ahead of G1** against a stand-in slicer, with `ModelViewer`'s `PlateCanvas` ([h3ckman/forge-ios#12](https://github.com/h3ckman/forge-ios/issues/12)); Preview and the real profiles wait for SlicerKit
 - [ ] Settings inspector: common settings first, then all settings rendered from the engine's schema (search, modes, override badges)
 - [ ] G-code preview with a layer scrubber (GCodeKit's `GCodePreview` inside `ModelViewer`), colored by the G-code feature-color tokens
