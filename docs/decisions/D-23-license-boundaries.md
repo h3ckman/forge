@@ -25,3 +25,5 @@ A middle ground between open source and protecting the work: code that includes 
 - Not legal advice: talk to a lawyer before any commercial arrangement.
 
 **Update (2026-12-10):** the native engine (D-32) is **MPL-2.0**, like SlicerKit's core: file-level copyleft, a patent grant, embeddable in closed apps and App Store builds, compatible with the AGPL apps. PrinterKit is published early as its own library (D-35). OrcaCore archives and SlicerKit's engine packages stay AGPL; their Android (Maven) and web (npm) packages carry the same split (D-40).
+
+**Update (2026-12-10, Alex):** our own engine (D-32) is written from scratch with no third-party copyleft code, so the Forge authors hold its copyright and the apps can ship it in free, paid and store builds under MPL-2.0. Whether its contributions also take a CLA (to keep relicensing possible) is question 19.

@@ -8,7 +8,8 @@ Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-wee
 | **G1** | SlicerKit 0.1.0 with its OrcaSlicer engine is published on GitHub: tags, the engine binary attached to the release, DocC online, the sample app building from the releases (D-31, SlicerKit SK-26) | Phase 2b |
 | **G2** | SlicerKit 0.2.0 with SlicerKitPrusa is published, and both engines pass SlicerKit's conformance kit in one app | Phase 2c in Forge |
 | **Beta** | Forge public beta on TestFlight: the beta bar in D-43 (import → slice on device → preview → send through Moonraker or OctoPrint, or export → Printer tab → projects with slice records), under the new name | Maker launch (D-43) |
-| **Store** | A free App Store release (D-38's store engine confirmed by Alex) | Store launch |
+| **Store** | A free App Store release with Orca on device (D-38, confirmed by Alex 2026-12-10) | Store launch |
+| **Own engine in the store** | Our own MPL engine passes the scoreboard's bar for everyday prints and becomes the store build's on-device engine; a paid store build becomes possible (D-32, D-38) | Paid build |
 | **1.0** | The all-in-one bar below | — |
 
 ## Launch track (D-43): ship early, on every front
@@ -22,7 +23,7 @@ Runs alongside the phases. Alex posts; Claude drafts.
 - [ ] `CONTRIBUTING.md` in each repo (DCO for libraries, CLA for apps), `good first issue` labels, connector and profile contributions documented (forge-ios's is in [h3ckman/forge-ios#11](https://github.com/h3ckman/forge-ios/pull/11))
 - [ ] Alex: pick the CLA text and how contributors sign it (for example a CLA bot), before the first outside PR to an app
 - [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
-- [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); Alex confirms D-38's store engine; a fallback build ready (hub slicing, later the native engine)
+- [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); a fallback build ready (hub slicing, later our own engine). ~~Alex confirms D-38's store engine~~ (2026-12-10: Orca now, our own engine next)
 - [ ] **Store gate:** free App Store release; posts for r/ipad, r/iosapps, Product Hunt; reach out to YouTube makers who review apps
 - [ ] Measures reviewed monthly in the log: testers, outside issues and PRs, stars, SlicerKit dependants, ratings
 
@@ -207,11 +208,13 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] Strings in the String Catalog only; no platform names in shared docs, specs, or tokens
 - [ ] Recorded Moonraker traffic and slicing fixtures kept as plain files any platform's tests can read
 
-## Native engine (D-32): right after the MVP
+## Our own engine (D-32): decided, right after the MVP
 - [x] Alex: licence and timing (question 15): right after the MVP; **MPL-2.0**, clean-room (2026-12-10)
-- [ ] Aim: the store build's on-device engine once the scoreboard says its prints are good enough (D-38); first targets draft previews, quick estimates, bounded-memory slices
+- [ ] Aim: the store build's on-device engine once the scoreboard says its prints are good enough, then a paid store build (D-38); first targets draft previews, quick estimates, bounded-memory slices
+- [ ] Define the scoreboard bar for "good enough for the store": the fixtures, profiles and test prints our engine must match (D-41)
+- [ ] Swap the store build's engine (one engine package for another behind the seam), with Orca kept in the open build and on the hub
 - [ ] While integrating Orca (Phase 2b): note what we'd do differently in SlicerKit `docs/native-engine.md`
-- [ ] Spike S15 right after the end-to-end MVP (Phase 2b); if go, SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase ([h3ckman/SlicerKit#7](https://github.com/h3ckman/SlicerKit/issues/7))
+- [ ] N0 (was spike S15) right after the end-to-end MVP (Phase 2b), then SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase ([h3ckman/SlicerKit#7](https://github.com/h3ckman/SlicerKit/issues/7))
 
 ## Engines everywhere (D-40): right after G1
 - [ ] OrcaCore: macOS, Android (arm64-v8a, x86_64) and WebAssembly cases in `build_core.sh` and the release matrix
@@ -258,4 +261,4 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 | S16 | Catalogue sources (D-33): official APIs, terms, keys, rate limits, license data per site | 1 session | Before Discover search |
 | S17 | 3MF metadata: do desktop OrcaSlicer, PrusaSlicer and Bambu Studio keep a Forge namespace on re-save? (D-42) | 1 session | Phase 2b |
 | S18 | iPad USB serial through a USBDriverKit extension (CDC-ACM) to a Marlin board; entitlements; store review (D-39 tier 2) | 2 sessions | After 1.0 |
-| S15 | Native engine N0 (D-32): spiral vase mode and walls-only slicing in Swift through `SlicingEngine`; speed, memory, size vs Orca; a vase and a cube shell printed; go or no-go | A few sessions | After G1, if Alex says go |
+| S15 | Native engine N0 (D-32): spiral vase mode and walls-only slicing in Swift through `SlicingEngine`; speed, memory, size vs Orca; a vase and a cube shell printed; measurements that set scope and pace (no longer a go/no-go) | A few sessions | Right after Phase 2b |

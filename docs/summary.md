@@ -40,7 +40,7 @@ flowchart TB
 |---|---|
 | **OrcaCore is a fork, not a copy** | Orca's own build gains a core-only mode per platform; each Orca release rebases cleanly, and the changes can go upstream. The desktop app's source stays, unbuilt |
 | **SlicerKit is its own open-source library** | Other developers can slice in their apps; MPL-2.0 core so anyone can use it, AGPL engine packages because the slicers are AGPL. Never sold (D-38) |
-| **Engines plug in behind one C interface** | The app never depends on an engine's internals: OrcaSlicer now, PrusaSlicer next, a permissive engine of our own possibly later (D-32), without rewriting the app. The interface and adapter are the same on every platform |
+| **Engines plug in behind one C interface** | The app never depends on an engine's internals: OrcaSlicer now, PrusaSlicer next, our own engine soon (MPL-2.0, written from scratch, D-32), which becomes the store build's engine once its prints are good, without rewriting the app. The interface and adapter are the same on every platform |
 | **Each app is native, per platform** (`forge-ios`, `forge-android`, web later) | Each is a first-class product on its platform, sharing engines, file formats, design tokens and flows rather than UI code (D-29) |
 | **Each layer uses only released versions of the one below** | The app never touches CMake or C++; every layer is tested and released on its own |
 | **Licences are kept apart on purpose** | The AGPL engines can't be charged for as such; keeping them in their own packages keeps a paid app or subscription possible later through the routes in D-38, while the libraries stay open for everyone (D-23) |

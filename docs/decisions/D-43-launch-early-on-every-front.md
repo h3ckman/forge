@@ -1,6 +1,6 @@
 # D-43 · Launch early, on every front
 
-**Status:** Decided (Alex, 2026-12-10): ship as soon as possible, publish to the App Store, announce on Reddit and wherever developers and makers are; rename before the first public post. The store build's engine is D-38's open point · **Updated:** 2026-12-10
+**Status:** Decided (Alex, 2026-12-10), including the store build's engine (D-38): Orca now, our own engine next · **Updated:** 2026-12-10
 
 **Why now:** software is moving fast, and three hobby iOS Orca ports appeared in 2026 (`research/market-gaps.md`). The first usable, well-presented, open project gets the users, the contributors and the upstream conversation. Ship small and often rather than waiting for the 1.0 bar (`roadmap.md`).
 
@@ -9,7 +9,7 @@
 |---|---|---|---|
 | **Developers** | SlicerKit 0.1 + OrcaCore's first release (G1), with docs, the sample app, the scoreboard (D-41) | G1: the earliest launch | Swift Forums (Related Projects), r/swift, r/iOSProgramming, Swift Package Index, Hacker News (Show HN), iOS Dev Weekly |
 | **Makers, beta** | Forge public beta on **TestFlight** | G1 + the beta bar below | r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (read each subreddit's self-promotion rules first), Klipper's Discourse, Printables (an article) |
-| **Makers, store** | Free App Store release | After the beta settles and D-38's store route is confirmed | The same, plus r/ipad, r/iosapps, Product Hunt, YouTube makers who review apps |
+| **Makers, store** | Free App Store release with Orca on device (D-38); later the same app on our own engine, plus a paid build | After the beta settles | The same, plus r/ipad, r/iosapps, Product Hunt, YouTube makers who review apps |
 | **Upstream** | The core-only build offered to OrcaSlicer (D-40) | With G1 | A GitHub Discussion, then small PRs (Alex approves contacting maintainers) |
 Android developers (an AAR on Maven Central) and web developers (npm) get the same treatment when those packages ship (D-40): r/androiddev, r/KotlinAndroid, r/webdev.
 
