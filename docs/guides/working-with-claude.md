@@ -1,0 +1,66 @@
+# Handing the plan to Claude Code
+
+_Status: proposed (D-30), 2026-12-09. How a new Claude session (Claude Code in a repo, or the Claude agent in Xcode) picks up this plan, what order it works in, and how its findings come back to planning._
+
+## Why a handoff, and what it's for
+The plan was made in Claude chat: research, decisions, docs. The building happens in Claude Code inside the repos, which sees what chat can't: the real files, the installed Xcode, compiler errors, test results, the actual behavior of the scripts. Moving between the two catches gaps, much like asking a second reviewer with different tools. So the first job of a new Code session isn't to execute the plan; it's to **check it against reality, write its own interpretation, and say where it disagrees**. Then build.
+
+## The relay
+1. **Chat** researches, decides, and writes the docs in each repo (synced to the claude.ai Project, so later chats see them).
+2. **Code** runs the start ritual, writes its plan and a list of gaps, gets a go-ahead, then builds in the order below.
+3. **Code** ends every session by updating the session log, roadmap boxes, and decisions, including open questions.
+4. **Chat** reads those (from the Project or the repo) when planning what's next, and updates the docs.
+
+## Start ritual (every session, every repo)
+1. **Read** the repo's `CLAUDE.md` / `AGENTS.md`, the read-first docs it lists, and the newest session-log entries.
+2. **Check reality before trusting the docs:** `xcodebuild -version`, `swift --version`, `git status`, which repos exist in `~/Development`, the lock files, the versions of tools the scripts call. A doc can be out of date; the machine isn't.
+3. **Write an interpretation in plan mode** (`claude --permission-mode plan`, or Shift+Tab until the status bar shows plan mode): what the task is, the steps, the risks, everything in the docs that looks wrong, missing, or contradictory (with evidence), and questions only Alex can answer. Decide everything else yourself and say what you decided.
+4. **Build** in small steps, verifying each (it compiles, the test runs, the script got past the step).
+5. **Close the loop:** session-log entry (what changed, what you learned, what's next, questions), roadmap boxes, decisions changed in the same commit as the code.
+
+Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs this ritual when you type it.
+
+## Order of work across the repos
+| # | Where | What | Gate |
+|---|---|---|---|
+| 0 | The Mac | `SlicerKit`, `forge`, and `forge-ios` side by side in `~/Development` (repos exist on GitHub; D-35) | — |
+| 1 | SlicerKit | **Day one:** start `engines/orca/scripts/build-core.sh --slice ios-simulator`; it runs for hours | — |
+| 2 | The printer | Phase 0: Klipper with `forge/infra/pi` (flash the card, boot, `deploy.sh mcu-flash`, D-34). Alex does the hands-on work; Claude helps with configs and never touches the printer without asking | — |
+| 3 | SlicerKit | M0 track B: package skeleton, `SKTestEngine`, ABI schemas, Linux and simulator CI | — |
+| 4 | SlicerKit (`engines/orca`) | M0 track A: first light, minimal shim, a cube sliced from Swift, the 2.5.3 port in the fork, CI | — |
+| 5 | forge + forge-ios | Phase 1: portable packages, tokens, and `spec/` in `forge`; app skeleton, Moonraker client, projects, adaptive shell with Discover · Create · Projects · Printer + Search in `forge-ios` | Runs alongside 3–6 |
+| 6 | SlicerKit | M1, then publish 0.1.0 with the OrcaSlicer engine (Alex approves the release) | **G1** |
+| 7 | forge-ios | Phase 2b: slicing in the app, against the published packages | After G1 |
+| 8 | SlicerKit (`engines/prusa`) | M2, then publish 0.2.0 with the PrusaSlicer engine | **G2** |
+| 9 | forge-ios | Slicer picker and cross-engine Compare | After G2 |
+| 10 | SlicerKit (native) | Spike S15 (native engine N0), only if Alex says go (question 15) | After G1 |
+| 11 | All | Phases 3–5; SlicerKit M3–M4; cross-platform spikes S12–S14 | — |
+
+## Kickoff prompts (paste into Claude Code)
+**SlicerKit, first session** (the engine build takes hours, so it goes before everything else):
+> Run /kickoff. Then start `engines/orca/scripts/build-core.sh --slice ios-simulator` in the background before anything else, unless a build is already running. While it runs: compare `engines/orca/engine.lock.json` and the scripts with this Mac's Xcode and tools, and write your plan for M0 track A (first light, the minimal shim, the 2.5.3 port in a fork) in plan mode. List anything in the docs you think is wrong. Ask me before creating GitHub repos or publishing anything.
+
+**SlicerKit, second session:**
+> Run /kickoff. Plan M0 track B in plan mode: the package skeleton, `SKTestEngine`, JSON Schemas for the ABI documents, Linux and simulator CI. Say what you'd change in `abi/sk_engine.h` and why. Keep the core independent of `engines/`.
+
+**Forge, Phase 1** (start in `forge-ios`, with `--add-dir ../forge`):
+> Run /kickoff. Plan Phase 1 in plan mode: the portable packages and tokens in `forge` (D-35), the app skeleton in `forge-ios`, the Moonraker client (spike S4), the ProjectFormat / ProjectStore split, the adaptive shell (Discover · Create · Projects · Printer + Search, D-33) with the four layout classes, design tokens and `spec/`. Flag anything that conflicts with SlicerKit's docs.
+
+**Any later session:**
+> Run /kickoff, then continue with the next unchecked roadmap item.
+
+## What a Code session should push back on
+- A doc says something the machine contradicts (versions, flags, paths, tool behavior).
+- A step that assumes something was verified when it wasn't (a build never run, a test that doesn't exist yet).
+- A portable package picking up an Apple-only framework, or engine-specific code landing in SlicerKit.
+- Anything that would put secrets or personal details in a public repo.
+- A plan that skips a gate (Forge slicing before G1, the Prusa engine before G1).
+
+## Tools worth using
+- **Plan mode** for the interpretation; **subagents** for research that would flood the context (reading an upstream slicer's source tree).
+- **Several repos at once:** start in the repo you're changing and add the other with `--add-dir ../SlicerKit` (or `../forge`). Set `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their `CLAUDE.md` files load too; by default they don't.
+- **The Claude agent in Xcode** (Xcode 26.3 and later) for SwiftUI work: it can capture Xcode Previews to check what it built. Claude Code in the terminal for scripts, builds, CI, and docs.
+- **The claude.ai Project** holds the same docs for chat sessions. After a large doc change in a repo, sync the Project (or ask a chat session to).
+
+## Ask Alex first (every repo)
+Flashing firmware; editing `printer.cfg` or `moonraker.conf` on the real printer; anything that moves the printer or starts a print; spending on paid APIs; creating GitHub repos; publishing releases; contacting the OrcaSlicer or PrusaSlicer maintainers or opening upstream PRs; changing licenses or public API names after 0.1.0.

@@ -1,0 +1,46 @@
+# Forge
+
+A native 3D-printing studio for iPhone and iPad. Find a model, or scan or describe one; slice it on the device; print it on your Klipper printer at home or away; and keep a record of every version.
+
+> **Status: planning; the Pi setup scripts are the first code ([`infra/pi`](infra/pi/README.md)).** Working name. Built first for one Creality Ender 3 Pro running Klipper.
+
+**Repos:** this one is the platform: the plan, shared contracts and design tokens, portable Swift packages, the Pi setup, and the optional hub. The iPhone and iPad app is [forge-ios](https://github.com/h3ckman/forge-ios); the Android app, planned after 1.0, is [forge-android](https://github.com/h3ckman/forge-android); slicing is [SlicerKit](https://github.com/h3ckman/SlicerKit) (D-35).
+
+## The big picture, kept focused
+The long-term goal is an all-in-one studio that also comes to Android and the web, with its own slicing library ([SlicerKit](https://github.com/h3ckman/SlicerKit)) that other apps can use. That's a lot, so the work is cut into gates, and each phase ships something used daily:
+
+| Step | You get |
+|---|---|
+| Phase 0 | Klipper on the printer, set up from a Mac in three steps: no more SD cards, phone notifications today |
+| Phase 1 | The app controls the printer, browses your projects folder, and saves models from links (Discover v1) |
+| **Gate G1** | SlicerKit 0.1.0 published, with the OrcaSlicer engine |
+| Phase 2b | Slice on the phone and print, with provenance |
+| Phases 2c–5 | A second slicer (PrusaSlicer), Lock Screen progress, scanning, model creation; Discover's Featured and Originals with print estimates |
+| After 1.0 | Android and web apps; maybe our own native slicing engine |
+
+Anything off this path waits.
+
+**Use as much or as little as you want.** Every piece works on its own: only the model catalogue, only scanning, only slicing, only printer control, or any mix. Set up the printer with our scripts, another installer, or by hand. Use SlicerKit in your own app. Nothing requires the rest (D-36). On device and private by default: nothing leaves the phone unless you send it to your printer or turn on a helper.
+
+## How it fits together
+```mermaid
+flowchart LR
+  APP["Forge app<br/>iPhone + iPad"] -->|"slices with"| SK["SlicerKit<br/>(separate repo)"]
+  APP -->|"Moonraker API"| PI["Raspberry Pi<br/>Klipper + Moonraker"]
+  PI --> PRN["Ender 3 Pro"]
+  APP <-->|"projects"| ICL["iCloud Drive<br/>3d Printing folder"]
+  HUB["forge-hub on the Pi<br/>(optional)"] -.->|"notifications"| APP
+  MAC["Mac helper<br/>(optional)"] -.->|"detailed scans"| ICL
+```
+
+## Where to go next
+- **The plan in 5 minutes:** [`docs/overview.md`](docs/overview.md)
+- **What's decided and what's open:** [`docs/decisions/`](docs/decisions/README.md)
+- **What's next:** [`docs/roadmap.md`](docs/roadmap.md)
+- **Set up the printer's Raspberry Pi:** [`infra/pi`](infra/pi/README.md)
+- **Starting work with Claude Code:** [`docs/guides/working-with-claude.md`](docs/guides/working-with-claude.md), then type `/kickoff`
+- **The app:** [forge-ios](https://github.com/h3ckman/forge-ios) (`docs/app-structure.md`, `docs/ios-app.md`), and [`docs/ui-design.md`](docs/ui-design.md) for layouts shared by every app
+- **Every doc and how they're kept short:** [`docs/README.md`](docs/README.md)
+
+## License
+AGPL-3.0 for the app (it links slicer engines built on libslic3r). Standalone packages such as PrinterKit and CaptureKit will be MIT. Personal installs only; no App Store builds.

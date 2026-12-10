@@ -1,0 +1,85 @@
+# CLAUDE.md — Forge (working name)
+
+Instructions for Claude Code in this repo. Keep this file short; the detail lives in `docs/`.
+
+## Start of every session
+Run `/kickoff` (`.claude/skills/kickoff/SKILL.md`): read the docs, check them against this machine, and write your interpretation, plan, and doubts in plan mode before changing anything. The order of work across the repos, the gates, and the kickoff prompts are in `docs/guides/working-with-claude.md`.
+
+## What we're building
+An independent, all-in-one 3D-printing studio for iPhone and iPad, on device and private by default (D-24), first for Alex's Creality Ender 3 Pro:
+**scan or describe an object → printable model → slice on the device → print (at home or away) → versioned record of every iteration.**
+
+Pieces:
+1. **iOS app** (`forge-ios` repo, `~/Development/forge-ios`, D-35): SwiftUI, iOS 27, iPhone 18 Pro and iPad, designed together (D-25). Tabs Discover · Create · Projects · Printer + Search (D-33). Printer control (Moonraker), on-device slicing via **SlicerKit** with a choice of slicer (D-27), Object Capture, model creation on device, projects in iCloud Drive. Android and the web come later as native apps sharing engines, contracts, and design tokens (D-29, `docs/platforms.md`).
+2. **SlicerKit** (separate repo, `~/Development/SlicerKit`, `github.com/h3ckman/SlicerKit`): the engine-neutral Swift package plus one product per slicer engine (`SlicerKitOrca` from `engines/orca` with OrcaSlicer 2.5.x; `SlicerKitPrusa` from `engines/prusa`, after gate G2). Forge depends on its **published releases** (D-31). It has its own `AGENTS.md`/`CLAUDE.md` and `docs/`.
+3. **Printer host**: existing software we configure, not write: Klipper + Moonraker + Fluidd (+ Crowsnest with a camera) on a Raspberry Pi 5, set up by `infra/pi` (D-03, D-34). OctoPrint on Marlin is only a fallback.
+4. **forge-hub** (`services/hub`, optional): small Python service on the Pi, connected to Moonraker as an **agent** (notifications, macro hooks) plus opt-in heavy jobs (free-form AI design, OpenSCAD render, repair of meshes too big for the device, Orca CLI estimates). Stores no projects.
+5. **Mac helper** (`apps/mac-helper`, optional): reconstructs detailed scans (`PhotogrammetrySession` `.raw`/`.full`) from the iCloud projects folder.
+
+**Where things live:** this repo is `~/Development/forge`, the platform repo (plan, contracts, tokens, portable Swift packages, hub, Pi setup), beside `forge-ios` (the iOS app), `forge-android` (the Android app, docs only until after 1.0), and `SlicerKit` (all public on GitHub under `h3ckman`, D-28, D-35). Code never goes in iCloud Drive. Print projects are user data in Alex's *Documents › Interests › 3d Printing* folder (iCloud Drive), never committed.
+
+Read first: `docs/README.md` (the doc map and the doc rules) → `docs/overview.md` → `docs/decisions/README.md` → `docs/roadmap.md` → `docs/guides/working-with-claude.md` → the newest entries in `docs/log/`.
+
+## Docs
+Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `docs/` say what's true now (no revision histories); one decision per file in `docs/decisions/`; short-lived plans in `docs/plans/`; frozen dated reports in `docs/reports/`; how-tos in `docs/guides/`; a log per month in `docs/log/`. One fact, one place: link instead of copying. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`).
+
+## Working agreements
+- **Use as much or as little as you want (D-36):** every feature, package, and setup step works alone and in any combination. No feature may require another to be set up first (no printer needed for Discover, slicing, or scanning); the apps work with any Klipper + Moonraker, not only `infra/pi`'s; packages stay usable outside Forge. Ask of every change: does it make one piece depend on another the user may not use?
+- **Decisions:** check `docs/decisions/` before architectural choices. When you make or change one, update its file (status, date, rationale) and its row in `docs/decisions/README.md` in the same change; a replaced decision becomes Superseded and links its successor.
+- **Log:** add a dated entry, five to ten lines, to this month's `docs/log/<yyyy-mm>.md` at the end of every session (what changed, what you learned, what's next, open questions).
+- **Roadmap:** tick checkboxes in `docs/roadmap.md` as tasks land; add tasks you discover. Respect the gates: no slicing work in Forge before G1.
+- **Reuse, don't rebuild:** printer = Moonraker API; slicing = SlicerKit engines on device, Orca CLI on the hub; model creation = templates on Manifold on device, Apple's on-device model to fill them in, OpenSCAD on the hub (opt-in); capture = Apple Object Capture. We write glue and UX.
+- **On device and private by default (D-24):** every core flow works without the hub, the Mac, or a cloud model. Anything that leaves the device is an explicit opt-in.
+- **iPhone and iPad together (D-25):** no screen ships with only one layout; lay out by window size class (compact / medium / expanded / large, plus compact height), never by device idiom; preview and snapshot-test at every class (`docs/ui-design.md`).
+- **Boundaries (`docs/architecture.md`):** dependencies point down only. `ForgeCore`, `PrinterKit`, and `ProjectFormat` stay portable (Foundation only; CI builds them on Linux). Only the app target imports engine packages; everything else sees `any SlicingEngine`. No slicer setting names in Forge code: they come from the engine's schema or SlicerKit's common settings.
+- **Shared contracts (D-29):** file formats have JSON Schemas and examples in `spec/`; design values come from tokens in `design/tokens/`; domain icons from `design/icons/`.
+- **Slicer changes happen in the SlicerKit repo.** Use `Forge-dev.xcworkspace` in `forge-ios` (the app + `../forge` + `../SlicerKit`) to build them together, and read SlicerKit's `CLAUDE.md` first. Finish and tag the package (engine binaries through their CI, released by Alex), then move Forge's version and commit Forge. Forge-specific logic (profiles, provenance, printer upload) stays in Forge.
+- **Several repos in one session:** start in the repo you're changing and add others with `--add-dir ../SlicerKit`; set `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their `CLAUDE.md` loads.
+- **Native for the frequent path, link out for the long tail:** Klipper config, updates, and logs open Fluidd in an in-app browser.
+- **Contract first:** hub API changes start in `api/openapi.yaml`; regenerate the Swift client; then implement.
+- **Ask Alex before:** flashing firmware, editing `printer.cfg`/`moonraker.conf` on the real printer, spending on paid APIs, anything that moves the printer or starts a print, creating GitHub repos, publishing releases, or contacting the OrcaSlicer/PrusaSlicer maintainers.
+
+## Hard constraints
+- **Units/axes:** millimeters and Z-up everywhere internally. Object Capture/USD output is Y-up in meters (verify `metersPerUnit`). Convert (×1000, rotate −90° about X) before writing STL.
+- **Printer:** Ender 3 Pro, 235×235×250 mm. Creality V1.1.5 "silent" board (8-bit ATmega1284P, TMC2208 standalone) running **Klipper MCU firmware** (Marlin `.hex` kept for rollback). Bowden with metal extruder drive and Capricorn tubing, all-metal hotend, upgraded part-cooling fan, 0.4 mm nozzle (may change), glass bed, manual leveling. Default material PLA+. Prints D&D minis at 0.12 mm; accuracy and reliability over speed. Keep 16× microstepping (8-bit step budget).
+- **Licensing:** Forge links the engine packages, which embed libslic3r (AGPL-3.0), so **the app is AGPL-3.0 and the repo is public** (D-14). Standalone packages (CaptureKit, PrinterKit, ProjectFormat) are **MIT**, each with its own `LICENSE`, and must never contain AGPL-derived code (D-23). Keep third-party code under `third_party/` with its license; the in-app Licenses screen includes each engine package's `NOTICE.md`. No App Store builds. Klipper/Moonraker/Fluidd are GPL-3.0 (run as separate processes). Mobileraker is source-available/non-commercial: reference only, don't copy code. SF Symbols are for Apple-platform UI only; cross-platform icons are our own SVGs.
+- **Commits carry no Claude attribution:** no `Co-Authored-By: Claude` trailer or similar lines in commit messages or PR descriptions (Alex, 2026-12-09).
+- **Public-repo hygiene:** never commit secrets (API keys, APNs `.p8`, Moonraker keys, Tailscale keys), signing identity (Team ID → gitignored local config), or personal network details (tailnet names, LAN ranges, IPs, serial-device IDs). Use `.example`/template files with local overrides. gitleaks runs pre-commit and in CI; if it flags something, fix the commit. Don't just bypass the hook.
+- **User files:** Forge never moves, renames, or deletes files in Alex's projects folder. It only writes `forge.json` and its own subfolders in projects it saves into (D-12).
+- **Secrets:** Hub: `.env` (gitignored) or Docker secrets. iOS: Keychain only. LLM and APNs keys stay on the hub, never in the app binary.
+- **Network:** never expose Moonraker or the hub to the public internet. Remote access = Tailscale (or Alex's home VPN).
+- **Printer safety:** remote starts go through the preflight checklist (D-17). Never auto-start a print without an explicit user action. Use `printer.emergency_stop`, not a queued `M112`.
+- **Pi resources:** Klipper's host is timing-sensitive. The hub runs CPU-capped, and heavy jobs defer while printing.
+
+## Tech conventions
+### iOS app (`forge-ios` repo, D-35)
+- The app's conventions (Xcode, SwiftUI, projects, Apple-only packages, slicing, networking, tests) live in `forge-ios/CLAUDE.md`. Work on the app starts there, with `--add-dir ../forge`.
+
+### Portable packages (root `Package.swift`, D-35)
+- `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`: Foundation and Swift concurrency only (no SwiftUI, UIKit, Combine, SwiftData); Swift 6 language mode; Swift Testing. CI builds and tests them on Linux. `PrinterKit` and `ProjectFormat` are MIT (D-23).
+- Released with SemVer tags (0.x); `forge-ios` pins them with `upToNextMinor`. Bump the tag, then the app's pin, in that order.
+- `ForgeTokens` is generated from `design/tokens/`; never hand-edit it.
+
+### Hub (`services/hub`)
+- Python 3.12+, `uv`, FastAPI, Pydantic v2, SQLite job table. Ruff, mypy, pytest.
+- Moonraker agent: `server.connection.identify` (type `agent`), `connection.register_remote_method` (`forge_notify`), `printer.objects.subscribe`; reconnect with backoff.
+- Engines (Orca CLI, OpenSCAD, mesh tools) run as subprocesses: per-job temp dir, timeout, memory cap, no network, non-root.
+- Package layout: `forge_hub/agent`, `forge_hub/api`, `forge_hub/jobs`, `forge_hub/engines/{orca,openscad,mesh}`, `forge_hub/llm`, `forge_hub/push`.
+- Later, the hub may also serve the web app (same origin as Moonraker, `docs/platforms.md`).
+
+### Mac helper (`apps/mac-helper`)
+- Swift CLI/menu-bar app watching the projects folder on the Mac (`~/Documents/Interests/3d Printing`; macOS asks once for Documents access). It finds captures whose `request.json` asks for detail; download evicted files; `PhotogrammetrySession` at `.raw`/`.full`; write `model_raw.usdz` + `status.json` next to the capture; optional push via the hub's `/v1/notify`.
+
+### Infra (`infra/pi`)
+- Raspberry Pi OS Lite 64-bit (Trixie) on a Pi 5. `flash-sd.sh` (Mac) writes the card with cloud-init; the first boot runs `install.sh` (Klipper, Moonraker, Fluidd, config, firmware build); `deploy.sh` re-runs steps over SSH; flashing the board is `deploy.sh mcu-flash` and needs Alex. No KIAUH, but the same layout (D-34). forge-hub via Docker Compose later (`network_mode: host`, CPU caps). `printer.cfg`/`moonraker.conf` versioned as templates in `infra/pi/klipper` (secrets and network details in gitignored `local.env`).
+
+## Commands
+_Fill these in as they become real._
+- iOS: see `forge-ios/CLAUDE.md`
+- Portable packages (also on Linux): `swift test` at the repo root
+- SlicerKit and the engines: built, tested, and released from their own repos. Here, just resolve the packages: `xcodebuild -resolvePackageDependencies`.
+- Hub: `cd services/hub && uv run pytest` · `uv run fastapi dev forge_hub/main.py`
+- Pi: `cd infra/pi && ./flash-sd.sh` (new card) · `./deploy.sh` (install or re-run) · `./deploy.sh config` · `./deploy.sh status` · `./deploy.sh mcu-flash` (asks first)
+
+## Definition of done
+Builds and tests pass (portable packages on Linux too) · docs updated (decisions, roadmap, session log) · no secrets in the diff · license notices intact · SlicerKit and engine version bumps noted in the session log · printer-facing changes verified against the Moonraker mock first, then (with Alex) on the real printer, noted in the session log.

@@ -1,0 +1,25 @@
+# macOS and Xcode
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+*.xcresult
+
+# Local config and secrets (D-14): commit only the *.example / *.local.example templates
+.env
+.env.*
+!.env.example
+*.local.*
+!*.local.example*
+project.local.yml
+*.p8
+
+# Python (services/hub)
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Claude Code: personal settings stay local; shared skills in .claude/skills are committed
+.claude/settings.local.json

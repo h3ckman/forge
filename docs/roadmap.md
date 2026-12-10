@@ -1,0 +1,209 @@
+# Roadmap
+
+Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-week effort. Tick boxes as work lands; add tasks you discover. The order across repos, with the gates, is in `guides/working-with-claude.md`.
+
+## Gates
+| Gate | What's true | Unblocks |
+|---|---|---|
+| **G1** | SlicerKit 0.1.0 with its OrcaSlicer engine is published on GitHub: tags, the engine binary attached to the release, DocC online, the sample app building from the releases (D-31, SlicerKit SK-26) | Phase 2b |
+| **G2** | SlicerKit 0.2.0 with SlicerKitPrusa is published, and both engines pass SlicerKit's conformance kit in one app | Phase 2c in Forge |
+| **1.0** | The all-in-one bar below | — |
+
+## Phase 0: Klipper on the Ender (S/M)
+Goal: print from a desktop slicer with no SD card, monitor and get notified on the phone from anywhere, and have the printer on the API the app will target.
+- [ ] Put the seeds in place (`UNPACK.md`): clone `h3ckman/SlicerKit` and copy the SlicerKit seed in; create the `forge` repo the same way; run `/kickoff` in a repo before building in it (`guides/working-with-claude.md`)
+- [ ] **Day one, on the Mac: start the first local OrcaSlicer engine build** (`engines/orca/scripts/build-core.sh --slice ios-simulator`, then `--slice ios`, in `~/Development/SlicerKit`). It runs for hours (Boost alone is 20–40 minutes per slice), so let it build while the Klipper work happens. SlicerKit roadmap M0, track A
+- [ ] Answer the open questions in `decisions/README.md`
+- [x] Pi setup scripts in `infra/pi` (D-34): `flash-sd.sh` (Pi OS Lite Trixie + cloud-init from the Mac), first-boot `install.sh` (Klipper, Moonraker, Fluidd, config, firmware build), `deploy.sh` (re-run over SSH; `mcu-flash`). Written and syntax-checked 2026-12-09; not yet run on a Pi
+- [x] **Marlin firmware `.hex` saved** (Marlin repo `firmware/`; ISP backups in `backup/`); values carried into `infra/pi/klipper/printer.cfg`
+- [x] Alex: `./flash-sd.sh`, boot the Pi 5, follow `install.log` (2026-12-09: first-boot install completed; printer connected afterwards + `./deploy.sh config`)
+- [x] Alex: `./deploy.sh mcu-flash` (2026-12-09: Klipper v0.14.0-11 on the V1.1.5, 51,800 bytes written and verified at 115200; Klipper reports "Printer is ready")
+- [ ] First checks in Fluidd: home, `PID_CALIBRATE` hotend and bed + `SAVE_CONFIG`, `BED_SCREWS_ADJUST`, extruder 100 mm check (README step 5)
+- [ ] Check that KIAUH recognizes the install (for extras later, D-34); note the result
+- [ ] Tailscale (Pi, iPhone, Mac) (`guides/print-server.md` A3); add `100.64.0.0/10` to `TRUSTED_CLIENTS`
+- [ ] Desktop slicer upload (Orca or Cura) → test cube
+- [ ] Pressure advance tuning; a 0.12 mm mini; compare against a Marlin-era print
+- [ ] Phone: **Mobileraker** + **Mobileraker Companion** for push notifications (A9)
+- [x] Klipper and Moonraker config templates in `infra/pi/klipper` (A11)
+- [ ] Back up `~/printer_data/config` after calibration (copy to the Mac, or Moonraker's backup when added)
+- Fallback if flashing fails: OctoPrint on Marlin (Path B) + OctoPod, and revisit D-03.
+
+**Exit:** a desktop-sliced print starts over the network; Mobileraker shows progress and notifications away from home; rollback to Marlin documented and tested once.
+
+## Phase 1: App skeleton + Moonraker control + projects (M)
+Goal: a daily-driver app for printer control on iPhone and iPad, with projects in iCloud Drive, built so later platforms can share its contracts and design (D-29).
+- [x] GitHub repos `h3ckman/forge` and `h3ckman/forge-ios` created (Alex, 2026-12-09; both empty)
+- [ ] First push of each: `LICENSE` (AGPL-3.0 for the app; per-package MIT in `forge`), `.gitignore` (local configs, `.env`, build outputs, `.claude/settings.local.json`), `.env.example`, gitleaks pre-commit hook + CI check (D-14); review docs for personal details first
+- [ ] `forge` layout per D-02/D-35 (root `Package.swift` with the portable packages, `apps/mac-helper`, `services/hub`, `api`, `spec`, `design`, `profiles`, `catalog`, `infra/pi`, `third_party`, `docs`, `tools`); `forge-ios` layout (Xcode project, `Packages/` for the Apple-only packages, extensions, String Catalog)
+- [ ] Signing via a gitignored local config (Team ID, bundle-ID prefix), e.g., XcodeGen `project.local.yml`
+- [ ] In `forge`: packages `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens` (portable: Foundation only, built on Linux in CI); tag 0.1.0 when `forge-ios` first needs them
+- [ ] In `forge-ios`: Xcode 27 project (iOS 27, iPhone + iPad); packages `ForgeUI`, `ProjectStore`, `ModelViewer`, `LiveActivityShared` (Apple-only) (`architecture.md`); `Forge-dev.xcworkspace` with `../forge` and `../SlicerKit`
+- [ ] Adaptive shell (`ui-design.md`, `forge-ios/docs/app-structure.md`): sidebar-adaptable `TabView` with **Discover · Create · Projects · Printer** and the Search tab; Settings from a toolbar button; `WorkspaceLayout` (compact / medium / expanded / large from the window width, plus compact height); previews and snapshot tests at every class
+- [ ] Use-what-you-want first run (D-36): "what would you like to do?" instead of a required setup; every feature usable and tested with no printer, no folder, and no hub configured
+- [ ] Discover v1 (D-33): Saved models; import from a link and from the share sheet (share extension), recording source, author, and license in `forge.json`
+- [ ] Design tokens: `design/tokens/*.tokens.json` (DTCG format) with layout classes, spacing, radii, color roles; a generator that writes `ForgeTokens` (values) in `forge`, mapped to SwiftUI in `forge-ios`'s `ForgeUI`; domain icons as SVG sources in `design/icons/`, exported as custom SF Symbols when first needed
+- [ ] Contracts in `spec/`: JSON Schemas + example files for `forge.json`, `slice.json`, and hardware snapshots; tests read the examples
+- [ ] Optional: iCloud capability + the app's own container (paid Developer Program); not needed when using Alex's own folder
+- [ ] Spike S4 → `MoonrakerHost`: identify, API key/JWT auth, `printer.objects.subscribe`, reconnect/backoff, LAN ↔ Tailscale fallback
+- [ ] Printer tab: status, temps, progress, webcam (`server.webcams.list`), pause/resume/cancel, `printer.emergency_stop` (guarded), presets, jog/home, tunes (speed/flow/fan/PA/Z-adjust), macros list, console
+- [ ] Files: list, upload with checksum, print with preflight (D-17), delete
+- [ ] `ProjectFormat` (folder layout, `forge.json`, G-code header parsing) + `ProjectStore` (root resolution: chosen folder → iCloud container → on device; file coordination; bookmarks; SwiftData index). Adopt Alex's 3d Printing folder in place (projects, groups, and Unsorted inferred; nothing moved; `forge.json` only where Forge saves); read Cura/Orca G-code headers; import STL/3MF/G-code
+- [ ] "Organize" for an existing project: suggest iterations from file names and dates; apply only after confirmation
+- [ ] Settings › Storage: current location, "Use another folder…" (folder picker + security-scoped bookmark), move projects between locations
+- [ ] Live Activity driven locally while the app runs; current-print bottom accessory
+- [ ] Test harness: a small Moonraker JSON-RPC mock in `tools/` + recorded `notify_status_update` fixtures (Swift Testing), kept as plain JSON so other platforms can reuse them
+
+**Exit:** a week of real use without opening Fluidd or Mobileraker for routine control, on the iPhone and on the iPad (resized windows included); a fresh install with no printer configured is still useful (Discover, projects); the existing 3d Printing folder browses correctly with none of its files changed; a project saved from the phone shows up in Finder on the Mac; the portable packages build on Linux.
+
+## Phase 2a: SlicerKit, in its own repo → gate G1 (M/L, critical path)
+Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31): engine-neutral Swift API, the OrcaSlicer engine package with its prebuilt binary, tests, sample app, docs. Runs in `~/Development/SlicerKit`, alongside Phase 1. Detailed tasks: SlicerKit's `docs/roadmap.md`.
+- [ ] **M0, track A (`engines/orca`) = spike S7:** the local engine build started in Phase 0; first light on OrcaSlicer 2.4.2 (device + simulator); the minimal ABI shim; slice a 20 mm cube from a Swift test; time and memory on the iPhone 18 Pro; the **2.5.3 port** as topic commits in the fork (D-28), exported to `patches/v2.5.3`; compare G-code with desktop Orca 2.5.3; turn on CI (engine builds for new Orca releases)
+- [ ] **M0, track B (SlicerKit core):** package skeleton, `SKTestEngine`, JSON Schemas for the ABI documents, Linux and simulator CI
+- [ ] **M1:** the Swift API (`SlicingEngine`, `SlicingSession`, `ProfileLibrary`, `estimate()`, Foundation `Progress`), GCodeKit with `GCodePreview`, common settings and the settings schema, unit + golden + conformance tests, a universal sample project, DocC, a CI-built engine release
+- [ ] **Publish SlicerKit 0.1.0** (Alex approves the release) → **G1**
+
+**Exit (G1):** a fresh Xcode project adds SlicerKit from its GitHub release (SlicerKit + SlicerKitOrca products) and slices an STL on the iPhone and the iPad; the docs are online.
+
+## Phase 2b: Slicing in Forge (M, after G1)
+Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built on the published packages.
+- [ ] Add SlicerKit at its published version (products `SlicerKit`, `SlicerKitOrca`) (`upToNextMinor` from 0.1.0; `Package.resolved` pins them); a small Forge seam around `SlicingSession` so tests use a fake `SlicingEngine`; one smoke test with the real engine
+- [ ] Profiles: Orca's Creality Ender-3 Pro machine profile + Alex's Cura settings mapped to process/filament profiles (0.12 detail PLA+, 0.2 standard PLA+, …) in `profiles/`; import/export
+- [ ] Workspace (`ui-design.md`) in Prepare and Preview: navigator, canvas, inspector on iPad; canvas + bottom sheet on iPhone. Plate (move/rotate/scale, lay flat, center, fit), profile pickers, results (time, grams, warnings, slicer and version)
+- [ ] Settings inspector: common settings first, then all settings rendered from the engine's schema (search, modes, override badges)
+- [ ] G-code preview with a layer scrubber (GCodeKit's `GCodePreview` inside `ModelViewer`), colored by the G-code feature-color tokens
+- [ ] Big plates: show SlicerKit's `estimate()` before slicing; memory-pressure cancel with advice; slices continue in the background (`BGContinuedProcessingTask` after a few seconds, notification when done)
+- [ ] iPad: keyboard shortcuts and menu-bar commands (⌘O, ⌘R, ⌘P, ⌘1–5), drag and drop from Files, Pencil gizmo handling
+- [ ] Slice result → upload & print (flow 1) → write `slice.json` (engine id and version, SlicerKit version, profile hashes) + `hardware.md` into the iteration folder
+- [ ] Hardware snapshot editor (nozzle, hotend, extruder, bed, material) in Printer → Hardware
+- [ ] Ask SlicerKit for what the slice screen needs (object labels, arrange/orient, supports) → its M2
+
+**Exit:** an STL from Files is printing within a minute of taps on the iPhone and on the iPad, no desktop involved; device G-code matches desktop Orca of the same version with the same profile, apart from timestamps (SlicerKit's golden tests).
+
+## Phase 2c: A second slicer (M, after G2)
+Goal: PrusaSlicer beside OrcaSlicer; people pick per plate and compare (D-27). SlicerKitPrusa's work (SlicerKit M2) starts after G1 (question 14) and runs alongside Phases 3–4.
+- [ ] SlicerKit 0.2.0 with SlicerKitPrusa published → **G2**; spike S12 (two engines in one app: symbol isolation, app size, launch time) passed
+- [ ] Add the `SlicerKitPrusa` product (SlicerKit 0.2)
+- [ ] Slicer picker: default in Settings › Slicing, **Slicer** row in the inspector; each slicer with version and license
+- [ ] Switching slicers: common settings carried over; matching printer and nearest process picked from the other slicer's profiles; the carry-over sheet shows what carried, what didn't, and what was picked
+- [ ] Capabilities: hide what the current slicer lacks, with a note
+- [ ] Compare across slicers on iPad: the same plate, sliced one after the other, side by side
+- [ ] Alex's profiles for the Ender in PrusaSlicer's format in `profiles/`
+
+**Exit:** the same STL sliced by both engines on the iPhone and the iPad; switching keeps the plate and the common settings; every result says which slicer made it.
+
+## Phase 3: forge-hub v1, notifications (M)
+Goal: Lock Screen progress and alerts with the app closed.
+- [ ] `api/openapi.yaml` v1 (pair, devices, notify, jobs skeleton); generate `HubClient`
+- [ ] Hub skeleton: FastAPI, SQLite job table, Docker arm64 image, CPU caps, health
+- [ ] Moonraker agent: identify as agent, subscribe to print state, register `forge_notify` remote method; sample macros (print end, pause, runout)
+- [ ] APNs: alerts + Live Activity updates + push-to-start; device registration; pairing via QR
+- [ ] `POST /v1/notify` (for the Mac helper's "scan ready")
+- [ ] Retire Mobileraker Companion once parity is reached
+
+**Exit:** a print started from the phone shows live progress on the Lock Screen with the app force-quit; a macro-triggered alert arrives.
+
+## Phase 4: Scanning (M/L)
+Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
+- [ ] **Spike S2:** USDZ → STL (verify `metersPerUnit`, ×1000, Y-up → Z-up); measure scale error on known objects (20 mm cube, 30 mm d20, a hand-sized object)
+- [ ] Guided capture (`ObjectCaptureView`/`ObjectCaptureSession`) with over-capture + checkpoint → `captures/` in the project folder (`request.json` marks "detailed")
+- [ ] Quick on-device reconstruction (`.reduced`) as a coverage check + preview
+- [ ] **Spike S8 / Mac helper (D-19):** shares the iCloud container; watches for detailed captures; reconstructs `.raw`/`.full`; writes the model + `status.json` back; pushes "scan ready" via the hub; compare detail and time vs on-device
+- [ ] Capture cleanup: offer to delete capture images once the Mac model exists (iCloud storage)
+- [ ] Repair on device first: watertight, floor removal, hole fill, decimate to the triangle budget, orient flat side down (SlicerKit mesh checks + Manifold); hub `/v1/repair` only for meshes too big or broken for the device (Orca 2.5's `--repair` and `--ground-largest-face`, trimesh/manifold3d)
+- [ ] Caliper scale check + correction UI
+- [ ] Turntable mode (AVFoundation, locked focus/exposure, 24 shots per ring, ring prompts)
+- [ ] Stretch: **scale transfer**: auto-scale an unscaled turntable model to a quick guided LiDAR scan of the same object (ICP alignment)
+
+**Exit:** a hand-sized object replica within ±0.5 mm on a measured dimension; one mini scanned via turntable + Mac `.raw` and printed, results noted (adjust targets after S2/S8).
+
+## Phase 5: Model creation (L)
+**On device first (D-09):**
+- [ ] Spike S10: Foundation Models guided generation → template + parameters on the eval set; quality and speed on the floor device
+- [ ] Geometry kernel on device (Manifold) + template library (box with lid, bracket, hook, spacer, clip, knob, sign letter, holder) with parameter schemas
+- [ ] Design mode in the Workspace: parameters in the inspector, live rebuild in the canvas, checks (fits bed, walls, overhangs), save as an iteration, slice
+- [ ] DesignRequest form (tiered fields, templates, AR rough-measure helper)
+- [ ] Spike S9: OrcaSlicer 2.5's Design-tab kernel through SlicerKitOrca (OCCT + SolveSpace on iOS: size, memory, 3MF recipe round-trip with desktop Orca)
+
+**Opt-in, off device:**
+- [ ] Apple Private Cloud Compute model for requests the on-device model can't handle (apply for access; usage limits)
+- [ ] Spike S6 (can start any time): Claude → OpenSCAD on the eval set in `design-pipeline.md`, CLI only
+- [ ] Hub agent loop: clarify → plan → generate SCAD → render → validate → estimate (Orca CLI) → critique (≤3 rounds)
+- [ ] Parameter schema → native controls; fast re-render via `/v1/render`
+- [ ] Revise-by-chat → new iteration with a params/code diff
+- [ ] Calibration-aware tolerances (clearance coupons per material)
+- [ ] Scan-to-fit (holder/case around a scanned mesh)
+- [ ] Cost tracking, monthly cap, prompt caching
+
+**Exit:** at least 3 of the 5 eval prompts print without failure and fit on the first or second print, at least 2 of them created entirely on device.
+
+## Phase 6: Stretch (pick by appetite)
+- [ ] Image-to-3D for decorative parts (TRELLIS.2 on a GPU box, or Meshy/Tripo API) + repair
+- [ ] OpenSCAD on device (WebAssembly or native with Manifold) so free-form SCAD renders without the hub
+- [ ] Failure detection (Moonraker-Obico or similar) with a webcam
+- [ ] App Intents/Siri ("how's my print?", "preheat for PLA+"), widgets, Control Center pause, Apple Watch
+- [ ] AR 1:1 preview; iOS 27 object-tracking fit checks
+- [ ] Spoolman integration through Moonraker; maintenance reminders
+- [ ] Bigger-nozzle profiles + hardware snapshots
+- [ ] Structured-light scanner import (if one is bought)
+
+## Discover: the model catalogue (D-33)
+- [ ] v1 (Phase 1): the tab, Saved, import from links and the share sheet with source/author/license kept
+- [ ] Spike S16: which catalogue sites offer official APIs, under what terms, keys, and rate limits; record in the session log
+- [ ] Content policy written (what Discover filters, how reports work) before any third-party search
+- [ ] Featured (after Phase 2b): `catalog/featured.json` in `forge` (links, licenses, test-print notes); each card shows "fits your bed" and an on-device estimate with the current profile; one tap to Print
+- [ ] Originals (with Phase 5): the template library and hand-made models presented in Discover
+- [ ] Search across sites (after 1.0): official APIs only; per-user sign-in or a hub proxy, never keys in the app
+
+## 1.0: the all-in-one bar (D-24)
+"Reasonably feature-complete" means Forge alone covers a hobbyist's whole loop, on iPhone and iPad, without a computer:
+- **Discover:** Saved, Featured, and Originals, each with fit and print-time estimates for your printer; import from any link or the share sheet with license and attribution kept.
+- **Create:** import STL, 3MF, and OBJ; scan (quick on device, detailed via Mac optional); design from templates with parameters, helped by the on-device model.
+- **Prepare:** multiple objects and plates; move/rotate/scale, lay flat, arrange, auto-orient; per-object settings and modifiers; supports (normal and tree); brim, skirt, seam; profile library with import/export; common settings plus the engine's full settings list, rendered from its schema.
+- **Slice and preview:** on device with progress, cancel, and background continuation; layer preview by feature and speed; time and filament estimates; warnings; compare two slices side by side on iPad.
+- **Slicers:** OrcaSlicer, plus PrusaSlicer once G2 lands (question 14 decides whether 1.0 waits for it); every result labeled with its slicer.
+- **Print:** upload and start with preflight; live status, webcam, tunes, macros, exclude-object; notifications and Live Activities.
+- **Keep records:** projects and iterations in the user's folder, slice provenance, print outcomes and photos.
+- **Quality:** works offline except printing; device floor A17 Pro / M1 (D-26) with graceful limits below it; VoiceOver and Dynamic Type; iPad keyboard, pointer, and Pencil support.
+
+## Cross-platform readiness (alongside Phases 1–5, D-29)
+No Android or web code before 1.0; only habits that keep those ports cheap (`platforms.md`).
+- [ ] Portable packages (ForgeCore, PrinterKit, ProjectFormat) build and test on Linux in CI; Apple-only frameworks stay in their own packages
+- [ ] Every cross-boundary format has a JSON Schema and examples in `spec/`; the hub's API stays in `api/openapi.yaml`
+- [ ] Tokens (including G-code feature colors) and layout classes live in `design/tokens/`; domain icons in `design/icons/` as SVG
+- [ ] Strings in the String Catalog only; no platform names in shared docs, specs, or tokens
+- [ ] Recorded Moonraker traffic and slicing fixtures kept as plain files any platform's tests can read
+
+## Native engine (exploratory, D-32)
+- [ ] Alex: license and timing (question 15)
+- [ ] Spike S15 after G1; if go, SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase
+
+## Later: Android and the web (after 1.0)
+- [ ] Spike S13: Android: an engine `.so` slicing the cube through JNI (SlicerKit M4); Forge's portable packages built with the Swift SDK for Android; one screen with Skip
+- [ ] Spike S14: the web: an engine in WebAssembly slicing the cube in a page served by forge-hub; a WebGPU G-code preview
+- [ ] Decide each app's UI stack from the spikes; generate Compose and CSS from the same tokens; export strings and icons
+
+## Community and upstream track (alongside Phases 1–5)
+- [ ] License files per package: MIT for CaptureKit, PrinterKit, and ProjectFormat; AGPL-3.0 for the app (D-23); SlicerKit's core license per question 13
+- [ ] Each engine package follows its upstream's conventions from day one: `AGENTS.md`, clang tooling, Catch2, `CONTRIBUTING.md` with DCO (D-22)
+- [ ] Forks of OrcaSlicer (and later PrusaSlicer) under the organization, used as workshops: topic branches for our patches and upstream PRs (D-28)
+- [ ] After SlicerKit 0.1.0 + golden parity, with Alex's OK: small upstream PRs, then a GitHub Discussion with the OrcaSlicer maintainers; PrusaSlicer after G2
+- [ ] SlicerKitOrca's iOS build re-expressed in Orca's CMake (`deps-ios.cmake`, iOS toolchain); the patch set keeps shrinking
+
+## Spikes (time-boxed; record results in log/)
+| ID | Question | Box | Phase |
+|---|---|---|---|
+| S4 | Moonraker client in Swift: identify, auth, subscribe, upload with checksum, reconnect | 1 session | 1 |
+| S7 | = SlicerKit M0 track A: local engine build from day one; first light on OrcaSlicer 2.4.2, then 2.5.3, as one engine framework; speed/memory on the iPhone 18 Pro; G-code parity with desktop Orca of the same version; CI engine build | 2–3 sessions + build time | 0 → 2a |
+| S2 | USDZ → STL units/axes/watertightness; scale accuracy of guided LiDAR capture | 1 session | 4 |
+| S8 | Mac `.raw`/`.full` reconstruction from phone captures via iCloud: detail, time, memory, sync delay on Alex's Mac | 1 session | 4 |
+| S1 | OrcaSlicer 2.5.x CLI on the Pi (arm64): the `guides/orca-cli.md` recipe (per-job datadir, statistics, progress pipe, limits), timing, temp-file size | 1 session | 5 |
+| S3 | OpenSCAD on arm64: native snapshot with Manifold vs openscad-wasm; render times | 1 session | 5 |
+| S6 | Claude → OpenSCAD quality on the eval set; best prompt/critique loop | 1–2 sessions | any |
+| S9 | OrcaSlicer 2.5 Design-tab kernel (OCCT + SolveSpace) on iOS through SlicerKitOrca: binary size, memory, 3MF recipe round-trip with desktop Orca | 2 sessions | 5 |
+| S10 | Foundation Models guided generation → template + parameters: accuracy on the eval set, latency on the floor device | 1 session | 5 |
+| S11 | Device budgets: each engine's fixtures on an iPhone 15 Pro (floor) and Alex's iPad; thermal behavior on a long slice | 1 session | 2b |
+| S12 | Two engines in one iOS app: symbol isolation, app size, launch time (SlicerKit M2) | 1 session | 2c |
+| S13 | Android: engine `.so` through JNI; portable packages on the Swift SDK for Android; one Skip screen | 2 sessions | Later |
+| S14 | Web: engine in WebAssembly served by forge-hub; WebGPU G-code preview | 2 sessions | Later |
+| S16 | Catalogue sources (D-33): official APIs, terms, keys, rate limits, license data per site | 1 session | Before Discover search |
+| S15 | Native engine N0 (D-32): spiral vase mode and walls-only slicing in Swift through `SlicingEngine`; speed, memory, size vs Orca; a vase and a cube shell printed; go or no-go | A few sessions | After G1, if Alex says go |
