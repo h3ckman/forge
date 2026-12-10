@@ -7,7 +7,23 @@ Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-wee
 |---|---|---|
 | **G1** | SlicerKit 0.1.0 with its OrcaSlicer engine is published on GitHub: tags, the engine binary attached to the release, DocC online, the sample app building from the releases (D-31, SlicerKit SK-26) | Phase 2b |
 | **G2** | SlicerKit 0.2.0 with SlicerKitPrusa is published, and both engines pass SlicerKit's conformance kit in one app | Phase 2c in Forge |
+| **Beta** | Forge public beta on TestFlight: the beta bar in D-43 (import → slice on device → preview → send through Moonraker or OctoPrint, or export → Printer tab → projects with slice records), under the new name | Maker launch (D-43) |
+| **Store** | A free App Store release (D-38's store engine confirmed by Alex) | Store launch |
 | **1.0** | The all-in-one bar below | — |
+
+## Launch track (D-43): ship early, on every front
+Runs alongside the phases. Alex posts; Claude drafts.
+- [ ] **Name** (before any public post): shortlist checked against the App Store, domains, GitHub, and a basic US/EU trademark search; Alex picks; app display name, bundle name, landing page and docs follow (repos may keep their names)
+- [ ] Apple Developer Program (paid) for TestFlight and the store (question 2)
+- [ ] **Developer launch at G1:** SlicerKit 0.1 + OrcaCore's first release with DocC, the sample app and the scoreboard (D-41); posts drafted for Swift Forums, r/swift, r/iOSProgramming, Show HN; listed on the Swift Package Index
+- [ ] **Upstream at G1** (Alex approves contacting maintainers): a GitHub Discussion on OrcaSlicer offering the core-only build per platform, linked from #8406; small PRs follow
+- [ ] Invite the other mobile Orca ports (OrcaPad, Orca Slicer Mobile, SliceBeam) to build on `sk_engine.h` or SlicerKit's packages (D-40)
+- [ ] **Launch kit:** landing page (GitHub Pages), 60–90 s demo video, iPhone and iPad screenshots, privacy policy ("collects nothing"), App Store privacy labels, an honest limits page, licences and a source link in the app
+- [ ] `CONTRIBUTING.md` in each repo (DCO for libraries, CLA for apps), `good first issue` labels, connector and profile contributions documented
+- [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
+- [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); Alex confirms D-38's store engine; a fallback build ready (hub slicing, later the native engine)
+- [ ] **Store gate:** free App Store release; posts for r/ipad, r/iosapps, Product Hunt; reach out to YouTube makers who review apps
+- [ ] Measures reviewed monthly in the log: testers, outside issues and PRs, stars, SlicerKit dependants, ratings
 
 ## Phase 0: Klipper on the Ender (S/M)
 Goal: print from a desktop slicer with no SD card, monitor and get notified on the phone from anywhere, and have the printer on the API the app will target.
@@ -47,6 +63,11 @@ Goal: a daily-driver app for printer control on iPhone and iPad, with projects i
 - [ ] Design tokens: `design/tokens/*.tokens.json` (DTCG format) with layout classes, spacing, radii, color roles; a generator that writes `ForgeTokens` (values), mapped to SwiftUI in `ForgeUI` (all in `forge-ios`); domain icons as SVG sources in `design/icons/`, exported as custom SF Symbols when first needed
 - [ ] Contracts in `spec/`: JSON Schemas + example files for `forge.json`, `slice.json`, and hardware snapshots; tests read the examples
 - [ ] Optional: iCloud capability + the app's own container (paid Developer Program); not needed when using Alex's own folder
+- [ ] **PrinterKit connectors (D-39):** `PrinterHost` → `PrinterConnection` + capability protocols, `PrinterState` → neutral `PrinterSnapshot` (Klipper names inside the Moonraker connector), printer record = machine definition + connection + hardware snapshot; the Printer tab asks for capabilities; plan in `forge-ios`
+- [ ] Printer conformance kit: recorded sessions per connector, a replaying mock, shared tests
+- [ ] **Export connector** (tier 0): Files, USB-C SD reader, share sheet, AirDrop; hardware snapshot recorded
+- [ ] **OctoPrint connector** (tier 1, for the beta): AppKeys, push socket, upload and start, job control
+- [ ] Discovery: Bonjour/mDNS for Moonraker, OctoPrint and PrusaLink; manual entry; QR
 - [ ] Spike S4 → `MoonrakerHost`: identify, API key/JWT auth, `printer.objects.subscribe`, reconnect/backoff, LAN ↔ Tailscale fallback
 - [ ] Printer tab: status, temps, progress, webcam (`server.webcams.list`), pause/resume/cancel, `printer.emergency_stop` (guarded), presets, jog/home, tunes (speed/flow/fan/PA/Z-adjust), macros list, console
 - [ ] Files: list, upload with checksum, print with preflight (D-17), delete
@@ -67,6 +88,14 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 
 **Exit (G1):** a fresh Xcode project adds SlicerKit from its GitHub release (SlicerKit + SlicerKitOrca products) and slices an STL on the iPhone and the iPad; the docs are online.
 
+## Printers beyond Klipper (D-39), after the beta's connectors
+- [ ] PrusaLink connector (official OpenAPI; MK4, Core One, Mini, XL)
+- [ ] Elegoo SDCP connector (Centauri Carbon; community-documented API, source recorded)
+- [ ] Bambu LAN connector, Developer Mode only, opt-in with the trade-off explained; never bypassing authorization
+- [ ] Machine profile proposed from discovery (Moonraker `axis_maximum`, PrusaLink printer type, Bambu model)
+- [ ] Onboarding says "a Pi is an upgrade": `infra/pi` presented as "make your printer a Klipper printer"
+- [ ] After 1.0: USB serial (Android OTG first; spike S18 for iPad USBDriverKit), ESP3D-style Wi-Fi boards
+
 ## Phase 2b: Slicing in Forge (M, after G1)
 Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built on the published packages.
 - [ ] Add SlicerKit at its published version (products `SlicerKit`, `SlicerKitOrca`) (`upToNextMinor` from 0.1.0; `Package.resolved` pins them); a small Forge seam around `SlicingSession` so tests use a fake `SlicingEngine`; one smoke test with the real engine
@@ -76,7 +105,7 @@ Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built 
 - [ ] G-code preview with a layer scrubber (GCodeKit's `GCodePreview` inside `ModelViewer`), colored by the G-code feature-color tokens
 - [ ] Big plates: show SlicerKit's `estimate()` before slicing; memory-pressure cancel with advice; slices continue in the background (`BGContinuedProcessingTask` after a few seconds, notification when done)
 - [ ] iPad: keyboard shortcuts and menu-bar commands (⌘O, ⌘R, ⌘P, ⌘1–5), drag and drop from Files, Pencil gizmo handling
-- [ ] Slice result → upload & print (flow 1) → write `slice.json` (engine id and version, SlicerKit version, profile hashes) + `hardware.md` into the iteration folder
+- [ ] Slice result → send through the printer's connector, or export (flow 1) → write `slice.json` (engine id and version, SlicerKit version, profile hashes) + `hardware.md` into the iteration folder; provenance also in the 3MF's metadata if S17 says it survives (D-42)
 - [ ] Hardware snapshot editor (nozzle, hotend, extruder, bed, material) in Printer → Hardware
 - [ ] Ask SlicerKit for what the slice screen needs (object labels, arrange/orient, supports) → its M2
 
@@ -178,12 +207,25 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] Recorded Moonraker traffic and slicing fixtures kept as plain files any platform's tests can read
 
 ## Native engine (D-32): right after the MVP
-- [ ] Alex: license and timing (question 15)
+- [x] Alex: licence and timing (question 15): right after the MVP; **MPL-2.0**, clean-room (2026-12-10)
+- [ ] Aim: the store build's on-device engine once the scoreboard says its prints are good enough (D-38); first targets draft previews, quick estimates, bounded-memory slices
 - [ ] While integrating Orca (Phase 2b): note what we'd do differently in SlicerKit `docs/native-engine.md`
 - [ ] Spike S15 right after the end-to-end MVP (Phase 2b); if go, SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase ([h3ckman/SlicerKit#7](https://github.com/h3ckman/SlicerKit/issues/7))
 
-## Later: Android and the web (after 1.0)
-- [ ] Spike S13: Android: an engine `.so` slicing the cube through JNI (SlicerKit M4); Forge's portable packages built with the Swift SDK for Android; one screen with Skip ([h3ckman/forge-android#1](https://github.com/h3ckman/forge-android/issues/1))
+## Engines everywhere (D-40): right after G1
+- [ ] OrcaCore: macOS, Android (arm64-v8a, x86_64) and WebAssembly cases in `build_core.sh` and the release matrix
+- [ ] SlicerKit: Android AAR on Maven Central (Kotlin API over `sk_engine.h`), npm package for WebAssembly (JS/TS API); SlicerKit's core and GCodeKit on the Swift SDK for Android
+- [ ] `sk_engine.h` published as a versioned spec with `SlicerKitConformance` as its test
+- [ ] **Scoreboard (D-41):** CI publishes conformance and golden results per engine and version as a static page; device timings and memory once real devices run them
+
+## Open records (D-41, D-42)
+- [ ] `spec/`: prose spec, schemas and changelog for `forge.json`, `slice.json`, `hardware.json`, print records (D-42)
+- [ ] Spike S17: does desktop Orca, Prusa or Bambu Studio keep unknown 3MF metadata on re-save?
+- [ ] Lossless import of Orca, Prusa and Bambu 3MF projects through SlicerKit
+- [ ] Opt-in shared print records: schema in `spec/`, preview and delete, the collection service after the hub's API conventions and the privacy policy (D-41)
+
+## Later: Android and the web apps (after 1.0)
+- [ ] Spike S13: Android: Forge's portable packages built with the Swift SDK for Android; one screen with Skip (the engine part is in *Engines everywhere*) ([h3ckman/forge-android#1](https://github.com/h3ckman/forge-android/issues/1))
 - [ ] Spike S14: the web: an engine in WebAssembly slicing the cube in a page served by forge-hub; a WebGPU G-code preview
 - [ ] Decide each app's UI stack from the spikes; generate Compose and CSS from the same tokens; export strings and icons
 
@@ -212,4 +254,6 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 | S13 | Android: engine `.so` through JNI; portable packages on the Swift SDK for Android; one Skip screen | 2 sessions | Later |
 | S14 | Web: engine in WebAssembly served by forge-hub; WebGPU G-code preview | 2 sessions | Later |
 | S16 | Catalogue sources (D-33): official APIs, terms, keys, rate limits, license data per site | 1 session | Before Discover search |
+| S17 | 3MF metadata: do desktop OrcaSlicer, PrusaSlicer and Bambu Studio keep a Forge namespace on re-save? (D-42) | 1 session | Phase 2b |
+| S18 | iPad USB serial through a USBDriverKit extension (CDC-ACM) to a Marlin board; entitlements; store review (D-39 tier 2) | 2 sessions | After 1.0 |
 | S15 | Native engine N0 (D-32): spiral vase mode and walls-only slicing in Swift through `SlicingEngine`; speed, memory, size vs Orca; a vase and a cube shell printed; go or no-go | A few sessions | After G1, if Alex says go |

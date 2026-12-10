@@ -7,8 +7,8 @@ _Status: proposed (2026-12-09). Decisions referenced as D-xx live in `decisions/
 ## Principles
 1. **Reuse engines, own the glue.** Klipper/Moonraker, slicer engines (OrcaSlicer, later PrusaSlicer, through SlicerKit), OpenSCAD, and Apple frameworks do the heavy lifting.
 2. **On device and private by default (D-24).** Capture, model creation, slicing, preview, and project editing happen on the iPhone or iPad, even offline. Only printing needs the network (LAN or Tailscale to Moonraker). The hub, the Mac helper, and cloud models are opt-in helpers. The Pi stays light so Klipper's timing never suffers.
-3. **One printer API.** The app speaks Moonraker; the hub joins Moonraker as an agent.
-4. **Adapters at every seam:** `PrinterHost` (Moonraker; OctoPrint only as fallback), `SlicingEngine` (SlicerKit's protocol: one package per slicer; Orca CLI for hub estimates), `LLMProvider`, `CADEngine`, `ProjectLocation` (chosen folder, iCloud folder, or on device).
+3. **Any printer, through connectors (D-39).** The app talks to printers through `PrinterKit` connectors and shows what their capabilities allow: export for every printer, Moonraker (stock Klipper printers or a Pi), OctoPrint, PrusaLink, and more. On Klipper, the hub joins Moonraker as an agent.
+4. **Adapters at every seam:** `PrinterConnection` + capability protocols (one connector per printer API, D-39), `SlicingEngine` (SlicerKit's protocol: one package per slicer; Orca CLI for hub estimates), `LLMProvider`, `CADEngine`, `ProjectLocation` (chosen folder, iCloud folder, or on device).
 5. **Everything is a versioned, append-only artifact:** project → iteration → slice → print, with a hardware snapshot per slice.
 6. **Libraries stay app-agnostic and engine-neutral.** SlicerKit knows nothing about Forge, printers on the network, or project folders (D-21); Forge knows no slicer's setting names (they come from the engine's schema).
 7. **Private by default, public code:** no public ports, Tailscale for remote access, secrets only in local files. All repos are public, so nothing personal or secret gets committed.
@@ -106,8 +106,8 @@ let (moved, report) = try configuration.carried(to: otherEngineLibrary)  // repo
 ```
 Forge keeps a small seam around the session so tests use a fake `SlicingEngine`. `session.progress` is a Foundation `Progress`, attached to a `BGContinuedProcessingTask` when a slice outlives the foreground. Under the hood, each engine package ships one prebuilt framework (the slicer's libslic3r, its dependencies, and the ABI shim) exporting a single entry symbol, so two engines coexist in one app. Object labels are on for Klipper's exclude-object; thumbnails are embedded. The settings inspector is rendered from `engine.settingsSchema`. A native engine written in Swift may join later as a third option (D-32, SlicerKit's `docs/native-engine.md`); it plugs in the same way.
 
-### Printer host (existing software on the Pi)
-**Klipper** (motion planning on the Pi, MCU firmware on the V1.1.5), **Moonraker** (API), **Fluidd** (web admin), **Crowsnest** (webcam). Moonraker's `[octoprint_compat]` keeps desktop-slicer uploads working.
+### Printers (existing software we connect to)
+Whatever the printer runs, reached through a connector (D-39, *Printer connectors* below). Alex's Ender, and anyone who takes the upgrade path, runs **Klipper** (motion planning on the Pi, MCU firmware on the board), **Moonraker** (API), **Fluidd** (web admin) and **Crowsnest** (webcam), set up by `infra/pi`. Moonraker's `[octoprint_compat]` keeps desktop-slicer uploads working. Stock Klipper printers (Qidi, Sovol, Elegoo Neptune 4, Snapmaker U1…) expose the same Moonraker API with no Pi.
 
 ### forge-hub (`services/hub`)
 Python service in Docker, CPU-capped:
@@ -182,14 +182,14 @@ sequenceDiagram
   actor A as Alex
   participant App as Forge app
   participant SK as SlicerKit (on device)
-  participant MR as Moonraker
+  participant MR as Printer connector (e.g. Moonraker)
   participant PS as ProjectStore
   A->>App: open STL/3MF, or pick an iteration
   App->>SK: slice(model, printer, process, filament)
   SK-->>App: G-code, estimates, thumbnails, layer model
   A->>App: Print (preflight checklist)
-  App->>MR: POST /server/files/upload with print=true and checksum
-  MR-->>App: notify_status_update (progress, temps)
+  App->>MR: upload and start (Moonraker: POST /server/files/upload, print=true, checksum)
+  MR-->>App: PrinterSnapshot stream (progress, temps)
   App->>PS: write slice folder, slice.json, hardware.md
   Note over App,PS: iCloud Drive syncs the folder to the Mac
 ```
@@ -273,7 +273,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant KL as Klipper
-  participant MR as Moonraker
+  participant MR as Printer connector (e.g. Moonraker)
   participant Hub as forge-hub (agent)
   participant APNs
   participant Phone as Lock Screen / Dynamic Island
@@ -330,21 +330,26 @@ _printer/<printer>/
 - **request.json / status.json:** "detailed reconstruction wanted" and the Mac helper's progress.
 - Print projects are user data, never committed to any repo.
 
-## Printer adapter contract (`PrinterKit`)
+## Printer connectors (`PrinterKit`, D-39)
+The UI asks for **capabilities**, never for a connector type. Every connector implements `PrinterConnection` (connect, state, a `PrinterSnapshot` stream, `capabilities`, identity) and adopts only the capability protocols that are real for it. Klipper object names stay inside the Moonraker connector. A printer record joins the machine definition (from the engine's profile), the connection, and the hardware snapshot. Each connector passes the printer conformance kit (recorded sessions, replayed by a mock).
 
-| Capability | Moonraker (primary) | OctoPrint 2.0 (fallback only) |
-|---|---|---|
-| Connect | WebSocket `/websocket`, `server.connection.identify` | REST + SockJS `/sockjs/websocket` |
-| Auth | `X-Api-Key` or JWT (`access/login`, refresh); one-shot tokens for URLs | AppKeys → `X-Api-Key` / Bearer |
-| Status stream | `printer.objects.subscribe` → `notify_status_update` | Passive login → socket `auth` message |
-| Upload & print | `POST /server/files/upload`, `print=true`, `checksum` (SHA-256) | `POST /api/files/local`, `print=true` |
-| Job control | `printer.print.pause/resume/cancel`; job queue methods | `POST /api/job` |
-| Emergency stop | `printer.emergency_stop` | `M112` via `/api/printer/command` |
-| G-code / macros | `printer.gcode.script`; macros listed as `gcode_macro …` objects | `POST /api/printer/command` |
-| Tunes | `M220`/`M221`, `SET_PRESSURE_ADVANCE`, `SET_GCODE_OFFSET Z_ADJUST=`, `SET_VELOCITY_LIMIT` | printhead/tool endpoints |
-| Webcams | `server.webcams.list` | OctoPi streamer URL |
-| App storage | Database namespaces (e.g., `forge`) | Plugin settings |
-| History | `server.history.list` | Files API print stats |
+| Capability | Export | Moonraker | OctoPrint | PrusaLink | Elegoo SDCP | Bambu LAN (Developer Mode) |
+|---|---|---|---|---|---|---|
+| Discovery | — | mDNS | mDNS | mDNS | UDP `M99999` (3000) | SSDP |
+| Auth | — | API key or JWT | AppKeys → API key | Digest / API key | none on LAN | access code |
+| `PrinterSnapshot` stream | — | `printer.objects.subscribe` | SockJS push | polling REST | WebSocket (3030) | MQTT/TLS |
+| `FileUploading` | Files, SD reader, share sheet | `POST /server/files/upload` + checksum | `POST /api/files/local` | `PUT /api/v1/files/…` | upload over HTTP | FTPS |
+| `JobControlling` | — | `printer.print.*`, queue | `POST /api/job` | `/api/v1/job` | SDCP commands | MQTT commands |
+| `EmergencyStopping` (immediate only) | — | `printer.emergency_stop` | ○ (`M112` is queued) | ○ | ? | ? |
+| `TemperatureControlling`, `MotionControlling` | — | G-code, tunes | printer endpoints | limited | limited | MQTT |
+| `GCodeConsole`, `MacroRunning` | — | `printer.gcode.script`, `gcode_macro` objects | `/api/printer/command` | ○ | ○ | ○ |
+| `Webcams` | — | `server.webcams.list` | streamer URL | ○ (Core One camera goes through Connect) | ? | RTSPS / JPEG |
+| `ExcludingObjects` | — | `EXCLUDE_OBJECT` | plugin | ○ | ○ | per-object skip |
+| `MaterialSystem` | — | MMU / Spoolman | ○ | ○ | ○ | AMS |
+| `JobHistory` | records only | `server.history.list` | file stats | ○ | ? | ○ |
+| Order (D-39) | public beta | public beta | public beta | next | later | later, opt-in |
+
+○ none · ? not checked yet. Each connector's README records its API source and the date checked. USB serial (Android, iPad DriverKit) and ESP3D come after 1.0 (tier 2).
 
 ## Slicer engine contract
 Same request/result shape on both sides:

@@ -18,17 +18,17 @@ Open one app on the iPhone or iPad and go from "I need a thing" to "it's printin
 
 ## Goals
 1. Kill the SD-card shuffle: print from anywhere, safely.
-2. One place for printer status, tunes, and settings, on iPhone and iPad.
+2. One place for printer status, tunes, and settings, on iPhone and iPad, **for any printer**: connectors for Moonraker (stock Klipper printers or a Pi), OctoPrint, PrusaLink and more, and export for the rest; a Klipper Pi is an upgrade, not a prerequisite (D-39).
 3. **Slice on the device**, with the same engine and profiles everywhere, and a **choice of slicer** (OrcaSlicer, then PrusaSlicer) to try and compare (D-27).
 4. Scan-to-print and scan-to-fit, with a high-detail path through the Mac.
 5. **Create models in the app:** templates and parameters on device, help from Apple's on-device model, and the "Claude + OpenSCAD" loop as an opt-in for free-form requests.
-6. Automatic provenance: every iteration records the model, parameters, slicer profile, and hardware snapshot, in folders the Mac can see.
+6. Automatic provenance: every iteration records the model, parameters, slicer profile, and hardware snapshot, in folders the Mac can see, in an open format other slicers can read (D-42).
 7. **A real iPad studio:** more room means more tools on screen (inspector, side-by-side comparisons, Pencil), designed together with the iPhone layout (`ui-design.md`).
-8. **Ready for more platforms:** iOS only for now, built so native Android and web apps later share the engines, file formats, design tokens, and flows: unique per platform, unified as a product (D-29, `platforms.md`).
+8. **Ready for more platforms:** iOS only for now, built so native Android and web apps later share the engines, file formats, design tokens, and flows: unique per platform, unified as a product (D-29, `platforms.md`). The engines for Android and the web come right after G1 (D-40).
+9. **Ship early, on every front (D-43):** developers at G1, a public TestFlight beta, then a free App Store release, under a new name.
 
 ## Non-goals for now
-- Many users or many printer brands. Design for an adapter; build one (Moonraker).
-- App Store distribution, for now. The app is AGPL-3.0 because the engine packages embed libslic3r; a store release would need one of the routes in D-38 first.
+- Every printer protocol at once. Connectors arrive in order (D-39): export and Moonraker, then OctoPrint, PrusaLink, and the rest.
 - Android or web apps before Forge 1.0 (only the habits that keep those ports cheap, D-29).
 - Replacing desktop slicers for deep manual tuning.
 - Writing our own slicer engine, CAD kernel, or firmware.
@@ -47,7 +47,7 @@ Each rung is useful on its own; stop at any rung.
 | 7. Stretch | Image-to-3D for decorative parts, OpenSCAD on device, failure detection, Siri/Watch, AR fit checks. | Various |
 
 ## System at a glance
-- **iPhone and iPad app** (`forge-ios`): Discover (a model catalogue), printer control (Moonraker), **on-device slicing (SlicerKit, choice of slicer)**, Object Capture, model creation, projects in **iCloud Drive** (or a folder you pick). It uses published SlicerKit versions only.
+- **iPhone and iPad app** (`forge-ios`): Discover (a model catalogue), printer control through connectors (D-39), **on-device slicing (SlicerKit, choice of slicer)**, Object Capture, model creation, projects in **iCloud Drive** (or a folder you pick). It uses published SlicerKit versions only.
 - **Slicing stack:** our OrcaSlicer fork (`h3ckman/OrcaCore`) builds Orca's core per platform (iOS first) and publishes it; SlicerKit wraps it behind its engine-neutral Swift API and publishes versions; the app depends on those (`summary.md`).
 - **Raspberry Pi 5:** Klipper + Moonraker + Fluidd (+ Crowsnest with a camera), installed on first boot by `infra/pi`; optional **forge-hub** in Docker as a Moonraker agent (notifications, macro hooks) plus opt-in heavy jobs (free-form AI design, OpenSCAD, repair of meshes too big for the device, estimates).
 - **Mac:** the code lives side by side in `~/Development` (`forge`, `forge-ios`, and `SlicerKit`, public on GitHub under `h3ckman`, D-35); optional reconstruction helper for detailed scans; desktop Orca/Cura on the same iCloud project folders.

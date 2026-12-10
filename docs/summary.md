@@ -8,7 +8,7 @@ An all-in-one 3D-printing app for iPhone and iPad: get a model (import it, scan 
 ## What it has to be
 - **On the device and private:** slicing, scanning and design run on the phone; no account, no cloud, nothing uploaded unless you send it to your printer (D-24).
 - **Native and fast:** a real app per platform (SwiftUI on iPhone and iPad, Kotlin on Android, the web as its own app), with the desktop engines' speed and output, not a web view or a remote server (D-29).
-- **Local and yours:** your printer on your network (Klipper), your project folders, every version of a print recorded with what it was sliced for (D-12).
+- **Local and yours, any printer:** your printer on your network through connectors (Moonraker on stock Klipper printers or a Pi, OctoPrint, PrusaLink, more to come; export to Files or an SD card for everything else, D-39), your project folders, every version of a print recorded with what it was sliced for (D-12).
 - **Use as much or as little as you want:** every piece works alone, the libraries included (D-36).
 
 ## What it solves
@@ -28,12 +28,12 @@ Each layer uses only the **published output** of the layer below it.
 flowchart TB
   F["OrcaSlicer fork (h3ckman/OrcaCore)<br/>Orca's own build + a core-only build per platform"] -->|"publishes the Orca core, an archive per platform (CI release)"| S
   S["SlicerKit (h3ckman/SlicerKit)<br/>engine-neutral Swift API + engine packages"] -->|"publishes versioned releases"| A
-  A["Forge app (h3ckman/forge-ios)<br/>iPhone + iPad"] -->|"Moonraker API"| P["Klipper on a Raspberry Pi<br/>the printer"]
+  A["Forge app (h3ckman/forge-ios)<br/>iPhone + iPad"] -->|"printer connectors: Moonraker, OctoPrint, PrusaLink…, or export"| P["Your printer<br/>(Klipper on a Pi for Alex's Ender)"]
 ```
 
 1. **The OrcaSlicer fork** (`h3ckman/OrcaCore`, branch `core/<Orca version>`): OrcaSlicer's own build plus a **core-only build** (the slicing library, no desktop app) for each platform, one change per commit, written so OrcaSlicer itself could accept it. One source, one recipe, one release per Orca version with an archive per platform: iOS today, with macOS, Android and the web to follow. Each archive is the **Orca core** (libslic3r, the slicing library, with everything it needs and its licences).
 2. **SlicerKit** (`h3ckman/SlicerKit`): a Swift library with one engine-neutral API for slicing on Apple devices. It wraps the Orca core and a small C++ adapter (the "shim") in one framework behind a stable C interface (`sk_engine.h`). The interface and the shim are the same on every platform (only the packaging differs), and engines are swappable: OrcaSlicer now, PrusaSlicer later, perhaps our own engine one day. It also contains **GCodeKit**, for reading and previewing G-code. The core is MPL-2.0 (anyone can build on it); the engine packages are AGPL-3.0, like the slicers they wrap. CI publishes versioned releases.
-3. **Forge** (`h3ckman/forge-ios`, with the plan in `h3ckman/forge`): the app. It depends only on published SlicerKit versions and never touches CMake, C++ or Orca. It talks to the printer (Klipper and Moonraker on a Raspberry Pi), works with your existing project folders, and will slice on the device.
+3. **Forge** (`h3ckman/forge-ios`, with the plan in `h3ckman/forge`): the app. It depends only on published SlicerKit versions and never touches CMake, C++ or Orca. It talks to printers through connectors (Moonraker today, OctoPrint and PrusaLink next, export for any printer; a Klipper Pi is an upgrade, not a requirement, D-39), works with your existing project folders, and will slice on the device.
 
 ## Why it's split this way
 | Split | Why |
@@ -50,7 +50,7 @@ flowchart TB
 - **App:** the Printer tab (live status and controls, tried on the real printer) and the Projects tab (reads your own model folders without changing them) work.
 - **Engine:** OrcaSlicer 2.5.3 builds for iOS from the fork and slices through SlicerKit's Swift API on the iPhone Simulator: a 20 mm cube in about 0.04 s, all tests passing. The engine adds about 26 MB to a download.
 - **Releases:** the CI pipelines are in place; the first OrcaCore release (`core-v2.5.3-r1`) is building, then the first SlicerKit version and the app's switch to published versions.
-- **Next:** the slicing screen in the app, a test on a real iPhone (speed and memory), and the first published versions (gate G1).
+- **Next:** the first published versions (gate G1, also the developer launch), the slicing screen, a test on a real iPhone, printer connectors beyond Moonraker, then a public TestFlight beta and a free App Store release under a new name (D-43).
 
 ## Who does what
 - **Alex** (owner) sets the direction and makes the calls: what the app is and what ships, the architecture's layering, licensing (open source now, a paid app possible later, D-38), what gets published, and what goes upstream to OrcaSlicer. He also owns the printer and validates with real prints, which slicing quality ultimately depends on and which can't be automated.

@@ -1,6 +1,6 @@
 # Platforms: iOS now, Android and the web later
 
-_Status: proposed (D-29), 2026-12-09. iPhone and iPad are the only targets today. This page is what we do now so that Android and the web later are ports, not rewrites._
+_Status: proposed (D-29), 2026-12-09; engines brought forward 2026-12-10 (D-40). iPhone and iPad are the only app targets today. The Android and web **engines** ship right after G1 (OrcaCore archives, SlicerKit's AAR on Maven and npm package), so the apps later only add UI. This page is what we do now so that Android and the web later are ports, not rewrites._
 
 ## The goal: native everywhere, one experience
 Each app should feel like it belongs on its platform: SwiftUI and Liquid Glass on Apple devices, Jetpack Compose and Material 3 on Android, the web's own conventions in a browser. At the same time the things people learn should carry over: the same sections and modes, the same words, the same flows, the same files, the same slicing results. Unique per platform, unified as a product.
@@ -42,7 +42,8 @@ Every app follows D-36: each feature works on its own and in any combination, so
 ## Android, when it comes
 The app's own plan lives in `forge-android` (`docs/app-structure.md`, `docs/architecture.md`); this section stays the shared summary.
 - **UI:** Kotlin and Jetpack Compose with Material 3; the adaptive scaffolds (navigation suite, list-detail, supporting pane) map onto the Workspace's regions. Dynamic color for chrome, brand tokens for content.
-- **Engines:** `.so` files per ABI (arm64-v8a, plus x86_64 for the emulator) from the same engine folders, linked with 16 KB page alignment, which Google Play requires for apps targeting Android 15 and later. Kotlin JNI glue, or Swift through the Swift SDK for Android.
+- **Engines:** SlicerKit's AAR from Maven Central (D-40): `.so` files per ABI (arm64-v8a, plus x86_64 for the emulator), linked with 16 KB page alignment (Google Play requires it for apps targeting Android 15 and later), with a Kotlin API over `sk_engine.h`.
+- **Printers:** the same connectors (D-39), plus USB serial over OTG for printers with no network (tier 2; `usb-serial-for-android`, MIT). Android can keep a print host alive in a foreground service, which iOS can't.
 - **Logic:** the portable Swift packages built with the Swift SDK for Android if S13 works; otherwise Kotlin ports that pass the shared test vectors.
 - **3D:** a native renderer (Filament or Vulkan) fed by the same preview data and feature-color tokens, with the same camera and gesture spec.
 - **Long slices:** the engine in a separate process (`android:process`), so an engine crash or a memory kill doesn't take the UI with it; user-initiated work runs as a foreground service, with a progress-centric notification on Android 16.
@@ -50,7 +51,7 @@ The app's own plan lives in `forge-android` (`docs/app-structure.md`, `docs/arch
 
 ## The web, when it comes
 - **Hosting:** served by forge-hub on the Pi, the way Fluidd is, over the LAN or `tailscale serve`. Being on the same origin as Moonraker (proxied) avoids the mixed-content and private-network blocks a public HTTPS site would hit when talking to a printer on the LAN.
-- **Engines:** WebAssembly builds from the same engine folders (OrcaSlicer 2.5 already compiles to WebAssembly in another project). Threads need cross-origin isolation (COOP/COEP) for `SharedArrayBuffer`, and memory is capped, so big plates go to the hub's CLI or a phone. Slicing only on the hub is an acceptable first version.
+- **Engines:** SlicerKit's npm package (D-40), built from OrcaCore's WebAssembly archive. Threads need cross-origin isolation (COOP/COEP) for `SharedArrayBuffer`, and memory is capped, so big plates go to the hub's CLI or a phone. Slicing only on the hub is an acceptable first version.
 - **UI:** TypeScript with web components, or Compose Multiplatform for web if Android ends up on Compose; decide at kickoff. 3D through WebGPU or WebGL, fed by the same preview data.
 - **Logic:** TypeScript ports that pass the shared test vectors, or Swift compiled to WebAssembly (official SDKs since Swift 6.2) for pure logic.
 
@@ -63,7 +64,7 @@ The app's own plan lives in `forge-android` (`docs/app-structure.md`, `docs/arch
 | ID | Question | When |
 |---|---|---|
 | S12 | Two engines in one iOS app: symbol isolation, app size, launch time | SlicerKit M2 |
-| S13 | Android: an engine `.so` slicing the cube through JNI; Forge's portable packages built with the Swift SDK for Android; one Skip screen | After Forge 1.0 (SlicerKit M4 covers the engine part) |
+| S13 | Android: an engine `.so` slicing the cube through JNI; Forge's portable packages built with the Swift SDK for Android; one Skip screen | Engine part right after G1 (D-40, SlicerKit); the app part after Forge 1.0 |
 | S14 | Web: an engine in WebAssembly slicing the cube in a page served by forge-hub; a WebGPU G-code preview from the shared preview data | After S13 |
 
 ## Sources
