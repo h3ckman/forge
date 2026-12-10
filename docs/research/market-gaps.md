@@ -1,6 +1,6 @@
 # Market gaps: where the Forge family fits
 
-_Researched 2026-12-10 (h3ckman/forge#16). Builds on [`landscape.md`](landscape.md) (projects, engines, licences) and [`ux-landscape.md`](ux-landscape.md) (how apps design the same screens). Products already covered there are only named here. **(unverified)** marks claims from a single vendor page, a store listing, or a forum post that we haven't checked ourselves. Prices, versions and policies change, so re-check before quoting this doc._
+_Researched 2026-12-10 (h3ckman/forge#16); Orca's stance and the feature chart added the same day (h3ckman/forge#18). Builds on [`landscape.md`](landscape.md) (projects, engines, licences) and [`ux-landscape.md`](ux-landscape.md) (how apps design the same screens). Products already covered there are only named here. **(unverified)** marks claims from a single vendor page, a store listing, or a forum post that we haven't checked ourselves. Prices, versions and policies change, so re-check before quoting this doc._
 
 **The question:** for each step of "find, scan or describe → model → slice → print → record", who serves it today, and where nobody does. Then: which of those gaps the Forge apps, SlicerKit and OrcaCore fill, alone and together.
 
@@ -18,6 +18,19 @@ _Researched 2026-12-10 (h3ckman/forge#16). Builds on [`landscape.md`](landscape.
 | **PalmSlice** | iOS · Orca 2.4.2 | archived (for us) 2026-12-09 | Prior art; `landscape.md` §J |
 
 **What this shows:** on-device slicing on iOS stopped being unique in 2026. There are at least three independent Orca ports besides ours. All are early (TestFlight or beta), and **each carries its own private build of the engine and its own bridge**. On Android there is one stale libslic3r app and some closed apps.
+
+### OrcaSlicer's own stance on mobile (checked on GitHub, 2026-12-10)
+**OrcaSlicer has never stated a position on mobile.** No owner, member or collaborator has replied to a mobile request, and nothing in its tree targets iOS, Android or WebAssembly: no commits, and no mention in the top-level, `libslic3r` or `deps` CMake files. Requests close themselves:
+| Date | Item | What happened |
+|---|---|---|
+| 2024-03-18 | [#4558](https://github.com/OrcaSlicer/OrcaSlicer/issues/4558) "Port … to iPad OS" | No reply; stale bot closed it as *not planned* (2024-06-26). An iOS/Android dev offered to help afterwards |
+| 2024-07-19 | [#6186](https://github.com/OrcaSlicer/OrcaSlicer/issues/6186) "Proposal for Developing a Mobile Version" | Users +1'd it; stale bot closed it as *not planned* (2024-11-01) |
+| 2025-02-14 | [#8406](https://github.com/OrcaSlicer/OrcaSlicer/issues/8406) "Mobile support." | **Open**, 28 comments, none from a maintainer. A contributor: a port "would require complete UI rewrite" and isn't a priority (2026-04-10). SliceBeam came up in 2025-02; OrcaPad's author asked upstream "what would you need to see" (2026-10-09) and published the repo (2026-10-13). Still no answer |
+| 2026-03-19 | PR [#12847](https://github.com/OrcaSlicer/OrcaSlicer/pull/12847) "Claude/debug ios UI rendering" | Empty PR, closed by its author two minutes later |
+| 2026-04-09 | [#13156](https://github.com/OrcaSlicer/OrcaSlicer/issues/13156) "iPad version" | A collaborator closed it as a duplicate of #8406; a contributor pointed to SliceBeam's web version, "limited by available RAM" |
+| 2026-10-18 | PR [#16621](https://github.com/OrcaSlicer/OrcaSlicer/pull/16621) "feat(mobile): … Metal viewport" | Opened against the wrong repo by yet another mobile port, and closed (angelo-hub) |
+
+**Reading:** upstream hasn't refused mobile, but it isn't building it either. Mobile ports are left to the community, and no port has yet offered upstream a mergeable piece. That is the opening for OrcaCore's small, platform-scoped commits (D-28). The only "no plans" claim we found comes from SimplyPrint's marketing pages, without links. PrusaSlicer says the same informally: a forum regular wrote that no one will invest in maintaining iOS and Android versions (unverified as an official position).
 
 ### Cloud slicing (the model leaves the device)
 | Service | Who it's for | Notes |
@@ -55,6 +68,29 @@ Object Capture apps on the iPhone now advertise STL out with repair: KIRI Engine
 | Orca or Prusa CLI; Printago, SliceFleet, SimplyPrint APIs | Process or hosted HTTP | AGPL / commercial | Server |
 
 **Nothing ships for Swift or Kotlin.** No project publishes **prebuilt libslic3r binaries per platform** (iOS, Android, macOS, WASM) from one recipe. Every mobile port builds its own copy (PalmSlice's 18-step script, Orca Slicer Mobile's build-time source rewrites, OrcaPad's `Prebuilt/`). PrusaSlicer documents that its core can be built on its own, but ships no such artefacts. OrcaSlicer's "Mobile support" issue ([#8406](https://github.com/OrcaSlicer/OrcaSlicer/issues/8406), opened 2025-02) is still open, with no maintainer reply as of 2026-12-10.
+
+### Feature chart: the closest competitors (2026-12-10)
+● has it · ◐ partly or limited · ○ no · ? not found · **p** planned for Forge (not built yet). Forge's column gives the state today and the 1.0 target. Competitor cells come from each project's README, store listing or help pages cited above, not from hands-on testing.
+
+| | **Forge** | OrcaPad | Orca Slicer Mobile | SliceBeam | Prusa app + EasyPrint | Bambu Handy + MakerWorld | Creality Cloud | SimplyPrint | Mobileraker / OctoApp |
+|---|---|---|---|---|---|---|---|---|---|
+| iPhone | ● | ◐ (iPad first; STL tested on iPhone) | ○ (iPad only) | ○ | ● | ● | ● | ● (app; slicer on web) | ● |
+| iPad layout | ● (D-25) | ● | ● | ○ | ◐ (tablet tiles) | ◐ | ? | ◐ | ● |
+| Android | p (after 1.0) | ○ | p | ● | ● | ● | ● | ● | ● |
+| Slices on the device | ● Orca (Simulator); Prusa p | ● Orca | ● Orca 2.5.3 | ● Prusa | ○ (cloud) | ○ | ○ (cloud) | ○ (cloud) | ○ |
+| Choice of engine | ● Orca; Prusa p; native p | ○ | ○ | ○ | ○ | ○ | ○ | ● (7, in the cloud) | — |
+| Works offline, no account | ● | ● | ◐ (Bambu cloud sign-in optional) | ● | ○ | ○ | ○ | ○ | ● |
+| Printer brands | Moonraker any brand; more p (strategy review) | OctoPrint, Moonraker | Bambu LAN; others export only | export, profiles | 22 brands | Bambu only | Creality only | most brands | Klipper; OctoApp adds OctoPrint, Bambu, Elegoo |
+| Live control and camera | ● (Moonraker) | ○ (planned) | ● (Bambu LAN) | ○ | ● | ● | ● | ● | ● |
+| Scan to model | p (Object Capture + Mac) | ○ | ○ | ○ | ○ | ○ | ◐ (CR-Scan hardware) | ○ | ○ |
+| Create a model | p (templates + on-device model; cloud opt-in) | ○ | ◐ (cut and connectors) | ○ | ○ | ◐ (MakerLab AI, cloud credits) | ◐ (AI generator, cloud) | ○ | ○ |
+| Model catalogue | p (Discover) | ○ | ○ | ○ | ● Printables | ● MakerWorld | ● | ◐ | ○ |
+| Iteration history / provenance | ◐ (projects now; slice and print records p) | ○ | ◐ (3MF projects) | ○ | ◐ (print history) | ◐ (print history) | ◐ | ◐ (print history) | ◐ (history) |
+| Embeddable library for other apps | ● SlicerKit (MPL), OrcaCore | ○ (app only) | ○ | ○ | ○ | ○ | ○ | ◐ (cloud API, paid tiers) | ○ |
+| Licence | App AGPL; libraries MPL | AGPL | AGPL | AGPL | Closed (PrusaSlicer AGPL) | Closed | Closed | Closed | Source-available / closed |
+| Price | Free | Free | Free | Free | Free | Free; AI credits | Free + Premium | Freemium | Free + supporter |
+
+**What the chart shows:** nobody else has more than four of these rows at once. The slicing ports have no printer control or records; the vendor apps have control and catalogues but slice in the cloud for one brand; the control apps don't slice. Forge's claim is the whole column, and most of it is still **p**, so the chart is a to-do list as much as a comparison.
 
 ## 2. The gaps
 
@@ -109,6 +145,8 @@ Object Capture apps on the iPhone now advertise STL out with repair: KIRI Engine
 
 ## 5. Verdict
 On-device slicing alone is no longer the gap. Three hobby iOS ports appeared in 2026, each rebuilding the same engine its own way. The gaps are the **shared, reusable engine layer nobody publishes** (OrcaCore's prebuilt core per platform, SlicerKit's engine-neutral MPL API) and a **private, vendor-neutral app that carries one object from idea to print with its full history** (Forge). The strongest positioning: open infrastructure every mobile slicer could stand on, plus the one native studio for open printers that keeps everything on the device.
+
+What this means for the structure (printer reach beyond a Pi, engine distribution, the native engine's licence, revenue): [`reports/2026-12-10-strategy-review.md`](../reports/2026-12-10-strategy-review.md).
 
 ## Sources (accessed 2026-12-10)
 - OrcaPad: https://github.com/iSteeb/OrcaPad · OrcaSlicer "Mobile support" issue: https://github.com/OrcaSlicer/OrcaSlicer/issues/8406
