@@ -1,6 +1,6 @@
 # D-12 · Project storage
 
-**Status:** Decided (rev 4); adoption rules Proposed (2026-12-09) · **Updated:** 2026-12-09
+**Status:** Decided (rev 4); adoption rules Decided (rev 5, 2026-12-10, from Alex's real folder) · **Updated:** 2026-12-10
 
 Alex is fine with the app reading and writing iCloud Drive (rev 3's "no" meant the code repo on the Mac). His existing **Documents › Interests › 3d Printing** folder already syncs through iCloud (Desktop & Documents) and holds models, G-code, projects, and other files, so Forge works in that folder instead of starting a new one.
 
@@ -11,7 +11,12 @@ Alex is fine with the app reading and writing iCloud Drive (rev 3's "no" meant t
 
 **Adopting an existing folder, with no up-front mapping:**
 - **Nothing moves.** Forge never renames, moves, or deletes Alex's files. It only adds a `forge.json` and its own subfolders to projects it saves into.
-- **Projects are inferred.** A folder that directly holds models (STL, 3MF, OBJ, SCAD, STEP) or G-code is a project; a folder that only holds folders is a group, so category folders keep working; loose files at the root show under "Unsorted"; folders with neither are hidden (a "show all" toggle brings them back).
+- **Projects are inferred** (`ProjectFormat.ProjectScanner`, forge-ios#5). Rev 4's rule ("a folder that directly holds models or G-code is a project; a folder of folders is a group") broke on Alex's folder: `Models/` and `Sliced Files/` hold loose files *and* project folders, and `Projects/Heck/` holds only `v1/`, `v2_…/`, `stl/`, `source/`. Rev 5:
+  - **A project's parts** stay inside it: subfolders named `v1`, `v003 taller`, `v3a_facedown` (iterations), `stl`, `files`, `source`, `images`, `slices`, `prints`, … or with an `stl`/`3mf` word in the name (`MRIFLE_MECH_PARTS_STL`); and, in a folder that has models, subfolders holding only G-code (slice folders such as `fitkit2_0.4nozzle_PLAplus`).
+  - **Project:** a folder with a `forge.json`, or one with models or G-code (directly or in its parts) and no other subfolders that hold any.
+  - **Group:** a folder whose other subfolders hold projects, so category folders keep working; its own files show as the group's loose files.
+  - **Hidden:** folders with neither, and code checkouts (`.git`, `platformio.ini`, `package.json`, `Package.swift`), so firmware trees don't show up as projects. Loose files at the root show under "Unsorted".
+  - On Alex's folder (about 5,000 models and G-code files): 279 projects in about 0.4 s on a Mac, read only.
 - **Old files work right away:** browse, re-slice a model, reprint a G-code. Forge reads Cura and Orca G-code headers (time, filament, layer height) for display. Marlin-era G-code generally runs on Klipper, but re-slicing is better for anything fiddly.
 - **Mapping is optional, per project:** "Organize" suggests grouping old files into iterations from names and dates; nothing changes until Alex confirms. Moving a file out of "Unsorted" is an explicit action.
 

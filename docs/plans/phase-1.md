@@ -10,8 +10,8 @@ _Started 2026-12-09. Delete when Phase 1 lands (rule 4 in `docs/README.md`); the
 | 1 | UX review of printer-control apps | [forge-ios#1](https://github.com/h3ckman/forge-ios/issues/1) | in progress |
 | 2 | App shell: XcodeGen `project.yml`, tabs (Discover · Create · Projects · Printer + Search), Settings, `ForgeUI.WorkspaceLayout`, placeholders that say what each tab does | forge-ios#2 | written; type-checks for iOS 27; builds once XcodeGen is installed |
 | 3 | PrinterKit: Moonraker client, `pk-probe` | [forge-ios#3](https://github.com/h3ckman/forge-ios/issues/3) | in progress |
-| 4 | Printer tab v1: connect, live status (temps, progress, ETA), pause/resume/cancel with confirmations, emergency stop (guarded), presets; compact and expanded layouts from the UX review | new issue | next |
-| 5 | Projects v1: pick the folder (security-scoped bookmark), list projects and G-code with header metadata (GCodeKit from SlicerKit) | new issue | after 4 |
+| 4 | Printer tab v1: connect, live status (temps, progress, ETA), pause/resume/cancel with confirmations, emergency stop (guarded), presets; compact and expanded layouts from the UX review | [forge-ios#4](https://github.com/h3ckman/forge-ios/issues/4) | in progress: live status and set temperature checked on the real printer; pause/cancel/E-stop untested on hardware |
+| 5 | Projects v1: pick the folder (security-scoped bookmark), list projects and G-code with header metadata (GCodeKit from SlicerKit) | [forge-ios#5](https://github.com/h3ckman/forge-ios/issues/5) | in progress |
 | 6 | Files and printing: upload with checksum, start with the preflight sheet (D-17) | new issue | after 5 |
 | 7 | Discover v1: Saved, import from a link and the share sheet with source and license | new issue | after 6 |
 | 8 | Current-print accessory and a local Live Activity | new issue | after 6 |

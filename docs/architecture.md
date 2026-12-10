@@ -72,7 +72,7 @@ Discover · Create · Projects · Printer plus Search, a tab bar that becomes a 
 ### ProjectFormat and ProjectStore (`forge-ios/Packages/`)
 `ProjectFormat` (portable, MPL-2.0) defines the folder layout, `forge.json`, slice records, and G-code header parsing; `ProjectStore` (Apple-only) finds, coordinates, and indexes the folders on iOS:
 - `ProjectLocation` picks the root (D-12): a folder Alex chose (his *Documents › Interests › 3d Printing*, kept as a security-scoped bookmark) → the app's iCloud container `Documents/` (public scope, *iCloud Drive › Forge*; resolve it with `url(forUbiquityContainerIdentifier:)` off the main thread) → the local Documents folder (*On My iPhone › Forge*).
-- **Adoption without mapping:** a folder that holds models or G-code is a project, a folder of folders is a group, loose root files are "Unsorted". Forge never moves, renames, or deletes existing files; it adds `forge.json` and its own subfolders only to projects it saves into.
+- **Adoption without mapping:** projects, groups, and "Unsorted" are inferred from the folders (rules in D-12 rev 5: a project keeps its iteration, `stl/`, `files/`, and slice folders; a folder of project folders is a group, with its own files loose). Forge never moves, renames, or deletes existing files; it adds `forge.json` and its own subfolders only to projects it saves into.
 - Writes go through `NSFileCoordinator`; changes are noticed with `NSMetadataQuery` (app container) or an `NSFilePresenter` plus a rescan on activation (chosen folder); evicted files are downloaded before reading.
 - SwiftData is only an index and can be rebuilt from the folders.
 
