@@ -128,6 +128,7 @@ for it in data["issues"]:
     if hit:
         url, number = hit["url"], hit["number"]
         print(f"  = {r}#{number}: {title}")
+        continue   # existing issue: its live Project fields belong to the work now, not to backlog.json
     else:
         args = ["issue", "create", "-R", r, "--title", title, "--body", it["body"]]
         for l in it["labels"]:
