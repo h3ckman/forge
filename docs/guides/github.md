@@ -1,47 +1,90 @@
-# How we use GitHub
+# How we track work on GitHub
 
-_D-37, 2026-12-09. Applies to every repo: forge, forge-ios, forge-android, SlicerKit, and the OrcaSlicer fork. Everything here is free on public repos under a personal account._
+_D-37. Applies to every repo: forge, forge-ios, forge-android, SlicerKit, and the OrcaSlicer fork. Claude follows this automatically (the `track-work` skill and each repo's agent file); it's written so a person can read it and do the same by hand. Free on public repos under a personal account._
 
 ## Where things live (one fact, one place)
 | Kind of thing | Home |
 |---|---|
-| A piece of work: a task, bug, feature, research question, idea for later | **An issue**, in the repo where the change lands. Work that spans repos: one issue where most of it happens, linking the others |
-| Phases, gates, the order of work | `docs/roadmap.md` (a roadmap line links its issue once one exists) |
-| Why we chose something | `docs/decisions/` (an issue may propose one; the decision file records it) |
+| A piece of work: task, bug, feature, research question, idea for later | **An issue**, in the repo where the change lands. Work across repos: one issue where most of it happens, linking the others |
+| Status across all repos, the roadmap timeline, the charts | **The Forge Project** ([users/h3ckman/projects/1](https://github.com/users/h3ckman/projects/1)) |
+| Phases, gates, the order of work | `docs/roadmap.md` (each line links its issue) |
+| Why we chose something | `docs/decisions/` (links the issue that raised it) |
 | What happened in a session | `docs/log/` (links the issues it touched) |
-| Status across all repos | **One GitHub Project** ("Forge", on the account), fed by issues from every repo |
 
-Issues link to docs instead of repeating them. Close an issue with the commit or PR that finishes it (`Fixes #12` in the message).
+Issues link to docs instead of repeating them.
 
-## How a piece of work flows (every session, every repo)
-1. **Find or open its issue** before starting, in the repo where the change lands: the matching form (task, bug, feature, research, idea), labels, a milestone if it belongs to one; it joins the Project. Big work gets sub-issues.
-2. **Commit with a reference.** First line says what changed; the body ends with `Refs h3ckman/<repo>#N` (or `Fixes …` on the commit that finishes it). No Claude attribution lines.
-3. **Close with an outcome comment:** what was done, what wasn't, links to the commits, the log entry, and any decision or doc it changed.
-4. **The log entry and decisions link the issue.** Then commits, issues, docs, and the log tell the same story; anyone (including a future upstream reviewer) can follow it.
-
-**In the OrcaSlicer fork** the commits will become a pull request to OrcaSlicer: one topic per commit, guarded so desktop builds are untouched, OrcaSlicer's own message style (check its `git log`), and the fork's own issues for that work. In a month, a PR is then a rebase onto upstream `main` plus a description written from the issue.
-
-## Issues
-- **Labels** (the same set in every repo, listed in `tools/github/labels.tsv`): one type (`type:task`, `type:bug`, `type:feature`, `type:research`, `type:docs`, `type:idea` for the backlog) plus areas as needed (`area:printer`, `area:pi`, `area:slicing`, `area:engine-build`, `area:discover`, `area:scanning`, `area:design`, `area:ui`, `area:ci`, `area:licensing`, `area:upstream`, `area:github`).
-- **Milestones** per phase or gate, per repo (`tools/github/backlog.json`): forge `Phase 0`, `Phase 1`; forge-ios `Phase 1`, `Phase 2b`; SlicerKit `M0: First light`, `M1: SlicerKit 0.1.0 (G1)`; the Orca fork `iOS build (ios/v2.5.3)`.
-- **Sub-issues** break a big issue into steps (shown as progress on the parent).
-- **Issue forms** (`.github/ISSUE_TEMPLATE/`, from `tools/github/templates/`): task, bug, feature, research, idea; a few fields each. A PR template carries the checklist (issue linked, docs and log updated, other repos in sync, licenses, no secrets).
-
-## The Project
-One user-level Project, "Forge", with all repos' issues: a **board** (Backlog · Next · Doing · Done), a **table** grouped by milestone, and a **roadmap** view by milestone dates. Fields: Status, Size (S/M/L); milestones and labels come from the issues. Items added automatically from each repo (the Project's auto-add workflow).
-
-## Also worth turning on
-| Feature | Why | Where |
+## The lifecycle (every piece of work)
+| Step | What happens | Command (`tools/github/track.py`) |
 |---|---|---|
-| Secret scanning + push protection | Blocks commits that contain keys (backs up gitleaks) | Settings › Code security (on by default for public repos; check) |
-| Dependabot alerts and security updates | Known-vulnerable dependencies | Settings › Code security |
-| Dependabot version updates for GitHub Actions | Keeps workflow actions current | `.github/dependabot.yml` (when a repo has workflows) |
-| Private vulnerability reporting + `SECURITY.md` | A private way to report problems | Settings › Code security |
-| Rulesets on `main` | Block force-pushes and deletion now; require CI to pass once CI exists | Settings › Rules |
-| Releases with generated notes | Versioned downloads (SlicerKit's engine binaries) | Releases |
-| GitHub Pages | SlicerKit's DocC documentation (D-31) | Settings › Pages |
-| Discussions | Ideas and questions from other people, once there are any | Settings › Features (later) |
-| Wiki | Off: docs live in the repos | Settings › Features |
+| 1. Open | Before the work starts (or as an idea for later): the right form, labels, milestone, Size; it joins the Project as **Backlog** or **Next** | `track.py open forge "Calibrate the Ender on Klipper" --type task --area printer --size M --milestone "Phase 0: Klipper on the Ender" --what "…" --done "PID hotend; PID bed; …"` |
+| 2. Start | **In progress**, in this week's Iteration | `track.py start forge#8` |
+| 3. Progress | For work over several sessions: a dated progress note | `track.py note forge#8 "PID done: hotend 22.1/1.08/113, bed 70.3/1.2/1028"` |
+| 4. Commit | Every commit references it (format below) | — |
+| 5. Close | A closing comment in the standard format; **Done**, counted in this week's Iteration | `track.py close forge#8 --did "…" --commits "abc123 def456" --docs "infra/pi/README.md" --followups "forge#9"` |
+| 6. Log | The session's log entry links the issues it touched | — |
+
+Run from the forge repo: `python3 tools/github/track.py …`. Claude's sandbox can't reach GitHub with `gh`, so it runs these in Alex's Terminal panel (or hands him the line).
+
+## Fields and labels
+| Field | Values | Set by |
+|---|---|---|
+| **Status** | Backlog · Next · In progress · Done | `track.py`; closing moves to Done |
+| **Size** (number) | S = 1 (a session or less), M = 3 (a few sessions), L = 8 (multi-week) | On open; the form's "Rough size" |
+| **Iteration** | Weekly, Monday to Sunday, from 2026-12-07 | Set when work starts and when it closes |
+| **Start date / Target date** | Dates | Phase-level issues only (the ones with sub-issues), for the Roadmap view |
+| **Milestone** (repo) | forge: Phase 0, Phase 1 · forge-ios: Phase 1, Phase 2b · forge-android: After 1.0 · SlicerKit: M0, M1 (G1) · OrcaSlicer fork: iOS build | On open, if it belongs to one |
+| **Labels** | One `type:` (task, bug, feature, research, docs, idea) + any `area:` (printer, pi, slicing, engine-build, discover, scanning, design, ui, ci, licensing, upstream, github) | On open; list in `tools/github/labels.tsv` |
+
+Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level issues are parents.
+
+## Formats
+**Issue title:** what changes, in plain words, no prefix (the repo and labels carry the category). "Calibrate the Ender on Klipper", not "[printer] calibration".
+
+**Issue body:** the form's sections: *What and why* · *Done when* (a checklist) · *Links* (decisions, docs, related issues as `h3ckman/<repo>#N`). Short; link rather than copy.
+
+**Progress note:** `**Progress (2026-12-09):** what moved, what's next, what's blocking.`
+
+**Closing comment:**
+```
+**Done (2026-12-09):** what was achieved, in a sentence or two.
+**Commits:** abc1234, def5678 (or h3ckman/<repo>@sha for another repo)
+**Docs and decisions:** files changed, D-xx touched
+**Not done:** anything left out, and why
+**Follow-ups:** h3ckman/<repo>#N
+```
+
+**Commit message:** a first line under ~72 characters saying what changed (the Marlin repo keeps its gitmoji prefix); a body saying why; then the reference trailer: `Refs h3ckman/<repo>#N`, or `Fixes h3ckman/<repo>#N` on the commit that finishes it. No Claude attribution lines. In the OrcaSlicer fork: one topic per commit, in OrcaSlicer's own message style, guarded so desktop builds are untouched; those commits become a pull request to OrcaSlicer.
+
+**Log entry:** `## yyyy-mm-dd (part of day): title ([h3ckman/<repo>#N](…))`, then Context · Changed · Findings · Next, five to ten lines.
+
+## Templates (the single source)
+`tools/github/templates/` holds the issue forms (task, bug, feature, research, idea) and the PR template; every repo's `.github/` is a copy. Forms add new issues to the Forge Project automatically (`projects: ["h3ckman/1"]`). Change a template there, then copy it to the four repos in the same commit series.
+
+## The Project: set up once by hand
+GitHub has no API for views, charts, or workflows, so these are clicks (about 10 minutes). `tools/github/setup.py --apply` has already made the fields, statuses, README, and public visibility.
+
+**Workflows** (Project › ⋯ › Workflows):
+1. *Auto-add to project*: turn on for each repo (forge, forge-ios, forge-android, SlicerKit, OrcaSlicer), filter `is:issue,pr is:open`.
+2. *Item closed* → Status Done; *Pull request merged* → Done; *Item reopened* → In progress: turn on.
+3. *Auto-archive items*: off (the history is the point).
+
+**Views** (the tabs at the top; "+ New view", then rename):
+1. **Now**, Board: Column by Status; Filter `iteration:@current OR status:"In progress"`; Slice by Repository; show Size and Labels on cards.
+2. **Roadmap**, Roadmap: Dates = Start date → Target date; Group by Milestone; Markers: milestones and iterations; Filter `has:sub-issues` (or a parent's label later).
+3. **Backlog**, Table: Filter `is:open`; Group by Milestone; columns Title, Repository, Status, Size, Labels, Sub-issue progress; Sort by Status, then Size.
+4. **Shipped**, Table: Filter `is:closed`; Group by Iteration (newest first); columns Title, Repository, Size, Labels.
+
+**Insights** (the chart icon; "New chart"):
+1. **Throughput**: Column chart, X-axis Iteration, Y-axis Count of items, filter `is:closed`.
+2. **Effort shipped**: Column chart, X-axis Iteration, Y-axis Sum of Size, filter `is:closed`.
+3. **Work by area**: Bar chart, X-axis Labels, Group by Status.
+4. **By repo**: Stacked bar, X-axis Repository, Group by Status.
+5. The built-in burn-up chart over time, if your account offers historical charts.
+
+**Status updates** (Project › Status update): a short dated note, On track / At risk, at each milestone or every couple of weeks.
+
+## Repo settings (done by setup.py)
+Secret scanning with push protection · Dependabot alerts and security updates · private vulnerability reporting · a ruleset on `main` (no deletion, no force-push; require CI once CI exists) · wiki off · Issues on in the OrcaSlicer fork. Releases with generated notes, GitHub Pages for SlicerKit's DocC, and Discussions come when they're needed.
 
 ## Who does what
-Alex asked (2026-12-09) for this workflow to be followed for everything, even behind the scenes. Claude keeps the issues, labels, milestones, and Project current as routine bookkeeping on the h3ckman repos. Its sandbox can't reach GitHub with `gh`, so the commands run in Alex's terminal (the Terminal panel), from `tools/github/` (`setup.py` creates and backfills; safe to re-run). Posting anywhere outside these repos (OrcaSlicer upstream, other forks' authors) still needs Alex's OK.
+Alex asked (2026-12-09) for this to be followed for everything, automatically. Claude opens, starts, notes, and closes issues and keeps the Project fields current as routine bookkeeping on the h3ckman repos, using `track.py`. Alex can add comments, issues, or ideas any time; nothing else needs him. Posting outside these repos (OrcaSlicer upstream, other forks' authors) still needs Alex's OK.
