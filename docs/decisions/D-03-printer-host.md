@@ -1,6 +1,6 @@
 # D-03 · Printer host: Klipper + Moonraker
 
-**Status:** Decided · **Updated:** 2026-12-08
+**Status:** Decided · **Updated:** 2026-12-10
 
 Alex approved flashing Klipper in Phase 0 (2026-12-08).
 
@@ -14,3 +14,5 @@ Alex approved flashing Klipper in Phase 0 (2026-12-08).
 | Standalone | Needs the Pi for every print | Prints from SD + LCD with no host |
 
 The V1.1.5's ATmega1284P is supported (Klipper's Ender 3 2018 config). A 16 MHz AVR benchmarks at ~157K steps/s (1 stepper) / ~99K (3), plenty at 16× microstepping. Save the Marlin `.hex` and an `M503` dump before flashing (rollback). OctoPrint on Marlin is only the fallback if flashing fails.
+
+**Update (2026-12-10, D-39):** Klipper + Moonraker on a Pi stays Alex's setup for the Ender, but for Forge in general it is an **upgrade path, not a prerequisite**. The app reaches printers through connectors: export to Files or an SD card for every printer, stock Klipper printers through their own Moonraker, OctoPrint, PrusaLink and others. `infra/pi` is presented as "make your printer a Klipper printer".

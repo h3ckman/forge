@@ -1,6 +1,6 @@
 # D-35 · Repos, packages, and the Kits
 
-**Status:** Decided (Alex, 2026-12-09; revised the same day) · **Updated:** 2026-12-09
+**Status:** Decided (Alex, 2026-12-09; revised the same day) · **Updated:** 2026-12-10
 
 **When something gets its own repo:** only when all three hold: people outside Forge would want it on its own, it changes on its own schedule, and it's heavy or licensed differently. Until then it's a product inside a package. Extract when a second user appears, not before.
 
@@ -23,3 +23,5 @@ Everything else is app-internal.
 **No submodules** (D-21). Local work across repos: `Forge-dev.xcworkspace` in `forge-ios` with `../SlicerKit` as a local package.
 
 Licenses: D-23.
+
+**Update (2026-12-10, D-39):** PrinterKit is published **early** as its own library, once the connector refactor lands and a second connector passes the printer conformance kit (not "after Phase 1"). Paired with GCodeKit, it makes a set of Swift packages for 3D printing; we found no multi-vendor printer library for Swift.

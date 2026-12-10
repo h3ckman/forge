@@ -1,6 +1,6 @@
 # D-38 · A possible commercial path for the apps
 
-**Status:** Proposed (Alex's direction, 2026-12-09); the route is **Open** · **Updated:** 2026-12-09
+**Status:** Proposed; revenue routes Decided (Alex, 2026-12-10); store engine **Open** (recommendation below) · **Updated:** 2026-12-10
 
 Forge and SlicerKit are personal, unpaid work, done so they're genuinely useful. **Free for a while, or forever, is fine** (Alex, 2026-12-09). But if a user base makes it an option, a paid app or a **subscription** for the Forge apps (never SlicerKit) should be possible without rework. So nothing changes today, and choices from now on keep that door open: plan for it, don't build for it.
 
@@ -26,3 +26,8 @@ Forge and SlicerKit are personal, unpaid work, done so they're genuinely useful.
 - Marketing (the name, a landing page, the store listing, a launch story) waits until there's an app worth showing; it gets its own plan then.
 
 Not legal advice: talk to a lawyer before charging for anything or submitting to the App Store.
+
+**Update (2026-12-10, Alex: launch early on the App Store, D-43; P6 of the strategy review accepted):**
+- **Revenue routes, in order:** (1) optional hosted conveniences behind seams: a relay for remote access without Tailscale, push without a hub, backup and sync of records, cloud slicing or repair for models too big for the phone, AI design credits; (2) **hardware kits:** a pre-flashed Pi image or kit, a USB or Wi-Fi bridge for Marlin printers (D-39 tiers 2–3; GPL software sold on hardware, source offered); (3) a paid or subscription **store build on the native engine** (D-32) while the open build with Orca stays free; (4) sponsorship for SlicerKit and OrcaCore.
+- **Protection:** AGPL stops closed clones but not free rebuilds. The moats are the name and trademark (D-43), the services, and being what others build on (D-40, D-41).
+- **The store build's engine (open, recommended):** ship the **free** store app with Orca on device, as OrcaPad and PalmSlice do. Full source, notices, licence text and a source link in the app; a written compliance note in `forge-ios`; and a fallback (slicing on the Pi/hub, or the native engine) if a complaint pulls the listing. **Why there's any risk even though we comply:** we can meet everything the AGPL asks of us. But Apple's own terms bind every App Store user (usage rules, DRM, no redistribution of the binary), and the GPL family forbids passing code on with extra restrictions. Apple's EULA now exempts open-source parts "to the extent permitted", which narrows the gap, and no court has ruled. For our own code it doesn't matter (we're the licensor), but any copyright holder in OrcaSlicer's code can ask Apple to remove the app, as happened to VLC in 2011. Removal, not a lawsuit, is the realistic worst case. The public TestFlight beta comes first either way. Alex confirms before the first store submission. Not legal advice.

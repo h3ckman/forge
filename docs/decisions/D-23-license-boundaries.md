@@ -1,6 +1,6 @@
 # D-23 · Licenses
 
-**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-09
+**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-10
 
 A middle ground between open source and protecting the work: code that includes the slicing engines must be AGPL (OrcaSlicer and PrusaSlicer are), and that also stops closed copies of the apps. The libraries others would build on use **MPL-2.0**: anyone may use them, even in closed apps, but changes to our files come back. Non-code uses Creative Commons. The brand isn't licensed.
 
@@ -23,3 +23,5 @@ A middle ground between open source and protecting the work: code that includes 
 - **Contributions:** SlicerKit and `forge`: DCO sign-off, no CLA; a contribution comes in under the license of the files it touches. The apps (`forge-ios`, `forge-android`): a CLA for outside contributions, so the app's own code can be offered under other terms later (D-38).
 - **Going forward:** every new package, dependency, copied snippet, asset, or model gets its license checked against this table before it lands (rule in each repo's agent file).
 - Not legal advice: talk to a lawyer before any commercial arrangement.
+
+**Update (2026-12-10):** the native engine (D-32) is **MPL-2.0**, like SlicerKit's core: file-level copyleft, a patent grant, embeddable in closed apps and App Store builds, compatible with the AGPL apps. PrinterKit is published early as its own library (D-35). OrcaCore archives and SlicerKit's engine packages stay AGPL; their Android (Maven) and web (npm) packages carry the same split (D-40).
