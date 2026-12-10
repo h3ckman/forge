@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MPL-2.0
 # install.sh: turn a fresh Raspberry Pi OS Lite (64-bit, Trixie) into the
 # printer server: Klipper + Moonraker + Fluidd, configured for the Ender 3 Pro
 # on the Creality V1.1.5 board. Runs ON THE PI as the normal user (not root).

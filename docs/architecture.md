@@ -3,12 +3,6 @@
 _Status: proposed (2026-12-09). Decisions referenced as D-xx live in `decisions/README.md`._
 
 ## What changed
-- **Rev 2:** Klipper + Moonraker replaces OctoPrint (D-03); slicing runs on the phone via SlicerKit (D-06, D-07); hub becomes a Moonraker agent (D-05); Mac helper for detailed scans (D-19).
-- **Rev 3:** Klipper decided; code at `~/Development`, public, AGPL-3.0 (D-02, D-14); SlicerKit to start from an existing iOS port (D-20, superseded in rev 6). Rev 3's iCloud-free storage design was reverted in rev 4.
-- **Rev 4:** projects back in **iCloud Drive** by default, with an on-device fallback and a user-chosen folder (D-12); the Pi stores no projects, and the Mac helper watches iCloud (D-05, D-19). **SlicerKit moves to its own repo** and ships as a prebuilt binary + Swift package (D-21).
-- **Rev 5:** built to be adopted (D-22); MIT for standalone packages (D-23).
-- **Rev 6:** on device and private by default, hub and cloud opt-in (D-24); iPhone and iPad designed together (D-25); model creation starts on device (D-09); SlicerKit owns its build and exposes an Apple-style `SlicingSession` (SlicerKit SK-03, SK-06, SK-15).
-- **Rev 7:** slicer engines become packages (OrcaSlicer, then PrusaSlicer) behind one engine-neutral SlicerKit, chosen per plate (D-27, D-28); Forge builds on published SlicerKit releases (D-31); package boundaries drawn for Android and the web later (D-29).
 
 ## Principles
 1. **Reuse engines, own the glue.** Klipper/Moonraker, slicer engines (OrcaSlicer, later PrusaSlicer, through SlicerKit), OpenSCAD, and Apple frameworks do the heavy lifting.
@@ -18,7 +12,7 @@ _Status: proposed (2026-12-09). Decisions referenced as D-xx live in `decisions/
 5. **Everything is a versioned, append-only artifact:** project → iteration → slice → print, with a hardware snapshot per slice.
 6. **Libraries stay app-agnostic and engine-neutral.** SlicerKit knows nothing about Forge, printers on the network, or project folders (D-21); Forge knows no slicer's setting names (they come from the engine's schema).
 7. **Private by default, public code:** no public ports, Tailscale for remote access, secrets only in local files. All repos are public, so nothing personal or secret gets committed.
-8. **Built to be adopted.** Each engine package follows its upstream's conventions so pieces can go upstream; SlicerKit's core follows Apple's Kit pattern so it feels native; anything that doesn't need an engine is an MIT package others can use freely (D-22, D-23).
+8. **Built to be adopted.** Each engine package follows its upstream's conventions so pieces can go upstream; SlicerKit's core follows Apple's Kit pattern so it feels native; anything that doesn't need an engine is an MPL-2.0 package others can use, closed apps included (D-22, D-23).
 9. **iPhone and iPad together (D-25).** Layout follows the window size class, not the device; features are layout-agnostic components (`ui-design.md`).
 10. **Native everywhere, shared underneath (D-29).** Each platform gets its own native UI; engines, file formats, API contracts, design tokens, and test vectors are shared. Portable packages use Foundation only (`platforms.md`).
 11. **Dependencies point one way.** Apps → feature packages → portable core → SlicerKit; nothing points back up, and only the app target knows which engines exist (see *Package boundaries*).
@@ -26,7 +20,7 @@ _Status: proposed (2026-12-09). Decisions referenced as D-xx live in `decisions/
 | License | Packages |
 |---|---|
 | AGPL-3.0 | The engine packages (SlicerKitOrca, SlicerKitPrusa), the Forge app, `ModelViewer`/`DesignKit`/other app code |
-| MIT (written from scratch) | GCodeKit (SlicerKit repo), CaptureKit, PrinterKit, ProjectFormat; proposed: SlicerKit's core (question 13) |
+| MPL-2.0 (written from scratch) | SlicerKit's core, GCodeKit, GCodeKitUI (SlicerKit repo); ForgeCore, PrinterKit, ProjectFormat, ForgeTokens, CaptureKit (`forge-ios/Packages/`) |
 
 ## Components
 
@@ -75,8 +69,8 @@ Away from home, the same connections run over **Tailscale** (`forge-pi.<tailnet>
 ### iOS app (`forge-ios` repo, D-35)
 Discover · Create · Projects · Printer plus Search, a tab bar that becomes a sidebar on iPad (D-33), and a Workspace for each project (`forge-ios/docs/ios-app.md`, `ui-design.md`). Talks to Moonraker through `PrinterHost`; slices with **SlicerKit** and the engine packages it links (published releases from their own repos); captures with Object Capture; creates models on device (`DesignKit`); keeps projects in **ProjectStore**; calls the optional hub for free-form design, repairs too big for the device, and estimates via a client generated from `api/openapi.yaml`. Credentials in the Keychain.
 
-### ProjectFormat and ProjectStore (`forge` root package and `forge-ios/Packages/`)
-`ProjectFormat` (portable, MIT) defines the folder layout, `forge.json`, slice records, and G-code header parsing; `ProjectStore` (Apple-only) finds, coordinates, and indexes the folders on iOS:
+### ProjectFormat and ProjectStore (`forge-ios/Packages/`)
+`ProjectFormat` (portable, MPL-2.0) defines the folder layout, `forge.json`, slice records, and G-code header parsing; `ProjectStore` (Apple-only) finds, coordinates, and indexes the folders on iOS:
 - `ProjectLocation` picks the root (D-12): a folder Alex chose (his *Documents › Interests › 3d Printing*, kept as a security-scoped bookmark) → the app's iCloud container `Documents/` (public scope, *iCloud Drive › Forge*; resolve it with `url(forUbiquityContainerIdentifier:)` off the main thread) → the local Documents folder (*On My iPhone › Forge*).
 - **Adoption without mapping:** a folder that holds models or G-code is a project, a folder of folders is a group, loose root files are "Unsorted". Forge never moves, renames, or deletes existing files; it adds `forge.json` and its own subfolders only to projects it saves into.
 - Writes go through `NSFileCoordinator`; changes are noticed with `NSMetadataQuery` (app container) or an `NSFilePresenter` plus a rescan on activation (chosen folder); evicted files are downloaded before reading.
@@ -133,19 +127,19 @@ flowchart TB
     FUI["ForgeUI<br/>tokens · layout classes · controls"]
     MV["ModelViewer<br/>RealityKit canvases"]
     PST["ProjectStore<br/>coordination · bookmarks · index"]
-    CK["CaptureKit (MIT)"]
+    CK["CaptureKit (MPL-2.0)"]
     DK["DesignKit"]
     LAS["LiveActivityShared"]
   end
   subgraph Portable["Portable packages (forge, Foundation only, Linux CI)"]
     FC["ForgeCore<br/>domain models · flows"]
-    PK["PrinterKit (MIT)<br/>Moonraker client"]
-    PF["ProjectFormat (MIT)<br/>folders · forge.json · slice.json"]
+    PK["PrinterKit (MPL-2.0)<br/>Moonraker client"]
+    PF["ProjectFormat (MPL-2.0)<br/>folders · forge.json · slice.json"]
   end
   subgraph Core["SlicerKit repo (core)"]
     SKC["SlicerKit"]
     GKUI["GCodeKitUI"]
-    GK["GCodeKit (MIT)"]
+    GK["GCodeKit (MPL-2.0)"]
   end
   subgraph Eng["SlicerKit engines (AGPL)"]
     ORCA["SlicerKitOrca"]

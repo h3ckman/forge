@@ -16,7 +16,7 @@ Pieces:
 4. **forge-hub** (`services/hub`, optional): small Python service on the Pi, connected to Moonraker as an **agent** (notifications, macro hooks) plus opt-in heavy jobs (free-form AI design, OpenSCAD render, repair of meshes too big for the device, Orca CLI estimates). Stores no projects.
 5. **Mac helper** (`apps/mac-helper`, optional): reconstructs detailed scans (`PhotogrammetrySession` `.raw`/`.full`) from the iCloud projects folder.
 
-**Where things live:** this repo is `~/Development/forge`, the platform repo (plan, contracts, tokens, portable Swift packages, hub, Pi setup), beside `forge-ios` (the iOS app), `forge-android` (the Android app, docs only until after 1.0), and `SlicerKit` (all public on GitHub under `h3ckman`, D-28, D-35). Code never goes in iCloud Drive. Print projects are user data in Alex's *Documents › Interests › 3d Printing* folder (iCloud Drive), never committed.
+**Where things live:** this repo is `~/Development/forge`, the plan for every repo, the Pi setup, and later the hub, beside `forge-ios` (the iOS app), `forge-android` (the Android app, docs only until after 1.0), and `SlicerKit` (all public on GitHub under `h3ckman`, D-28, D-35). Code never goes in iCloud Drive. Print projects are user data in Alex's *Documents › Interests › 3d Printing* folder (iCloud Drive), never committed.
 
 Read first: `docs/README.md` (the doc map and the doc rules) → `docs/overview.md` → `docs/decisions/README.md` → `docs/roadmap.md` → `docs/guides/working-with-claude.md` → the newest entries in `docs/log/`.
 
@@ -43,7 +43,7 @@ Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `d
 ## Hard constraints
 - **Units/axes:** millimeters and Z-up everywhere internally. Object Capture/USD output is Y-up in meters (verify `metersPerUnit`). Convert (×1000, rotate −90° about X) before writing STL.
 - **Printer:** Ender 3 Pro, 235×235×250 mm. Creality V1.1.5 "silent" board (8-bit ATmega1284P, TMC2208 standalone) running **Klipper MCU firmware** (Marlin `.hex` kept for rollback). Bowden with metal extruder drive and Capricorn tubing, all-metal hotend, upgraded part-cooling fan, 0.4 mm nozzle (may change), glass bed, manual leveling. Default material PLA+. Prints D&D minis at 0.12 mm; accuracy and reliability over speed. Keep 16× microstepping (8-bit step budget).
-- **Licensing:** Forge links the engine packages, which embed libslic3r (AGPL-3.0), so **the app is AGPL-3.0 and the repo is public** (D-14). Standalone packages (CaptureKit, PrinterKit, ProjectFormat) are **MIT**, each with its own `LICENSE`, and must never contain AGPL-derived code (D-23). Keep third-party code under `third_party/` with its license; the in-app Licenses screen includes each engine package's `NOTICE.md`. No App Store builds. Klipper/Moonraker/Fluidd are GPL-3.0 (run as separate processes). Mobileraker is source-available/non-commercial: reference only, don't copy code. SF Symbols are for Apple-platform UI only; cross-platform icons are our own SVGs.
+- **Licensing (D-23):** apps and engine packages AGPL-3.0; SlicerKit's core, GCodeKit, the packages that may leave the app (PrinterKit…), and this repo's code MPL-2.0; docs, specs, tokens CC BY 4.0; our 3D models CC BY-NC-SA 4.0; the name and logo not licensed. Every source file starts with an SPDX line. MPL code never contains AGPL-derived code. Check the license of every new dependency, snippet, asset, or model against D-23 before it lands. Keep third-party code under `third_party/` with its license; the in-app Licenses screen includes each engine package's `NOTICE.md`. No App Store builds. Klipper/Moonraker/Fluidd are GPL-3.0 (run as separate processes). Mobileraker is source-available/non-commercial: reference only, don't copy code. SF Symbols are for Apple-platform UI only; cross-platform icons are our own SVGs.
 - **Commits carry no Claude attribution:** no `Co-Authored-By: Claude` trailer or similar lines in commit messages or PR descriptions (Alex, 2026-12-09).
 - **Public-repo hygiene:** never commit secrets (API keys, APNs `.p8`, Moonraker keys, Tailscale keys), signing identity (Team ID → gitignored local config), or personal network details (tailnet names, LAN ranges, IPs, serial-device IDs). Use `.example`/template files with local overrides. gitleaks runs pre-commit and in CI; if it flags something, fix the commit. Don't just bypass the hook.
 - **User files:** Forge never moves, renames, or deletes files in Alex's projects folder. It only writes `forge.json` and its own subfolders in projects it saves into (D-12).
@@ -55,11 +55,6 @@ Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `d
 ## Tech conventions
 ### iOS app (`forge-ios` repo, D-35)
 - The app's conventions (Xcode, SwiftUI, projects, Apple-only packages, slicing, networking, tests) live in `forge-ios/CLAUDE.md`. Work on the app starts there, with `--add-dir ../forge`.
-
-### Portable packages (root `Package.swift`, D-35)
-- `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`: Foundation and Swift concurrency only (no SwiftUI, UIKit, Combine, SwiftData); Swift 6 language mode; Swift Testing. CI builds and tests them on Linux. `PrinterKit` and `ProjectFormat` are MIT (D-23).
-- Released with SemVer tags (0.x); `forge-ios` pins them with `upToNextMinor`. Bump the tag, then the app's pin, in that order.
-- `ForgeTokens` is generated from `design/tokens/`; never hand-edit it.
 
 ### Hub (`services/hub`)
 - Python 3.12+, `uv`, FastAPI, Pydantic v2, SQLite job table. Ruff, mypy, pytest.
@@ -77,7 +72,6 @@ Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `d
 ## Commands
 _Fill these in as they become real._
 - iOS: see `forge-ios/CLAUDE.md`
-- Portable packages (also on Linux): `swift test` at the repo root
 - SlicerKit and the engines: built, tested, and released from their own repos. Here, just resolve the packages: `xcodebuild -resolvePackageDependencies`.
 - Hub: `cd services/hub && uv run pytest` · `uv run fastapi dev forge_hub/main.py`
 - Pi: `cd infra/pi && ./flash-sd.sh` (new card) · `./deploy.sh` (install or re-run) · `./deploy.sh config` · `./deploy.sh status` · `./deploy.sh mcu-flash` (asks first)

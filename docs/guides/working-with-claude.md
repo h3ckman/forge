@@ -28,7 +28,7 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 | 2 | The printer | Phase 0: Klipper with `forge/infra/pi` (flash the card, boot, `deploy.sh mcu-flash`, D-34). Alex does the hands-on work; Claude helps with configs and never touches the printer without asking | — |
 | 3 | SlicerKit | M0 track B: package skeleton, `SKTestEngine`, ABI schemas, Linux and simulator CI | — |
 | 4 | SlicerKit (`engines/orca`) | M0 track A: first light, minimal shim, a cube sliced from Swift, the 2.5.3 port in the fork, CI | — |
-| 5 | forge + forge-ios | Phase 1: portable packages, tokens, and `spec/` in `forge`; app skeleton, Moonraker client, projects, adaptive shell with Discover · Create · Projects · Printer + Search in `forge-ios` | Runs alongside 3–6 |
+| 5 | forge-ios | Phase 1: packages (portable ones included), tokens, and `spec/` in `forge-ios`; app skeleton, Moonraker client, projects, adaptive shell with Discover · Create · Projects · Printer + Search in `forge-ios` | Runs alongside 3–6 |
 | 6 | SlicerKit | M1, then publish 0.1.0 with the OrcaSlicer engine (Alex approves the release) | **G1** |
 | 7 | forge-ios | Phase 2b: slicing in the app, against the published packages | After G1 |
 | 8 | SlicerKit (`engines/prusa`) | M2, then publish 0.2.0 with the PrusaSlicer engine | **G2** |
@@ -44,7 +44,7 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 > Run /kickoff. Plan M0 track B in plan mode: the package skeleton, `SKTestEngine`, JSON Schemas for the ABI documents, Linux and simulator CI. Say what you'd change in `abi/sk_engine.h` and why. Keep the core independent of `engines/`.
 
 **Forge, Phase 1** (start in `forge-ios`, with `--add-dir ../forge`):
-> Run /kickoff. Plan Phase 1 in plan mode: the portable packages and tokens in `forge` (D-35), the app skeleton in `forge-ios`, the Moonraker client (spike S4), the ProjectFormat / ProjectStore split, the adaptive shell (Discover · Create · Projects · Printer + Search, D-33) with the four layout classes, design tokens and `spec/`. Flag anything that conflicts with SlicerKit's docs.
+> Run /kickoff. Plan Phase 1 in plan mode: the app skeleton and its packages in `forge-ios` (portable ones built on Linux, D-35), the Moonraker client (spike S4), the ProjectFormat / ProjectStore split, the adaptive shell (Discover · Create · Projects · Printer + Search, D-33) with the four layout classes, design tokens and `spec/`. Flag anything that conflicts with SlicerKit's docs.
 
 **Any later session:**
 > Run /kickoff, then continue with the next unchecked roadmap item.

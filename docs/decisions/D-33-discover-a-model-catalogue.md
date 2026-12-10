@@ -1,6 +1,6 @@
 # D-33 · Discover, a model catalogue
 
-**Status:** Proposed (Alex's direction, 2026-12-09) · **Updated:** 2026-12-09
+**Status:** Decided (Alex, 2026-12-09): the tab, staged sources, official APIs only, MyMiniFactory then Thingiverse first · **Updated:** 2026-12-09
 
 Finding a model and printing it is the most common loop in 3D printing, more common than designing or scanning, so the catalogue gets a main tab. What makes it Forge's own: the slicer and the printer are already in the app, so every model can show "fits your bed", an on-device estimate with your own profile ("about 1 h 12 m, 9 g of PLA+"), and one tap to Print.
 - **Navigation:** Discover · Create · Projects · Printer, plus the system Search tab (`Tab(role: .search)`, set apart at the end of the tab bar) that searches the catalogue and your projects together. Settings moves to a toolbar button (and the bottom of the iPad sidebar). On Android: five destinations in Material's navigation suite. Details: `forge-ios/docs/app-structure.md`, `forge-ios/docs/ios-app.md`, `ui-design.md`.

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MPL-2.0
 # deploy.sh: from the Mac, copy this folder to the Pi (~/forge-pi) and run
 # install.sh there over SSH. Arguments pass through to install.sh.
 #

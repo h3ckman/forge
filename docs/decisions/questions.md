@@ -10,11 +10,11 @@ Answered ones stay, marked with the date; the decision they settle is updated to
 7. **Name:** keep "Forge"? (The repo path assumes `~/Development/forge`. "SlicerKit" is settled; no public GitHub repo uses that name as of 2026-12-08.)
 8. **Remote access:** Tailscale now, or wait for the ER7206 VPN?
 9. **Minis:** structured-light scanner ever on the table, or push photogrammetry as far as it goes?
-10. **Licenses (D-23):** MIT for the standalone packages, or Apache-2.0 (adds an explicit patent grant)?
+10. **Licenses (D-23):** _answered 2026-12-09: MPL-2.0 for the libraries (it includes a patent grant), AGPL-3.0 for the apps and engines, CC BY 4.0 for docs._
 11. **Outreach (D-22):** OK to contact the OrcaSlicer maintainers once SlicerKit 0.1.0 works with golden parity (and the PrusaSlicer maintainers after SlicerKit 0.2.0 with SlicerKitPrusa)?
 12. **iPad (D-25):** which iPad(s) will you develop and test on? (Checks the layout classes and sets the iPad performance budget.)
-13. **SlicerKit core license (D-23, SK-20):** OK to make the engine-neutral core MIT? Engine packages and Forge stay AGPL-3.0 either way.
+13. **SlicerKit core license (D-23, SK-20):** _answered 2026-12-09: MPL-2.0._
 14. **PrusaSlicer timing (D-27):** start the second engine right after G1 (proposed), or after Forge 1.0?
 15. **Native engine (D-32):** permissive and clean-room (recommended) or AGPL with ported code? Spike right after G1, or after Forge 1.0? Name: "Native (Beta)"?
-16. **Discover (D-33):** _partly answered 2026-12-09: official APIs only, Alex is OK with that._ Proposed first sources (`research/catalogue-apis.md`): MyMiniFactory, then Thingiverse after a hands-on test. OK?
-17. **Repos (D-35):** OK to move the portable packages into `forge`'s root package (shared with Android later), with everything Apple-only in `forge-ios`?
+16. **Discover (D-33):** _answered 2026-12-09: official APIs only; MyMiniFactory first, then Thingiverse after a hands-on test._
+17. **Repos (D-35):** _answered 2026-12-09: no. Every package starts in `forge-ios`; SlicerKit (with GCodeKit) is the public library now, PrinterKit later._

@@ -36,8 +36,8 @@ Every app follows D-36: each feature works on its own and in any combination, so
 5. **Layout by window size class, on Android's breakpoints.** One table of layout classes in density-independent units (points ≈ dp ≈ CSS px) for every platform (`ui-design.md`).
 6. **Engine logic stays in the engines.** Settings schemas, profile resolution, and statistics come from the engine's C++ shim, so every platform shows the same settings with the same labels and limits.
 7. **Shared vocabulary has no platform names.** Specs and tokens say *sheet*, *inspector*, *canvas*, *progress surface*, never `UISheetPresentationController` or `ModalBottomSheet`.
-8. **Strings have one source.** The String Catalog (in `forge-ios` for now) is the source of truth; a script exports Android and web string files when those apps exist, and the catalog moves to `forge` then.
-9. **One repo per app, one platform repo (D-35).** Shared things (specs, tokens, icons, portable Swift packages, the plan) live in `forge` and are released with tags; each app repo (`forge-ios` now, `forge-android` later) pins a `forge` version. No submodules.
+8. **Strings have one source.** The String Catalog (in `forge-ios` for now, D-35) is the source of truth; a script exports Android and web string files when those apps exist, and the catalog moves to `forge` then.
+9. **One repo per app; shared code moves out when it's shared (D-35).** Today the portable packages, `spec/`, and `design/` live in `forge-ios` with the only app. When Android starts, they move to `forge` (or their own repos) and both apps pin tagged releases. No submodules.
 
 ## Android, when it comes
 The app's own plan lives in `forge-android` (`docs/app-structure.md`, `docs/architecture.md`); this section stays the shared summary.

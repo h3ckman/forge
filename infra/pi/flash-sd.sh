@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MPL-2.0
 # flash-sd.sh: write Raspberry Pi OS Lite (64-bit) to a microSD card from a Mac
 # and add cloud-init files, so the Pi boots headless with SSH keys, a hostname
 # and (optionally) Wi-Fi. No monitor or keyboard needed.

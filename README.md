@@ -4,7 +4,7 @@ A native 3D-printing studio for iPhone and iPad. Find a model, or scan or descri
 
 > **Status: planning; the Pi setup scripts are the first code ([`infra/pi`](infra/pi/README.md)).** Working name. Built first for one Creality Ender 3 Pro running Klipper.
 
-**Repos:** this one is the platform: the plan, shared contracts and design tokens, portable Swift packages, the Pi setup, and the optional hub. The iPhone and iPad app is [forge-ios](https://github.com/h3ckman/forge-ios); the Android app, planned after 1.0, is [forge-android](https://github.com/h3ckman/forge-android); slicing is [SlicerKit](https://github.com/h3ckman/SlicerKit) (D-35).
+**Repos:** this one holds the plan for every repo, the Raspberry Pi setup, and later the optional hub. The iPhone and iPad app is [forge-ios](https://github.com/h3ckman/forge-ios); the Android app, planned after 1.0, is [forge-android](https://github.com/h3ckman/forge-android); slicing is [SlicerKit](https://github.com/h3ckman/SlicerKit) (D-35).
 
 ## The big picture, kept focused
 The long-term goal is an all-in-one studio that also comes to Android and the web, with its own slicing library ([SlicerKit](https://github.com/h3ckman/SlicerKit)) that other apps can use. That's a lot, so the work is cut into gates, and each phase ships something used daily:
@@ -42,5 +42,13 @@ flowchart LR
 - **The app:** [forge-ios](https://github.com/h3ckman/forge-ios) (`docs/app-structure.md`, `docs/ios-app.md`), and [`docs/ui-design.md`](docs/ui-design.md) for layouts shared by every app
 - **Every doc and how they're kept short:** [`docs/README.md`](docs/README.md)
 
-## License
-AGPL-3.0 for the app (it links slicer engines built on libslic3r). Standalone packages such as PrinterKit and CaptureKit will be MIT. Personal installs only; no App Store builds.
+## Licenses
+| What | License |
+|---|---|
+| Code here (Pi setup, tools) | [MPL-2.0](LICENSE) |
+| `infra/pi/klipper/printer.cfg` (derived from Klipper's config) | [GPL-3.0](infra/pi/klipper/GPL-3.0.txt) |
+| Docs (`docs/`) | [CC BY 4.0](docs/LICENSE) |
+| The apps ([forge-ios](https://github.com/h3ckman/forge-ios), [forge-android](https://github.com/h3ckman/forge-android)) | AGPL-3.0 (they link slicer engines built on libslic3r) |
+| [SlicerKit](https://github.com/h3ckman/SlicerKit) | MPL-2.0 core; AGPL-3.0 engines |
+
+The Forge name and logo aren't licensed. The full picture and the reasons: [D-23](docs/decisions/D-23-license-boundaries.md). Personal installs only; no App Store builds.

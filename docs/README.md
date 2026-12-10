@@ -1,6 +1,6 @@
 # Docs
 
-The plan for every Forge repo. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`); SlicerKit keeps its own docs.
+The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt with credit. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`); SlicerKit keeps its own docs.
 
 ## Map
 

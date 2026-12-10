@@ -33,16 +33,17 @@ Goal: print from a desktop slicer with no SD card, monitor and get notified on t
 ## Phase 1: App skeleton + Moonraker control + projects (M)
 Goal: a daily-driver app for printer control on iPhone and iPad, with projects in iCloud Drive, built so later platforms can share its contracts and design (D-29).
 - [x] GitHub repos `h3ckman/forge` and `h3ckman/forge-ios` created (Alex, 2026-12-09; both empty)
-- [ ] First push of each: `LICENSE` (AGPL-3.0 for the app; per-package MIT in `forge`), `.gitignore` (local configs, `.env`, build outputs, `.claude/settings.local.json`), `.env.example`, gitleaks pre-commit hook + CI check (D-14); review docs for personal details first
-- [ ] `forge` layout per D-02/D-35 (root `Package.swift` with the portable packages, `apps/mac-helper`, `services/hub`, `api`, `spec`, `design`, `profiles`, `catalog`, `infra/pi`, `third_party`, `docs`, `tools`); `forge-ios` layout (Xcode project, `Packages/` for the Apple-only packages, extensions, String Catalog)
+- [x] First push of each (2026-12-09); `LICENSE` files per D-23 in every repo and MPL package (2026-12-09)
+- [ ] gitleaks pre-commit hook + CI check in each repo; `.gitignore` (local configs, `.env`, build outputs, `.claude/settings.local.json`), `.env.example`, gitleaks pre-commit hook + CI check (D-14); review docs for personal details first
+- [ ] `forge-ios` layout per D-35: Xcode project, `Packages/` (all packages, portable ones built on Linux in CI), `spec/`, `design/`, extensions, String Catalog
 - [ ] Signing via a gitignored local config (Team ID, bundle-ID prefix), e.g., XcodeGen `project.local.yml`
-- [ ] In `forge`: packages `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens` (portable: Foundation only, built on Linux in CI); tag 0.1.0 when `forge-ios` first needs them
-- [ ] In `forge-ios`: Xcode 27 project (iOS 27, iPhone + iPad); packages `ForgeUI`, `ProjectStore`, `ModelViewer`, `LiveActivityShared` (Apple-only) (`architecture.md`); `Forge-dev.xcworkspace` with `../forge` and `../SlicerKit`
+- [ ] Packages in `forge-ios/Packages/`: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens` (portable: Foundation only, built on Linux in CI; MPL-2.0 with their own `LICENSE`)
+- [ ] In `forge-ios`: Xcode 27 project (iOS 27, iPhone + iPad); packages `ForgeUI`, `ProjectStore`, `ModelViewer`, `LiveActivityShared` (Apple-only) (`architecture.md`); `Forge-dev.xcworkspace` with `../SlicerKit`
 - [ ] UX review before each Phase 1 screen (D-25, `research/ux-landscape.md`): printer control in Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy; projects and files; first entries recorded
 - [ ] Adaptive shell (`ui-design.md`, `forge-ios/docs/app-structure.md`): sidebar-adaptable `TabView` with **Discover · Create · Projects · Printer** and the Search tab; Settings from a toolbar button; `WorkspaceLayout` (compact / medium / expanded / large from the window width, plus compact height); previews and snapshot tests at every class
 - [ ] Use-what-you-want first run (D-36): "what would you like to do?" instead of a required setup; every feature usable and tested with no printer, no folder, and no hub configured
 - [ ] Discover v1 (D-33): Saved models; import from a link and from the share sheet (share extension), recording source, author, and license in `forge.json`
-- [ ] Design tokens: `design/tokens/*.tokens.json` (DTCG format) with layout classes, spacing, radii, color roles; a generator that writes `ForgeTokens` (values) in `forge`, mapped to SwiftUI in `forge-ios`'s `ForgeUI`; domain icons as SVG sources in `design/icons/`, exported as custom SF Symbols when first needed
+- [ ] Design tokens: `design/tokens/*.tokens.json` (DTCG format) with layout classes, spacing, radii, color roles; a generator that writes `ForgeTokens` (values), mapped to SwiftUI in `ForgeUI` (all in `forge-ios`); domain icons as SVG sources in `design/icons/`, exported as custom SF Symbols when first needed
 - [ ] Contracts in `spec/`: JSON Schemas + example files for `forge.json`, `slice.json`, and hardware snapshots; tests read the examples
 - [ ] Optional: iCloud capability + the app's own container (paid Developer Program); not needed when using Alex's own folder
 - [ ] Spike S4 → `MoonrakerHost`: identify, API key/JWT auth, `printer.objects.subscribe`, reconnect/backoff, LAN ↔ Tailscale fallback
@@ -185,7 +186,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] Decide each app's UI stack from the spikes; generate Compose and CSS from the same tokens; export strings and icons
 
 ## Community and upstream track (alongside Phases 1–5)
-- [ ] License files per package: MIT for CaptureKit, PrinterKit, and ProjectFormat; AGPL-3.0 for the app (D-23); SlicerKit's core license per question 13
+- [x] License files per D-23 (2026-12-09): AGPL-3.0 for the apps and engine folders, MPL-2.0 for SlicerKit's core, forge's code, and each MPL package in `forge-ios/Packages/`, CC BY 4.0 for `forge/docs/`, GPL-3.0 note on `printer.cfg`
 - [ ] Each engine package follows its upstream's conventions from day one: `AGENTS.md`, clang tooling, Catch2, `CONTRIBUTING.md` with DCO (D-22)
 - [ ] Forks of OrcaSlicer (and later PrusaSlicer) under the organization, used as workshops: topic branches for our patches and upstream PRs (D-28)
 - [ ] After SlicerKit 0.1.0 + golden parity, with Alex's OK: small upstream PRs, then a GitHub Discussion with the OrcaSlicer maintainers; PrusaSlicer after G2

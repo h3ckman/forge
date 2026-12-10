@@ -1,8 +1,25 @@
-# D-23 · License boundaries
+# D-23 · Licenses
 
-**Status:** Proposed (2026-12-09) · **Updated:** 2026-12-09
+**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-09
 
-- **AGPL-3.0:** the engine packages (SlicerKitOrca, SlicerKitPrusa) and everything that links them, including the Forge app.
-- **MIT, written from scratch with no AGPL-derived code:** standalone packages that don't need an engine: GCodeKit (in the SlicerKit repo), CaptureKit, PrinterKit, and ProjectFormat (in Forge, each with its own `LICENSE`, extractable to their own repos when someone else wants them); and, proposed, **SlicerKit's core** (the API and the engine ABI), which contains no engine code (Open: question 13). These are what Apple-platform developers or companies could adopt without AGPL obligations, and the realistic interface for any Apple interest, since Apple won't ship AGPL code.
-- **Contributions:** DCO sign-off, no CLA; a contribution comes in under the license of the package it touches.
+A middle ground between open source and protecting the work: code that includes the slicing engines must be AGPL (OrcaSlicer and PrusaSlicer are), and that also stops closed copies of the apps. The libraries others would build on use **MPL-2.0**: anyone may use them, even in closed apps, but changes to our files come back. Non-code uses Creative Commons. The brand isn't licensed.
+
+| What | License | Why |
+|---|---|---|
+| `forge-ios`, `forge-android` (the apps) | **AGPL-3.0-only** | Required: they link the engines. Forks must stay open |
+| SlicerKit engine packages (`engines/orca`, `engines/prusa`) | **AGPL-3.0-only** | Required: built from AGPL slicers |
+| SlicerKit core, `abi/`, GCodeKit, GCodeKitUI, the test engine | **MPL-2.0** | Others can build on the API; improvements to it are shared (SlicerKit SK-20) |
+| Packages that may leave the app: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit` (in `forge-ios/Packages/` for now, D-35) | **MPL-2.0**, own `LICENSE` each | Same middle ground; PrinterKit becomes a public library later |
+| Other app packages (`ForgeUI`, `ProjectStore`, `ModelViewer`, `DesignKit`, …) | AGPL-3.0 (the app's) | App code |
+| `forge` code: Pi setup (`infra/pi`), tools | **MPL-2.0** (repo `LICENSE`) | Scripts others can reuse and improve |
+| `infra/pi/klipper/printer.cfg` | **GPL-3.0-only** | Derived from Klipper's own config |
+| forge-hub (`services/hub`, Phase 3) | **AGPL-3.0-only** | A network service: no hosted closed copies |
+| Docs, specs (`spec/`), design tokens, domain icons, slicer profiles | **CC BY 4.0** | Anyone can build compatible tools, with credit |
+| Forge Originals (our 3D models, D-33) | **CC BY-NC-SA 4.0** | Nobody sells our designs; usual on Printables and MakerWorld |
+| Name, logo, app icon | Not licensed (all rights reserved) | The brand; forks rename. Pick a distinctive name before 1.0 ("Forge" is widely used) |
+
+- **MPL-2.0 code** never contains AGPL-derived code: written from scratch. Every source file starts with an SPDX line (`// SPDX-License-Identifier: MPL-2.0`, or `AGPL-3.0-only`, `GPL-3.0-only`).
+- **Copyright:** "the Forge authors" (git history); each author keeps their copyright.
+- **Contributions:** DCO sign-off, no CLA; a contribution comes in under the license of the files it touches. Trade-off: selling a commercial license on top of AGPL later would need a CLA first; revisit when outside contributors appear.
+- **Going forward:** every new package, dependency, copied snippet, asset, or model gets its license checked against this table before it lands (rule in each repo's agent file).
 - Not legal advice: talk to a lawyer before any commercial arrangement.
