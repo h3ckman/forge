@@ -13,13 +13,13 @@ Each layer uses only the **published output** of the layer below it.
 
 ```mermaid
 flowchart TB
-  F["OrcaSlicer fork (h3ckman/OrcaSlicer)<br/>Orca's own build + an iOS mode"] -->|"publishes the Orca core for iOS (CI release)"| S
+  F["OrcaSlicer fork (h3ckman/OrcaSlicer)<br/>Orca's own build + a core-only build per platform"] -->|"publishes the Orca core, an archive per platform (CI release)"| S
   S["SlicerKit (h3ckman/SlicerKit)<br/>engine-neutral Swift API + engine packages"] -->|"publishes versioned releases"| A
   A["Forge app (h3ckman/forge-ios)<br/>iPhone + iPad"] -->|"Moonraker API"| P["Klipper on a Raspberry Pi<br/>the printer"]
 ```
 
-1. **The OrcaSlicer fork** (`h3ckman/OrcaSlicer`, branch `ios/<Orca version>`): OrcaSlicer's own build plus a small "build for iOS" mode, one change per commit, written so OrcaSlicer itself could accept it. Its CI publishes a prebuilt **Orca core for iOS** (libslic3r, the slicing library, with everything it needs) as a release.
-2. **SlicerKit** (`h3ckman/SlicerKit`): a Swift library with one engine-neutral API for slicing on Apple devices. It wraps the Orca core and a small C++ adapter (the "shim") in one framework behind a stable C interface (`sk_engine.h`), so engines are swappable: OrcaSlicer now, PrusaSlicer later, perhaps our own engine one day. It also contains **GCodeKit**, for reading and previewing G-code. The core is MPL-2.0 (anyone can build on it); the engine packages are AGPL-3.0, like the slicers they wrap. CI publishes versioned releases.
+1. **The OrcaSlicer fork** (`h3ckman/OrcaSlicer`, branch `core/<Orca version>`): OrcaSlicer's own build plus a **core-only build** (the slicing library, no desktop app) for each platform, one change per commit, written so OrcaSlicer itself could accept it. One source, one recipe, one release per Orca version with an archive per platform: iOS today, with macOS, Android and the web to follow. Each archive is the **Orca core** (libslic3r, the slicing library, with everything it needs and its licences).
+2. **SlicerKit** (`h3ckman/SlicerKit`): a Swift library with one engine-neutral API for slicing on Apple devices. It wraps the Orca core and a small C++ adapter (the "shim") in one framework behind a stable C interface (`sk_engine.h`). The interface and the shim are the same on every platform (only the packaging differs), and engines are swappable: OrcaSlicer now, PrusaSlicer later, perhaps our own engine one day. It also contains **GCodeKit**, for reading and previewing G-code. The core is MPL-2.0 (anyone can build on it); the engine packages are AGPL-3.0, like the slicers they wrap. CI publishes versioned releases.
 3. **Forge** (`h3ckman/forge-ios`, with the plan in `h3ckman/forge`): the app. It depends only on published SlicerKit versions and never touches CMake, C++ or Orca. It talks to the printer (Klipper and Moonraker on a Raspberry Pi), works with your existing project folders, and will slice on the device.
 
 Why the layers: the app never depends on an engine's internals, so a better engine slots in without rewriting it; each layer can be released, tested, and reused on its own (D-36); and the iOS build work can go back upstream to OrcaSlicer.
