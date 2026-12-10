@@ -27,3 +27,11 @@ A middle ground between open source and protecting the work: code that includes 
 **Update (2026-12-10):** the native engine (D-32) is **MPL-2.0**, like SlicerKit's core: file-level copyleft, a patent grant, embeddable in closed apps and App Store builds, compatible with the AGPL apps. PrinterKit is published early as its own library (D-35). OrcaCore archives and SlicerKit's engine packages stay AGPL; their Android (Maven) and web (npm) packages carry the same split (D-40).
 
 **Update (2026-12-10, Alex):** our own engine (D-32) is written from scratch with no third-party copyleft code, so the Forge authors hold its copyright and the apps can ship it in free, paid and store builds under MPL-2.0. Its contributions take the Forge CLA (question 19, answered 2026-12-10).
+
+**Contribution terms per repo (Alex, 2026-12-10):** a CLA where the code might be sold or relicensed; the DCO where it's meant to stay open.
+| Repo | Terms |
+|---|---|
+| `forge-ios`, `forge-android`, our own engine | **Forge CLA** (one text, a licence grant, contributors keep their copyright): [`CLA.md`](../../CLA.md), draft until a lawyer has read it |
+| SlicerKit (core, GCodeKit, Orca and Prusa engine packages), OrcaCore, `forge` | **DCO** (`Signed-off-by:`); SlicerKit is never sold, OrcaCore's changes go upstream |
+| forge-hub, if it becomes the base of paid hosted services | Its own repo with the CLA, decided when that work starts |
+Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), switched on before the first outside pull request can be merged.
