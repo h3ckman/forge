@@ -2,6 +2,8 @@
 
 _Researched 2026-12-08. Prices and versions change; re-check before committing. Revision 2 adds Mobileraker, Moonraker's API (section H), verified PalmSlice details, and scanning technology (section I). Revision 3 adds a PalmSlice deep dive, including why it moved from PrusaSlicer to OrcaSlicer (section J). Revision 4: the PalmSlice reuse now happens in our separate SlicerKit repo (D-21). Revision 6 (2026-12-09): PalmSlice archived as prior art (SlicerKit owns its build now); OrcaSlicer 2.5's Design tab added to section E. Revision 7 (2026-12-09, night): PrusaSlicer becomes SlicerKit's second engine (D-27); section J notes how SlicerKit answers PalmSlice's two-engine problems; section L covers cross-platform UI options (details in `platforms.md`)._
 
+_The slicer family (history from Skeinforge to Orca's vendor forks, where the algorithms came from, closed and cloud slicers, engines compared) lives in SlicerKit: [docs/slicers](https://github.com/h3ckman/SlicerKit/blob/main/docs/slicers/README.md)._
+
 ## TL;DR
 - **No single product covers the whole loop** (scan or describe → model → slice → print) for an Ender 3 Pro from an iPhone. The pieces exist separately.
 - **Closest wholes:** SimplyPrint (remote printing + browser cloud slicer + app, but no scanning or AI design) and the Bambu/Prusa ecosystems (phone-to-print, but locked to their printers).
