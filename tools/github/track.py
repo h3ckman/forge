@@ -91,7 +91,11 @@ def main():
             lines.append(f"**Not done:** {a.not_done}")
         if a.followups:
             lines.append(f"**Follow-ups:** {a.followups}")
-        gh("issue", "close", str(number), "-R", repo, "--reason", "completed", "--comment", "\n".join(lines))
+        # A merged pull request may have closed it already (Fixes … in the PR); then only add the summary.
+        if gh("issue", "view", str(number), "-R", repo, "--json", "state", "-q", ".state") == "CLOSED":
+            gh("issue", "comment", str(number), "-R", repo, "--body", "\n".join(lines))
+        else:
+            gh("issue", "close", str(number), "-R", repo, "--reason", "completed", "--comment", "\n".join(lines))
         fields(repo, number, Status="Done", Iteration="current")
         print(f"{ref}: closed")
     elif a.cmd == "status":

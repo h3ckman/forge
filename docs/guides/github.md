@@ -20,7 +20,7 @@ Issues link to docs instead of repeating them.
 | 2. Start | **In progress**, in this week's Iteration | `track.py start forge#8` |
 | 3. Progress | For work over several sessions: a dated progress note | `track.py note forge#8 "PID done: hotend 22.1/1.08/113, bed 70.3/1.2/1028"` |
 | 4. Commit | Every commit references it (format below) | — |
-| 5. Close | A closing comment in the standard format; **Done**, counted in this week's Iteration | `track.py close forge#8 --did "…" --commits "abc123 def456" --docs "infra/pi/README.md" --followups "forge#9"` |
+| 5. Close | Work that lands through a pull request: its body says `Fixes h3ckman/<repo>#N`, so merging closes the issue (repo setting below). Work pushed straight to `main`: the finishing commit's `Fixes` trailer closes it. Either way, then a closing comment in the standard format; **Done**, counted in this week's Iteration (`close` only comments if the issue is already closed) | `track.py close forge#8 --did "…" --commits "abc123 def456" --docs "infra/pi/README.md" --followups "forge#9"` |
 | 6. Log | The session's log entry links the issues it touched | — |
 
 Run from the forge repo: `python3 tools/github/track.py …`. Claude's sandbox can't reach GitHub with `gh`, so it runs these in Alex's Terminal panel (or hands him the line).
@@ -62,6 +62,10 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 
 ## The Project: set up once by hand
 GitHub has no API for views, charts, or workflows, so these are clicks (about 10 minutes). `tools/github/setup.py --apply` has already made the fields, statuses, README, and public visibility.
+
+**Repo settings** (each repo › Settings), on in forge, forge-ios, forge-android, SlicerKit and the OrcaSlicer fork:
+- *Auto-close issues with merged linked pull requests* (General): merging a PR closes the issues it links.
+- *Allow GitHub Actions to create and approve pull requests* (Actions › General › Workflow permissions), in SlicerKit and forge-ios: the release-watch and Update SlicerKit workflows open PRs.
 
 **Workflows** (Project › ⋯ › Workflows):
 1. *Auto-add to project*: turn on for each repo (forge, forge-ios, forge-android, SlicerKit, OrcaSlicer), filter `is:issue,pr is:open`.
