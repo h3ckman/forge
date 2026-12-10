@@ -74,6 +74,37 @@ _Add one short entry per review: date, app and version, area, three to five bull
   - Best: large targets and the lock. Annoying: you set it up in files, not on the screen.
   → Forge: take the touch lock idea for a phone left propped on the bench (the webcam full screen with controls locked).
 
+- **2026-12-10 · OrcaSlicer 2.5.3 (desktop) · plate and 3D controls** (forge-ios#12; behaviour from the wiki and its public source, no code read for reuse):
+  - Left-drag orbits, middle or right drag pans, the wheel zooms, all remappable; Ctrl+0…7 jump to fixed views. Tools by key: M move, R rotate, S scale, F lay on face, C cut; A arrange, Q auto-orient, D drop to bed. Arrows nudge 10 mm (Shift 1 mm); Page Up/Down rotate 45°.
+  - Snapping only with Shift while dragging (1 mm, 5 %); the rotate ring snaps to 5° near its outer ticks and 45° near its inner ones. Move arrows start outside the object's bounding box.
+  - Lay on face shows the candidate faces as see-through white planes; the one under the cursor brightens; click to lay it down. Objects always rest on the bed.
+  - Outside the volume, only the part outside is darkened (per pixel) and slicing is blocked with a warning.
+  - Annoying: objects dragged far off the plate are hard to find again.
+  → Forge: take the M/R/S/F keys, arrows that start outside the object, faces shown as candidates, objects that always rest on the bed, and blocking Slice with a reason. Darkening only the outside part needs a custom shader: a follow-up (v1 tints the object and reddens the volume edges).
+
+- **2026-12-10 · Bambu Studio 02.09 and PrusaSlicer 2.9.8 (desktop) · plate and 3D controls:**
+  - Bambu: Orca's lineage and controls, the same darkening outside the volume; no explicit "Drop to bed" (users ask for it), and many users don't realise lay on face needs a click on a face after choosing the tool.
+  - Prusa: dragging an object moves it even with no tool chosen; Ctrl-click adds to the selection; Shift snaps (1 mm, 5 %); rotation snaps by where the cursor sits on the ring (outer ticks 5°, inner 45°), no modifier needed. A sidebar panel takes exact position, rotation, scale and size, with world/object coordinates in expert mode and reset arrows per field. Objects may sink below the bed on purpose.
+  → Forge: drag the selected object straight across the bed; a numeric inspector (position, rotation, size, scale, keep proportions) with exact values that never snap. Lay flat says what to do next on screen. Sinking stays out of v1.
+
+- **2026-12-10 · Shapr3D and Nomad Sculpt (iPad) · touch and Pencil:**
+  - Shapr3D: one finger orbits, two pan, pinch zooms; a view cube resets. Move/rotate handles with tappable values to type exact numbers; snapping (5°, whole units) that users find hard to read and want a way to override. Undo is a three-finger swipe (two-finger tap is promised). Pencil and fingers at once: Pencil picks and sketches, fingers move the view.
+  - Nomad: one finger on empty space orbits, on the mesh it sculpts; two fingers pan and zoom around the point between them; double-tap empty space frames the scene. **Two-finger tap undoes, three-finger tap redoes.** A per-input matrix (finger, Pencil, mouse) decides what moves the camera and what drives tools.
+  → Forge: two-finger tap undo and three-finger tap redo; double-tap empty space resets the view; the Pencil always grabs (objects and handles, finer snapping) while fingers keep the camera; Pencil double-tap or squeeze cycles move, rotate, scale. Avoid snapping you can't see: the readout shows the snapped value while dragging, and the snapping toggle sits in the canvas toolbar.
+
+- **2026-12-10 · AR Quick Look, RealityKit (iOS 27 SDK) · object gestures:**
+  - Quick Look: a swipe turns the model, pinch scales; in AR one finger drags across the surface, two-finger twist rotates, double-tap resets.
+  - RealityKit's `ManipulationComponent` is visionOS-only; `realityViewCameraControls` orbits the whole view and can't tell a drag on a handle from a drag on empty space, so a plate editor writes its own gestures.
+  → Forge: our own camera and gestures over a `RealityView` (forge-ios `docs/workspace.md`).
+
+- **2026-12-10 · iPad Orca ports and Pikaslice · touch slicing:**
+  - OrcaPad (early TestFlight) and Orca Slicer Mobile 0.4.0 (TestFlight review) aren't on the App Store; Orca Slicer Mobile uses hold-and-drag to move objects and move/rotate/scale handles. People in OrcaSlicer's mobile thread say desktop-sized move handles are hard to grab on a phone.
+  - Pikaslice 5.2 (shipping, 3.9★): rotation snaps to 15°; reviews call moving meshes "kinda wonky" and finger/Pencil navigation unpolished.
+  → Forge: 44-point handle targets, but a touch on the object itself wins over a handle behind it; a long press picks up an unselected object; 15° rotation steps by default.
+
+- **2026-12-10 · Cura 5 (desktop), briefly:** snap rotation on by default in 15° steps; "Lay flat" picks the flattest face automatically, "Select face to align" is manual; models outside the volume get grey/yellow stripes over the whole model.
+  → Forge: both lay-flat paths, Automatic and pick a face.
+
 ## Printer tab: what Forge takes (2026-12-09)
 _For forge-ios#1. Based on the reviews above; the web UIs and KlipperScreen leave E-stop unconfirmed by default, Mobileraker asks by default._
 
@@ -99,3 +130,19 @@ _For forge-ios#1. Based on the reviews above; the web UIs and KlipperScreen leav
 - **Layout follows state:** idle, heating, printing, paused, error and done each put the right thing first. Customising stays optional.
 - **A preflight that uses the printer:** the camera shows the bed and the hardware snapshot checks the nozzle and filament before a remote start. Others either trust you or (Bambu) only show toggles.
 - **An honest ETA:** say which estimate is shown, and learn this printer's usual drift from Forge's own history (e.g. "usually 8% over OrcaSlicer's estimate").
+
+## Plate canvas: what Forge takes (2026-12-10)
+_For forge-ios#12 (the Workspace's Prepare mode and `PlateCanvas`). Based on the reviews above._
+
+**Gestures (touch first, then pointer and keyboard):** one finger on empty space orbits; on the selected object it drags it across the bed; on a handle it drives the handle. A first tap only selects; a long press picks up any object and drags it. Two fingers pan and pinch zooms, always, so the view is never stuck. Two-finger tap undoes, three-finger tap redoes; double-tap on empty space resets the view. Pointer: drag orbits (or drags), right or middle drag pans, the wheel zooms, a trackpad scroll pans. Keys: M/R/S tools, F lay on face, arrows nudge 1 mm, ⌥ arrows orbit, ⇧ arrows pan, ⌘0 reset, ⌘Z/⇧⌘Z, ⌫ delete.
+
+**Handles:** X and Y arrows only (objects rest on the bed, so there's no Z arrow); three rotation rings; three scale arrows along the object's own axes and a uniform-scale knob off a corner. Arrows start outside the object. 44-point targets, but a touch on the object's surface wins over a handle that's behind it.
+
+**Snapping:** on by default for fingers (1 mm, 15°, 5 %), counted from where the drag started; finer with the Pencil (0.1 mm, 1°, 1 %); off with ⇧ or the toolbar toggle; typed numbers never snap. The value shows beside the canvas while dragging.
+
+**Lay flat:** Automatic (the largest face the object can rest on) or pick a face: the faces it can rest on show as white planes, a tap highlights one, a second tap or "Lay Flat" applies it. The bar says what to do next.
+
+**Fit:** objects outside the volume turn red, the volume's edges turn red, a badge and the object list say so, and Slice explains why it's unavailable. The footprint shows on the bed while dragging (green inside, red outside).
+
+**Ideas no app does well, which Forge could own:** a footprint shadow on the bed that reads at a glance on a phone; Pencil hover to preview faces and handles (needs a device with hover); snapping objects to each other and to the bed's center lines; checking a model's size against the real printer in AR before slicing.
+
