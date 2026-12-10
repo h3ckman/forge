@@ -1,7 +1,9 @@
 # D-32 · A native engine, explored
 
-**Status:** Proposed (Alex's idea); license and timing Open (2026-12-09) · **Updated:** 2026-12-09
+**Status:** Proposed (Alex's idea); timing set by Alex 2026-12-09: right after the end-to-end MVP on Orca; license recommended permissive and clean-room · **Updated:** 2026-12-09
 
 Alex asked why depend on other projects' slicer builds at all, now that AI writes much of the code: take the best of the open-source slicers and build a native engine for every platform, starting with iOS, as a third "Beta" flavor. Proposed answer: worth exploring, but only as something different in kind from libslic3r: permissive (written clean-room from papers and permissive libraries such as Clipper2 and Manifold), small, one Swift codebase that runs natively on Apple platforms, Android, and the web, built for phone memory, and incremental (previews that update while you drag a setting). The upstream cores are large (OrcaSlicer's about 349,000 lines of C++, PrusaSlicer 2.9.7's about 216,000, CuraEngine about 94,000) and shaped by years of real prints, so the native engine starts behind and is measured with prints and side-by-side comparisons. **Order:** never before the app (native first would hold on-device slicing back by months and ship a weaker slicer); spike S15 after G1, then go or no-go; its first payoff could be instant draft previews in the Workspace while Orca or Prusa make the final G-code. In Forge it appears as *Native (Beta)* only behind Settings › Experimental until it passes its test prints. Details: SlicerKit's `docs/native-engine.md` (SK-29). Question 15.
 
 **Update (2026-12-09):** a permissive engine is also the cleanest route to a possible App Store release of the Forge apps, since the shipped app would contain no AGPL code (D-38).
+
+**Update (2026-12-09, Alex):** start with OrcaSlicer for the first end-to-end version, learn along the way what our own engine should be (SlicerKit `docs/native-engine.md` keeps the notes), then follow quickly: spike S15 right after the MVP. Not a pivot: the engine sits behind SlicerKit's ABI.

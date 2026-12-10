@@ -15,7 +15,7 @@ Answered ones stay, marked with the date; the decision they settle is updated to
 12. **iPad (D-25):** which iPad(s) will you develop and test on? (Checks the layout classes and sets the iPad performance budget.)
 13. **SlicerKit core license (D-23, SK-20):** _answered 2026-12-09: MPL-2.0._
 14. **PrusaSlicer timing (D-27):** start the second engine right after G1 (proposed), or after Forge 1.0?
-15. **Native engine (D-32):** permissive and clean-room (recommended) or AGPL with ported code? Spike right after G1, or after Forge 1.0? Name: "Native (Beta)"?
+15. **Native engine (D-32):** _timing answered 2026-12-09: right after the end-to-end MVP on Orca._ Still open: permissive and clean-room (recommended; needed for D-38's cleanest route) or AGPL with ported code? Name: "Native (Beta)"?
 16. **Discover (D-33):** _answered 2026-12-09: official APIs only; MyMiniFactory first, then Thingiverse after a hands-on test._
 17. **Repos (D-35):** _answered 2026-12-09: no. Every package starts in `forge-ios`; SlicerKit (with GCodeKit) is the public library now, PrinterKit later._
 18. **Commercial path (D-38):** which route to keep in mind first: a permissive on-device engine (D-32), off-device slicing, paid services, or staying free? (No need to decide before there's an app worth showing; it shapes D-32's priority.)

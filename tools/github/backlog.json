@@ -294,7 +294,7 @@
    ],
    "milestone": "iOS build (ios/v2.5.3)",
    "state": "open",
-   "body": "**What and why:** an opt-in iOS build (deps superbuild + main CMake, `build_release_ios.sh`) so libslic3r can be embedded in iOS apps, starting from tag v2.5.3. Desktop builds untouched; one topic per commit; offered upstream once it builds cleanly.\n\n**Done when:**\n- [ ] Branch `ios/v2.5.3` from the tag (tags fetched from upstream)\n- [ ] iOS mode in `deps/` and the main `CMakeLists.txt`, starting from angelo-hub's `deps-ios.cmake` where it fits; `build_release_ios.sh`\n- [ ] Source topics 1\u20135 as commits\n- [ ] Output matches the SlicerKit script build (libraries, symbols, a cube slice)\n- [ ] `.github/workflows/ios.yml`; Orca's own workflows disabled in this fork\n\n**Links:** [SlicerKit docs/orca-ios-fork.md](https://github.com/h3ckman/SlicerKit/blob/main/docs/orca-ios-fork.md) \u00b7 h3ckman/SlicerKit SK-21",
+   "body": "**What and why:** an opt-in iOS build (deps superbuild + main CMake, `build_release_ios.sh`) so libslic3r can be embedded in iOS apps, starting from tag v2.5.3. Desktop builds untouched; one topic per commit; offered upstream once it builds cleanly.\n\n**Done when:**\n- [ ] Branch `ios/v2.5.3` from the tag (tags fetched from upstream)\n- [ ] iOS mode in `deps/` and the main `CMakeLists.txt`, taking the best of angelo-hub's `deps-ios.cmake` and recipe fixes (authors kept); `build_release_ios.sh`\n- [ ] Source topics 1\u20135 as commits\n- [ ] Output matches the SlicerKit script build (libraries, symbols, a cube slice)\n- [ ] `.github/workflows/ios.yml`; Orca's own workflows disabled in this fork\n\n**Links:** [SlicerKit docs/orca-ios-fork.md](https://github.com/h3ckman/SlicerKit/blob/main/docs/orca-ios-fork.md) \u00b7 h3ckman/SlicerKit SK-21",
    "close_comment": ""
   },
   {
@@ -335,15 +335,14 @@
   },
   {
    "repo": "h3ckman/OrcaSlicer",
-   "title": "Review angelo-hub's iOS deps work and talk to them before building ours",
+   "title": "Take the best of angelo-hub's iOS build work into our fork",
    "labels": [
     "type:research",
-    "area:engine-build",
-    "area:upstream"
+    "area:engine-build"
    ],
    "milestone": "iOS build (ios/v2.5.3)",
    "state": "open",
-   "body": "**Question:** how much of [angelo-hub/orcaslicer](https://github.com/angelo-hub/orcaslicer) (\"Orca Mobile\": `deps/deps-ios.cmake`, iOS recipe changes, `ORCA_MOBILE`, `scripts/build_ios_core.sh`, `build_ios.yml`) can we cherry-pick, and would they join one upstream offer instead of two?\n\n**Why it matters:** it's most of the `deps/` iOS mode we planned. Reaching out to them is outside our repos, so it waits for Alex's OK.\n\n**Links:** [SlicerKit docs/orca-ios-fork.md \u203a Prior work](https://github.com/h3ckman/SlicerKit/blob/main/docs/orca-ios-fork.md)",
+   "body": "**Question:** which parts of [angelo-hub/orcaslicer](https://github.com/angelo-hub/orcaslicer) do we cherry-pick or adapt into `ios/v2.5.3`, and what do we leave out? We don't co-exist with their fork: we take the best bits, credit the authors on the commits, and make ours more stable (release tags, checked against the script build, CI per branch).\n\n**First look:** [SlicerKit docs/orca-ios-fork.md \u203a Prior work](https://github.com/h3ckman/SlicerKit/blob/main/docs/orca-ios-fork.md): take `deps/deps-ios.cmake`, the iOS conditions in `deps/CMakeLists.txt` and `CMakeLists.txt`, the per-recipe fixes, the build script and CI as starting points; leave out OpenSSL 1.1.1, the Python plugin runtime, their mobile facade, and their app.\n\n**Done when:** a list of commits/files to take, each with its reason, recorded here; then they land as commits on `ios/v2.5.3` with original authors kept.",
    "close_comment": ""
   },
   {
@@ -356,6 +355,18 @@
    "milestone": null,
    "state": "open",
    "body": "**The idea:** the Forge apps (never SlicerKit) might earn money if they're adopted. The apps are AGPL (they link libslic3r) and App Store terms conflict with that, so a store release needs a route: no AGPL code in the shipped app (D-32's permissive engine, or off-device slicing), paid services, or staying free.\n\n**Links:** [D-38](https://github.com/h3ckman/forge/blob/main/docs/decisions/D-38-a-commercial-path-for-the-apps.md) \u00b7 question 18",
+   "close_comment": ""
+  },
+  {
+   "repo": "h3ckman/SlicerKit",
+   "title": "Our own slicing engine: spike S15 right after the end-to-end MVP",
+   "labels": [
+    "type:research",
+    "area:slicing"
+   ],
+   "milestone": null,
+   "state": "open",
+   "body": "**Question:** can a native, permissive, clean-room engine (Swift, built for phones: small, low memory, incremental previews) reach everyday print quality quickly, now that AI writes most of the code? Validation with real prints is the limit.\n\n**When:** right after Forge's end-to-end MVP on OrcaSlicer (Alex, 2026-12-09). Until then, lessons from integrating libslic3r go into `docs/native-engine.md` \u203a *What we'd do differently*.\n\n**Links:** [docs/native-engine.md](https://github.com/h3ckman/SlicerKit/blob/main/docs/native-engine.md) \u00b7 SK-29 \u00b7 forge D-32, D-38",
    "close_comment": ""
   }
  ]

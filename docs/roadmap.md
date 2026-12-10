@@ -177,9 +177,10 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] Strings in the String Catalog only; no platform names in shared docs, specs, or tokens
 - [ ] Recorded Moonraker traffic and slicing fixtures kept as plain files any platform's tests can read
 
-## Native engine (exploratory, D-32)
+## Native engine (D-32): right after the MVP
 - [ ] Alex: license and timing (question 15)
-- [ ] Spike S15 after G1; if go, SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase
+- [ ] While integrating Orca (Phase 2b): note what we'd do differently in SlicerKit `docs/native-engine.md`
+- [ ] Spike S15 right after the end-to-end MVP (Phase 2b); if go, SlicerKit's native track (N1 draft previews → N2 everyday prints as *Native (Beta)* behind Settings › Experimental → N3 quality → N4 tree supports). Never blocks a Forge phase
 
 ## Later: Android and the web (after 1.0)
 - [ ] Spike S13: Android: an engine `.so` slicing the cube through JNI (SlicerKit M4); Forge's portable packages built with the Swift SDK for Android; one screen with Skip
