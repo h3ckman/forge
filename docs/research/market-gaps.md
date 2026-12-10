@@ -12,8 +12,8 @@ _Researched 2026-12-10 (h3ckman/forge#16); Orca's stance and the feature chart a
 | **OrcaPad** (iSteeb) | iPadOS · untouched OrcaSlicer engine, SwiftUI + Metal | release 0.19.0, 2026-10-27; TestFlight | **New.** AGPL-3.0. Native UI and a `COMPLIANCE.md` arguing the App Store case. The author asked OrcaSlicer in Oct 2026 what it would take to upstream it. The closest thing to Forge's slicer screen |
 | **Orca Slicer Mobile** (SvenCarstensen) | iPadOS · OrcaSlicer 2.5.3, Flutter UI | TestFlight; last push 2026-12-05 | In `landscape.md` §K. Bambu LAN focus; Android planned |
 | **SliceBeam** (utkabobr) | Android · PrusaSlicer core | 0.3.0, 2025-04-14; quiet since | **The only on-device Android slicer we found built on libslic3r.** AGPL-3.0, on Google Play. A web version is reported (unverified) |
-| **Pikaslice** | iOS/iPadOS/visionOS · engine not stated | on the App Store | Resin and FFF. Whether it slices on the device isn't documented (unverified) |
-| **EFUGY 3D Slicer** | iOS · own engine | free | In `landscape.md` §B |
+| **Pikaslice** | iOS/iPadOS/visionOS · engine not stated | 5.2.0, Dec 2026 | Resin and FFF, closed, in-app purchases; 5.1 added multi-colour and tree supports; prints to Bambu, Elegoo, Creality, Anycubic, OctoPrint and **Klipper**. On-device slicing implied, not stated |
+| **EFUGY 3D Slicer** | iPhone · own engine, closed | 4.0, Nov 2026 (1.0 June 2026, ~weekly releases) | **"Slicing runs on your device; no account or cloud"**, FFF, Moonraker upload, free. The closest closed rival to Forge's slicing (store listing) |
 | **AI Photo to 3D: CAD & Slicer** | Android · own engine | listing updated 2026-12-07 | Claims offline CAD plus FDM and resin slicing on the device (unverified, store copy) |
 | **PalmSlice** | iOS · Orca 2.4.2 | archived (for us) 2026-12-09 | Prior art; `landscape.md` §J |
 
