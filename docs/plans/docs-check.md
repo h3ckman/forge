@@ -6,12 +6,12 @@
 
 ## Fail (blocks the commit and CI)
 - Relative link to a file that doesn't exist.
-- Plan or decision with no status line.
-- Decision file without a row in `docs/decisions/README.md`, or a row whose status differs from the file's status line.
-- Plan without a line in `docs/plans/README.md`, or a finished plan outside `docs/plans/done/` or without an outcome line.
 - Unresolved merge markers (`<<<<<<<`, `>>>>>>>`) in any doc.
 
 ## Warn (printed, never blocks)
+- Plan or decision with no status line.
+- Decision file without a row in `docs/decisions/README.md`, or a row whose status differs from the file's status line.
+- Plan without a line in `docs/plans/README.md`, or a finished plan outside `docs/plans/done/` or without an outcome line.
 - **Related docs, found automatically:** for each changed file, look for docs that already mention it: its path, its folder or package (`Packages/PrinterKit`), or its file name, in backticks or links. If none of those docs changed in the same commit or PR, warn and name up to three. Nothing to maintain: the docs' own references are the map. An optional `docs/doc-map.json` can add or silence pairs later, if the guesses are noisy.
 - Code changed but this month's `docs/log/` has no new entry.
 - A doc over the length limit.
