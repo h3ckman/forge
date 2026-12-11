@@ -247,6 +247,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] Alex: Maven Central (Sonatype) namespace and signing key, and an npm organization, before the first Android and web packages
 - [ ] `sk_engine.h` published as a versioned spec with `SlicerKitConformance` as its test
 - [ ] **Scoreboard (D-41):** CI publishes conformance and golden results per engine and version as a static page; device timings and memory once real devices run them
+- [ ] **Benchmarks (D-54, [plan](plans/benchmarks.md)):** named stages and CI budgets for opening models, slicing, G-code drawing and the AI, on Apple's, Swift's and Rust's existing tools; one result format; a Device performance screen under Settings › Advanced
 
 ## Open records (D-41, D-42)
 - [ ] `spec/`: prose spec, schemas and changelog for `forge.json`, `slice.json`, `hardware.json`, print records (D-42)
