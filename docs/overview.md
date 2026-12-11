@@ -54,7 +54,7 @@ Each rung is useful on its own; stop at any rung.
 - **Cloud, opt-in only:** Apple's Private Cloud Compute model or Claude for harder design requests; APNs for notifications.
 - **Tailscale** for access away from home.
 
-Details: `architecture.md`. Scanning strategy: `scanning.md`.
+Details: `architecture.md` (with `flows.md`, `data-layout.md`, `operations.md`). Scanning strategy: `scanning.md`.
 
 ## Glossary
 - **Klipper**: firmware split in two. Motion planning runs on the Pi; a small MCU firmware runs on the printer board. **Moonraker** is its API server. **Fluidd/Mainsail** are web UIs; **Crowsnest** streams webcams.

@@ -2,7 +2,7 @@
 
 _Status: proposed (2026-12-09). Decisions referenced as D-xx live in `decisions/README.md`._
 
-## What changed
+Components, package boundaries, and the contracts between them. The rest of the architecture: [`flows.md`](flows.md) (how the pieces work together, step by step), [`data-layout.md`](data-layout.md) (what Forge writes in a project folder), [`operations.md`](operations.md) (deployment, security, failure modes, spikes).
 
 ## Principles
 1. **Reuse engines, own the glue.** Klipper/Moonraker, slicer engines (OrcaSlicer, later PrusaSlicer, through SlicerKit), OpenSCAD, and Apple frameworks do the heavy lifting.
@@ -174,119 +174,6 @@ Rules (CI checks what it can):
 - **Contracts are files.** Anything that crosses a process, device, or platform boundary (project files, slice records, hub API, preview data) has a schema in `spec/` or `api/`.
 - **Tokens, not literals.** Colors, spacing, and G-code feature colors come from `ForgeUI`'s generated tokens.
 
-## Key flows
-
-### 1. Model → slice on the phone → print
-```mermaid
-sequenceDiagram
-  actor A as Alex
-  participant App as Forge app
-  participant SK as SlicerKit (on device)
-  participant MR as Printer connector (e.g. Moonraker)
-  participant PS as ProjectStore
-  A->>App: open STL/3MF, or pick an iteration
-  App->>SK: slice(model, printer, process, filament)
-  SK-->>App: G-code, estimates, thumbnails, layer model
-  A->>App: Print (preflight checklist)
-  App->>MR: upload and start (Moonraker: POST /server/files/upload, print=true, checksum)
-  MR-->>App: PrinterSnapshot stream (progress, temps)
-  App->>PS: write slice folder, slice.json, hardware.md
-  Note over App,PS: iCloud Drive syncs the folder to the Mac
-```
-
-### 2a. Describe → design on device → slice → print (default)
-```mermaid
-sequenceDiagram
-  actor A as Alex
-  participant App as Forge app
-  participant FM as Foundation Models (on device)
-  participant GK as Geometry kernel (on device)
-  A->>App: describe the part, pick a template or let the app suggest one
-  App->>FM: request + template schema (guided generation)
-  FM-->>App: template + parameter values (or questions)
-  App->>GK: build the mesh from template + parameters
-  GK-->>App: model + checks (fits bed, walls, overhangs)
-  A->>App: adjust sliders (instant rebuild), then slice and print (flow 1)
-```
-Nothing leaves the device. When a request doesn't fit any template, the app offers flow 2b (opt-in).
-
-### 2b. Describe → design on the hub → slice on device → print (opt-in)
-```mermaid
-sequenceDiagram
-  actor A as Alex
-  participant App as Forge app
-  participant Hub as forge-hub
-  participant LLM as Claude
-  participant Eng as OpenSCAD, validators, Orca CLI
-  A->>App: describe part, photos, key dimensions
-  App->>Hub: POST /v1/design-jobs (DesignRequest)
-  Hub->>LLM: request + printer constraints + calibration
-  LLM-->>Hub: clarifying questions OR plan + OpenSCAD source
-  opt clarification needed
-    Hub-->>App: questions
-    A->>App: answers
-    App->>Hub: POST /v1/design-jobs/{id}/answers
-  end
-  loop up to 3 rounds
-    Hub->>Eng: render, check mesh, estimate print
-    Eng-->>Hub: STL, PNG views, report
-    Hub->>LLM: renders + report (critique)
-    LLM-->>Hub: fixes, or done
-  end
-  Hub-->>App: SCAD, STL, previews, parameter schema
-  App->>App: save as a new iteration in ProjectStore
-  A->>App: tweak sliders (hub re-renders, no LLM), then slice on device and print (flow 1)
-```
-
-### 3. Scan: quick path and detailed path
-```mermaid
-sequenceDiagram
-  actor A as Alex
-  participant App as Forge app
-  participant OC as Object Capture (device)
-  participant ICL as iCloud project folder
-  participant MAC as Mac helper
-  participant Hub as forge-hub
-  A->>App: Scan (guided, over-capture on)
-  App->>OC: capture photos + LiDAR point cloud
-  OC-->>App: images folder + checkpoint
-  App->>OC: quick reconstruction (.reduced)
-  OC-->>App: preview model to confirm coverage
-  App->>ICL: save capture folder (marked detailed if needed)
-  alt detailed part
-    ICL-->>MAC: capture syncs to the Mac
-    MAC->>MAC: PhotogrammetrySession .raw or .full
-    MAC->>ICL: write model_raw.usdz + status
-    MAC->>Hub: POST /v1/notify (scan ready)
-    ICL-->>App: high-detail model arrives
-  end
-  App->>App: convert to STL (mm, Z-up), caliper scale check
-  App->>App: repair + decimate on device (watertight, floor removal, triangle budget)
-  opt mesh too big or broken for the device
-    App->>Hub: POST /v1/repair
-    Hub-->>App: printable mesh + report
-  end
-  A->>App: slice on device and print, or design something around it
-```
-
-### 4. Notifications and Live Activities
-```mermaid
-sequenceDiagram
-  participant KL as Klipper
-  participant MR as Printer connector (e.g. Moonraker)
-  participant Hub as forge-hub (agent)
-  participant APNs
-  participant Phone as Lock Screen / Dynamic Island
-  Hub->>MR: server.connection.identify (type agent)
-  Hub->>MR: connection.register_remote_method (forge_notify)
-  Hub->>MR: printer.objects.subscribe (print_stats, display_status, heaters)
-  MR-->>Hub: notify_status_update
-  KL->>MR: macro calls forge_notify (e.g. print end, runout)
-  MR->>Hub: remote method call
-  Hub->>APNs: alert or Live Activity update
-  APNs-->>Phone: update
-```
-
 ## Hub API sketch (v1)
 Auth: `Authorization: Bearer <device-token>` from pairing (QR code with a one-time code). The Mac helper pairs the same way if you want its pushes.
 
@@ -304,31 +191,6 @@ Auth: `Authorization: Bearer <device-token>` from pairing (QR code with a one-ti
 | GET | `/v1/jobs/{id}/artifacts/{name}` | Download job outputs (SCAD, STL, previews, reports) |
 
 Contract in `api/openapi.yaml`; Swift clients (app and Mac helper) via `swift-openapi-generator`.
-
-## Data layout
-What Forge writes inside a project, wherever the projects folder lives (for Alex, *Documents › Interests › 3d Printing*). Existing files stay where they are and show up alongside (D-12).
-```
-<project folder>/                    # existing folder name kept, e.g. "Castle Dice Tower"
-  forge.json                         # name, tags, source, iterations (can point at existing files)
-  …your existing files and folders, untouched…
-  v003 taller arches/                # iterations Forge creates; the label is optional
-    model.scad | model.stl | model.3mf
-    params.json                      # OpenSCAD parameters, if any
-    design.json                      # DesignRequest + summary, if AI-designed
-    previews/*.png
-    slices/2026-12-08T1530_orca-2.5.3_0.12-detail_pla+/   # engine id + version in every slice folder name
-      model.gcode  slice.json  hardware.md   # auto-written hardware snapshot
-    prints/2026-12-08T1600/
-      photos/  notes.md  outcome.json
-  captures/2026-12-09T1010/
-    images/  checkpoint/  request.json  preview.usdz  model_raw.usdz  status.json
-_printer/<printer>/
-  hardware.json  calibration.json    # current snapshot, clearance/flow/PA results
-```
-- **slice.json:** engine (id, version, binary revision), SlicerKit version, profile names + content hashes, common settings and overrides, estimates, printer, Moonraker filename. Schema in `spec/`.
-- **hardware.md:** printer, board/firmware (Klipper version), nozzle, hotend, extruder, bed, material/spool.
-- **request.json / status.json:** "detailed reconstruction wanted" and the Mac helper's progress.
-- Print projects are user data, never committed to any repo.
 
 ## Printer connectors (`PrinterKit`, D-39)
 The UI asks for **capabilities**, never for a connector type. Every connector implements `PrinterConnection` (connect, state, a `PrinterSnapshot` stream, `capabilities`, identity) and adopts only the capability protocols that are real for it. Klipper object names stay inside the Moonraker connector. A printer record joins the machine definition (from the engine's profile), the connection, and the hardware snapshot. Each connector passes the printer conformance kit (`PrinterKitConformance` in forge-ios: recorded sessions, replayed by a mock).
@@ -358,29 +220,3 @@ Same request/result shape on both sides:
 - **Same version on both sides** from SlicerKit 0.1.0 (OrcaSlicer 2.5.x). The Orca engine's CI builds an engine release for each new Orca release; the hub's CLI moves when Forge moves to that SlicerKitOrca version.
 - **PrusaSlicer plates** are estimated on device only; the hub adds the PrusaSlicer CLI of the same version only if a hub job ever needs it (D-06).
 - Both record engine id, version, and profile hashes. Each engine package's golden tests guard upgrades.
-
-## Deployment
-- **Mac:** three repos side by side in `~/Development`: `forge`, `forge-ios`, and `SlicerKit`; `Forge-dev.xcworkspace` (in `forge-ios`) builds the app against the local `forge` and SlicerKit checkouts (D-21, D-35). Engine build deps in `~/Development/SlicerKit-deps/<engine>` (only needed when building an engine binary); Xcode 27. The Mac helper runs from the Forge build.
-- **Pi:** Raspberry Pi OS Lite 64-bit. Klipper, Moonraker, and Fluidd installed natively by `infra/pi` (first boot or `deploy.sh`, D-34); Crowsnest added when a camera is. forge-hub via Docker Compose; worker capped (`cpus: 1.5`, `mem_limit: 1g`) with `HEAVY_JOBS_WHILE_PRINTING=defer`.
-- **Backups:** a copy of `~/printer_data/config` + Klipper config versioned (templated, no secrets) in `infra/pi`; nightly copy of the hub's data. Projects: iCloud Drive syncs but isn't a backup; Time Machine on the Mac covers the Forge folder when it's kept downloaded.
-- Runbook: `guides/print-server.md`.
-
-## Security model
-- No port forwarding. Tailscale MagicDNS + HTTPS (`tailscale serve`) for remote access, or the home VPN.
-- Moonraker: API key for the app; `trusted_clients` limited to the LAN and Tailscale range; CORS limited to local and Tailscale hostnames.
-- Hub: revocable device tokens (phone, Mac helper); job sandbox (no network, temp dir, timeouts, memory caps, non-root); LLM/APNs keys in `.env`.
-- iOS: Keychain; ATS allows local networking only; HTTPS for Tailscale names; Local Network permission; iCloud container entitlement; security-scoped bookmarks for a chosen folder.
-- Public repos: secret scanning in pre-commit + CI; local-only config for signing and network details (D-14).
-
-## Failure modes and safety
-- **Heater faults:** Klipper's `verify_heater` checks stay at defaults; smoke detector near the printer.
-- **Remote-start preflight** (D-17).
-- **Hub down:** printing, control, slicing, design on device, projects, and Mac reconstructions all still work. Only notifications and opt-in hub jobs pause.
-- **Plate too big for the device:** SlicerKit's `estimate()` warns before slicing; decimate, split the plate, or slice that job with the desktop slicer on the Mac. A memory-pressure cancel shows the same advice instead of a crash.
-- **Phone away mid-print:** Klipper keeps printing; the app resubscribes on reconnect.
-- **iCloud offline or off:** the app works on local copies and iCloud catches up later; with iCloud off, projects stay on the phone (D-12).
-- **iCloud conflicts:** folders are append-only; a conflicting small file becomes a visible conflict copy, never an overwrite.
-- **Mac asleep:** detailed captures wait in iCloud until it wakes.
-
-## Spikes that de-risk this
-S7 engine build (in SlicerKitOrca, SlicerKit milestone M0; critical path; the first local engine build starts on day one) · S12 two engines in one app · S4 Moonraker client in Swift · S2 USDZ → STL units/axes/scale · S8 Mac `.raw` reconstruction · S1 Orca CLI on arm64 · S3 OpenSCAD on arm64 · S6 LLM → OpenSCAD on the eval set · S13–S14 Android and web proofs. Details in `roadmap.md`.
