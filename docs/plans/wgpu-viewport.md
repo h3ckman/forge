@@ -1,6 +1,6 @@
 # Plan: one wgpu renderer for every 3D view ([h3ckman/ViewportKit#9](https://github.com/h3ckman/ViewportKit/issues/9))
 
-**Status:** proposed (2026-12-11), waiting for Alex · **Updated:** 2026-12-11 · Decision: [D-56](../decisions/D-56-one-wgpu-viewport-renderer.md) (proposed) · Spike: [h3ckman/ViewportKit#10](https://github.com/h3ckman/ViewportKit/pull/10)
+**Status:** in progress (approved by Alex 2026-12-11) · **Updated:** 2026-12-11 · Decision: [D-56](../decisions/D-56-one-wgpu-viewport-renderer.md) · Spike: [h3ckman/ViewportKit#10](https://github.com/h3ckman/ViewportKit/pull/10)
 
 **Goal:** the plate, the G-code preview, Quick Look previews and every later 3D view draw with one Rust wgpu renderer in ViewportKit, on iOS, Android, the web and desktop. Gestures, the camera and every control stay native. RealityKit is used only for AR. Then the plate is fast on large models, model and G-code views can mix, and a feature is built once for every platform.
 

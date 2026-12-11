@@ -1,6 +1,6 @@
 # D-56 · One wgpu renderer for every 3D view; RealityKit only for AR
 
-**Status:** Proposed (Alex's direction, 2026-12-11; spike in [h3ckman/ViewportKit#9](https://github.com/h3ckman/ViewportKit/issues/9)) · **Updated:** 2026-12-11 · Plan: [wgpu-viewport](../plans/wgpu-viewport.md)
+**Status:** Decided (Alex, 2026-12-11; spike in [h3ckman/ViewportKit#9](https://github.com/h3ckman/ViewportKit/issues/9)) · **Updated:** 2026-12-11 · Plan: [wgpu-viewport](../plans/wgpu-viewport.md)
 
 **Why:** on the first device test (forge-ios `docs/reports/2026-12-11-first-device-test.md`) the RealityKit plate lagged while the wgpu-ready G-code view was smooth. D-52 and D-53 kept two renderers behind ViewportKit (RealityKit for models, wgpu for G-code), so every feature that touches both, such as a model ghost in the G-code view, lay-flat highlights or a print-bed scene, would be built twice. Android (Filament in D-53) and the web would each need a third model renderer.
 

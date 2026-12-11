@@ -16,4 +16,4 @@
 
 **Update (2026-12-11): first renderer landed behind a flag** (SlicerKit#45, SK-32 Proposed): `gpu/sk-gcode-render` on wgpu 26.0.1 (the newest that builds on the engine's Rust 1.85.1), a C ABI for Apple and Android and wasm-bindgen for the web; pixel-identical snapshots against Metal; on the CI Mac the first frame is faster (167–188 vs 241–250 ms) but scrub and orbit are about 6 ms a frame slower, mostly per-frame overhead. Metal stays the default until device numbers match (SK-31 stands). Shader bounds checks stay on; an index proof with fuzzing guards untrusted G-code either way.
 
-**Update (2026-12-11): D-56 (proposed)** draws models with wgpu too: one renderer for every 3D view, RealityKit only for AR, no Filament. That replaces "What stays native"'s model rendering and the two renderers in "Shape"; the gate, the readers and the rest stand.
+**Update (2026-12-11): D-56** draws models with wgpu too: one renderer for every 3D view, RealityKit only for AR, no Filament. That replaces "What stays native"'s model rendering and the two renderers in "Shape"; the gate, the readers and the rest stand.
