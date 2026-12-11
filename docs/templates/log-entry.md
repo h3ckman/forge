@@ -1,4 +1,4 @@
-## <yyyy-mm-dd> (<time of day>): <what the session did> ([h3ckman/<repo>#<n>](https://github.com/h3ckman/<repo>/issues/<n>))
+## <yyyy-mm-dd>: <what the session did> ([h3ckman/<repo>#<n>](https://github.com/h3ckman/<repo>/issues/<n>))
 **Context:** <why this session happened, one or two lines>.
 
 **Changed:** <docs, code, decisions touched; repos and commits>.
