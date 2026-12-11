@@ -246,11 +246,12 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] Decide each app's UI stack from the spikes; generate Compose and CSS from the same tokens; export strings and icons
 
 ## Docs and plans, every repo (D-46)
-- [ ] Alex: confirm D-46 and the weekly scheduled docs pass
-- [ ] Templates in `docs/templates/` (plan, decision, log entry, research, report)
-- [ ] `tools/docs/` check (links, length, status lines, finished plans) in each repo's CI, warnings first
-- [ ] First consolidation: SlicerKit's log to monthly files; forge-ios `docs/roadmap.md`, `docs/log/`, `docs/plans/` on main; split `architecture.md` and SlicerKit's `design.md`; finished plans to `docs/plans/done/`
-- [ ] Docs pass in every session: track-work skill and the agent files
+- [x] Alex: D-46 decided, with no scheduled docs pass (2026-12-10)
+- [x] Templates in `docs/templates/` (plan, decision, log entry, research, report) ([h3ckman/forge#26](https://github.com/h3ckman/forge/issues/26))
+- [ ] `tools/docs/check.py` (links, length, status lines, finished plans) in each repo's CI, warnings first: forge, forge-android and SlicerKit done (2026-12-10, forge#26); forge-ios waits
+- [ ] First consolidation: done for forge (`architecture.md` split, Phase 1 plan to `plans/done/`), forge-android (roadmap, log, plans) and SlicerKit (`design.md` split, `plans/`); waiting: SlicerKit's `session-log.md` to monthly `docs/log/` files (after the engine N0 session), forge-ios's `docs/roadmap.md`, `docs/log/`, `docs/plans/` on main
+- [ ] Docs pass in every session: track-work skill and the agent files of forge, SlicerKit and forge-android done (2026-12-10); forge-ios's `CLAUDE.md` waits
+- [ ] Turn the check to `--strict` in each repo once it's clean
 
 ## Community and upstream track (alongside Phases 1–5)
 - [x] License files per D-23 (2026-12-09): AGPL-3.0 for the apps and engine folders, MPL-2.0 for SlicerKit's core, forge's code, and each MPL package in `forge-ios/Packages/`, CC BY 4.0 for `forge/docs/`, GPL-3.0 note on `printer.cfg`

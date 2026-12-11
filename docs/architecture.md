@@ -77,7 +77,7 @@ Discover · Create · Projects · Printer plus Search, a tab bar that becomes a 
 - SwiftData is only an index and can be rebuilt from the folders.
 
 ### SlicerKit and the engine packages (external, D-21, D-27)
-Its own repo (`~/Development/SlicerKit`: the core plus `engines/orca`, later `engines/prusa`) and design (SlicerKit's `docs/design.md` and `docs/engines.md`). Forge uses their **published releases** (D-31) and sees only the Swift API:
+Its own repo (`~/Development/SlicerKit`: the core plus `engines/orca`, later `engines/prusa`) and design (SlicerKit's `docs/design.md`, `docs/api.md` and `docs/engines.md`). Forge uses their **published releases** (D-31) and sees only the Swift API:
 ```swift
 import SlicerKit
 
