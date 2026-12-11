@@ -1,5 +1,7 @@
 # Scanning: getting printable detail out of an iPhone
 
+_Capture starts from the Create tab's camera and fuses with measurements and AI (D-45)._
+
 _Status: proposed (D-08, D-19). Written 2026-12-08 in answer to "Is LiDAR enough for detailed objects, or do we combine LiDAR with photo analysis?"_
 
 ## Short answer

@@ -1,5 +1,7 @@
 # Design pipeline: from request or scan to a printable model
 
+_Creation and capture are fused: one model from text, photos, LiDAR, measurements and AI, each dimension with its source (D-45)._
+
 _Status: proposed (D-09). The goal is to productize what already works by hand: Claude writes OpenSCAD, renders, looks, fixes; Alex tunes parameters and prints._
 
 **On device first** (D-09, D-24). Templates with parameters, filled in by Apple's on-device model and built by an on-device geometry kernel, cover the common parts with nothing leaving the device. The Claude + OpenSCAD loop below stays as an opt-in for free-form requests, next to Apple's Private Cloud Compute model.

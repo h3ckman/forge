@@ -139,6 +139,12 @@ Goal: Lock Screen progress and alerts with the app closed.
 
 **Exit:** a print started from the phone shows live progress on the Lock Screen with the app force-quit; a macro-triggered alert arrives.
 
+## Create: camera first, every method fused (D-45)
+- [ ] UX review of camera-first capture (Polycam, KIRI Engine, Apple's Object Capture sample, Measure) in `research/ux-landscape.md`
+- [ ] Create opens to a live camera (AVFoundation + ARKit): describe overlay with suggestions, tap-to-measure, dimension prompts, capture tips and indicators
+- [ ] Fusion model: photos, LiDAR, measurements and AI into one model; each critical dimension shows its source and confidence
+- [ ] Cloud AI (generation, gap-filling) behind an opt-in, ready to become the subscription (D-38)
+
 ## Phase 4: Scanning (M/L)
 Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 - [ ] **Spike S2:** USDZ → STL (verify `metersPerUnit`, ×1000, Y-up → Z-up); measure scale error on known objects (20 mm cube, 30 mm d20, a hand-sized object)
@@ -237,6 +243,13 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] Spike S13: Android: Forge's portable packages built with the Swift SDK for Android; one screen with Skip (the engine part is in *Engines everywhere*) ([h3ckman/forge-android#1](https://github.com/h3ckman/forge-android/issues/1))
 - [ ] Spike S14: the web: an engine in WebAssembly slicing the cube in a page served by forge-hub; a WebGPU G-code preview
 - [ ] Decide each app's UI stack from the spikes; generate Compose and CSS from the same tokens; export strings and icons
+
+## Docs and plans, every repo (D-46)
+- [ ] Alex: confirm D-46 and the weekly scheduled docs pass
+- [ ] Templates in `docs/templates/` (plan, decision, log entry, research, report)
+- [ ] `tools/docs/` check (links, length, status lines, finished plans) in each repo's CI, warnings first
+- [ ] First consolidation: SlicerKit's log to monthly files; forge-ios `docs/roadmap.md`, `docs/log/`, `docs/plans/` on main; split `architecture.md` and SlicerKit's `design.md`; finished plans to `docs/plans/done/`
+- [ ] Docs pass in every session: track-work skill and the agent files
 
 ## Community and upstream track (alongside Phases 1–5)
 - [x] License files per D-23 (2026-12-09): AGPL-3.0 for the apps and engine folders, MPL-2.0 for SlicerKit's core, forge's code, and each MPL package in `forge-ios/Packages/`, CC BY 4.0 for `forge/docs/`, GPL-3.0 note on `printer.cfg`

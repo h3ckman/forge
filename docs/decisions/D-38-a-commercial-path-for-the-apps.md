@@ -53,3 +53,5 @@ Trade-offs: anyone can still build the AGPL app themselves, and moving from free
 - **The store build's ingredients:** before a paid build, list every dependency and asset in it with its licence. No third-party GPL or AGPL code; MPL and permissive code with their notices. As of 2026-12-10 the app's own sources are all ours (SPDX on every file; only local packages), plus SlicerKit (MPL core, AGPL Orca engine).
 
 **Update (2026-12-10): sooner.** Step 2 no longer waits for full parity: as soon as our engine is the default for everyday plates (N1, with the G-code guard and Orca as fallback), the store build can move to it, keeping Orca only where needed off the device or in the open build.
+
+**Update (2026-12-10):** cloud AI features (generation, gap-filling, larger models; D-45) are the most natural subscription: they cost per use and their value is obvious. On-device AI stays free.
