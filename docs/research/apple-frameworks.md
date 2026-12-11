@@ -25,3 +25,11 @@ SwiftUI, Metal (G-code preview), ARKit and RealityKit Object Capture (D-45, scan
 
 ## Watch, not yet
 AccessorySetupKit (privacy-preserving pairing; matters if a Bluetooth or Wi-Fi accessory printer appears), Wi-Fi Aware, watchOS app beyond Live Activities, visionOS (inspect models in space), CloudKit (only if print-record sync needs more than iCloud Drive; D-24).
+
+## Metal, beyond the G-code preview
+Metal already draws the G-code preview and runs the on-device model (llama.cpp). Further uses, roughly by value:
+- **Print-risk heatmaps on the model:** overhang angles, thin walls, small features below the nozzle width and bridge lengths, computed per face on the GPU and painted on the mesh before slicing (feeds the printer doctor's "before you print" side and the AI's advice).
+- **Live template and edit previews:** rebuild and draw parts as sliders move, with GPU tessellation of curves.
+- **Print simulation:** play the G-code back with deposited material growing layer by layer, the time-lapse of a print before it happens.
+- **Our engine on the GPU (D-32):** slicing a mesh into layers and filling infill are data-parallel; Metal compute (and the same on Vulkan for Android) could speed N2/N3 on large models. A research item for the engine, measured on the scoreboard.
+- **Capture:** fusing LiDAR depth and photo features for coverage checks and measurements in real time.
