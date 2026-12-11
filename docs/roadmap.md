@@ -143,6 +143,7 @@ Goal: Lock Screen progress and alerts with the app closed.
 - [ ] UX review of camera-first capture (Polycam, KIRI Engine, Apple's Object Capture sample, Measure) in `research/ux-landscape.md`
 - [ ] Create opens to a live camera (AVFoundation + ARKit): describe overlay with suggestions, tap-to-measure, dimension prompts, capture tips and indicators
 - [ ] Fusion model: photos, LiDAR, measurements and AI into one model; each critical dimension shows its source and confidence
+- [ ] Modes along the bottom (Measure, Scan, Describe, Hybrid, Custom), the AI control (Off · Help · Lead) and AI labels; Measure, Scan and Custom fully usable without AI (D-45 update)
 - [ ] Cloud AI (generation, gap-filling) behind an opt-in, ready to become the subscription (D-38)
 
 ## Phase 4: Scanning (M/L)

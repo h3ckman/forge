@@ -1,6 +1,6 @@
 # D-45 · Create: camera first, every method fused
 
-**Status:** Proposed (Alex's direction, 2026-12-10); details to settle in the Create UX review · **Updated:** 2026-12-10
+**Status:** Proposed (Alex's direction, 2026-12-10); details to settle in the Create UX review · **Updated:** 2026-12-11
 
 **The idea:** the Create tab opens to the **camera**, the thing everyone already knows how to use, with overlays for everything else. A model isn't made by one method. Photos, LiDAR, your own measurements and AI all contribute, and Forge shows where each dimension came from. **Accuracy you can see** is the selling point.
 
@@ -25,3 +25,9 @@ Forge combines them into one model, and each critical dimension carries its **so
 - **Cloud AI (generation, gap-filling, larger models) is opt-in, and the most natural subscription** (D-38): it costs us money per use, and its value is obvious.
 
 Builds on D-08 (scanning), D-09 (model creation), `scanning.md`, `design-pipeline.md`. Before building: a UX review of camera-first capture (Polycam, KIRI Engine, Apple's Object Capture sample, Measure) in `research/ux-landscape.md`.
+
+**Update (2026-12-11, Alex): modes, AI levels, and a no-AI path.**
+- **Modes, like the Camera app's mode carousel** along the bottom (a pattern everyone knows): **Measure** (guided measurements: tap-to-measure with LiDAR and typed numbers into a template), **Scan** (photos and LiDAR through Object Capture; the Mac's `PhotogrammetrySession` for detail, D-19), **Describe** (a conversation: the describe field pulls up into a chat sheet with guided questions), **Hybrid** (everything fused, AI filling and correcting: the recommended default), and **Custom** (set the parameters yourself). Each mode mostly changes what the assistant is told and what it asks.
+- **AI assistance as a setting, not a mystery:** a three-step control per mode, *Off · Help · Lead*, with a default per mode, changing the instructions and the weight given to AI versus measured data underneath. Other plain-language controls (for example *accuracy ↔ speed*) can adjust the same instructions without exposing anything technical.
+- **AI is always labelled:** geometry or values that came from AI carry an "AI" mark next to their source and confidence; everything else says how it was measured or computed.
+- **Three tiers:** *No AI* (Measure, Scan and Custom work entirely without it: LiDAR, photos, templates, on-device geometry), *on-device AI* (Apple's model: free and private), *cloud AI* (larger models, gap-filling, generation: opt-in, and later the subscription). The AI control's top step depends on the tier available.
