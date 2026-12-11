@@ -251,9 +251,9 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 ## Docs and plans, every repo (D-46)
 - [x] Alex: D-46 decided, with no scheduled docs pass (2026-12-10)
 - [x] Templates in `docs/templates/` (plan, decision, log entry, research, report) ([h3ckman/forge#26](https://github.com/h3ckman/forge/issues/26))
-- [ ] `tools/docs/check.py` (links, length, status lines, finished plans) in each repo's CI, warnings first: forge, forge-android and SlicerKit done (2026-12-10, forge#26); forge-ios waits
-- [ ] First consolidation: done for forge (`architecture.md` split, Phase 1 plan to `plans/done/`), forge-android (roadmap, log, plans) and SlicerKit (`design.md` split, `plans/`); waiting: SlicerKit's `session-log.md` to monthly `docs/log/` files (after the engine N0 session), forge-ios's `docs/roadmap.md`, `docs/log/`, `docs/plans/` on main
-- [ ] Docs pass in every session: track-work skill and the agent files of forge, SlicerKit and forge-android done (2026-12-10); forge-ios's `CLAUDE.md` waits
+- [x] `tools/docs/check.py` (links, length, status lines, finished plans) in each repo's CI, warnings first: forge, forge-android and SlicerKit done (2026-12-10, forge#26); forge-ios (2026-12-11, [h3ckman/forge-ios#28](https://github.com/h3ckman/forge-ios/issues/28))
+- [ ] First consolidation: done for forge (`architecture.md` split, Phase 1 plan to `plans/done/`), forge-android (roadmap, log, plans) and SlicerKit (`design.md` split, `plans/`); forge-ios (roadmap, log, plans, the connectors plan kept in `plans/done/`; 2026-12-11, forge-ios#28); waiting: SlicerKit's `session-log.md` to monthly `docs/log/` files (after the engine N0 session)
+- [x] Docs pass in every session: track-work skill and the agent files of forge, SlicerKit and forge-android done (2026-12-10); forge-ios's `CLAUDE.md` (2026-12-11, forge-ios#28)
 - [ ] Turn the check to `--strict` in each repo once it's clean
 
 ## Community and upstream track (alongside Phases 1–5)
