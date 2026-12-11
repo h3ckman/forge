@@ -27,7 +27,7 @@ You keep the copyright in your Contributions and may use them in any way you lik
 - You'll tell Us if any of this stops being true.
 
 ## 6. Public licence
-Every Contribution is also available to everyone under the covered project's public licence (AGPL-3.0 for the apps, MPL-2.0 for our engine), as with any open-source contribution.
+Every Contribution is also available to everyone under the covered project's public licence (AGPL-3.0 for the apps and for our engine), as with any open-source contribution.
 
 ## 7. No warranty
 Contributions are provided "as is", without warranties or conditions of any kind, except as required by law or agreed in writing.
@@ -42,7 +42,7 @@ Each listed employee also signs the individual agreement through the bot.
 ## Covered projects
 - `h3ckman/forge-ios` (AGPL-3.0)
 - `h3ckman/forge-android` (AGPL-3.0)
-- Our own slicing engine, from its first commit (MPL-2.0; location to be decided, D-32)
+- Our own slicing engine, `h3ckman/SlicerKit` › `engines/native/` (AGPL-3.0 or commercial, D-32)
 
 ## How to sign
 On your first pull request to a covered project, a bot asks you to comment: *I have read the Forge CLA and I hereby sign it.* The signature (your GitHub username and the date) is stored in the repository. You sign once for all covered projects.

@@ -1,6 +1,6 @@
 # D-46 · Docs, plans and logs: one layout in every repo, checked automatically
 
-**Status:** Proposed (Alex's direction, 2026-12-10: consolidate, standardise, automate) · **Updated:** 2026-12-10
+**Status:** Decided (Alex, 2026-12-10–11: consolidate now, standardise, check automatically; no scheduled pass) · **Updated:** 2026-12-11
 
 **Why:** each repo grew its own habits. forge logs by month and keeps one decision per file; SlicerKit keeps one long `session-log.md` and all decisions in `decisions.md`; forge-ios has no roadmap or log and keeps plans on PR branches. Some kept-current docs are over the 300-line rule (forge `architecture.md` 386, SlicerKit `design.md` 352). Alex wants it consistent, concise, and kept that way without anyone remembering to.
 
@@ -24,3 +24,5 @@
 3. **A scheduled docs pass** (a weekly Claude run across the repos) that tidies, consolidates and opens one PR per repo for Alex to merge. Needs Alex's OK to schedule (it runs and costs on its own).
 
 **First consolidation (one session):** apply the layout (SlicerKit's log to monthly files, forge-ios gets `docs/roadmap.md`, `docs/log/` and `docs/plans/` on `main`), split the over-long docs, add the templates and the CI check, and move finished plans to `done/`.
+
+**Update (2026-12-11, Alex): no scheduled pass.** Clean up now while things are volatile; they'll calm. Keep the CI docs check and the per-session pass.

@@ -41,6 +41,7 @@ Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `d
 - **Native for the frequent path, link out for the long tail:** Klipper config, updates, and logs open Fluidd in an in-app browser.
 - **Contract first:** hub API changes start in `api/openapi.yaml`; regenerate the Swift client; then implement.
 - **Ship early (D-43):** small public betas over a late 1.0; developers at G1, makers on TestFlight, then a free App Store release under a new name. Claude drafts posts and changelogs; Alex posts.
+- **Keep going; Alex is the bottleneck (Alex, 2026-12-11):** act without waiting where it's reversible: merge PRs once checks pass, fix and re-run CI, start parallel sessions for the obvious next features, decide small things and note them. Fail fast and fix. Only the items below need Alex first.
 - **Ask Alex before:** posting anything public (Reddit, forums, TestFlight or App Store submissions), flashing firmware, editing `printer.cfg`/`moonraker.conf` on the real printer, spending on paid APIs, anything that moves the printer or starts a print, creating GitHub repos, publishing releases, or contacting the OrcaSlicer/PrusaSlicer maintainers.
 
 ## Hard constraints

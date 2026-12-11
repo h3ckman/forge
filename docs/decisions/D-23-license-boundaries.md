@@ -1,6 +1,6 @@
 # D-23 · Licenses
 
-**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-10
+**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-11
 
 A middle ground between open source and protecting the work: code that includes the slicing engines must be AGPL (OrcaSlicer and PrusaSlicer are), and that also stops closed copies of the apps. The libraries others would build on use **MPL-2.0**: anyone may use them, even in closed apps, but changes to our files come back. Non-code uses Creative Commons. The brand isn't licensed.
 
@@ -35,3 +35,5 @@ A middle ground between open source and protecting the work: code that includes 
 | SlicerKit (core, GCodeKit, Orca and Prusa engine packages), OrcaCore, `forge` | **DCO** (`Signed-off-by:`); SlicerKit is never sold, OrcaCore's changes go upstream |
 | forge-hub, if it becomes the base of paid hosted services | Its own repo with the CLA, decided when that work starts |
 Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), switched on before the first outside pull request can be merged.
+
+**Update (2026-12-11, Alex): our own engine is AGPL-3.0 or commercial** (D-32), not MPL-2.0: the one place we restrict others more, on purpose. SlicerKit's core, GCodeKit and the other libraries stay MPL-2.0.
