@@ -13,3 +13,5 @@
 **Gate:** the wgpu renderer replaces the Metal one only when it's no worse on SlicerKit's preview benchmarks (first frame, scrub, orbit with every layer) on the same devices; the numbers go on the scoreboard.
 
 **File readers (Alex, 2026-12-11):** ViewportKit's readers (3MF, STL, glTF…) are Rust too, shared with Android through UniFFI. Choosing and opening files stays native on each platform (Files and the document picker on Apple; the system file and photo pickers and share targets on Android); the readers only turn the bytes into a mesh.
+
+**Update (2026-12-11): first renderer landed behind a flag** (SlicerKit#45, SK-32 Proposed): `gpu/sk-gcode-render` on wgpu 26.0.1 (the newest that builds on the engine's Rust 1.85.1), a C ABI for Apple and Android and wasm-bindgen for the web; pixel-identical snapshots against Metal; on the CI Mac the first frame is faster (167–188 vs 241–250 ms) but scrub and orbit are about 6 ms a frame slower, mostly per-frame overhead. Metal stays the default until device numbers match (SK-31 stands). Shader bounds checks stay on; an index proof with fuzzing guards untrusted G-code either way.

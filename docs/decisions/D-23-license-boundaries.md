@@ -46,3 +46,5 @@ Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), sw
 | llama.cpp (ggml) b13146 | MIT | forge-ios `third_party/llama.cpp` (licence, version, build script); the XCFramework on forge-ios's `llama-b13146` release | Linked by the apps through `ForgeLocalModel`; MIT fits AGPL apps and any later commercial build |
 | Qwen3.5 2B (Qwen team, Alibaba Cloud), Q4_K_M GGUF | Apache-2.0 | Downloaded on demand from forge-ios's `forge-model-1` release; never in git or the app binary | Licence text in the app's Licenses screen; Apache-2.0 allows redistribution and commercial use with the notice |
 | Not taken: Llama 3.2, Gemma, LFM2.5 | Llama licence, Gemma terms, LFM Open License | — | Not Apache-2.0 or MIT |
+
+**Update (2026-12-11):** wgpu and its dependencies (SlicerKit `gpu/`) are MIT or Apache-2.0, plus Zlib, ISC, CC0, Unlicense-or-MIT and BSD-2-or-MIT; Unicode-3.0 at build time only. Full list in SlicerKit `gpu/NOTICE.md`. ViewportKit's Rust readers likewise list theirs in ViewportKit `rust/NOTICE.md`.
