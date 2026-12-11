@@ -20,3 +20,10 @@
 - Copy is short, concrete, and in the app's voice (the naming and messaging work, D-43).
 
 **Order:** the framework first (TipKit configured with Forge's rules and style, `AssistantSheet`, the guidance content format, the Help pages), then the first user paths: the empty Printer and discovery states (forge-ios#27), first time in Create (the modes and AI control, D-45), the Workspace's gestures, the first slice, and the printer setup assistant (D-48).
+
+**Update (2026-12-11, Alex): the first-launch path.** The first launch opens a short welcome built on the assistant sheet, skippable from the first screen ("Just start"):
+1. **What Forge is, in one screen:** on device and private by default; everything works offline; going further (your own AI account, Forge Pro, a print server) is always an explicit choice (D-24).
+2. **Optional quick setup**, each step skippable and changeable later in Settings: AI (Forge's on-device model with its download size, the device's own model, or no AI; Pro and your own key shown as later options, D-51); a printer (discover on the network, or "export only"); where projects live (iCloud Drive folder, D-12); tips on or off.
+3. **Optional links**, never required: profile and model sites (Printables, MakerWorld, Thingiverse) and sharing accounts, only when Forge has a feature that uses them, each with what it reads and stores.
+4. **A mini tour** of the four tabs, as tips on the real screens rather than slides.
+Apple's onboarding guidance applies: keep it short, let people start at once, and ask for permissions (camera, local network, photos) in context at first use, not up front. The welcome can be reopened from Settings › Help.
