@@ -7,3 +7,5 @@
 **Why:** the plate canvas and the G-code preview had grown two cameras and two gesture layers with copied numbers. Seeing a 3D thing should work one way everywhere, carry the view across screens, and be fixed once. The renderers stay separate because STL-like meshes and G-code are different data (SlicerKit SK-31's benchmark).
 
 **Plan:** `docs/plans/shared-viewport.md` (SlicerKit#36).
+
+**Update (2026-12-11, Alex): its own repo.** The viewport is **ViewportKit** (`h3ckman/ViewportKit`, MPL-2.0), not a SlicerKit product: the Workspace's model view uses it immediately and it has nothing to do with G-code. It stands alone (common formats STL, OBJ, 3MF, PLY, USD/USDZ, glTF; a one-line `ModelViewer`), and SlicerKit's G-code preview and every app 3D view plug into it. Android shares a spec with test vectors, not code by default (shared Rust or Kotlin Multiplatform logic stays an option). Plan: ViewportKit `docs/plans/first-version.md`.

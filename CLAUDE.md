@@ -16,7 +16,7 @@ Pieces:
 4. **forge-hub** (`services/hub`, optional): small Python service on the Pi, connected to Moonraker as an **agent** (notifications, macro hooks) plus opt-in heavy jobs (free-form AI design, OpenSCAD render, repair of meshes too big for the device, Orca CLI estimates). Stores no projects.
 5. **Mac helper** (`apps/mac-helper`, optional): reconstructs detailed scans (`PhotogrammetrySession` `.raw`/`.full`) from the iCloud projects folder.
 
-**Where things live:** this repo is `~/Development/forge`, the plan for every repo, the Pi setup, and later the hub, beside `forge-ios` (the iOS app), `forge-android` (the Android app, docs only until after 1.0), and `SlicerKit` (all public on GitHub under `h3ckman`, D-28, D-35). Code never goes in iCloud Drive. Print projects are user data in Alex's *Documents › Interests › 3d Printing* folder (iCloud Drive), never committed.
+**Where things live:** this repo is `~/Development/forge`, the plan for every repo, the Pi setup, and later the hub, beside `forge-ios` (the iOS app), `forge-android` (the Android app, docs only until after 1.0), `SlicerKit`, and `ViewportKit` (the shared 3D viewport, D-52; all public on GitHub under `h3ckman`, D-28, D-35). Code never goes in iCloud Drive. Print projects are user data in Alex's *Documents › Interests › 3d Printing* folder (iCloud Drive), never committed.
 
 Read first: `docs/README.md` (the doc map and the doc rules) → `docs/overview.md` → `docs/decisions/README.md` → `docs/roadmap.md` → `docs/guides/working-with-claude.md` → the newest entries in `docs/log/`.
 

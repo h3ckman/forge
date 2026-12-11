@@ -8,7 +8,7 @@
 Two copies of the same idea: forge-ios `ModelViewer` (`OrbitCamera`, `CanvasInput` with the gesture rules) and SlicerKit `GCodeKitUI` (`Camera`, the gestures in `CanvasView`), with the numbers copied by hand. The renderers are rightly different: models are a few large meshes that need lighting, picking, editing and AR (RealityKit gives those); G-code is millions of tiny moves that a custom Metal shader expands from 28 bytes each (RealityKit needed about 472, benchmarked in SlicerKit SK-31).
 
 ## Shape
-- **`Viewport`**, a new MPL-2.0 product in SlicerKit (it must live there: `GCodeKitUI` uses it, and SlicerKit can't depend on forge-ios). SwiftUI with UIKit and AppKit underneath; no RealityKit or Metal dependency.
+- **ViewportKit**, its own MPL-2.0 package and repo (`h3ckman/ViewportKit`, D-52 update), standalone with common formats; SlicerKit's `GCodeKitUI` and forge-ios depend on it. Its plan: ViewportKit `docs/plans/first-version.md`. SwiftUI with UIKit and AppKit underneath; no RealityKit or Metal dependency.
   - `ViewportCamera`: today's `OrbitCamera` (Z-up, yaw 0 from the front, 40° field of view, home view fitted to the visible area with a 10 % margin, orbit, pan and zoom rates), plus a shared, saveable camera state.
   - `ViewportInput`: one gesture layer with today's canvas rules (one finger orbits or drags what it started on, two fingers pan and pinch zooms, two- and three-finger taps undo and redo, double-tap resets, Pencil grabs while fingers orbit, pointer, trackpad and keyboard on iPad and Mac). The renderer answers one question, "what is under this point?" (a handle, an object, or nothing), through a small hit-testing protocol; the viewport decides orbit vs drag.
   - `ViewportRenderer`: the protocol a renderer implements (draw with this camera, hit-test, report bounds). Two implementations: `GCodeKitUI`'s Metal renderer (SlicerKit) and the RealityKit model renderer (forge-ios `ModelViewer`).
@@ -18,9 +18,9 @@ Two copies of the same idea: forge-ios `ModelViewer` (`OrbitCamera`, `CanvasInpu
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | `Viewport` product in SlicerKit with camera, input, renderer protocol and tests (the gesture precedence tests move here from ModelViewer) | SlicerKit#36 | in progress |
+| 1 | ViewportKit's first version (its own repo and plan) with camera, input, renderer protocol and tests (the gesture precedence tests move here from ModelViewer) | SlicerKit#36 | in progress |
 | 2 | `GCodeKitUI` adopts it (its `Camera` and gestures removed); previews, benchmarks unchanged or better | SlicerKit#36 | not started |
-| 3 | SlicerKit release carrying `Viewport` (Alex approves the release) | SlicerKit#36 | not started |
+| 3 | ViewportKit 0.1.0 and a SlicerKit release depending on it (Alex approves both) | SlicerKit#36 | not started |
 | 4 | forge-ios: `ModelViewer`'s canvas adopts it (`OrbitCamera` and `CanvasInput` removed); Prepare and Preview share one camera state; Quick Look and AR views use it | forge-ios (issue at step 4) | not started |
 | 5 | Later: a ghost of the model inside the G-code preview (one view, both renderers or simple mesh drawing in the Metal renderer), decided by a spike | — | not started |
 

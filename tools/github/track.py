@@ -12,7 +12,7 @@
   track.py status <ref> Backlog|Next|"In progress"|Done
   track.py dates <ref> --start 2026-12-14 --target 2027-01-10
 
-<repo> is forge, forge-ios, forge-android, SlicerKit, OrcaCore (owner h3ckman), or owner/name.
+<repo> is forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore (owner h3ckman), or owner/name.
 <ref> is forge#8, h3ckman/forge#8, or an issue URL. Prints the issue URL.
 """
 import argparse, datetime, os, sys

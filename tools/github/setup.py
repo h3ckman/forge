@@ -19,7 +19,7 @@ from ghlib import (GhError, OWNER, PROJECT_TITLE, STATUSES, ITERATION_START, gh,
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APPLY = "--apply" in sys.argv
-OURS = ["h3ckman/forge", "h3ckman/forge-ios", "h3ckman/forge-android", "h3ckman/SlicerKit"]
+OURS = ["h3ckman/forge", "h3ckman/forge-ios", "h3ckman/forge-android", "h3ckman/SlicerKit", "h3ckman/ViewportKit"]
 FORK = "h3ckman/OrcaCore"
 REPOS = OURS + [FORK]
 manual = []
