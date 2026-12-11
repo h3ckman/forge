@@ -1,6 +1,6 @@
-# Assistant sheet
+# Walkthrough sheet
 
-_Status: built in forge-ios `ForgeUI` (`AssistantSheet`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31)). Android later, as a native sheet built to this spec._
+_Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31)). Android later, as a native sheet built to this spec._
 
 **Purpose:** a short task in steps, for jobs with choices (D-49). Examples: printer setup (D-48), the first slice, the first scan, calibration prints.
 

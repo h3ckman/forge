@@ -30,3 +30,5 @@
 The empty-discovery tip (forge-ios#27) is the first piece. Builds on D-39 (connectors), D-36, D-17, `guides/print-server.md`.
 
 **Update (2026-12-11, Alex):** not first. The setup assistant is one user path of the app-wide guidance system (D-49), built after that framework.
+
+**Update (2026-12-11):** called the *printer setup walkthrough* in code and the app; "assistant" is reserved for AI (D-49 names).

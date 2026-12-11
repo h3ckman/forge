@@ -1,6 +1,6 @@
 # Guidance content
 
-Tips, assistants and help pages as data, shared by every app (D-49). Apps render them natively: TipKit and `AssistantSheet` on iOS (forge-ios `ForgeUI`), the same specs on Android (`../components/tips.md`, `assistant-sheet.md`). Writing a new user path means adding entries here, not code, wherever the existing pieces fit.
+Tips, assistants and help pages as data, shared by every app (D-49). Apps render them natively: TipKit and `WalkthroughSheet` on iOS (forge-ios `ForgeUI`), the same specs on Android (`../components/tips.md`, `walkthrough-sheet.md`). Writing a new user path means adding entries here, not code, wherever the existing pieces fit.
 
 ## Layout
 - `<id>.json`: one entry per file, a tip or an assistant. The file is named after the id.
