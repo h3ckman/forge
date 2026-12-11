@@ -12,7 +12,7 @@
 - Unresolved merge markers (`<<<<<<<`, `>>>>>>>`) in any doc.
 
 ## Warn (printed, never blocks)
-- **Related docs:** each repo lists `path glob → docs` pairs in `docs/doc-map.json` (for example `Packages/PrinterKit/** → docs/printers.md`, `.github/workflows/** → docs/guides/ci.md`). A change that touches the code side without touching any of its docs gets a warning naming them.
+- **Related docs, found automatically:** for each changed file, look for docs that already mention it: its path, its folder or package (`Packages/PrinterKit`), or its file name, in backticks or links. If none of those docs changed in the same commit or PR, warn and name up to three. Nothing to maintain: the docs' own references are the map. An optional `docs/doc-map.json` can add or silence pairs later, if the guesses are noisy.
 - Code changed but this month's `docs/log/` has no new entry.
 - A doc over the length limit.
 - A README status line dated more than 14 days ago in a repo whose code changed since.
@@ -26,10 +26,10 @@
 ## Steps
 | # | Step | Repo | State |
 |---|---|---|---|
-| 1 | Fail/warn tiers, index and status consistency, merge markers, `doc-map.json`, log and README-date warnings, wording drift | forge | not started |
+| 1 | Fail/warn tiers, index and status consistency, merge markers, related docs found from the docs' own references, log and README-date warnings, wording drift | forge | not started |
 | 2 | `.githooks/pre-commit` (docs check plus gitleaks), `.gitattributes` union rule, CLAUDE.md note; turn it on in the checkout | forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore | not started |
 | 3 | SlicerKit: split `docs/session-log.md` into monthly `docs/log/` files | SlicerKit | not started |
-| 4 | A first `docs/doc-map.json` in each repo (a handful of obvious pairs) | all | not started |
+| 4 | Only if the related-docs warnings are noisy: an optional `docs/doc-map.json` to add or silence pairs | any | later |
 
 ## How we'll know it's done
 - A commit with a broken link or a missing status line is stopped before it's pushed.
