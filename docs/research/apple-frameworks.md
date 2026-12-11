@@ -8,13 +8,13 @@ SwiftUI, Metal (G-code preview), ARKit and RealityKit Object Capture (D-45, scan
 ## Add, in order
 | Framework | What it gives Forge | Notes |
 |---|---|---|
-| **ActivityKit** (Live Activities, Dynamic Island) | Print progress, layer, time left and temperatures on the Lock Screen and in the Dynamic Island, also on a paired Watch and in CarPlay's dashboard | Local updates while the app runs; remote updates need push (the hub's APNs, D-24 opt-in). The single most visible integration for a printing app |
-| **UserNotifications** (time-sensitive) | "Print done", "print failed: heater fault" (with the printer doctor's finding), "first layer done, check it" | Local while connected; push through the hub when away |
+| **ActivityKit** (Live Activities, Dynamic Island) | Print progress, layer, time left and temperatures on the Lock Screen and in the Dynamic Island, also on a paired Watch and in CarPlay's dashboard | Local updates while the app runs; remote updates need push (the hub's APNs, D-24 opt-in). The single most visible integration for a printing app | **First version built (forge-ios#50).**
+| **UserNotifications** (time-sensitive) | "Print done", "print failed: heater fault" (with the printer doctor's finding), "first layer done, check it" | Local while connected; push through the hub when away | **First version built (forge-ios#50).**
 | **WidgetKit** | Printer status widgets (Home Screen, Lock Screen, StandBy), Control Center controls such as "Pause print" | No control may start a print (D-17); stop needs the hold-to-confirm rule, so maybe not a control at all |
-| **App Intents** | Siri, Shortcuts, Spotlight and Apple Intelligence: "how long is left on my print", "slice this for the Ender", "pause the printer" | Also how a user's own AI drives Forge (D-51) |
-| **Quick Look** (preview and thumbnail extensions) | STL, 3MF and G-code previews and thumbnails in Files, Mail and Messages, system-wide | Uses GCodePreview and the mesh renderer; a big everyday win |
-| **Share extension** | "Open in Forge" / "Slice in Forge" from Safari, Files, Printables and MakerWorld pages | Imports into a project (D-12) |
-| **AR Quick Look / RealityKit** | See a model life-size on your desk before printing; check fit against the real object | Exports a USDZ of the model; no new code path for viewing |
+| **App Intents** | Siri, Shortcuts, Spotlight and Apple Intelligence: "how long is left on my print", "slice this for the Ender", "pause the printer" | Also how a user's own AI drives Forge (D-51) | **First version built (forge-ios#50).**
+| **Quick Look** (preview and thumbnail extensions) | STL, 3MF and G-code previews and thumbnails in Files, Mail and Messages, system-wide | Uses GCodePreview and the mesh renderer; a big everyday win | **First version built (forge-ios#47).**
+| **Share extension** | "Open in Forge" / "Slice in Forge" from Safari, Files, Printables and MakerWorld pages | Imports into a project (D-12) | **First version built (forge-ios#47).**
+| **AR Quick Look / RealityKit** | See a model life-size on your desk before printing; check fit against the real object | Exports a USDZ of the model; no new code path for viewing | **First version built (forge-ios#47).** AR uses RealityKit's spatial tracking directly, no USDZ export.
 | **Vision / VisionKit** | Read filament spool labels and printer QR codes (DataScanner); measure from photos (D-45) | On device |
 | **Core NFC** | Tap a spool's NFC tag to set the material (OpenPrintTag and similar open spool-tag formats) | Check the formats' licences and readers |
 | **Core ML / Vision on the webcam** | Failure detection ("spaghetti") from the printer's camera, feeding the printer doctor (D-50) | Opt-in; a model with a suitable licence; runs on the phone or the hub |

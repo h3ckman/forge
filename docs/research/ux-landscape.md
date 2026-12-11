@@ -189,3 +189,10 @@ _For forge-ios#17 (forge D-45). Sources: Polycam's help centre (capture modes, G
 - **Object Capture stays Apple's view** (`ObjectCaptureView`): it is better at guidance than anything we'd build; Forge wraps it with its own start and finish.
 - **Words and numbers first:** a describe field with suggestion chips and prompts for the dimensions that matter, so a part can be made from a description and two caliper readings with no scan at all.
 - **Where Forge goes further (D-45):** no app reviewed shows where a dimension came from. Forge lists every dimension with its source and confidence ("measured 42.0 mm", "LiDAR ±2 mm", later "AI-inferred"), and a typed caliper reading outranks a LiDAR one.
+
+## Files and AR (2026-12-11, forge-ios#47)
+- Desktop slicers (OrcaSlicer, PrusaSlicer, Bambu Studio) embed PNG/QOI thumbnails in G-code and 3MF; Forge's Quick Look shows those first, so files look the same as on the printer's screen.
+- macOS has had third-party STL Quick Look plugins for years; on iOS, Files shows STL/3MF as generic icons without one, which is the gap this fills.
+- Printables and MakerWorld have no public download API for third-party apps; Forge keeps D-33's "open in the browser, share to Forge": a shared page is saved as a link, files come by sharing them.
+- AR "view life size" is common in shopping apps (AR Quick Look); 3D-printing apps rarely do it. Forge adds the size readout and plans *check fit* against the real object.
+(Not researched hands-on in this session; check before relying on it.)
