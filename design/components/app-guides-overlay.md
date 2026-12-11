@@ -26,6 +26,16 @@ The layer app guides draw over the app (D-49): it points at a control, says one 
 ## Motion
 Scrim fades in (`motion.duration.short`), the callout scales from 0.96 with the standard easing; the spotlight moves between steps instead of re-fading. Reduce Motion: fades only.
 
+## Look and feel (stylized, draws the eye, stays calm)
+Studied: Apple's own first-run flows and TipKit guidance (Human Interface Guidelines › Offering help, Popovers), and mobile coach-mark galleries (Mobbin's coach marks, roundups of onboarding examples, 2026). What works: one spotlight at a time on a live control, short copy, acting instead of reading, hints spread over sessions rather than one long first tour.
+- **Spotlight with presence:** a soft, feathered edge on the opening (not a hard cut-out), plus an accent-coloured ring (`color.accent`, 2 pt) that breathes once (scale 1.0 → 1.08 → 1.0 over ~1.2 s) when the step appears, then rests. Reduce Motion: no breathing, a static ring.
+- **Callout as a floating card:** the platform's material (Liquid Glass / thick material on iOS 27) over `color.surface`, `radius.l`, a soft shadow, and a small pointer to the target. Title in `typography.headline`, body in `typography.body` with the secondary text role. An accent-tinted SF Symbol leads the title on walkthrough steps; plain popover tips skip imagery (Apple's advice: the tip already points at the feature).
+- **Scrim with depth:** `color.scrim` plus a light background blur where the platform's material allows it, so the app recedes without disappearing. Reduce Transparency: dim only.
+- **Arrival:** the scrim fades, the callout rises 8 pt and scales from 0.96, and a light selection haptic plays once. Between steps the spotlight glides to the next target.
+- **The welcome is the one hero moment:** full-screen, large title, Forge's mark with a gentle animated glow, a privacy shield symbol beside "Runs on your device", and big primary / quiet secondary buttons ("Set up Forge" / "Just start"). Everything after it is small and in context.
+- **Interact, don't tell:** where a step can be done for real (tap the Slice button), the step waits for the real action instead of a "Next" tap.
+- **Pacing:** at most one unprompted tip per screen visit, and spread over days (Apple suggests no more than about one a day for apps with many tips); tips only for features of three actions or fewer, otherwise a walkthrough or a help page.
+
 ## Accessibility
 - VoiceOver: focus moves to the callout; its title is read first, then the body, then the actions; the target is described ("Points at: Slice button"). The scrim isn't an element; a "Close" action is always reachable (escape gesture too).
 - Dynamic Type up to the largest accessibility sizes: the callout grows and scrolls; it never truncates the body.
