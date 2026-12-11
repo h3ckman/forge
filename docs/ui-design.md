@@ -95,6 +95,7 @@ These come cheap once the regions exist, and they're why the iPad version is wor
 - **Apple Pencil:** precise gizmo drags while fingers orbit the camera; double-tap or squeeze cycles move, rotate, and scale; hover preview on supported iPads; later, painting supports and seams, and sketching.
 
 ## Components
+The first four are built as specs every platform implements: forge `design/components/` (printer-state badge, slice summary, number entry, hold-to-confirm button).
 Feature views know nothing about where they sit. Containers arrange them per class and mode.
 | Component | Used in | Notes | Android / web later |
 |---|---|---|---|
@@ -118,7 +119,7 @@ In plain terms: **the look and behaviour are shared, the code that draws them is
 
 **Android leans Forge, not stock Material (Alex, 2026-12-11):** Forge's own look (layouts, components, colours, the canvas, the iOS-first feel) leads on Android too, built on Compose with Material 3 heavily themed. Android's must-haves stay native: the back gesture and system navigation, system sheets and permissions, notifications, TalkBack and font scaling.
 
-- **Tokens** (forge `design/tokens/*.tokens.json`, DTCG 2025.10 format; Swift generated into forge-ios `ForgeTokens`; Compose and CSS later): layout classes; an 8-point spacing scale; radii; color roles (brand accent, surfaces, printer states: idle, heating, printing, paused, error, done); **G-code feature colors** (outer wall, inner wall, infill, solid infill, top surface, bridge, support, travel, …), so a preview looks the same whatever slicer or platform made it; motion durations and curves.
+- **Tokens** (forge `design/tokens/*.tokens.json`, DTCG 2025.10 format, light, dark and increased-contrast values in `$extensions.forge.modes`; Swift values generated into forge-ios `ForgeTokens` (`forge-tokens`), mapped to SwiftUI in `ForgeUI`; Compose and CSS later): layout classes; an 8-point spacing scale; radii; color roles (brand accent, surfaces, printer states: idle, heating, printing, paused, error, done); **G-code feature colors** (outer wall, inner wall, infill, solid infill, top surface, bridge, support, travel, …), so a preview looks the same whatever slicer or platform made it; motion durations and curves.
 - **Type:** roles (title, headline, body, caption, numeric) mapped to each platform's system styles (Dynamic Type on Apple, the Material type scale on Android); no custom body fonts.
 - **Icons:** domain icons drawn once as SVG and exported per platform; SF Symbols for generic chrome on Apple, Material Symbols elsewhere (SF Symbols are licensed for Apple-platform apps only).
 - **Materials:** Liquid Glass on Apple platforms; Material's tonal surfaces on Android. Canvas controls float over the 3D view on both.
