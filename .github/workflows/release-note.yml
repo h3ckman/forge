@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: MPL-2.0
+# The release-note check (D-57, docs/guides/releases.md): every pull request says in its
+# ```release-note block what changed for the people who use it, or none. Pull requests from
+# bots pass. The PR gets the matching note: label, which GitHub's generated notes fall back on
+# (.github/release.yml). Called by every Forge repo except OrcaCore, and required on main:
+#   jobs:
+#     release-note:
+#       uses: h3ckman/forge/.github/workflows/release-note.yml@main
+# Pull requests opened with the built-in token start no workflows, so the workflows that open
+# them post this check's status themselves (context "release-note / check").
+name: Release note
+
+on:
+  workflow_call:
+    inputs:
+      tools-ref:
+        description: The forge ref to take tools/release from
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ inputs.tools-ref }}
+          path: forge-tools
+          sparse-checkout: tools/release
+      - name: Check the release note
+        id: note
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python3 forge-tools/tools/release/notes.py check
+      - name: Label the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository && steps.note.outputs.label
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ steps.note.outputs.label }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          for old in $(gh pr view "$PR" -R "$REPO" --json labels -q '.labels[].name | select(startswith("note:"))'); do
+            [ "$old" = "$LABEL" ] || gh pr edit "$PR" -R "$REPO" --remove-label "$old"
+          done
+          gh pr edit "$PR" -R "$REPO" --add-label "$LABEL"
