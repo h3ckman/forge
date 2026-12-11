@@ -12,4 +12,4 @@
 
 **Gate:** the wgpu renderer replaces the Metal one only when it's no worse on SlicerKit's preview benchmarks (first frame, scrub, orbit with every layer) on the same devices; the numbers go on the scoreboard.
 
-**Open:** whether ViewportKit's file readers are Rust shared with Android too (questions.md 21).
+**File readers (Alex, 2026-12-11):** ViewportKit's readers (3MF, STL, glTF…) are Rust too, shared with Android through UniFFI. Choosing and opening files stays native on each platform (Files and the document picker on Apple; the system file and photo pickers and share targets on Android); the readers only turn the bytes into a mesh.
