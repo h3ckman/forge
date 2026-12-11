@@ -818,6 +818,53 @@
           }
         }
       }
+    },
+    "scrim": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "alpha": 0.3,
+        "hex": "#000000"
+      },
+      "$description": "Dims the app behind an app-guides overlay (walkthrough or spotlighted tip) so the highlighted control and the callout stand out; never fully opaque, so people keep their place.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "alpha": 0.5,
+            "hex": "#000000"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "alpha": 0.45,
+            "hex": "#000000"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "alpha": 0.65,
+            "hex": "#000000"
+          }
+        }
+      }
     }
   }
 }
