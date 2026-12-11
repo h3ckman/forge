@@ -18,8 +18,11 @@ on:
         type: string
         default: main
 
+# A called workflow's permissions cap the caller's, so these match pr-release-note.yml.
 permissions:
   contents: read
+  pull-requests: write   # the note: label
+  issues: write          # labels are set through the issues API
 
 jobs:
   check:
