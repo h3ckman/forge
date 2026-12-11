@@ -2,8 +2,8 @@
 # The Forge repos' numbers over time (D-57, tools/metrics/collect.py): stars, forks, traffic
 # (GitHub keeps 14 days), release downloads and the iOS app's App Store size, as CSV with
 # Mermaid charts on the metrics branch: metrics/README.md there. Daily, or by hand.
-# Traffic for the repos other than forge needs the METRICS_TOKEN secret (collect.py says which
-# token); without it those rows are skipped and the page lists the gaps.
+# Traffic needs the METRICS_TOKEN secret (collect.py says which token), even for forge; without
+# it the traffic rows are skipped and the page lists the gaps.
 name: Metrics
 
 on:

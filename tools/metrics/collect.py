@@ -5,9 +5,9 @@
   collect.py <dir>          # updates <dir>/*.csv and writes <dir>/README.md with the charts
 
 GitHub keeps traffic for 14 days only, so a daily run stores each day's views and clones
-(re-reading the last 14 days fixes partial days). Traffic needs push access: with only the
-workflow's own token it covers forge alone; a METRICS_TOKEN secret (a fine-grained token with
-read access to Administration on the repos) covers all of them. Everything else is public.
+(re-reading the last 14 days fixes partial days). Traffic needs push access, which a workflow's
+own token never has, even for its repo: it needs a METRICS_TOKEN secret, a fine-grained token
+with read access to Administration on the repos. Everything else is public.
 """
 import csv, datetime, io, json, os, subprocess, sys, zipfile
 
