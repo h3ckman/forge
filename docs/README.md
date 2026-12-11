@@ -29,6 +29,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | [`guides/orca-cli.md`](guides/orca-cli.md) | OrcaSlicer's command line, for the hub and tests; exact flags per version in [`guides/orca-cli-flags.md`](guides/orca-cli-flags.md) (generated) |
 | [`guides/working-with-claude.md`](guides/working-with-claude.md) | Chat ↔ Code relay, start ritual, order of work across repos, kickoff prompts |
 | [`guides/github.md`](guides/github.md) | Issues, the Project, labels, milestones, and the GitHub settings we use (D-37) |
+| [`guides/releases.md`](guides/releases.md) | The release note in every PR, how releases and changelogs are built from it, versions, and the metrics (D-57) |
 
 **Decisions and plans**
 

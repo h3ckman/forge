@@ -17,3 +17,8 @@ area:ci	ededed	GitHub Actions and releases
 area:licensing	b60205	Licenses (D-23)
 area:upstream	7057ff	Work with OrcaSlicer, PrusaSlicer, and other upstreams
 area:github	cccccc	How we track work (D-37)
+note:new	0e8a16	Release note: something people can do now (D-57)
+note:improved	1d76db	Release note: something works better (D-57)
+note:fixed	d73a4a	Release note: a bug is gone (D-57)
+note:under-the-hood	ededed	Release note: dependencies, build, refactors, docs (D-57)
+note:none	ffffff	No release note (D-57)

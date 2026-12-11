@@ -270,6 +270,10 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [x] Docs pass in every session: track-work skill and the agent files of forge, SlicerKit and forge-android done (2026-12-10); forge-ios's `CLAUDE.md` (2026-12-11, forge-ios#28)
 - [ ] Turn the check to `--strict` in each repo once it's clean
 
+## Release notes, versions and metrics (D-57, [plan](plans/release-notes.md))
+- [x] Project Gate and Product fields and views; a required `release-note` block in every PR (not OrcaCore); `tools/release/notes.py`; forge-ios 0.1.0 with tester releases; daily metrics ([h3ckman/forge#43](https://github.com/h3ckman/forge/issues/43))
+- [ ] Milestones renamed to versions (mapping in the plan, waiting for Alex); later, the `engine-orca-*` releases folded into SlicerKit's
+
 ## Community and upstream track (alongside Phases 1–5)
 - [x] License files per D-23 (2026-12-09): AGPL-3.0 for the apps and engine folders, MPL-2.0 for SlicerKit's core, forge's code, and each MPL package in `forge-ios/Packages/`, CC BY 4.0 for `forge/docs/`, GPL-3.0 note on `printer.cfg`
 - [ ] Each engine package follows its upstream's conventions from day one: `AGENTS.md`, clang tooling, Catch2, `CONTRIBUTING.md` with DCO (D-22)

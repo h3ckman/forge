@@ -23,7 +23,7 @@ Issues link to docs instead of repeating them.
 | 5. Close | Work that lands through a pull request: its body says `Fixes h3ckman/<repo>#N`, so merging closes the issue (repo setting below). Work pushed straight to `main`: the finishing commit's `Fixes` trailer closes it. Either way, then a closing comment in the standard format; **Done**, counted in this week's Iteration (`close` only comments if the issue is already closed) | `track.py close forge#8 --did "…" --commits "abc123 def456" --docs "infra/pi/README.md" --followups "forge#9"` |
 | 6. Log | The session's log entry links the issues it touched | — |
 
-Run from the forge repo: `python3 tools/github/track.py …`. Claude's sandbox can't reach GitHub with `gh`, so it runs these in Alex's Terminal panel (or hands him the line).
+Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them with `gh` directly; where its sandbox can't reach GitHub, it runs them in Alex's Terminal panel (or hands him the line).
 
 ## Fields and labels
 | Field | Values | Set by |
@@ -31,8 +31,10 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude's sandbox c
 | **Status** | Backlog · Next · In progress · Done | `track.py`; closing moves to Done |
 | **Size** (number) | S = 1 (a session or less), M = 3 (a few sessions), L = 8 (multi-week) | On open; the form's "Rough size" |
 | **Iteration** | Weekly, Monday to Sunday, from 2026-12-07 | Set when work starts and when it closes |
-| **Start date / Target date** | Dates | Phase-level issues only (the ones with sub-issues), for the Roadmap view |
-| **Milestone** (repo) | forge: Phase 0, Phase 1 · forge-ios: Phase 1, Phase 2b, Public beta (TestFlight) · forge-android: After 1.0 · SlicerKit: M0, M1 (G1) · ViewportKit: 0.1.0 · OrcaCore: core builds | On open, if it belongs to one |
+| **Start date / Target date** | Dates | Epics only (Size L, or issues with sub-issues), for the Roadmap view: start = when the work began, target = the planned or actual finish |
+| **Gate** | G1 · G2 · Beta · Store · Own engine · 1.0 (`roadmap.md`) | The gate the item serves, when it serves one (D-57) |
+| **Product** | Forge iOS · Forge Android · SlicerKit · ViewportKit · OrcaCore · Printer/Hub | The product it changes; family-wide work (docs, tracking, decisions) leaves it empty |
+| **Milestone** (repo) | Versions (D-57): "Forge 0.1 beta", "SlicerKit 0.2.0". Today's phase milestones (forge: Phase 0, Phase 1 · forge-ios: Phase 1, Phase 2b, Public beta (TestFlight) · forge-android: After 1.0 · SlicerKit: M0, M1 (G1) · OrcaCore: iOS build) are renamed once Alex agrees to the mapping in `plans/release-notes.md` | On open, if it belongs to one |
 | **Labels** | One `type:` (task, bug, feature, research, docs, idea) + any `area:` (printer, pi, slicing, engine-build, discover, scanning, design, ui, ci, licensing, upstream, github) | On open; list in `tools/github/labels.tsv` |
 
 Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level issues are parents.
@@ -53,6 +55,8 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 **Follow-ups:** h3ckman/<repo>#N
 ```
 
+**Pull request:** the template's sections, including the **Release note** block: one line per change (`New:`, `Improved:`, `Fixed:` or `Under the hood:`) for the people who use it, or `none`. The `release-note / check` is required on `main`; how to write the line and how releases are built from it: [`releases.md`](releases.md) (D-57).
+
 **Commit message:** a first line under ~72 characters saying what changed (the Marlin repo keeps its gitmoji prefix); a body saying why; then the reference trailer: `Refs h3ckman/<repo>#N`, or `Fixes h3ckman/<repo>#N` on the commit that finishes it. No Claude attribution lines. In the OrcaSlicer fork: one topic per commit, in OrcaSlicer's own message style, guarded so desktop builds are untouched; those commits become a pull request to OrcaSlicer.
 
 **Branch name:** `<type>/<short-slug>`, with the type from Conventional Commits: `feat/` (a new capability), `fix/`, `docs/`, `chore/` (housekeeping, dependencies), `refactor/`, `test/`, `ci/`, `perf/`, `build/`. For example `feat/real-slicing`, `fix/g90-extrusion`, `docs/guidance-plan`. Push under that name whatever the local branch is called (Claude's worktrees get an app-chosen name): `git push -u origin HEAD:feat/real-slicing`, then open the PR from it. The OrcaSlicer fork keeps its own `core/<tag>` branches.
@@ -65,7 +69,7 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 `tools/github/templates/` holds the issue forms (task, bug, feature, research, idea) and the PR template; every repo's `.github/` is a copy. Forms add new issues to the Forge Project automatically (`projects: ["h3ckman/1"]`). Change a template there, then copy it to the four repos in the same commit series.
 
 ## The Project: set up once by hand
-GitHub has no API for views, charts, or workflows, so these are clicks (about 10 minutes). `tools/github/setup.py --apply` has already made the fields, statuses, README, and public visibility.
+`tools/github/setup.py --apply` made the fields, statuses, README, and public visibility; D-57 added Gate, Product and the views through the GraphQL API. The API can set a view's name, layout, filter and table columns, but not its grouping, sorting, board columns, roadmap dates, charts, or workflows, so those are clicks (about 10 minutes).
 
 **Repo settings** (each repo › Settings), on in forge, forge-ios, forge-android, SlicerKit, ViewportKit and OrcaCore:
 - *Auto-close issues with merged linked pull requests* (General): merging a PR closes the issues it links.
@@ -76,23 +80,25 @@ GitHub has no API for views, charts, or workflows, so these are clicks (about 10
 2. *Item closed* → Status Done; *Pull request merged* → Done; *Item reopened* → In progress: turn on.
 3. *Auto-archive items*: off (the history is the point).
 
-**Views** (the tabs at the top; "+ New view", then rename):
-1. **Now**, Board: Column by Status; Filter `iteration:@current OR status:"In progress"`; Slice by Repository; show Size and Labels on cards.
-2. **Roadmap**, Roadmap: Dates = Start date → Target date; Group by Milestone; Markers: milestones and iterations; Filter `has:sub-issues` (or a parent's label later).
-3. **Backlog**, Table: Filter `is:open`; Group by Milestone; columns Title, Repository, Status, Size, Labels, Sub-issue progress; Sort by Status, then Size.
-4. **Shipped**, Table: Filter `is:closed`; Group by Iteration (newest first); columns Title, Repository, Size, Labels.
+**Views** (the tabs at the top; made by the API, finish each with ⋯ › the settings below, then Save; drag Roadmap to the front):
+1. **Roadmap**, Roadmap, filter `size:>=8` (the epics): Dates = Start date → Target date; Group by **Gate**; Markers: milestones and iterations.
+2. **Product map**, Board, filter `is:open`: Column by **Product**; Group by Gate; show Status and Size on cards.
+3. **Releases**, Table: Group by **Milestone**; Sort by Status.
+4. **This week**, Board, filter `iteration:@current OR status:"In progress"`: Column by Status; Slice by Repository.
+5. **Shipped**, Table, filter `is:closed`: Group by **Repository**; Sort by Closed, newest first.
+6. **Backlog** (was "View 1"), Table, filter `is:open`: Group by Status; Sort by Size.
 
 **Insights** (the chart icon; "New chart"):
-1. **Throughput**: Column chart, X-axis Iteration, Y-axis Count of items, filter `is:closed`.
-2. **Effort shipped**: Column chart, X-axis Iteration, Y-axis Sum of Size, filter `is:closed`.
-3. **Work by area**: Bar chart, X-axis Labels, Group by Status.
-4. **By repo**: Stacked bar, X-axis Repository, Group by Status.
-5. The built-in burn-up chart over time, if your account offers historical charts.
+1. **Burn-up per milestone**: Line chart, X-axis **Time** (a historical chart), Y-axis Count of items, Group by Status; one chart per release milestone (filter `milestone:"Forge 0.1 beta"`). GitHub doesn't say whether historical charts are on every plan: if "Time" isn't offered, the metrics page covers the trend.
+2. **Throughput**: Column chart, X-axis Iteration, Y-axis Count of items, filter `is:closed`.
+3. **Effort shipped**: Column chart, X-axis Iteration, Y-axis Sum of Size, filter `is:closed`.
+4. **By gate**: Stacked bar, X-axis Gate, Group by Status.
+5. **By product**: Stacked bar, X-axis Product, Group by Status.
 
-**Status updates** (Project › Status update): a short dated note, On track / At risk, at each milestone or every couple of weeks.
+**Status updates** (Project › Status update; also `createProjectV2StatusUpdate` in the API): a short dated note, On track / At risk, at each milestone or every couple of weeks. The first one is from 2026-12-11.
 
 ## Repo settings (done by setup.py)
-Secret scanning with push protection · Dependabot alerts and security updates · private vulnerability reporting · a ruleset on `main` (no deletion, no force-push; require CI once CI exists) · wiki off · Issues on in the OrcaSlicer fork. Releases with generated notes, GitHub Pages for SlicerKit's DocC, and Discussions come when they're needed.
+Secret scanning with push protection · Dependabot alerts and security updates · private vulnerability reporting · a ruleset on `main` (no deletion, no force-push) and a second, **Release note**, requiring `release-note / check` on pull requests (admins can bypass, so direct pushes still work; D-57) · wiki off · Issues on in the OrcaSlicer fork. Releases with generated notes, GitHub Pages for SlicerKit's DocC, and Discussions come when they're needed.
 
 ## Who does what
 Alex asked (2026-12-09) for this to be followed for everything, automatically. Claude opens, starts, notes, and closes issues and keeps the Project fields current as routine bookkeeping on the h3ckman repos, using `track.py`. Alex can add comments, issues, or ideas any time; nothing else needs him. Posting outside these repos (OrcaSlicer upstream, other forks' authors) still needs Alex's OK.
