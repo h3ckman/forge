@@ -1,6 +1,6 @@
 # Docs
 
-The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt with credit. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`); SlicerKit keeps its own docs.
+The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt with credit. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`); SlicerKit and ViewportKit keep their own docs.
 
 ## Map
 
@@ -60,7 +60,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 10. **End every session with a docs pass** on what it touched: status lines, links, the log entry, finished plans to `plans/done/`.
 
 ## The layout in every repo (D-46)
-forge, forge-ios, forge-android, and SlicerKit share one layout and these rules. Each repo's `docs/README.md` maps its own docs and links here for the rules.
+forge, forge-ios, forge-android, SlicerKit and ViewportKit share one layout and these rules. Each repo's `docs/README.md` maps its own docs and links here for the rules.
 
 | Path | Holds |
 |---|---|

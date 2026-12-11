@@ -23,7 +23,7 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 ## Order of work across the repos
 | # | Where | What | Gate |
 |---|---|---|---|
-| 0 | The Mac | `SlicerKit`, `forge`, and `forge-ios` side by side in `~/Development` (repos exist on GitHub; D-35) | — |
+| 0 | The Mac | `SlicerKit`, `ViewportKit`, `forge`, and `forge-ios` side by side in `~/Development` (repos exist on GitHub; D-35) | — |
 | 1 | SlicerKit | **Day one:** start `engines/orca/scripts/build-core.sh --slice ios-simulator`; it runs for hours | — |
 | 2 | The printer | Phase 0: Klipper with `forge/infra/pi` (flash the card, boot, `deploy.sh mcu-flash`, D-34). Alex does the hands-on work; Claude helps with configs and never touches the printer without asking | — |
 | 3 | SlicerKit | M0 track B: package skeleton, `SKTestEngine`, ABI schemas, Linux and simulator CI | — |

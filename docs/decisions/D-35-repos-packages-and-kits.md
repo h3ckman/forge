@@ -27,3 +27,5 @@ Licenses: D-23.
 **Update (2026-12-10, D-39):** PrinterKit is published **early** as its own library, once the connector refactor lands and a second connector passes the printer conformance kit (not "after Phase 1"). Paired with GCodeKit, it makes a set of Swift packages for 3D printing; we found no multi-vendor printer library for Swift.
 
 **Update (2026-12-11, Alex): design lives in forge now.** Android is close, so the platform-neutral design files start in `forge/design/` (tokens, domain icons, component specs) instead of starting in forge-ios and moving later. forge-ios keeps `ForgeTokens` (generated from forge's tokens, the generated Swift committed so builds don't need forge) and `ForgeUI` (its native components).
+
+**Update (2026-12-11, Alex):** a fifth repo, **ViewportKit** (`h3ckman/ViewportKit`, MPL-2.0, `~/Development/ViewportKit`): the shared 3D viewport (D-52), a public library from the start. Dependencies point down: ViewportKit ← SlicerKit (G-code preview) ← forge-ios.

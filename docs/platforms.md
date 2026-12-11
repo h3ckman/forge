@@ -41,6 +41,8 @@ Every app follows D-36: each feature works on its own and in any combination, so
 
 ## Android, when it comes
 The app's own plan lives in `forge-android` (`docs/app-structure.md`, `docs/architecture.md`); this section stays the shared summary.
+
+**3D viewing on Android:** ViewportKit's interaction rules and camera numbers are a spec with test vectors (ViewportKit `docs/spec.md`, D-52); a Kotlin implementation (Compose input, Filament or SceneView drawing) passes the same vectors, so every 3D view behaves the same on both platforms. Sharing the logic as Rust (UniFFI) or Kotlin Multiplatform stays an option, decided when the Android app starts.
 - **UI:** Kotlin and Jetpack Compose with Material 3; the adaptive scaffolds (navigation suite, list-detail, supporting pane) map onto the Workspace's regions. Dynamic color for chrome, brand tokens for content.
 - **Engines:** SlicerKit's AAR from Maven Central (D-40): `.so` files per ABI (arm64-v8a, plus x86_64 for the emulator), linked with 16 KB page alignment (Google Play requires it for apps targeting Android 15 and later), with a Kotlin API over `sk_engine.h`.
 - **Printers:** the same connectors (D-39), plus USB serial over OTG for printers with no network (tier 2; `usb-serial-for-android`, MIT). Android can keep a print host alive in a foreground service, which iOS can't.

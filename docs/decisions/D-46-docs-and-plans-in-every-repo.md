@@ -4,7 +4,7 @@
 
 **Why:** each repo grew its own habits. forge logs by month and keeps one decision per file; SlicerKit keeps one long `session-log.md` and all decisions in `decisions.md`; forge-ios has no roadmap or log and keeps plans on PR branches. Some kept-current docs are over the 300-line rule (forge `architecture.md` 386, SlicerKit `design.md` 352). Alex wants it consistent, concise, and kept that way without anyone remembering to.
 
-**The layout, in every repo** (forge, forge-ios, forge-android, SlicerKit; OrcaCore keeps OrcaSlicer's own layout plus its README)
+**The layout, in every repo** (forge, forge-ios, forge-android, SlicerKit, ViewportKit; OrcaCore keeps OrcaSlicer's own layout plus its README)
 | Path | Holds | Changes |
 |---|---|---|
 | `README.md`, `CONTRIBUTING.md`, the agent file (`CLAUDE.md` or `AGENTS.md`) | What it is, how to help, how agents work here | Kept current |
