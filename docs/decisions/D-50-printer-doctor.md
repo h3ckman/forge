@@ -1,6 +1,6 @@
 # D-50 · Printer doctor: read the logs, say what happened in plain words
 
-**Status:** Proposed (Alex's idea, 2026-12-11) · **Updated:** 2026-12-11
+
 
 **The idea:** when a print fails or something looks wrong, Forge reads the printer's own records and answers directly: "Klipper cancelled this print at 3 h 41 min because the hotend reading dropped 27 °C in one second while the heater was at full power. The thermistor wiring is the likely cause; it glitched 217 times in this log." Then it offers what to do. Prompted by a real case on Alex's Ender (forge log, 2026-12-11), diagnosed by hand from `klippy.log`, `moonraker.log` and the job history.
 
@@ -23,3 +23,5 @@
 **Open:** which findings ship first (job end cause, heater glitches, MCU timing are the obvious three); whether the free tier gets the checks and the paid AI tier the conversation (D-45, D-38).
 
 **Update (2026-12-11, Alex):** the free core is the checks, a health status, job summaries and a log viewer. AI "deep analysis" of logs is a candidate paid feature, depending on how D-51's providers end up priced; undecided. Building: forge-ios#36.
+
+

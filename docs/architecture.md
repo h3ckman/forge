@@ -209,6 +209,7 @@ The UI asks for **capabilities**, never for a connector type. Every connector im
 | `ExcludingObjects` | — | `EXCLUDE_OBJECT` | plugin | ○ | ○ | per-object skip |
 | `MaterialSystem` | — | MMU / Spoolman | ○ | ○ | ○ | AMS |
 | `JobHistory` | records only | `server.history.list` | file stats (`prints.last`) | ○ | ? | ○ |
+| `LogReading` (read only) | — | `logs` file root (`klippy.log`, `moonraker.log`), tail by `Range` | `/api/logs` | ? | ? | ? |
 | Order (D-39) | public beta | public beta | public beta | next | later | later, opt-in |
 
 ○ none · ? not checked yet. Each connector's README records its API source and the date checked. USB serial (Android, iPad DriverKit) and ESP3D come after 1.0 (tier 2).
