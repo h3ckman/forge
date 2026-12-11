@@ -20,6 +20,8 @@ Design results come back to the app and are saved as new iterations in the proje
 
 Routing: a template matches → **P0** on device; no template fits → offer P1 (Apple's Private Cloud Compute model to draft parameters or a plan, or Claude + OpenSCAD on the hub) only with the user's OK; scan with "replicate" → P2 (repair on device first); "holds this scanned thing" → P3; "decorative/figurine" with photos → P4 (when built).
 
+**On-device P1 (D-51):** P1 gains an on-device path: a larger model (the person's own Claude or OpenAI account, later the hub's local model) writes a `create.csg-program` (forge `spec/csg-program.schema.json`) that the app evaluates with Manifold on device: no OpenSCAD, no hub, no code executed. Claude + OpenSCAD on the hub stays for what the CSG format can't express. P3 (scan-to-fit) and P2 cleanup can use the same program's `mesh` leaf, `planeCut` and `resize`.
+
 ## On device (P0)
 - **Templates** are small parametric programs in Swift (`DesignKit`): each declares its parameters (name, unit, range, default, group) with the same schema the app uses for OpenSCAD Customizer parameters, plus checks (minimum wall, fits the bed, overhangs) and a preferred print orientation.
 - **Geometry:** Manifold (Apache-2.0, the robust and fast mesh-boolean library OpenSCAD uses) builds the mesh on device; rebuilding after a slider change takes milliseconds for typical parts.
@@ -106,6 +108,7 @@ The app renders sliders, steppers, toggles, and pickers by group, for templates 
 4. Validate as usual; preview the scan ghosted inside the part.
 
 ## Image-to-3D (P4, later)
+- **Not now (Alex, 2026-12-11):** needs a GPU server or a paid API; opt-in and a paid-tier candidate when it comes (D-51).
 - **TRELLIS.2** (MIT) needs a CUDA GPU (not the Pi): a desktop GPU or an Azure GPU VM on demand. Hosted: **Meshy** or **Tripo** APIs. **Hunyuan3D** has a regional license restriction (EU/UK/South Korea).
 - Post-process: watertight repair → scale to the requested height → flatten base → optional hollow + drain hole. Fine details may not survive a 0.4 mm nozzle at mini scale; flag it and suggest 0.12 mm layers.
 
