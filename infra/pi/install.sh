@@ -145,7 +145,10 @@ render_moonraker_conf() {
   for c in $trusted; do lines="${lines}    ${c}\n"; done
   mkdir -p "$CFG"
   tmp="$(mktemp)"
-  awk -v repl="$lines" '$0 == "@TRUSTED_CLIENTS@" { printf "%s", repl; next } { print }' \
+  local zc="[zeroconf]"
+  [ "${MOONRAKER_ZEROCONF:-yes}" = "no" ] && zc="# [zeroconf] off (MOONRAKER_ZEROCONF=no)"
+  awk -v repl="$lines" -v zc="$zc" '$0 == "@TRUSTED_CLIENTS@" { printf "%s", repl; next }
+    $0 == "@ZEROCONF@" { print zc; next } { print }' \
     "$HERE/klipper/moonraker.conf" > "$tmp"
   if [ -f "$dest" ] && ! cmp -s "$tmp" "$dest"; then
     cp "$dest" "$dest.bak"

@@ -11,7 +11,7 @@ names as KIAUH, so KIAUH can still be used later for extras.
 | `deploy.sh` | Mac | Copies this folder to the Pi and runs `install.sh` over SSH. Arguments pass through. |
 | `install.sh` | Pi | Updates, Klipper, Moonraker, Fluidd + nginx, printer config, builds the board firmware. Safe to run again. |
 | `klipper/printer.cfg` | | Ender 3 Pro config: Klipper's 2018 Ender 3 pins plus the values from the Marlin build. |
-| `klipper/moonraker.conf` | | API settings: trusts only the LAN subnet, OctoPrint-compatible uploads, update manager. |
+| `klipper/moonraker.conf` | | API settings: trusts only the LAN subnet, OctoPrint-compatible uploads, optional LAN announcement (`[zeroconf]`, on unless `MOONRAKER_ZEROCONF="no"`), update manager. |
 | `klipper/mcu-atmega1284p.config` | | Firmware build settings for the V1.1.5 board. |
 | `nginx/fluidd.conf` | | Fluidd on port 80 with Moonraker on the same address. |
 | `local.env.example` | | Your settings (Wi-Fi, overrides). Copy to `local.env`; it is gitignored. |
