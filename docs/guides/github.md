@@ -59,7 +59,7 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 
 **Merge commit:** the PR's title and number, never the branch: `gh pr merge N --merge --subject "<PR title> (#N)"`.
 
-**Log entry:** `## yyyy-mm-dd (part of day): title ([h3ckman/<repo>#N](…))`, then Context · Changed · Findings · Next, five to ten lines.
+**Log entry:** `## yyyy-mm-dd: title ([h3ckman/<repo>#N](…))`, then Context · Changed · Findings · Next, five to ten lines.
 
 ## Templates (the single source)
 `tools/github/templates/` holds the issue forms (task, bug, feature, research, idea) and the PR template; every repo's `.github/` is a copy. Forms add new issues to the Forge Project automatically (`projects: ["h3ckman/1"]`). Change a template there, then copy it to the four repos in the same commit series.
