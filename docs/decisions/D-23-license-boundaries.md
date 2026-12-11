@@ -9,7 +9,7 @@ A middle ground between open source and protecting the work: code that includes 
 | `forge-ios`, `forge-android` (the apps) | **AGPL-3.0-only** | Required: they link the engines. Forks must stay open |
 | SlicerKit engine packages (`engines/orca`, `engines/prusa`) | **AGPL-3.0-only** | Required: built from AGPL slicers |
 | SlicerKit core, `abi/`, GCodeKit, GCodeKitUI, the test engine | **MPL-2.0** | Others can build on the API; improvements to it are shared (SlicerKit SK-20) |
-| Packages that may leave the app: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit` (in `forge-ios/Packages/` for now, D-35) | **MPL-2.0**, own `LICENSE` each | Same middle ground; PrinterKit becomes a public library later |
+| Packages that may leave the app: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`, `ForgeAI` (in `forge-ios/Packages/` for now, D-35) | **MPL-2.0**, own `LICENSE` each | Same middle ground; PrinterKit becomes a public library later |
 | Other app packages (`ForgeUI`, `ProjectStore`, `ModelViewer`, `DesignKit`, …) | AGPL-3.0 (the app's) | App code |
 | `forge` code: Pi setup (`infra/pi`), tools | **MPL-2.0** (repo `LICENSE`) | Scripts others can reuse and improve |
 | `infra/pi/klipper/printer.cfg` | **GPL-3.0-only** | Derived from Klipper's own config |
@@ -37,3 +37,5 @@ A middle ground between open source and protecting the work: code that includes 
 Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), switched on before the first outside pull request can be merged.
 
 **Update (2026-12-11, Alex): our own engine is AGPL-3.0 or commercial** (D-32), not MPL-2.0: the one place we restrict others more, on purpose. SlicerKit's core, GCodeKit and the other libraries stay MPL-2.0.
+
+**Update (2026-12-11):** `ai/` (instruction and eval sets) and `design/templates/` are CC BY 4.0 like the rest of `design/`; `ForgeAI` is MPL-2.0 (D-51).

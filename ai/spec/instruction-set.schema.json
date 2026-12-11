@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge/ai/spec/instruction-set.schema.json",
+  "title": "Forge AI instruction set",
+  "description": "One AI feature written once and run on any provider (D-51): instructions, the tools it may call, the input it gets, the output it must fill, and examples.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "version",
+    "title",
+    "summary",
+    "requires",
+    "instructions",
+    "input",
+    "tools",
+    "output",
+    "examples"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]*(\\.[a-z][a-zA-Z0-9-]*)+$",
+      "description": "area.feature; the file is named <id>.json"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Raised whenever the instructions, tools or output change; reports and results record it"
+    },
+    "title": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "structuredOutput": {
+          "type": "boolean"
+        },
+        "toolCalls": {
+          "type": "boolean"
+        },
+        "images": {
+          "type": "boolean"
+        },
+        "minimumContextTokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "instructions": {
+      "$ref": "#/$defs/lines",
+      "description": "The system instructions, one paragraph per line"
+    },
+    "assistance": {
+      "type": "object",
+      "description": "Lines added for an AI level (D-45: help, lead)",
+      "additionalProperties": false,
+      "properties": {
+        "help": {
+          "$ref": "#/$defs/lines"
+        },
+        "lead": {
+          "$ref": "#/$defs/lines"
+        }
+      }
+    },
+    "providerNotes": {
+      "type": "object",
+      "description": "Optional lines added for one provider only (apple, anthropic, openai…), for quirks of that model; keep the feature itself provider-neutral",
+      "additionalProperties": {
+        "$ref": "#/$defs/lines"
+      }
+    },
+    "input": {
+      "$ref": "#/$defs/schema",
+      "description": "The JSON document the app sends as the request"
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "description",
+          "inputSchema"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "MCP-style tool name; also valid for Anthropic, OpenAI and Gemini (letters, digits, underscores, at most 64)"
+          },
+          "description": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "$ref": "#/$defs/schema"
+          }
+        },
+        "description": "Shaped like an MCP tool (name, description, inputSchema), so the same tools can later be offered to outside assistants over the Model Context Protocol"
+      }
+    },
+    "output": {
+      "$ref": "#/$defs/schema",
+      "description": "The typed document the model must fill"
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "input",
+          "output"
+        ],
+        "properties": {
+          "input": {
+            "type": "object"
+          },
+          "output": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "schema": {
+      "type": "object",
+      "description": "A JSON Schema in the subset every provider handles: type (object, array, string, number, integer, boolean), anyOf of simple types, properties, required, additionalProperties false on every object, items, enum, description, minimum, maximum, minItems, maxItems. Providers that can't enforce a keyword drop it, and the app checks the full schema afterwards."
+    }
+  }
+}

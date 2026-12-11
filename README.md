@@ -51,6 +51,7 @@ flowchart LR
 | Code here (Pi setup, tools) | [MPL-2.0](LICENSE) |
 | `infra/pi/klipper/printer.cfg` (derived from Klipper's config) | [GPL-3.0](infra/pi/klipper/GPL-3.0.txt) |
 | Docs (`docs/`) | [CC BY 4.0](docs/LICENSE) |
+| Design data and AI instruction sets (`design/`, `ai/`) | [CC BY 4.0](docs/LICENSE) |
 | The apps ([forge-ios](https://github.com/h3ckman/forge-ios), [forge-android](https://github.com/h3ckman/forge-android)) | AGPL-3.0 (they link slicer engines built on libslic3r) |
 | [SlicerKit](https://github.com/h3ckman/SlicerKit) | MPL-2.0 core; AGPL-3.0 engines |
 

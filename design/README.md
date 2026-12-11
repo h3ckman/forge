@@ -7,6 +7,7 @@ The look and behaviour every Forge app shares, written once (D-29, `../docs/ui-d
 | `tokens/` | Design tokens: named design values (colours, printer-state colours, G-code feature colours, spacing, radii, type roles, motion, layout classes), in the W3C Design Tokens (DTCG) JSON format, with light, dark and increased-contrast values | forge-ios generates Swift (`ForgeTokens`); forge-android will generate Kotlin; the web app CSS |
 | `icons/` | Forge's own domain icons (nozzle, bed, spool, layers…) as SVG; SF Symbols cover generic chrome on Apple only | Each app exports them in its own format |
 | `guidance/` | Tips, assistant steps and help pages as data (D-49) | Each app's guidance system (TipKit on iOS) |
+| `templates/` | Create's parametric templates (ids, parameters, ranges, rules) | The UI, the AI (`../ai/`) and each app's geometry engine |
 | `components/` | One spec per shared component: name, parts, behaviour, states, accessibility. A spec, not code: each platform builds it natively | forge-ios `ForgeUI`, forge-android's UI package |
 
 **Unity over customisation (Alex, 2026-12-11):** keep components few and plain. Use the platform's own controls wherever they fit; a shared component exists only where Forge needs the same behaviour everywhere (printer state, safety controls, slice summary, number entry). Android leans on Forge's look over stock Material, so its UI package will be somewhat bigger than iOS's; neither should grow into a custom toolkit.
