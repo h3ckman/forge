@@ -9,7 +9,7 @@ A middle ground between open source and protecting the work: code that includes 
 | `forge-ios`, `forge-android` (the apps) | **AGPL-3.0-only** | Required: they link the engines. Forks must stay open |
 | SlicerKit engine packages (`engines/orca`, `engines/prusa`) | **AGPL-3.0-only** | Required: built from AGPL slicers |
 | SlicerKit core, `abi/`, GCodeKit, GCodeKitUI, the test engine | **MPL-2.0** | Others can build on the API; improvements to it are shared (SlicerKit SK-20) |
-| Packages that may leave the app: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`, `ForgeAI` (in `forge-ios/Packages/` for now, D-35) | **MPL-2.0**, own `LICENSE` each | Same middle ground; PrinterKit becomes a public library later |
+| Packages that may leave the app: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`, `ForgeAI`, `ForgeLocalModel` (in `forge-ios/Packages/` for now, D-35) | **MPL-2.0**, own `LICENSE` each | Same middle ground; PrinterKit becomes a public library later |
 | Other app packages (`ForgeUI`, `ProjectStore`, `ModelViewer`, `DesignKit`, …) | AGPL-3.0 (the app's) | App code |
 | `forge` code: Pi setup (`infra/pi`), tools | **MPL-2.0** (repo `LICENSE`) | Scripts others can reuse and improve |
 | `infra/pi/klipper/printer.cfg` | **GPL-3.0-only** | Derived from Klipper's own config |
@@ -39,3 +39,10 @@ Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), sw
 **Update (2026-12-11, Alex): our own engine is AGPL-3.0 or commercial** (D-32), not MPL-2.0: the one place we restrict others more, on purpose. SlicerKit's core, GCodeKit and the other libraries stay MPL-2.0.
 
 **Update (2026-12-11):** `ai/` (instruction and eval sets) and `design/templates/` are CC BY 4.0 like the rest of `design/`; `ForgeAI` is MPL-2.0 (D-51).
+
+**Update (2026-12-11): third-party code and models for on-device AI** (D-51, forge-ios#42). Checked before they landed:
+| What | Licence | Where | Notes |
+|---|---|---|---|
+| llama.cpp (ggml) b13146 | MIT | forge-ios `third_party/llama.cpp` (licence, version, build script); the XCFramework on forge-ios's `llama-b13146` release | Linked by the apps through `ForgeLocalModel`; MIT fits AGPL apps and any later commercial build |
+| Qwen3.5 2B (Qwen team, Alibaba Cloud), Q4_K_M GGUF | Apache-2.0 | Downloaded on demand from forge-ios's `forge-model-1` release; never in git or the app binary | Licence text in the app's Licenses screen; Apache-2.0 allows redistribution and commercial use with the notice |
+| Not taken: Llama 3.2, Gemma, LFM2.5 | Llama licence, Gemma terms, LFM Open License | — | Not Apache-2.0 or MIT |
