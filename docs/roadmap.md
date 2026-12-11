@@ -103,6 +103,7 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [ ] Guidance framework first (D-49): TipKit with Forge's rules and style, `WalkthroughSheet`, the content format in `design/app-guides/`, Help pages; then user paths
 - [ ] AI layer (D-51): instruction sets, tools and output schemas as data; `AIProvider` with on-device first, then the user's own account; one eval set across providers
 - [ ] Spike: on-device models compared on our eval sets (Apple's model, with an adapter, open models in llama.cpp; old iPhone and mid-range Android), then decide on an optional offline AI pack (D-51)
+- [ ] System integration (`research/apple-frameworks.md`), first: Live Activities and notifications for print progress, Quick Look previews for STL/3MF/G-code, the share extension, App Intents
 - [ ] Printer doctor (D-50): portable checks (job end cause, heater glitches, MCU timing) over Moonraker logs and history; a summary card on failed jobs; preflight warnings; then AI questions over the findings
 - [ ] App guides overlay (D-49, `design/components/app-guides-overlay.md`): scrim, spotlight, callout, words; then the first-launch welcome and first tips (in progress)
 - [ ] First-launch welcome (D-49): skippable; what Forge is (private, on device); optional quick setup (AI model, printer, projects folder, tips); optional site links; mini tour as tips
