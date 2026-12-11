@@ -12,7 +12,10 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | [`pitch.md`](pitch.md) | Explaining it by audience: what to say, which files to show, in what order |
 | [`overview.md`](overview.md) | Vision, principles, scope ladder, glossary |
 | [`roadmap.md`](roadmap.md) | Gates, phases, tasks, spikes, the 1.0 bar |
-| [`architecture.md`](architecture.md) | Components, package boundaries, flows, data layout, security |
+| [`architecture.md`](architecture.md) | Principles, components, package boundaries, printer connectors, the hub API and the slicer engine contract |
+| [`flows.md`](flows.md) | The key flows step by step: slice and print, design, scan, notifications |
+| [`data-layout.md`](data-layout.md) | What Forge writes inside a project folder |
+| [`operations.md`](operations.md) | Deployment, security model, failure modes, the spikes that de-risk it |
 | [`ui-design.md`](ui-design.md) | Layout classes, the Workspace, slicer picker, components, tokens (every app) |
 | [`platforms.md`](platforms.md) | What's shared across iOS, Android, and the web, and what's native |
 | [`design-pipeline.md`](design-pipeline.md) | Model creation on device and opt-in AI |
@@ -32,7 +35,8 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | Folder | For |
 |---|---|
 | [`decisions/`](decisions/README.md) | One file per decision (D-01 …), the index, and [open questions](decisions/questions.md) |
-| [`plans/`](plans/README.md) | Short-lived plans for the next piece of work; deleted when it lands |
+| [`plans/`](plans/README.md) | Plans for work spanning sessions, with a status line; moved to [`plans/done/`](plans/done/) with an outcome line when finished |
+| [`templates/`](templates/README.md) | Templates for a plan, a decision, a log entry, a research doc, a report: used by every repo (D-46) |
 
 **Dated records** (written once, not updated)
 
@@ -46,8 +50,26 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 1. **One fact, one place.** Link to it; don't copy it. If two docs need it, one owns it.
 2. **Kept-current docs say what's true now.** No revision histories inside them; history is in git and `log/`.
 3. **One decision per file, about a page.** Change its status and date when it changes; when it's replaced, mark it Superseded and link the new one. Never delete one.
-4. **Plans are temporary.** Write one in `plans/` when work spans sessions; when it lands, move anything lasting into a decision or a kept-current doc, then delete the plan.
+4. **Plans finish in `plans/done/`.** Write one in `plans/` (from the template) when work spans sessions, with a status line; when it lands, move anything lasting into a decision or a kept-current doc, add an outcome line, and move it to `plans/done/`. Never delete one.
 5. **Log entries are five to ten lines.** One file per month (`log/2026-12.md`), newest first.
 6. **Reports are frozen.** Fold their corrections into the kept-current docs once; the report stays as history.
-7. **About 300 lines per doc, at most.** Past that, split it or move history out. (`architecture.md` is over and due for a split.)
+7. **About 300 lines per doc, at most.** Past that, split it or move history out. Logs and generated docs are exempt.
 8. **Paths in backticks are relative to `docs/`** unless they start with a repo name (`forge-ios/docs/…`) or `infra/`.
+9. **Start from a template** (`templates/`) for a plan, decision, log entry, research doc, or report.
+10. **End every session with a docs pass** on what it touched: status lines, links, the log entry, finished plans to `plans/done/`.
+
+## The layout in every repo (D-46)
+forge, forge-ios, forge-android, and SlicerKit share one layout and these rules. Each repo's `docs/README.md` maps its own docs and links here for the rules.
+
+| Path | Holds |
+|---|---|
+| `README.md`, `CONTRIBUTING.md`, `CLAUDE.md` or `AGENTS.md` | What it is, how to help, how agents work here |
+| `docs/README.md` | The repo's doc map (rules: this file) |
+| `docs/*.md` | Kept-current docs: what's true now |
+| `docs/roadmap.md` | The repo's next work (forge's holds the cross-repo gates) |
+| `docs/decisions/` | One decision per file with an index (forge `D-nn`, SlicerKit `SK-nn`, forge-ios `FI-nn`), when the repo needs its own |
+| `docs/plans/`, `docs/plans/done/` | Plans with a status line; finished ones with an outcome line |
+| `docs/log/<yyyy-mm>.md` | Session entries, newest first; append only |
+| `docs/research/`, `docs/reports/` | Dated surveys; frozen reviews |
+
+**Checked automatically:** `tools/docs/check.py` (in forge) finds broken relative links, docs over 300 lines, plans and decisions without a status line, and finished plans still in `plans/`. It runs in each repo's CI through forge's reusable workflow `.github/workflows/docs-check.yml`; warnings for now, failures once the repos are clean. Run it locally with `python3 ~/Development/forge/tools/docs/check.py <repo>`.

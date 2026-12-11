@@ -1,9 +1,9 @@
 # Plans
 
-Short-lived plans for the next piece of work: one file per topic (`phase-1.md`, `pressure-advance.md`), written when the work is planned (usually at `/kickoff`) and spans more than one session.
+Plans for work that spans sessions: one file per topic (`pressure-advance.md`), written when the work is planned (usually at `/kickoff`). Start from [`../templates/plan.md`](../templates/plan.md).
 
 - Say what's being done, in what order, and how we'll know it's done. Link to decisions and docs instead of repeating them.
-- Update it as the work moves; tick the roadmap as tasks land.
-- When the work lands: move anything lasting into a decision (`../decisions/`) or a kept-current doc, add a line to the log, then delete the plan. Git keeps the history.
+- Keep the **Status:** line current; tick the roadmap as tasks land.
+- When the work lands (or stops being the plan): move anything lasting into a decision (`../decisions/`) or a kept-current doc, set the status to done or superseded, add an **Outcome:** line, add a line to the log, and `git mv` the plan to [`done/`](done/). Plans are kept, never deleted (D-46).
 
-The long-lived plan is [`../roadmap.md`](../roadmap.md).
+The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/`](done/).

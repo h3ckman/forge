@@ -21,7 +21,7 @@ Pieces:
 Read first: `docs/README.md` (the doc map and the doc rules) → `docs/overview.md` → `docs/decisions/README.md` → `docs/roadmap.md` → `docs/guides/working-with-claude.md` → the newest entries in `docs/log/`.
 
 ## Docs
-Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `docs/` say what's true now (no revision histories); one decision per file in `docs/decisions/`; short-lived plans in `docs/plans/`; frozen dated reports in `docs/reports/`; how-tos in `docs/guides/`; a log per month in `docs/log/`. One fact, one place: link instead of copying. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`).
+Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `docs/` say what's true now (no revision histories); one decision per file in `docs/decisions/`; plans in `docs/plans/` with a status line (finished ones move to `docs/plans/done/` with an outcome line, never deleted); templates in `docs/templates/`; frozen dated reports in `docs/reports/`; how-tos in `docs/guides/`; a log per month in `docs/log/`. One fact, one place: link instead of copying. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`). Every repo uses the same layout, checked in CI by `tools/docs/check.py` (D-46).
 
 ## Working agreements
 - **Use as much or as little as you want (D-36):** every feature, package, and setup step works alone and in any combination. No feature may require another to be set up first (no printer needed for Discover, slicing, or scanning); the apps work with any Klipper + Moonraker, not only `infra/pi`'s; packages stay usable outside Forge. Ask of every change: does it make one piece depend on another the user may not use?
@@ -30,6 +30,7 @@ Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `d
 - **Keep the repos in sync:** when a change here affects another repo (forge, forge-ios, forge-android, SlicerKit: docs, decisions, paths, shared settings), update that repo in the same session and say so in forge's `docs/log/`.
 - **Decisions:** check `docs/decisions/` before architectural choices. When you make or change one, update its file (status, date, rationale) and its row in `docs/decisions/README.md` in the same change; a replaced decision becomes Superseded and links its successor.
 - **Log:** add a dated entry, five to ten lines, to this month's `docs/log/<yyyy-mm>.md` at the end of every session (what changed, what you learned, what's next, open questions).
+- **Docs pass:** End every session with a docs pass on what you touched (D-46): status lines, links, the log entry, finished plans to `docs/plans/done/`.
 - **Roadmap:** tick checkboxes in `docs/roadmap.md` as tasks land; add tasks you discover. Respect the gates: no slicing work in Forge before G1.
 - **Reuse, don't rebuild:** printer = its own API through a connector (Moonraker first); slicing = SlicerKit engines on device, Orca CLI on the hub; model creation = templates on Manifold on device, Apple's on-device model to fill them in, OpenSCAD on the hub (opt-in); capture = Apple Object Capture. We write glue and UX.
 - **On device and private by default (D-24):** every core flow works without the hub, the Mac, or a cloud model. Anything that leaves the device is an explicit opt-in.

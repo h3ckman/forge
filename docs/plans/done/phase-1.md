@@ -1,6 +1,8 @@
 # Plan: Phase 1, the control app ([h3ckman/forge-ios#2](https://github.com/h3ckman/forge-ios/issues/2))
 
-_Started 2026-12-09. Delete when Phase 1 lands (rule 4 in `docs/README.md`); the lasting parts go into decisions and the app's docs._
+**Status:** superseded (2026-12-10) · started 2026-12-09
+
+**Outcome:** slices 1, 3, 4 and 5 landed (forge-ios#1, #3, #4, #5 closed; PrinterKit then became connectors in forge-ios#13, D-39), and the shell (slice 2) is written. The rest (files and printing, Discover v1, the current-print accessory) is tracked by forge-ios#2, the roadmap's Phase 1 list, and the public beta bar (D-43); this slice table stopped being the plan. Kept as the record (D-46).
 
 **Goal (roadmap Phase 1):** an app used daily for printer control on iPhone and iPad, with projects in iCloud Drive; every tab useful on its own (D-36).
 

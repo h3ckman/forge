@@ -12,6 +12,7 @@ Follow `docs/guides/github.md` in the forge repo (`~/Development/forge`). In sho
 4. **Every commit:** a first line under ~72 characters; a body saying why; the trailer `Refs h3ckman/<repo>#<n>` (`Fixes …` on the finishing commit). No Claude attribution. In h3ckman/OrcaSlicer: one topic per commit, OrcaSlicer's message style.
 5. **Finished:** `track.py close <repo>#<n> --did "<outcome>" --commits "<shas>" --docs "<files, D-xx>" [--not-done "<…>"] [--followups "<repo>#<n>"]`.
 6. **Log:** the session's entry in `docs/log/<yyyy-mm>.md` links the issues; roadmap lines link their issues; decisions link the issue that raised them.
+7. **Docs pass (D-46):** end every session with a docs pass on what you touched: status lines, links, the log entry, finished plans to `docs/plans/done/`. Check with `python3 ~/Development/forge/tools/docs/check.py <repo>`.
 
 **Running the commands:** the sandbox can't reach GitHub with `gh`. Run them in Alex's Terminal panel (the terminal tools, cwd `~/Development/forge`), batched at natural points (start and end of a chunk of work), and check the output. If no terminal tool is available, list the exact lines for Alex to paste at the end of the turn.
 
