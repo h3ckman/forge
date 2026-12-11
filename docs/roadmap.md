@@ -90,7 +90,7 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [ ] **M0, track B (SlicerKit core):** package skeleton, `SKTestEngine`, JSON Schemas for the ABI documents, Linux and simulator CI
 - [ ] **M1:** the Swift API (`SlicingEngine`, `SlicingSession`, `ProfileLibrary`, `estimate()`, Foundation `Progress`), GCodeKit with `GCodePreview`, common settings and the settings schema, unit + golden + conformance tests, a universal sample project, DocC, a CI-built engine release (2026-12-11: golden tests match desktop Orca 2.5.3 on four models, SlicerKit#43; SlicerKitOrca DocC, #41; OBJ/3MF input and thumbnails on engine r3 (published, Alex), #49; macOS slices deferred until OrcaCore builds a macOS core)
 - [x] **Publish SlicerKit 0.0.1** (2026-12-11, Alex): engine release `engine-orca-2.5.3-r1` built by SlicerKit's own CI (OrcaCore's Mac jobs get no runners), tag `0.0.1`; the first release through the whole chain (OrcaCore `core-v2.5.3-r1` → engine release → SlicerKit tag) with today's API, so forge-ios builds on releases ([h3ckman/forge-ios#6](https://github.com/h3ckman/forge-ios/pull/6)). Not announced
-- [ ] **Publish SlicerKit 0.1.0** (Alex approves the release) → **G1**: the developer launch (D-43)
+- [x] **Publish SlicerKit 0.1.0** → **G1**: the developer launch (D-43). Released 2026-12-11; `0.1.1` the same day (the G-code legend fix forge-ios needs, and engine binary r4 built on OrcaCore's published core `core-v2.5.3-r2`). Left in SlicerKit's G1 line: the sample from the published packages in a clean checkout; the Swift Package Index
 
 **Exit (G1):** a fresh Xcode project adds SlicerKit from its GitHub release (SlicerKit + SlicerKitOrca products) and slices an STL on the iPhone and the iPad; the docs are online.
 
