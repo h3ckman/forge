@@ -1,6 +1,6 @@
 # Tips
 
-_Status: built in forge-ios `ForgeUI` with TipKit (`GuidanceTip`, `GuidanceTipView`, `guidancePopoverTip`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31)). Android later, as a Forge component built to this spec._
+_Status: built in forge-ios `ForgeUI` with TipKit (`GuideTip`, `GuideTipView`, `guidePopoverTip`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31)). Android later, as a Forge component built to this spec._
 
 **Purpose:** a one-line hint at the moment it helps, then gone (D-49). It never blocks a task.
 
@@ -22,4 +22,4 @@ The screen chooses which; the content doesn't.
 
 **Accessibility:** read as one element with its buttons. Reduce Motion is respected (the system's own transitions). It works at every layout class and text size.
 
-**Used in:** no user paths yet. The first are the empty Printer and discovery states (forge-ios#27), first time in Create (D-45), the Workspace gestures, and the first slice.
+**Used in:** the tour after the welcome (Discover, Projects, Printer), the export-only Printer tab, discovery finding nothing (zeroconf, forge-ios#27), the printer doctor's first finding, Create's modes, the Workspace's gestures and first slice. Create's mode carousel and AI control use the spotlight overlay (`app-guides-overlay.md`).

@@ -1,23 +1,23 @@
-# Guidance content
+# App guides content
 
-Tips, assistants and help pages as data, shared by every app (D-49). Apps render them natively: TipKit and `WalkthroughSheet` on iOS (forge-ios `ForgeUI`), the same specs on Android (`../components/tips.md`, `walkthrough-sheet.md`). Writing a new user path means adding entries here, not code, wherever the existing pieces fit.
+Tips, walkthroughs and help pages as data, shared by every app (D-49). Apps render them natively: TipKit and `WalkthroughSheet` on iOS (forge-ios `ForgeUI`), the same specs on Android (`../components/tips.md`, `walkthrough-sheet.md`). Writing a new user path means adding entries here, not code, wherever the existing pieces fit.
 
 ## Layout
-- `<id>.json`: one entry per file, a tip or an assistant. The file is named after the id.
+- `<id>.json`: one entry per file, a tip or a walkthrough. The file is named after the id.
 - `help/<topic>.md`: one help page per topic, in Markdown. The first `# ` heading is the title. Pages use headings, paragraphs, `-` and `1.` lists, inline emphasis, and links. A `forge-help://<topic>` link opens another page.
-- `examples/`: the sample tip and assistant that the framework's previews and tests use. They are not shown in the app.
+- `examples/`: the sample tip and walkthrough that the framework's previews and tests use. They are not shown in the app.
 
 ## Entries
 ```json
 {
   "id": "printer.holdToStop",
   "kind": "tip",
-  "title":   { "key": "guidance.printer.holdToStop.title",   "default": "Hold to stop the printer" },
-  "message": { "key": "guidance.printer.holdToStop.message", "default": "Press and hold…" },
+  "title":   { "key": "guides.printer.holdToStop.title",     "default": "Hold to stop the printer" },
+  "message": { "key": "guides.printer.holdToStop.message",   "default": "Press and hold…" },
   "symbol": "exclamationmark.octagon",
   "when": { "all": [ { "fact": "printer.canEmergencyStop", "is": true }, { "event": "printer.opened", "atLeast": 2 } ] },
   "maxDisplayCount": 1,
-  "actions": [ { "id": "learnMore", "title": { "key": "guidance.action.learnMore", "default": "Learn more" }, "help": "emergency-stop" } ],
+  "actions": [ { "id": "learnMore", "title": { "key": "guides.printer.holdToStop.learnMore", "default": "Learn more" }, "help": "emergency-stop" } ],
   "help": "emergency-stop"
 }
 ```
@@ -25,14 +25,29 @@ Tips, assistants and help pages as data, shared by every app (D-49). Apps render
 | Field | Meaning |
 |---|---|
 | `id` | Stable, dotted, lowerCamel parts (`area.thing`). It is the contract: TipKit remembers what was shown by id. |
-| `kind` | `tip` or `assistant`. |
-| `title`, `message` | Text as a String Catalog key plus the English default, used until the catalog has the key. Keys start with `guidance.`. |
+| `kind` | `tip` or `walkthrough`. |
+| `title`, `message` | Text as a String Catalog key plus the English default, used until the catalog has the key. Keys are `guides.<entry id>.…` (`app-guides-overlay.md`, Words). |
 | `symbol` | An SF Symbol on Apple platforms. Android maps it to its own icon. |
 | `when` | The rule for when it may show (below). If absent, it may show at any time. |
 | `maxDisplayCount` | How many times a tip may show (default 1). Dismissing it or acting on it ends it. |
-| `actions` | A tip's buttons. Each has an `id`, a `title`, and exactly one of: `help` (a topic to open), `assistant` (an id to start), or `perform` (an app action by name). |
+| `actions` | A tip's buttons. Each has an `id`, a `title`, and exactly one of: `help` (a topic to open), `walkthrough` (an id to start), or `perform` (an app action by name). |
 | `help` | The topic the entry links to. |
-| `steps` | An assistant's steps: `id`, `title`, `message`, and optional `check` (a fact that is true when the step is already done), `doIt` (an app action for "Do it for me"), `help` (a topic for "Show me how"), and `skippable` (default true). |
+| `steps` | A walkthrough's steps: `id`, `title`, `message`, and optional `check` (a fact that is true when the step is already done), `doIt` (an app action for "Do it for me"), `help` (a topic for "Show me how"), and `skippable` (default true). |
+
+| `finishEarly` | A walkthrough's way out on its first step, such as "Just start". |
+| `outro` | A walkthrough's line above the summary at the end. |
+
+### Walkthrough steps
+Beyond `id`, `title`, `message`, `check`, `doIt`, `help` and `skippable`, a step may have:
+
+| Field | Meaning |
+|---|---|
+| `style` | `standard` (default) or `hero`: the full-screen opening of a walkthrough like the welcome, with the entry's `symbol` as its mark, a large title and big buttons. It doesn't count in the progress. |
+| `symbol`, `badge` | A symbol for the step; on a hero step, with `badge`, a short line beside it ("Runs on your device"). |
+| `next` | The title of a button that just moves on, for a step that only explains. |
+| `choices`, `choiceFact` | Answers to pick from. Each has `id`, `title`, optional `message` and `symbol`, at most one of `perform` (an app action) or `opens` (an app screen that completes the choice, such as a printer form), optional `detail` (a fact whose text it shows, such as a download size) and optional `when`. The picked choice's id is stored in `choiceFact`; a step whose fact is set shows its current choice and counts as done. |
+| `footer` | A line under the step, such as where to change it later. |
+| `when` | The step is part of the walkthrough only while the rule holds: the seam for a step whose feature isn't there yet. |
 
 ## Rules
 Rules read **events** (things the user did, counted on the device) and **facts** (what the app knows):
@@ -51,4 +66,29 @@ App actions (`perform`, `doIt`), events and facts are named here as their user p
 
 | Name | Kind | Meaning |
 |---|---|---|
-| _(none yet: the framework landed first; the samples use `printer.opened`, `printer.canEmergencyStop`, `printer.connected`, `printer.enableDiscovery`)_ | | |
+| `guides.showTips`, `guides.hideTips` | action | Settings › Show tips on or off; handled by the app-guides layer itself. |
+| `ai.useForgeModel`, `ai.useDeviceModel`, `ai.off` | action | Settings › AI: Forge's on-device model, the device's own model, or no AI. |
+| `printer.exportOnly` | action | No printer: the Printer tab exports G-code. |
+| `projects.useThisDevice` | action | Projects live in the app's own folder on the device. |
+| `printer.add` | screen | Find a printer on the network or enter it (`opens`). |
+| `projects.chooseFolder` | screen | The system folder picker for the projects folder (`opens`). |
+| `welcome.seen` | fact | The welcome was closed, however; the tour's tips wait for it. |
+| `setup.ai`, `setup.printer`, `setup.projects`, `setup.tips` | fact | The welcome's choices, mirroring the current settings (`device`/`none`, `find`/`exportOnly`, `thisDevice`/`folder`, `on`/`off`). |
+| `ai.deviceModel.available` | fact | The device's own model is ready (Apple Intelligence on iOS). |
+| `ai.forgeModel.offered`, `ai.forgeModel.downloadSize` | fact | Forge's own model can be offered here, and its download size as text. |
+| `printer.configured` | fact | A printer is selected (not export only). |
+| `printer.health.needsLook` | fact | The printer doctor has found something worth a look. |
+| `printer.opened`, `printer.discovery.empty` | event | The Printer tab opened; discovery found nothing for 6 s. |
+| `create.opened`, `create.modeChanged` | event | Create opened; its mode changed. |
+| `workspace.opened`, `slice.finished` | event | The Workspace opened; a slice finished. |
+
+The samples also use `printer.connected`, `printer.canEmergencyStop` and `printer.enableDiscovery`.
+
+## Entries in use
+- `welcome`: the first-launch walkthrough (D-49).
+- `tour.start`, `tour.projects`, `tour.printer`: the tour, on the real tabs after the welcome.
+- `printer.exportOnly`, `printer.discovery.zeroconf`, `printer.health`: the Printer tab, discovery (forge-ios#27), the printer doctor.
+- `create.modes`, `create.aiControl` (spotlighted), `create.mode.<mode>`: Create.
+- `workspace.gestures`, `workspace.firstSlice`: the Workspace.
+
+Help pages: `getting-started`, `privacy`, `printers`, `zeroconf`, `projects-folder`, `ai`, `workspace`, `slicing`, `printer-doctor`.

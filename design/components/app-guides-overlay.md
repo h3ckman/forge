@@ -1,5 +1,7 @@
 # App guides overlay
 
+_Status: built in forge-ios `ForgeUI` (`.guideSpotlight(tipID)` on the control, `.guideSpotlightHost(paused:)` on the container, [forge-ios#45](https://github.com/h3ckman/forge-ios/issues/45)): scrim with a feathered opening, accent ring that breathes once, callout beside the target, one per visit, paused while busy, VoiceOver focus and escape. Not yet: walkthroughs that step across real screens, background blur, iCloud sync of closed tips. The welcome's hero opening is in `walkthrough-sheet.md`._
+
 The layer app guides draw over the app (D-49): it points at a control, says one useful thing, and gets out of the way. Used by tips that need a spotlight, walkthroughs that point at real screens (the first-launch tour, printer setup), "what's new" notes, and printer-doctor alerts that point at a control. Plain inline tips and popover tips use TipKit's own presentation (`tips.md`); this spec covers the overlay mode.
 
 ## Parts

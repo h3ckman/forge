@@ -1,6 +1,6 @@
 # Walkthrough sheet
 
-_Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31)). Android later, as a native sheet built to this spec._
+_Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31); choices, hero opening and step rules in [#45](https://github.com/h3ckman/forge-ios/issues/45)). Android later, as a native sheet built to this spec._
 
 **Purpose:** a short task in steps, for jobs with choices (D-49). Examples: printer setup (D-48), the first slice, the first scan, calibration prints.
 
@@ -19,10 +19,15 @@ _Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https:
 - A step whose `check` fact is already true shows as done and offers Next.
 - **Do it for me** runs the app action and shows progress while it works. On success the step is done. On failure it says so and offers to try again or show how.
 - Nothing blocks: Close works at any step. Skipped steps are listed at the end.
-- Content comes from an assistant entry in `../app-guides/`.
+- **Choices:** a step that asks a question lists its answers as rows (symbol, title, explanation, detail such as a download size). Picking one runs its app action or opens the app's screen for it inside the sheet; once that works, the choice is recorded and the walkthrough moves on. The current choice shows a check mark, so a reopened walkthrough shows the settings as they are.
+- **Explain-only steps** have one button that moves on (`next`).
+- **Hero opening:** a first step with `style: hero` fills the screen: the walkthrough's mark in an accent halo that glows once (still with Reduce Motion), a large title, a badge line with the step's symbol, the message, and a big primary button over a quiet way out (`finishEarly`, "Just start"). No progress, no Close: the way out is the second button. It doesn't count in "Step 1 of 4".
+- Steps and choices with a `when` rule appear only while it holds.
+- The end lists every step with its choice, done or skipped, under the walkthrough's `outro`.
+- Content comes from a walkthrough entry in `../app-guides/`.
 
 **Layout:** one readable column, up to 600 pt wide, at every layout class. The buttons sit in a row and stack when the row doesn't fit (narrow windows, large text).
 
 **Accessibility:** a step's title is a heading. The result of Do it for me is announced. Every control has a text label.
 
-**Used in:** no user paths yet. The first is the printer setup assistant (D-48).
+**Used in:** the first-launch welcome (full screen on iOS, `welcome` in `../app-guides/`). Next: the printer setup walkthrough (D-48).
