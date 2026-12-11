@@ -57,7 +57,7 @@ Goal: a daily-driver app for printer control on iPhone and iPad, with projects i
 - [x] First push of each (2026-12-09); `LICENSE` files per D-23 in every repo and MPL package (2026-12-09)
 - [ ] gitleaks pre-commit hook + CI check in each repo; `.gitignore` (local configs, `.env`, build outputs, `.claude/settings.local.json`), `.env.example`, gitleaks pre-commit hook + CI check (D-14); review docs for personal details first
 - [ ] `forge-ios` layout per D-35: Xcode project, `Packages/` (all packages, portable ones built on Linux in CI), `spec/`, `design/`, extensions, String Catalog
-- [ ] Signing via a gitignored local config (Team ID, bundle-ID prefix), e.g., XcodeGen `project.local.yml`
+- [x] Signing via a gitignored local config (Team ID, bundle-ID prefix): `Config/Signing.local.xcconfig`; the Xcode project is committed with synchronized folders (D-47, [h3ckman/forge-ios#16](https://github.com/h3ckman/forge-ios/issues/16))
 - [ ] Packages in `forge-ios/Packages/`: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens` (portable: Foundation only, built on Linux in CI; MPL-2.0 with their own `LICENSE`)
 - [ ] In `forge-ios`: Xcode 27 project (iOS 27, iPhone + iPad); packages `ForgeUI`, `ProjectStore`, `ModelViewer`, `LiveActivityShared` (Apple-only) (`architecture.md`); `Forge-dev.xcworkspace` with `../SlicerKit`
 - [ ] UX review before each Phase 1 screen (D-25, `research/ux-landscape.md`): printer control in Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy; projects and files; first entries recorded ([h3ckman/forge-ios#1](https://github.com/h3ckman/forge-ios/issues/1))
