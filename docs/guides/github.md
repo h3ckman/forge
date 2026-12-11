@@ -55,6 +55,10 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 
 **Commit message:** a first line under ~72 characters saying what changed (the Marlin repo keeps its gitmoji prefix); a body saying why; then the reference trailer: `Refs h3ckman/<repo>#N`, or `Fixes h3ckman/<repo>#N` on the commit that finishes it. No Claude attribution lines. In the OrcaSlicer fork: one topic per commit, in OrcaSlicer's own message style, guarded so desktop builds are untouched; those commits become a pull request to OrcaSlicer.
 
+**Branch name:** `<type>/<short-slug>`, with the type from Conventional Commits: `feat/` (a new capability), `fix/`, `docs/`, `chore/` (housekeeping, dependencies), `refactor/`, `test/`, `ci/`, `perf/`, `build/`. For example `feat/real-slicing`, `fix/g90-extrusion`, `docs/guidance-plan`. Push under that name whatever the local branch is called (Claude's worktrees get an app-chosen name): `git push -u origin HEAD:feat/real-slicing`, then open the PR from it. The OrcaSlicer fork keeps its own `core/<tag>` branches.
+
+**Merge commit:** the PR's title and number, never the branch: `gh pr merge N --merge --subject "<PR title> (#N)"`.
+
 **Log entry:** `## yyyy-mm-dd (part of day): title ([h3ckman/<repo>#N](…))`, then Context · Changed · Findings · Next, five to ten lines.
 
 ## Templates (the single source)
