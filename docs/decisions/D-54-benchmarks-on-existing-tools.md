@@ -9,10 +9,10 @@
 - the on-device AI;
 - scanning and mesh repair.
 
-Each path is split into named **stages**. A run records the stages' times, peak memory, the device, the OS, the thermal state and Low Power mode, and the versions of the app, engine and model. It repeats and reports the median. Results use one JSON format (`spec/benchmark-result.schema.json`), so CI budgets, the scoreboard (D-41), bug reports and an advanced in-app screen all read the same numbers.
+Each path is split into named **stages**. A run records the stages' times, peak memory, the device, the OS, the thermal state and Low Power mode, and the versions of the app, engine and model. It repeats and reports the median. Results use one JSON format, the chosen results tool's own (see below) with a few extra fields if needed, so CI budgets, the scoreboard (D-41), bug reports and an advanced in-app screen all read the same numbers.
 
 **We build almost nothing.** Existing tools do the measuring; ours is only:
-- the stage names and the result format;
+- the stage names, plus any fields the chosen format lacks;
 - a small runner for the in-app screen;
 - glue that turns each tool's output into results.
 
@@ -26,12 +26,13 @@ Each path is split into named **stages**. A run records the stages' times, peak 
 | Benchmarks of Rust code (engine, wgpu renderer, Rust readers) | — | criterion (Apache-2.0/MIT) or divan (Apache-2.0/MIT) | **criterion.** The most used, with its own baseline comparison |
 | Traces to find where time goes | Instruments; `xcrun xctrace record` in CI, saved as artifacts | — | **Instruments and `xctrace`** |
 | Numbers from real use, after release | MetricKit: signpost metrics, hangs, launch, memory; delivered to the app on the device | Firebase Performance, Sentry (cloud) | **MetricKit only.** Cloud services break D-24. Payloads stay on the device unless the person shares them |
+| Storing results over time, charts, alerts on regressions (the scoreboard part) | — | [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) (MIT; keeps results on GitHub Pages, reads criterion, Google Benchmark, JMH and a simple custom JSON, comments on regressions); [Bencher](https://bencher.dev) (open source, self-hostable; its own metric format with adapters for many tools) | **Adopt one rather than build it.** Step 1 picks between them; our result format is then theirs (a few extra fields at most) rather than a schema of our own |
 | Android, later | Jetpack Microbenchmark and Macrobenchmark (Apache-2.0), Perfetto | — | **Jetpack Benchmark**, with the same stage names and result format |
 
 **Not taken:** writing our own timer framework or trace format; cloud performance services; benchmarks inside the shipping app's normal flows (they run only from the advanced screen or tests).
 
 ## Where things live (no new repo)
-- **forge** `spec/`: the result schema, the stage names and the fixture list (models, profiles and prompts every platform measures).
+- **forge** `spec/`: the stage names, any extra fields, and the fixture list (models, profiles and prompts every platform measures).
 - **Each library ships its own cases:** ViewportKit (load, mesh, first frame), SlicerKit (slice stages, G-code parse, the Metal and wgpu renderers), and forge-ios's `ForgeLocalModel` (load, tokens per second). XCTest for devices, package-benchmark or criterion on hosts.
 - **forge-ios:**
   - a CI job that runs the device and simulator cases and fails when a budget is broken, like the app-size budget;

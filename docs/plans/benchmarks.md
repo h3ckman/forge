@@ -7,8 +7,8 @@
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | Check the picks against current versions: package-benchmark on iOS, Swift Testing performance support, `XCTOSSignpostMetric` with our signposts, criterion vs divan. Record anything that changes D-54 | forge#31 | not started |
-| 2 | `spec/benchmark-result.schema.json`, the stage names, and the fixture list (small, 1M- and 5M-triangle models; profiles; prompts), with examples | forge#31 | not started |
+| 1 | Check the picks against current versions: package-benchmark on iOS, Swift Testing performance support, `XCTOSSignpostMetric` with our signposts, criterion vs divan, and github-action-benchmark vs Bencher for storing results and alerts (their format becomes ours). Record anything that changes D-54 | forge#31 | not started |
+| 2 | The stage names, any fields the chosen format lacks, and the fixture list (small, 1M- and 5M-triangle models; profiles; prompts), with examples | forge#31 | not started |
 | 3 | ViewportKit: turn the sample's timed UI test and its load timings into XCTest metric cases that write results; budgets for a small file and a 1M-triangle file | ViewportKit | not started |
 | 4 | SlicerKit: XCTest metric cases on the slice signposts and the G-code renderers (Metal and wgpu); criterion for the Rust engine and renderer; package-benchmark for GCodeKit parsing on Linux | SlicerKit | not started |
 | 5 | forge-ios: AI load and tokens-per-second cases; a CI job that runs every library's cases and fails on budgets; results kept as artifacts | forge-ios | not started |
