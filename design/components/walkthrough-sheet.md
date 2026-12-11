@@ -26,7 +26,7 @@ _Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https:
 - The end lists every step with its choice, done or skipped, under the walkthrough's `outro`.
 - Content comes from a walkthrough entry in `../app-guides/`.
 
-**Layout:** one readable column, up to 600 pt wide, at every layout class. The buttons sit in a row and stack when the row doesn't fit (narrow windows, large text).
+**Layout:** one readable column, up to 600 pt wide, at every layout class. The buttons are standard system buttons at the large size, one per row at the column's full width: the main action (prominent) first, then the others (bordered), then Skip (borderless). Footers, choice explanations and the progress line use footnote and subheadline sizes, never caption.
 
 **Accessibility:** a step's title is a heading. The result of Do it for me is announced. Every control has a text label.
 

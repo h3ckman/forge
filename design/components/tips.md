@@ -4,19 +4,20 @@ _Status: built in forge-ios `ForgeUI` with TipKit (`GuideTip`, `GuideTipView`, `
 
 **Purpose:** a one-line hint at the moment it helps, then gone (D-49). It never blocks a task.
 
-**Anatomy:** an optional symbol (in `color.accent`), a title (headline), an optional message (body), and up to two buttons, on `color.surface` with `radius.l`.
+**Anatomy:** a compact card of a few lines: an optional symbol (in `color.accent`), a short title (subheadline, semibold), an optional message (footnote, secondary), up to two buttons as small links under the text, and a close button, on `color.surface` with `radius.l`. Never a large card: the tip sits beside or over the thing it explains and must leave it in view.
 
 **Placement:**
-- **Inline:** a card in the flow of a screen, above or beside the control it is about.
+- **Inline:** a card in the flow of a screen, beside or after the control it is about, so the control stays where it was (the first-slice tip sits under Preview and Export, not above them).
 - **Popover:** anchored to a control, with an arrow.
 The screen chooses which; the content doesn't.
 
 **Behaviour:**
 - A tip is eligible when its rule holds (`../app-guides/README.md`). The app evaluates rules on the device from its own events and facts.
 - An eligible tip shows up to `maxDisplayCount` times (once by default). Closing it or using a button ends it.
+- **Doing what it says ends it too.** The app ends a tip as soon as the person does what the tip explains (orbiting or selecting on the plate ends the gestures tip; opening the preview or the export ends the first-slice tip), so a tip never stays up, or comes back, after it has been acted on. On iOS: `AppGuides.acted(on:)`, TipKit's `.actionPerformed`.
 - Buttons open a help page, start an assistant, or ask the app to act.
 - Settings › **Show tips** hides every tip. Assistants and help pages stay.
-- On iOS, TipKit handles display, frequency, and persistence, and Forge sets only the style: surface, radius, accent.
+- On iOS, TipKit handles display, frequency, and persistence, and Forge sets the style (`CompactTipViewStyle`: the compact card above).
 
 **States:** hidden (its rule doesn't hold, or tips are off), shown, ended (closed, acted on, or shown enough times).
 
