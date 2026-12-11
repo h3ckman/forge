@@ -100,7 +100,7 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [ ] Bambu LAN connector, Developer Mode only, opt-in with the trade-off explained; never bypassing authorization
 - [ ] Machine profile proposed from discovery (Moonraker `axis_maximum`, PrusaLink printer type, Bambu model)
 - [ ] Onboarding says "a Pi is an upgrade": `infra/pi` presented as "make your printer a Klipper printer"
-- [ ] Guidance framework first (D-49): TipKit with Forge's rules and style, `WalkthroughSheet`, the content format in `design/guidance/`, Help pages; then user paths
+- [ ] Guidance framework first (D-49): TipKit with Forge's rules and style, `WalkthroughSheet`, the content format in `design/app-guides/`, Help pages; then user paths
 - [ ] AI layer (D-51): instruction sets, tools and output schemas as data; `AIProvider` with on-device first, then the user's own account; one eval set across providers
 - [ ] Spike: on-device models compared on our eval sets (Apple's model, with an adapter, open models in llama.cpp; old iPhone and mid-range Android), then decide on an optional offline AI pack (D-51)
 - [ ] Printer doctor (D-50): portable checks (job end cause, heater glitches, MCU timing) over Moonraker logs and history; a summary card on failed jobs; preflight warnings; then AI questions over the findings

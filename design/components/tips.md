@@ -12,7 +12,7 @@ _Status: built in forge-ios `ForgeUI` with TipKit (`GuidanceTip`, `GuidanceTipVi
 The screen chooses which; the content doesn't.
 
 **Behaviour:**
-- A tip is eligible when its rule holds (`../guidance/README.md`). The app evaluates rules on the device from its own events and facts.
+- A tip is eligible when its rule holds (`../app-guides/README.md`). The app evaluates rules on the device from its own events and facts.
 - An eligible tip shows up to `maxDisplayCount` times (once by default). Closing it or using a button ends it.
 - Buttons open a help page, start an assistant, or ask the app to act.
 - Settings › **Show tips** hides every tip. Assistants and help pages stay.

@@ -19,7 +19,7 @@ _Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https:
 - A step whose `check` fact is already true shows as done and offers Next.
 - **Do it for me** runs the app action and shows progress while it works. On success the step is done. On failure it says so and offers to try again or show how.
 - Nothing blocks: Close works at any step. Skipped steps are listed at the end.
-- Content comes from an assistant entry in `../guidance/`.
+- Content comes from an assistant entry in `../app-guides/`.
 
 **Layout:** one readable column, up to 600 pt wide, at every layout class. The buttons sit in a row and stack when the row doesn't fit (narrow windows, large text).
 

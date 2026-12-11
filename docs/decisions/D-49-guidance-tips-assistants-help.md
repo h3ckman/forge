@@ -11,7 +11,7 @@
 | **Walkthroughs** | A short step-by-step sheet for a task with choices: check, explain, do it for me / show me / skip | Printer setup (D-48), first slice, first scan, calibration prints | A shared `WalkthroughSheet` component in ForgeUI | Same spec, native sheet |
 | **Help** | Searchable how-tos, one per topic, linked from tips and assistants and from the system Search tab | "Turn on zeroconf", "Why preflight asks about the bed" | In-app pages, also in Spotlight | Same content |
 
-**Content is data, shared across platforms:** each tip, assistant step and help page is an entry in `forge/design/guidance/` (an id, the text in the String Catalog, the trigger rule such as "after the second slice" or "printer has no zeroconf", the action, and which help page it links). Apps render it natively, as with tokens (D-29). Writing a new user path means adding entries, not code, wherever the existing components fit.
+**Content is data, shared across platforms:** each tip, assistant step and help page is an entry in `forge/design/app-guides/` (an id, the text in the String Catalog, the trigger rule such as "after the second slice" or "printer has no zeroconf", the action, and which help page it links). Apps render it natively, as with tokens (D-29). Writing a new user path means adding entries, not code, wherever the existing components fit.
 
 **Rules**
 - Never block the task; dismissible; "Show tips" in Settings turns them all off; each tip shows once unless its rule says otherwise.
@@ -29,3 +29,5 @@
 Apple's onboarding guidance applies: keep it short, let people start at once, and ask for permissions (camera, local network, photos) in context at first use, not up front. The welcome can be reopened from Settings › Help.
 
 **Update (2026-12-11, Alex): names.** "Guidance" stays the umbrella (tips, walkthroughs, help). The step-by-step flows are **walkthroughs** (`WalkthroughSheet`, `design/components/walkthrough-sheet.md`), not "assistants": *assistant* is kept for AI (D-51), so the two never get confused in code, docs or the app. D-48's printer setup assistant is the printer setup walkthrough.
+
+**Update (2026-12-11, Alex): plain names.** The system is **app guides** (`design/app-guides/`, `AppGuides` in code), not "guidance": plain and broader than tutorials, covering tips, walkthroughs, help, and later "what's new" notes and alerts. Parts: tips (`GuideTip`, on TipKit), walkthroughs (`WalkthroughSheet`), help (`HelpView`). Not plain `guides/`, because every repo already has `docs/guides/` for developer how-tos. Users see only "tips", "help" and the walkthroughs' own titles.
