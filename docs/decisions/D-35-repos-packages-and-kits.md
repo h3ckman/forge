@@ -1,6 +1,6 @@
 # D-35 · Repos, packages, and the Kits
 
-**Status:** Decided (Alex, 2026-12-09; revised the same day) · **Updated:** 2026-12-10
+**Status:** Decided (Alex, 2026-12-09; revised the same day) · **Updated:** 2026-12-11
 
 **When something gets its own repo:** only when all three hold: people outside Forge would want it on its own, it changes on its own schedule, and it's heavy or licensed differently. Until then it's a product inside a package. Extract when a second user appears, not before.
 
@@ -25,3 +25,5 @@ Everything else is app-internal.
 Licenses: D-23.
 
 **Update (2026-12-10, D-39):** PrinterKit is published **early** as its own library, once the connector refactor lands and a second connector passes the printer conformance kit (not "after Phase 1"). Paired with GCodeKit, it makes a set of Swift packages for 3D printing; we found no multi-vendor printer library for Swift.
+
+**Update (2026-12-11, Alex): design lives in forge now.** Android is close, so the platform-neutral design files start in `forge/design/` (tokens, domain icons, component specs) instead of starting in forge-ios and moving later. forge-ios keeps `ForgeTokens` (generated from forge's tokens, the generated Swift committed so builds don't need forge) and `ForgeUI` (its native components).
