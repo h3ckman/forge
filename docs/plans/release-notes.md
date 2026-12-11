@@ -12,7 +12,7 @@
 | 3 | `tools/release/notes.py`; SlicerKit, ViewportKit and forge-ios release workflows use it; `.github/release.yml` fallback | forge#43 | done; tried on SlicerKit 0.1.0..0.1.1 |
 | 4 | Milestones as versions: the mapping below, renamed after Alex agrees | forge#43 | proposed |
 | 5 | forge-ios `MARKETING_VERSION = 0.1.0`, the CI build number, the Tester release workflow | forge#43 | done |
-| 6 | The Metrics workflow, CSV and charts on the `metrics` branch | forge#43 | done; traffic beyond forge waits for the `METRICS_TOKEN` secret |
+| 6 | The Metrics workflow, CSV and charts on the `metrics` branch | forge#43 | done (first run 2026-12-11); traffic waits for the `METRICS_TOKEN` secret |
 | 7 | Test counts in the metrics (from each repo's test results) | — | not started |
 | 8 | **Later:** fold the `engine-orca-*` binary releases into SlicerKit's SemVer releases (one release with the engine zip attached), so the notes and downloads live in one place | — | not started; separate decision |
 
