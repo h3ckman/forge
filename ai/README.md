@@ -41,3 +41,6 @@ Every AI feature in Forge, written once and run on whichever model the person pi
 
 ## Evals
 Each check names something about the output. `create.fill-template`: `template`, `fit`, `parameter` (`equals` within 0.01, `between`, `option`, `flag`), `basis`, `questions` (`atLeast`, `atMost`), `asks` (a question mentions a word). `create.csg-program`: `uses` (an op), `sizeWithin` (bounding box), `parameters` (count), `parameterValue` (a measurement kept), `usesMesh`, `questions`. `valid` is always applied. Apps run every case against every provider and write a report (forge-ios `forge-ai-eval`); CI runs a stub provider that answers each case from its own checks, so every case stays satisfiable.
+
+## Writing for the on-device model
+Instruction sets the on-device model runs follow D-51's rules for small models: one small job each, choose from lists rather than invent, guided generation into the output schema, short context with worked examples, multi-step work sequenced by the app, Forge's checks after every answer. Each set's eval results decide which provider tier it ships on; what the on-device model fails stays Forge Pro only.
