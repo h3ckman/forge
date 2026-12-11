@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MPL-2.0
+# The docs check (D-46): links, doc length, status lines, finished plans.
+# Runs here on every push and pull request, and is called by the other Forge repos:
+#   jobs:
+#     docs:
+#       uses: h3ckman/forge/.github/workflows/docs-check.yml@main
+# Warnings only for now; pass `with: { strict: true }` once a repo is clean.
+name: Docs check
+
+on:
+  push:
+    branches: [main]
+    paths: ["**.md", "tools/docs/**", ".github/workflows/docs-check.yml"]
+  pull_request:
+    paths: ["**.md", "tools/docs/**", ".github/workflows/docs-check.yml"]
+  workflow_call:
+    inputs:
+      strict:
+        description: Fail on findings instead of warning
+        type: boolean
+        default: false
+      exempt:
+        description: Space-separated globs exempt from the length check
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - uses: actions/checkout@v4
+        with:
+          repository: h3ckman/forge
+          path: forge-tools
+          sparse-checkout: tools/docs
+      - name: Check the docs
+        env:
+          STRICT: ${{ inputs.strict && '--strict' || '' }}
+          EXEMPT: ${{ inputs.exempt }}
+        run: |
+          set -f; args=()
+          for glob in $EXEMPT; do args+=(--exempt "$glob"); done
+          python3 forge-tools/tools/docs/check.py repo $STRICT "${args[@]}"
