@@ -100,13 +100,13 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [ ] Bambu LAN connector, Developer Mode only, opt-in with the trade-off explained; never bypassing authorization
 - [ ] Machine profile proposed from discovery (Moonraker `axis_maximum`, PrusaLink printer type, Bambu model)
 - [ ] Onboarding says "a Pi is an upgrade": `infra/pi` presented as "make your printer a Klipper printer"
-- [ ] Guidance framework first (D-49): TipKit with Forge's rules and style, `WalkthroughSheet`, the content format in `design/app-guides/`, Help pages; then user paths
-- [ ] AI layer (D-51): instruction sets, tools and output schemas as data; `AIProvider` with on-device first, then the user's own account; one eval set across providers
-- [ ] Spike: on-device models compared on our eval sets (Apple's model, with an adapter, open models in llama.cpp; old iPhone and mid-range Android), then decide on an optional offline AI pack (D-51)
+- [x] Guidance framework first (D-49): TipKit with Forge's rules and style, `WalkthroughSheet`, the content format in `design/app-guides/`, Help pages; then user paths (2026-12-11: framework forge-ios#32; renamed app guides; first paths and the welcome in forge-ios#48)
+- [x] AI layer (D-51): instruction sets, tools and output schemas as data; `AIProvider` with on-device first, then the user's own account; one eval set across providers (2026-12-11, forge-ios#39)
+- [x] Spike: on-device models compared on our eval sets (Apple's model, with an adapter, open models in llama.cpp; old iPhone and mid-range Android), then decide on an optional offline AI pack (D-51) (2026-12-11: done as the model pick; Qwen3.5 2B ships via llama.cpp, forge-ios#44; Apple's model run still to record)
 - [ ] System integration (`research/apple-frameworks.md`), first: Live Activities and notifications for print progress, Quick Look previews for STL/3MF/G-code, the share extension, App Intents
 - [ ] G-code renderer on wgpu (D-53, SlicerKit): one renderer for iPhone, Android and the web; replaces the Metal one once its benchmarks match
 - [ ] Metal, used to the full (`research/apple-frameworks.md`): live LiDAR + photo fusion in Create (measurements and coverage as you move), print-risk heatmaps on the model, live template previews, print simulation; GPU slicing paths in our engine, benchmarked (SlicerKit `native-engine.md`)
-- [ ] Printer doctor (D-50): portable checks (job end cause, heater glitches, MCU timing) over Moonraker logs and history; a summary card on failed jobs; preflight warnings; then AI questions over the findings
+- [x] Printer doctor (D-50): portable checks (job end cause, heater glitches, MCU timing) over Moonraker logs and history; a summary card on failed jobs; preflight warnings; then AI questions over the findings (first checks, health status, job summary, preflight warning and log viewer: 2026-12-11, forge-ios#43; AI explanation later)
 - [x] App guides overlay, the first-launch welcome and the first tips (D-49, forge-ios#45)
 - [ ] The printer setup walkthrough (D-48); walkthroughs across real screens with the overlay; "what's new"
 - [x] First-launch welcome (D-49): skippable; what Forge is (private, on device); optional quick setup (AI model, printer, projects folder, tips); optional site links; mini tour as tips
@@ -115,14 +115,14 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 
 ## Phase 2b: Slicing in Forge (M, after G1)
 Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built on the published packages.
-- [ ] Add SlicerKit at its published version (products `SlicerKit`, `SlicerKitOrca`) (`upToNextMinor` from 0.1.0; `Package.resolved` pins them); a small Forge seam around `SlicingSession` so tests use a fake `SlicingEngine`; one smoke test with the real engine
+- [x] Add SlicerKit at its published version (products `SlicerKit`, `SlicerKitOrca`) (`upToNextMinor` from 0.1.0; `Package.resolved` pins them); a small Forge seam around `SlicingSession` so tests use a fake `SlicingEngine`; one smoke test with the real engine (2026-12-11: pinned by URL at 0.0.1, forge-ios#21; moving to 0.0.2 in forge-ios#52; 0.1.0 when released)
 - [ ] Profiles: Orca's Creality Ender-3 Pro machine profile + Alex's Cura settings mapped to process/filament profiles (0.12 detail PLA+, 0.2 standard PLA+, …) in `profiles/`; import/export (upstream Orca profiles until our own library, D-44, is ready)
 - [ ] Workspace (`ui-design.md`) in Prepare and Preview: navigator, canvas, inspector on iPad; canvas + bottom sheet on iPhone. Plate (move/rotate/scale, lay flat, center, fit), profile pickers, results (time, grams, warnings, slicer and version). **Prepare built ahead of G1** against a stand-in slicer, with `ModelViewer`'s `PlateCanvas` ([h3ckman/forge-ios#12](https://github.com/h3ckman/forge-ios/issues/12)); Preview and the real profiles wait for SlicerKit
 - [ ] Settings inspector: common settings first, then all settings rendered from the engine's schema (search, modes, override badges)
-- [ ] G-code preview with a layer scrubber (GCodeKit's `GCodePreview` inside `ModelViewer`), colored by the G-code feature-color tokens
+- [x] G-code preview with a layer scrubber (GCodeKit's `GCodePreview` inside `ModelViewer`), colored by the G-code feature-color tokens (2026-12-11, forge-ios#35)
 - [ ] Big plates: show SlicerKit's `estimate()` before slicing; memory-pressure cancel with advice; slices continue in the background (`BGContinuedProcessingTask` after a few seconds, notification when done)
 - [ ] iPad: keyboard shortcuts and menu-bar commands (⌘O, ⌘R, ⌘P, ⌘1–5), drag and drop from Files, Pencil gizmo handling (Prepare's part built in forge-ios#12: ⌘O, ⌘R, ⌘Z, ⌘0, M/R/S/F, drop from Files, Pencil grabs with fine snapping; ⌘P and ⌘1–5 wait for Print and the other modes; Pencil untested on a device)
-- [ ] Slice result → send through the printer's connector, or export (flow 1) → write `slice.json` (engine id and version, SlicerKit version, profile hashes) + `hardware.md` into the iteration folder; provenance also in the 3MF's metadata if S17 says it survives (D-42)
+- [x] Slice result → send through the printer's connector, or export (flow 1) → write `slice.json` (engine id and version, SlicerKit version, profile hashes) + `hardware.md` into the iteration folder; provenance also in the 3MF's metadata if S17 says it survives (D-42) (2026-12-11, forge-ios#35)
 - [ ] Hardware snapshot editor (nozzle, hotend, extruder, bed, material) in Printer → Hardware
 - [ ] Ask SlicerKit for what the slice screen needs (object labels, arrange/orient, supports) → its M2
 
@@ -153,16 +153,16 @@ Goal: Lock Screen progress and alerts with the app closed.
 
 ## Create: camera first, every method fused (D-45)
 - [ ] UX review of camera-first capture (Polycam, KIRI Engine, Apple's Object Capture sample, Measure) in `research/ux-landscape.md`
-- [ ] Create opens to a live camera (AVFoundation + ARKit): describe overlay with suggestions, tap-to-measure, dimension prompts, capture tips and indicators
+- [x] Create opens to a live camera (AVFoundation + ARKit): describe overlay with suggestions, tap-to-measure, dimension prompts, capture tips and indicators (2026-12-11, forge-ios#37)
 - [ ] Fusion model: photos, LiDAR, measurements and AI into one model; each critical dimension shows its source and confidence
-- [ ] Modes along the bottom (Measure, Scan, Describe, Hybrid, Custom), the AI control (Off · Help · Lead) and AI labels; Measure, Scan and Custom fully usable without AI (D-45 update)
+- [x] Modes along the bottom (Measure, Scan, Describe, Hybrid, Custom), the AI control (Off · Help · Lead) and AI labels; Measure, Scan and Custom fully usable without AI (D-45 update) (2026-12-11, forge-ios#37)
 - [ ] Cloud AI (generation, gap-filling) behind an opt-in, ready to become the subscription (D-38)
 
 ## Phase 4: Scanning (M/L)
 Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 - [ ] **Spike S2:** USDZ → STL (verify `metersPerUnit`, ×1000, Y-up → Z-up); measure scale error on known objects (20 mm cube, 30 mm d20, a hand-sized object)
 - [ ] Guided capture (`ObjectCaptureView`/`ObjectCaptureSession`) with over-capture + checkpoint → `captures/` in the project folder (`request.json` marks "detailed")
-- [ ] Quick on-device reconstruction (`.reduced`) as a coverage check + preview
+- [x] Quick on-device reconstruction (`.reduced`) as a coverage check + preview (2026-12-11, forge-ios#41, with photo import and coverage guidance)
 - [ ] **Spike S8 / Mac helper (D-19):** shares the iCloud container; watches for detailed captures; reconstructs `.raw`/`.full`; writes the model + `status.json` back; pushes "scan ready" via the hub; compare detail and time vs on-device
 - [ ] Capture cleanup: offer to delete capture images once the Mac model exists (iCloud storage)
 - [ ] Repair on device first: watertight, floor removal, hole fill, decimate to the triangle budget, orient flat side down (SlicerKit mesh checks + Manifold); hub `/v1/repair` only for meshes too big or broken for the device (Orca 2.5's `--repair` and `--ground-largest-face`, trimesh/manifold3d)
@@ -233,7 +233,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 ## Our own engine (D-32): starting now, in parallel
 - [x] Alex: licence and timing (question 15): right after the MVP; **MPL-2.0**, clean-room (2026-12-10)
 - [ ] Aim: the store build's on-device engine once the scoreboard says its prints are good enough, then a paid store build (D-38); first targets draft previews, quick estimates, bounded-memory slices
-- [ ] Alex: where our engine's code lives (its own repo or a folder in SlicerKit), before N0; contributions take the Forge CLA either way (D-32)
+- [x] Alex: where our engine's code lives (its own repo or a folder in SlicerKit), before N0; contributions take the Forge CLA either way (D-32) (decided 2026-12-10: `SlicerKit/engines/native`, AGPL-3.0 or commercial)
 - [ ] Define the scoreboard bar for "good enough for the store": the fixtures, profiles and test prints our engine must match (D-41)
 - [ ] Swap the store build's engine (one engine package for another behind the seam), with Orca kept in the open build and on the hub
 - [ ] While integrating Orca (Phase 2b): note what we'd do differently in SlicerKit `docs/native-engine.md`
