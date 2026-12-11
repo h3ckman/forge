@@ -9,4 +9,5 @@ Plans for work that spans sessions: one file per topic (`pressure-advance.md`), 
 The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/`](done/).
 - [shared-viewport.md](shared-viewport.md): one 3D viewport for every 3D view (D-52, SlicerKit#36), in progress
 - [benchmarks.md](benchmarks.md): benchmarks across Forge on existing tools (D-54, forge#31), in progress
+- [wgpu-viewport.md](wgpu-viewport.md): one wgpu renderer for every 3D view (D-56, ViewportKit#9), proposed
 - [repo-lines-and-rust.md](repo-lines-and-rust.md): SlicerKit makes G-code, ViewportKit shows 3D, one Rust library in the app (D-55, forge#32), in progress

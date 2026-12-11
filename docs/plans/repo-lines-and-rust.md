@@ -10,7 +10,7 @@
 | 1 | Link spike: link the native engine, the wgpu renderer and the readers (each its own static library) into one iOS app. Record duplicate symbols, the size of the duplicated Rust runtime, and whether one combined library fixes both | forge-ios | not started |
 | 2 | `docs/components.md`: every piece, repo, language, licence, platforms, users | forge | not started |
 | 3 | `docs/guides/rust.md`: one toolchain pin, UniFFI version, crate layout, fuzzing, NOTICE, binary releases; both repos follow it | forge, SlicerKit, ViewportKit | not started |
-| 4 | Move the renderer: `gpu/sk-gcode-render` → ViewportKit `rust/`, with the move buffer in ViewportKit's spec. GCodeKit writes the buffer; SlicerKit's G-code view uses ViewportKit's renderer. Benchmarks and snapshots move with it. SK-31/SK-32 and VK decisions updated | ViewportKit, SlicerKit | not started |
+| 4 | Move the renderer: `gpu/sk-gcode-render` → ViewportKit `rust/`, with the move buffer in ViewportKit's spec. GCodeKit writes the buffer; SlicerKit's G-code view uses ViewportKit's renderer. Benchmarks and snapshots move with it. SK-31/SK-32 and VK decisions updated. Scheduled as step 2 of [wgpu-viewport](wgpu-viewport.md) (D-56, proposed) | ViewportKit, SlicerKit | not started |
 | 5 | The combined Rust library in forge-ios: one crate depending on the packages' crates, built in CI, linked instead of their separate binaries; app size measured before and after | forge-ios | not started |
 | 6 | Docs pass: AGENTS/CLAUDE scope lines in SlicerKit and ViewportKit, D-52, D-53, architecture docs | all | not started |
 
