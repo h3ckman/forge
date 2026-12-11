@@ -1,22 +1,21 @@
 # SPDX-License-Identifier: MPL-2.0
-# The docs check (D-46): links, doc length, status lines, finished plans.
+# The docs check (D-46, docs/plans/docs-check.md): fails on broken links and merge markers, warns on
+# the rest. On pull requests it also warns when a doc that mentions a changed file wasn't updated.
 # Runs here on every push and pull request, and is called by the other Forge repos:
 #   jobs:
 #     docs:
 #       uses: h3ckman/forge/.github/workflows/docs-check.yml@main
-# Warnings only for now; pass `with: { strict: true }` once a repo is clean.
+# The same check runs before every commit through each repo's .githooks/pre-commit.
 name: Docs check
 
 on:
   push:
     branches: [main]
-    paths: ["**.md", "tools/docs/**", ".github/workflows/docs-check.yml"]
   pull_request:
-    paths: ["**.md", "tools/docs/**", ".github/workflows/docs-check.yml"]
   workflow_call:
     inputs:
       strict:
-        description: Fail on findings instead of warning
+        description: Fail on warnings too
         type: boolean
         default: false
       exempt:
@@ -35,6 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: repo
+          fetch-depth: 0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: h3ckman/forge
@@ -44,7 +44,9 @@ jobs:
         env:
           STRICT: ${{ inputs.strict && '--strict' || '' }}
           EXEMPT: ${{ inputs.exempt }}
+          SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: |
           set -f; args=()
           for glob in $EXEMPT; do args+=(--exempt "$glob"); done
+          if [ -n "$SINCE" ]; then args+=(--since "$SINCE"); fi
           python3 forge-tools/tools/docs/check.py repo $STRICT "${args[@]}"

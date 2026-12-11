@@ -1,6 +1,6 @@
 # Plan: a docs check that fails on the obvious and warns on the rest ([h3ckman/forge#41](https://github.com/h3ckman/forge/issues/41))
 
-**Status:** not started (planned 2026-12-11) · **Updated:** 2026-12-11
+**Status:** in progress (started 2026-12-11) · **Updated:** 2026-12-11
 
 **Goal:** `tools/docs/check.py` catches doc mistakes before they're pushed. It fails on things that are plainly wrong and warns when a change probably needs a doc touched. It runs before every commit, so GitHub's docs check almost never fails and costs no extra CI cycles.
 
@@ -26,8 +26,8 @@
 ## Steps
 | # | Step | Repo | State |
 |---|---|---|---|
-| 1 | Fail/warn tiers, index and status consistency, merge markers, related docs found from the docs' own references, log and README-date warnings, wording drift | forge | not started |
-| 2 | `.githooks/pre-commit` (docs check plus gitleaks), `.gitattributes` union rule, CLAUDE.md note; turn it on in the checkout | forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore | not started |
+| 1 | Fail/warn tiers, index and status consistency, merge markers, related docs found from the docs' own references, log and README-date warnings, wording drift | forge | done |
+| 2 | `.githooks/pre-commit` (docs check plus gitleaks), `.gitattributes` union rule, CLAUDE.md note; turn it on in the checkout | forge, forge-ios, forge-android, SlicerKit, ViewportKit (not OrcaCore: upstream's docs, own layout) | in progress |
 | 3 | SlicerKit: split `docs/session-log.md` into monthly `docs/log/` files | SlicerKit | not started |
 | 4 | Only if the related-docs warnings are noisy: an optional `docs/doc-map.json` to add or silence pairs | any | later |
 
