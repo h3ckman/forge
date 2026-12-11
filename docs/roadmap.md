@@ -104,6 +104,7 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [ ] AI layer (D-51): instruction sets, tools and output schemas as data; `AIProvider` with on-device first, then the user's own account; one eval set across providers
 - [ ] Spike: on-device models compared on our eval sets (Apple's model, with an adapter, open models in llama.cpp; old iPhone and mid-range Android), then decide on an optional offline AI pack (D-51)
 - [ ] System integration (`research/apple-frameworks.md`), first: Live Activities and notifications for print progress, Quick Look previews for STL/3MF/G-code, the share extension, App Intents
+- [ ] G-code renderer on wgpu (D-53, SlicerKit): one renderer for iPhone, Android and the web; replaces the Metal one once its benchmarks match
 - [ ] Metal, used to the full (`research/apple-frameworks.md`): live LiDAR + photo fusion in Create (measurements and coverage as you move), print-risk heatmaps on the model, live template previews, print simulation; GPU slicing paths in our engine, benchmarked (SlicerKit `native-engine.md`)
 - [ ] Printer doctor (D-50): portable checks (job end cause, heater glitches, MCU timing) over Moonraker logs and history; a summary card on failed jobs; preflight warnings; then AI questions over the findings
 - [x] App guides overlay, the first-launch welcome and the first tips (D-49, forge-ios#45)

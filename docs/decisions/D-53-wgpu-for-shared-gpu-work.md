@@ -1,0 +1,15 @@
+# D-53 · wgpu for GPU work shared across platforms
+
+**Status:** Decided (Alex, 2026-12-11) · **Updated:** 2026-12-11
+
+**Decision:** GPU code that every platform needs is written once in Rust on **wgpu** (MIT/Apache-2.0, the Rust WebGPU implementation) with WGSL shaders, running on Metal (iPhone, iPad, Mac), Vulkan (Android) and WebGPU (the web app, D-29). First: SlicerKit's G-code renderer, which replaces the Metal-only renderer (SlicerKit SK-31) once it matches its benchmarks. Later on the same stack: print simulation, analysis heatmaps where they're GPU-heavy, and GPU paths in our engine (D-32).
+
+**What stays native:** the viewport's camera, gestures and overlays (ViewportKit, D-52; SwiftUI and UIKit on Apple, Compose on Android, matched by a spec with test vectors), and model rendering (RealityKit on Apple for its lighting, selection and AR; Filament on Android). So there are two renderers behind ViewportKit's renderer protocol: models (native) and G-code (wgpu, shared).
+
+**Shape:** a Rust crate in SlicerKit beside the native engine (same toolchain, CI and release flow); it owns its drawing surface (a `CAMetalLayer` on Apple, a `SurfaceView` on Android, a canvas on the web) and receives the camera from ViewportKit each frame and GCodeKit's move buffer (28 bytes a move) without copying. Shipped as binaries the same way as engine releases: an XCFramework for SwiftPM, an AAR for Maven, wasm for npm (D-40). No new repo; a general "host any wgpu renderer" layer waits until there's a second wgpu renderer.
+
+**Why:** Android is coming soon and the web after it; a Metal-only renderer would be written two more times. wgpu translates to Metal underneath at close to native speed, and the family already uses Rust (the engine).
+
+**Gate:** the wgpu renderer replaces the Metal one only when it's no worse on SlicerKit's preview benchmarks (first frame, scrub, orbit with every layer) on the same devices; the numbers go on the scoreboard.
+
+**Open:** whether ViewportKit's file readers are Rust shared with Android too (questions.md 21).
