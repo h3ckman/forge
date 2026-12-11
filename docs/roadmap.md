@@ -101,6 +101,7 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [ ] Machine profile proposed from discovery (Moonraker `axis_maximum`, PrusaLink printer type, Bambu model)
 - [ ] Onboarding says "a Pi is an upgrade": `infra/pi` presented as "make your printer a Klipper printer"
 - [ ] Guidance framework first (D-49): TipKit with Forge's rules and style, `AssistantSheet`, the content format in `design/guidance/`, Help pages; then user paths
+- [ ] AI layer (D-51): instruction sets, tools and output schemas as data; `AIProvider` with on-device first, then the user's own account; one eval set across providers
 - [ ] Printer doctor (D-50): portable checks (job end cause, heater glitches, MCU timing) over Moonraker logs and history; a summary card on failed jobs; preflight warnings; then AI questions over the findings
 - [ ] Printer setup assistant (D-48, on D-49's framework): checks recommended settings, explains, applies with consent (diff, backup, undo) or shows how; starts with the empty-discovery tip (forge-ios#27)
 - [ ] After 1.0: USB serial (Android OTG first; spike S18 for iPad USBDriverKit), ESP3D-style Wi-Fi boards
