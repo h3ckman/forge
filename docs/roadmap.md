@@ -99,7 +99,8 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [ ] Bambu LAN connector, Developer Mode only, opt-in with the trade-off explained; never bypassing authorization
 - [ ] Machine profile proposed from discovery (Moonraker `axis_maximum`, PrusaLink printer type, Bambu model)
 - [ ] Onboarding says "a Pi is an upgrade": `infra/pi` presented as "make your printer a Klipper printer"
-- [ ] Printer setup assistant (D-48): checks recommended settings, explains, applies with consent (diff, backup, undo) or shows how; starts with the empty-discovery tip (forge-ios#27)
+- [ ] Guidance framework first (D-49): TipKit with Forge's rules and style, `AssistantSheet`, the content format in `design/guidance/`, Help pages; then user paths
+- [ ] Printer setup assistant (D-48, on D-49's framework): checks recommended settings, explains, applies with consent (diff, backup, undo) or shows how; starts with the empty-discovery tip (forge-ios#27)
 - [ ] After 1.0: USB serial (Android OTG first; spike S18 for iPad USBDriverKit), ESP3D-style Wi-Fi boards
 
 ## Phase 2b: Slicing in Forge (M, after G1)
