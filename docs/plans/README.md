@@ -7,3 +7,4 @@ Plans for work that spans sessions: one file per topic (`pressure-advance.md`), 
 - When the work lands (or stops being the plan): move anything lasting into a decision (`../decisions/`) or a kept-current doc, set the status to done or superseded, add an **Outcome:** line, add a line to the log, and `git mv` the plan to [`done/`](done/). Plans are kept, never deleted (D-46).
 
 The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/`](done/).
+- [shared-viewport.md](shared-viewport.md): one 3D viewport for every 3D view (D-52, SlicerKit#36), in progress
