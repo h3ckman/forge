@@ -4,9 +4,9 @@ _Original models Discover lists in [`../originals.json`](../originals.json) as f
 
 | Folder | What it holds |
 |---|---|
-| [`build.py`](build.py) | One function per model on Manifold (the geometry kernel the apps use, Apache-2.0, a build-time tool only): writes the STL and the picture, checks each part is a closed solid standing on Z = 0 that fits the 235 × 235 × 250 mm bed |
+| [`build.py`](build.py) | One function per model on Manifold (the geometry kernel the apps use, Apache-2.0, a build-time tool only): writes the 3MF (each part its own object) and the picture, checks each part is a closed solid standing on Z = 0 that fits the 235 × 235 × 250 mm bed, and writes the file link, size, SHA-256 checksum, dimensions and picture into the item in `originals.json` |
 | [`slice.py`](slice.py) | Slices each model with OrcaSlicer's command line at the reference settings and writes `printing.time` and `printing.weight` into `originals.json` |
-| `models/` | The STL files the apps download (millimetres, Z up, centred) |
+| `models/` | The 3MF files the apps download (millimetres, Z up, centred; zipped, so about a fifth of an STL) |
 | `images/` | The pictures Discover shows, 800 × 800 |
 
 ## Rebuilding
@@ -21,5 +21,5 @@ python3 catalog/originals/slice.py --profiles <OrcaSlicer source>/resources/prof
 ## Adding a model
 1. **Ours only:** an original design, not a copy or a lookalike of someone else's model, character or brand. Open standards (Gridfinity's grid) are fine with our own geometry.
 2. **Printable as it comes:** no supports where the design allows, nothing thinner than two lines (0.8 mm) or a gap under 0.5 mm, flat bottoms, parts laid out on the bed in their print orientation.
-3. Add a function with `@model("<key>")` to `build.py`, a line to `REFERENCE` in `slice.py`, and the item to `originals.json` with `encoding` and `image` pointing at `https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/…`, `size`, `printing` (material, nozzle, parts, settings, notes) and `dateCreated`.
-4. Run both scripts, look at the picture, and run `tools/spec/check.py`. After the merge, forge-ios picks the list up with `sync-catalog.py`.
+3. Add a function with `@model("<key>")` to `build.py`, a line to `REFERENCE` in `slice.py`, and the item to `originals.json` with the words only: `name`, `description`, `instructions` if it needs them, `keywords`, `categories`, `dateCreated`, and `printing` (material, nozzle, parts, settings, notes).
+4. Run both scripts: `build.py` fills in `encoding`, `size` and `image`, `slice.py` the time and weight. Look at the picture and run `tools/spec/check.py`. After the merge, forge-ios picks the list up with `sync-catalog.py`.

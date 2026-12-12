@@ -5,7 +5,7 @@ _Thingforge's own catalogue (D-33): what Discover shows before any site is conne
 | File | What it holds |
 |---|---|
 | [`featured.json`](featured.json) | **Featured** (D-33 stage 3): curated models with links, licences, creators, sizes and printing notes; the today card's stories; the home's rows |
-| [`originals.json`](originals.json) | **Thingforge Originals** (D-33 stage 2): our own models. Designed ones come as files built by [`originals/`](originals/README.md) (STL and picture, print time and weight from slicing); simple shapes the app builds on the device from a recipe (`shape`: its kind, `parameters` and `rules`), so they're adjustable and need no download |
+| [`originals.json`](originals.json) | **Thingforge Originals** (D-33 stage 2): our own models. Designed ones come as files built by [`originals/`](originals/README.md) (3MF and picture, print time and weight from slicing); simple shapes the app builds on the device from a recipe (`shape`: its kind, `parameters` and `rules`), so they're adjustable and need no download |
 | [`categories.json`](categories.json) | The shared category vocabulary. Every source maps its own categories onto these, so browsing works the same across sites |
 
 ## Rules for adding an item

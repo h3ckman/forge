@@ -31,6 +31,11 @@ FILAMENT = "Generic PLA @System"
 REFERENCE: dict[str, dict] = {
     "cable-clips": {"process": "0.12mm Fine @Creality Ender3 Pro 0.4", "set": {}},
     "flagstone-bases": {"process": "0.12mm Fine @Creality Ender3 Pro 0.4", "set": {}},
+    "phone-stand": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
+    "bag-clip": {"process": "0.12mm Fine @Creality Ender3 Pro 0.4", "set": {}},
+    "hex-key-rack": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
+    "dice-tray-hex": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
+    "gyroid-sphere": {"process": "0.12mm Fine @Creality Ender3 Pro 0.4", "set": {}},
     "vase-twist": {
         "process": "0.20mm Standard @Creality Ender3 Pro 0.4",
         "set": {"spiral_mode": "1", "wall_loops": "1", "top_shell_layers": "0", "sparse_infill_density": "0%", "bottom_shell_layers": "4"},
@@ -79,8 +84,8 @@ def slice_one(key: str, index: dict[str, dict], work: Path) -> dict:
         (run / name).write_text(json.dumps(d))
     cmd = [ORCA, "--datadir", str(run / "datadir"), "--load-settings", f"{run / 'machine.json'};{run / 'process.json'}",
            "--load-filaments", str(run / "filament.json"), "--arrange", "1", "--slice", "0", "--export-statistics",
-           "--outputdir", str(run / "out"), str(HERE / "models" / f"{key}.stl")]
-    result = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "TMPDIR": str(run / "tmp")})
+           "--outputdir", str(run / "out"), str(HERE / "models" / f"{key}.3mf")]
+    result = subprocess.run(cmd, capture_output=True, text=True, cwd=run, env={**os.environ, "TMPDIR": str(run / "tmp")})
     stats = run / "out" / "plate_1.statistics.json"
     if result.returncode != 0 or not stats.exists():
         raise SystemExit(f"{key}: Orca failed ({result.returncode}): {(result.stdout + result.stderr)[-800:]}")
