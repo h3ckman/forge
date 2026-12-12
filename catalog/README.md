@@ -5,7 +5,7 @@ _Thingforge's own catalogue (D-33): what Discover shows before any site is conne
 | File | What it holds |
 |---|---|
 | [`featured.json`](featured.json) | **Featured** (D-33 stage 3): curated models with links, licences, creators, sizes and printing notes; the today card's stories; the home's rows |
-| [`originals.json`](originals.json) | **Thingforge Originals** (D-33 stage 2): simple shapes the app builds on the device from a recipe (`shape`: its kind, `parameters` and `rules`), so they're adjustable and need no download |
+| [`originals.json`](originals.json) | **Thingforge Originals** (D-33 stage 2): our own models. Designed ones come as files built by [`originals/`](originals/README.md) (STL and picture, print time and weight from slicing); simple shapes the app builds on the device from a recipe (`shape`: its kind, `parameters` and `rules`), so they're adjustable and need no download |
 | [`categories.json`](categories.json) | The shared category vocabulary. Every source maps its own categories onto these, so browsing works the same across sites |
 
 ## Rules for adding an item
@@ -13,10 +13,10 @@ _Thingforge's own catalogue (D-33): what Discover shows before any site is conne
 - **Files stay where they are:** `encoding[].contentUrl` points at the source; the apps download from there into the person's projects. Nothing is re-hosted.
 - **Sizes are measured:** `encoding[].size` in millimetres, from the file itself; `units` when the file isn't in millimetres (the apps scale on import).
 - **Notes are honest:** `printing.tested: true` only after we've printed it, and then the notes say with what. Until then the notes stick to facts about the file.
-- **Originals** are ours: CC BY-NC-SA 4.0 (D-23), creator Thingforge.
+- **Originals** are ours: CC BY-NC-SA 4.0 (D-23), creator Thingforge. Files and pictures live in [`originals/`](originals/README.md), built by its script; the items point at them on GitHub like Featured points at its sources.
 
 ## File format (version 2)
-`featured.json` and `originals.json` hold `format` (2), `updated`, and `items`: each item is a shared catalogue item, [`spec/catalog-item.schema.json`](../spec/catalog-item.schema.json) ([`catalog-item.md`](../spec/catalog-item.md)), with `id.source` `featured` or `originals` and `id.key` unique in the file. `featured.json` adds `stories[] {id, kicker, title, body, item}` and `sections[] {id, title, subtitle, items[]}`, which name items by their key. Originals carry `shape {kind, parameters, rules}` and no files. `tools/spec/check.py` validates every item and every key a story or section names, in CI. The apps decode the items with the same decoder they use for any source (forge-ios `CatalogKit`'s `CatalogItem`).
+`featured.json` and `originals.json` hold `format` (2), `updated`, and `items`: each item is a shared catalogue item, [`spec/catalog-item.schema.json`](../spec/catalog-item.schema.json) ([`catalog-item.md`](../spec/catalog-item.md)), with `id.source` `featured` or `originals` and `id.key` unique in the file. `featured.json` adds `stories[] {id, kicker, title, body, item}` and `sections[] {id, title, subtitle, items[]}`, which name items by their key. Originals carry either files (`encoding`, `image`, `printing`) or a `shape {kind, parameters, rules}` and no files. `tools/spec/check.py` validates every item and every key a story or section names, in CI. The apps decode the items with the same decoder they use for any source (forge-ios `CatalogKit`'s `CatalogItem`).
 
 Format 1 (to 2026-12-12) wrote items in an authoring shape of their own (`title`, `summary`, `page`, `files[].url`…); [h3ckman/forge#86](https://github.com/h3ckman/forge/issues/86) moved them over.
 

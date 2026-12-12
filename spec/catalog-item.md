@@ -54,7 +54,7 @@ JSON-LD adds `"@context": "https://schema.org"` and `"@type": "3DModel"`; fields
 | Source | `id.source` | Notes |
 |---|---|---|
 | Featured | `featured` | Hand-picked (`catalog/featured.json`); licences are SPDX ids or `public-domain` with `terms` |
-| Originals | `originals` | Built on the device from `shape`; no files, no `url`; CC BY-NC-SA 4.0, creator Thingforge |
+| Originals | `originals` | Designed models as files in forge `catalog/originals/` (built by its script), or simple shapes built on the device from `shape` with no files; no `url`; CC BY-NC-SA 4.0, creator Thingforge |
 | MyMiniFactory | `myminifactory` | Creative Commons models name their CC licence. MyMiniFactory's own licence is `LicenseRef-MyMiniFactory`, name "MyMiniFactory licence", with its rights list ("Download · Share · Maintain License · Credit · Remix · Commercial") as `terms` and the per-object `licenses[]` flags as `commercial` (`commercial-use`) and `derivatives` (`remix`). `paid` from a price above zero. `metrics.views` from `views`, `makes` from the `prints` listed, `creator.image` from `designer.avatar_thumbnail_url` (else `avatar_url`); no modified date or comment count in its API |
 | Thingiverse | `thingiverse` | `derivatives` from `allows_derivatives`; `adult` from `is_nsfw`; `remix` from `is_derivative`; `creator.image` from `creator.thumbnail`. View, comment and remix counts and a modified date are left unmapped until a live answer confirms their names |
 | Any site | | `presupported` when the title or a tag says presupported (or pre-supported) |

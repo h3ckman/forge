@@ -14,3 +14,4 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [docs-check.md](docs-check.md): the docs check fails on the obvious, warns on related docs, runs before commit (forge#41), in progress
 - [release-notes.md](release-notes.md): release notes in every PR, Project views, versions as milestones, metrics (D-57, forge#43), in progress
 - [thingforge-brand-and-release.md](thingforge-brand-and-release.md): the Thingforge name, brand kit, icon, rename and App Store readiness (D-58, forge#60), in progress
+- [originals.md](originals.md): Originals worth printing, built from a script, sliced, pictured (forge#91), in progress
