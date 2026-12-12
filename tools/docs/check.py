@@ -14,10 +14,11 @@ Warn (exit 0 unless --strict):
   outcome     a plan in docs/plans/done/ has no outcome line
   index       a decision or plan is missing from its README, or the README's status differs from the file's
   drift       a doc calls a decision "proposed" after the decision itself says otherwise
+  readme      the README has a status line (a README says what the thing is and how to use it; progress
+              goes in the roadmap and the log)
 With --staged (the pre-commit hook) or --since REF (a pull request), also:
   related     a doc in docs/ or the README mentions a changed file (its path, folder, package or file name) but wasn't changed
   log         code changed but the repo's log didn't
-  readme      code changed and the README's "Status (date)" is more than 14 days old
 
 Reads the files git tracks (so build output and ignored files are skipped). Links that leave the repo
 (side-by-side repos) and web links are not checked. Inside GitHub Actions the findings are also printed
@@ -26,7 +27,6 @@ as annotations. Python 3 standard library only.
 from __future__ import annotations
 
 import argparse
-import datetime
 import fnmatch
 import os
 import re
@@ -46,7 +46,7 @@ OUTCOME = re.compile(r"^\s*(?:\*\*|_)?\s*Outcome\s*:", re.IGNORECASE)
 FINISHED = re.compile(r"^(done|finished|landed|completed?|superseded|abandoned|dropped)\b", re.IGNORECASE)
 GENERATED = re.compile(r"\bgenerated\b", re.IGNORECASE)
 CONFLICT = re.compile(r"^(<{7}|>{7})( |$)")
-README_DATE = re.compile(r"Status \((\d{4}-\d{2}-\d{2})\)")
+README_STATUS = re.compile(r"^\s*(?:>\s*)?(?:\*\*|_)?\s*Status\b", re.IGNORECASE)
 DECISION_ID = re.compile(r"^([A-Z]+-\d+)")
 INDEX_FILES = {"README.md", "questions.md"}
 # Top folders whose second level is a package or module that docs refer to by name.
@@ -246,13 +246,13 @@ def check_changes(root: Path, texts: dict[str, list[str]], changed: list[str], r
     if logs and not any(p.startswith("docs/log/") or p == "docs/session-log.md" for p in changed):
         report("log", root / sorted(logs)[-1], 1, "code changed but the log has no new entry")
 
-    readme = texts.get("README.md")
-    if readme:
-        for n, line in enumerate(readme, 1):
-            m = README_DATE.search(line)
-            if m and (datetime.date.today() - datetime.date.fromisoformat(m.group(1))).days > 14 and "README.md" not in touched:
-                report("readme", root / "README.md", n, f"status line dated {m.group(1)}, over 14 days old")
-                break
+
+def check_readme(root: Path, texts: dict[str, list[str]], report) -> None:
+    """A README says what the thing is and how to use it, not how far along it is."""
+    for n, line in enumerate(texts.get("README.md", []), 1):
+        if README_STATUS.match(line):
+            report("readme", root / "README.md", n, "status line in the README: progress goes in the roadmap and the log")
+            break
 
 
 def main() -> int:
@@ -280,6 +280,7 @@ def main() -> int:
         check_file(root, path, lines, args, report)
     statuses = check_indexes(root, texts, report)
     check_drift(root, texts, statuses, report)
+    check_readme(root, texts, report)
     changed = changed_files(root, args.staged, args.since)
     if changed:
         check_changes(root, texts, changed, report)

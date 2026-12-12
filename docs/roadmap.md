@@ -6,7 +6,7 @@ Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-wee
 | Gate | What's true | Unblocks |
 |---|---|---|
 | **G1** | SlicerKit 0.1.0 with its OrcaSlicer engine is published on GitHub: tags, the engine binary attached to the release, DocC online, the sample app building from the releases (D-31, SlicerKit SK-26) | Phase 2b |
-| **G2** | SlicerKit 0.2.0 with SlicerKitPrusa is published, and both engines pass SlicerKit's conformance kit in one app | Phase 2c in Forge |
+| **G2** | SlicerKit 0.2.0 with SlicerKitPrusa is published, and both engines pass SlicerKit's conformance kit in one app | Phase 2c in Thingforge |
 | **Beta** | Thingforge public beta on TestFlight: the beta bar in D-43 (import → slice on device → preview → send through Moonraker or OctoPrint, or export → Printer tab → projects with slice records), as Thingforge (D-58) | Maker launch (D-43) |
 | **Store** | A free App Store release with Orca on device (D-38, confirmed by Alex 2026-12-10) | Store launch |
 | **Own engine in the store** | Our own MPL engine passes the scoreboard's bar for everyday prints and becomes the store build's on-device engine; a paid store build becomes possible (D-32, D-38) | Paid build |
@@ -23,7 +23,7 @@ Runs alongside the phases. Alex posts; Claude drafts.
 - [ ] **Launch kit:** landing page on [thingforge.app](https://thingforge.app) (GitHub Pages), 60–90 s demo video, iPhone and iPad screenshots, privacy policy ("collects nothing"), App Store privacy labels, an honest limits page, licences and a source link in the app
 - [x] `CONTRIBUTING.md` in each repo with its terms (2026-12-10: forge and SlicerKit DCO, forge-android CLA; forge-ios's in [h3ckman/forge-ios#11](https://github.com/h3ckman/forge-ios/pull/11)); OrcaCore keeps OrcaSlicer's own
 - [ ] `good first issue` labels on real starter issues (connectors, profiles)
-- [ ] Forge CLA: draft text in [`CLA.md`](../CLA.md) (2026-12-10); Alex fills in the owner, a lawyer reviews it once, add the employer version; then CLA Assistant Lite in `forge-ios`, `forge-android` and our engine's repo, on before the first outside PR can be merged (D-23)
+- [ ] The CLA: draft text in [`CLA.md`](../CLA.md) (2026-12-10); Alex fills in the owner, a lawyer reviews it once, add the employer version; then CLA Assistant Lite in `forge-ios`, `forge-android` and our engine's repo, on before the first outside PR can be merged (D-23)
 - [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
 - [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); a fallback build ready (hub slicing, later our own engine). ~~Alex confirms D-38's store engine~~ (2026-12-10: Orca now, our own engine next)
 - [ ] **Store gate:** free App Store release; posts for r/ipad, r/iosapps, Product Hunt; reach out to YouTube makers who review apps
@@ -101,7 +101,7 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [ ] Bambu LAN connector, Developer Mode only, opt-in with the trade-off explained; never bypassing authorization
 - [ ] Machine profile proposed from discovery (Moonraker `axis_maximum`, PrusaLink printer type, Bambu model)
 - [ ] Onboarding says "a Pi is an upgrade": `infra/pi` presented as "make your printer a Klipper printer"
-- [x] Guidance framework first (D-49): TipKit with Forge's rules and style, `WalkthroughSheet`, the content format in `design/app-guides/`, Help pages; then user paths (2026-12-11: framework forge-ios#32; renamed app guides; first paths and the welcome in forge-ios#48)
+- [x] Guidance framework first (D-49): TipKit with Thingforge's rules and style, `WalkthroughSheet`, the content format in `design/app-guides/`, Help pages; then user paths (2026-12-11: framework forge-ios#32; renamed app guides; first paths and the welcome in forge-ios#48)
 - [x] AI layer (D-51): instruction sets, tools and output schemas as data; `AIProvider` with on-device first, then the user's own account; one eval set across providers (2026-12-11, forge-ios#39)
 - [x] Spike: on-device models compared on our eval sets (Apple's model, with an adapter, open models in llama.cpp; old iPhone and mid-range Android), then decide on an optional offline AI pack (D-51) (2026-12-11: done as the model pick; Qwen3.5 2B ships via llama.cpp, forge-ios#44; Apple's model run still to record)
 - [x] App Store size measured on every forge-ios PR and kept under budget: 100 MB worst-case download, Apple's cellular limit 200 MB (forge-ios `docs/app-size.md`, [h3ckman/forge-ios#53](https://github.com/h3ckman/forge-ios/issues/53)). New native pieces (ViewportKit, the wgpu G-code renderer) ship device-only, symbols stripped, Rust in release profiles with LTO and `strip`.
@@ -112,11 +112,11 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [x] Printer doctor (D-50): portable checks (job end cause, heater glitches, MCU timing) over Moonraker logs and history; a summary card on failed jobs; preflight warnings; then AI questions over the findings (first checks, health status, job summary, preflight warning and log viewer: 2026-12-11, forge-ios#43; AI explanation later)
 - [x] App guides overlay, the first-launch welcome and the first tips (D-49, forge-ios#45)
 - [ ] The printer setup walkthrough (D-48); walkthroughs across real screens with the overlay; "what's new"
-- [x] First-launch welcome (D-49): skippable; what Forge is (private, on device); optional quick setup (AI model, printer, projects folder, tips); optional site links; mini tour as tips
+- [x] First-launch welcome (D-49): skippable; what Thingforge is (private, on device); optional quick setup (AI model, printer, projects folder, tips); optional site links; mini tour as tips
 - [ ] Printer setup assistant (D-48, on D-49's framework): checks recommended settings, explains, applies with consent (diff, backup, undo) or shows how; starts with the empty-discovery tip (forge-ios#27)
 - [ ] After 1.0: USB serial (Android OTG first; spike S18 for iPad USBDriverKit), ESP3D-style Wi-Fi boards
 
-## Phase 2b: Slicing in Forge (M, after G1)
+## Phase 2b: Slicing in Thingforge (M, after G1)
 Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built on the published packages.
 - [x] Add SlicerKit at its published version (products `SlicerKit`, `SlicerKitOrca`) (`upToNextMinor` from 0.1.0; `Package.resolved` pins them); a small Forge seam around `SlicingSession` so tests use a fake `SlicingEngine`; one smoke test with the real engine (2026-12-11: pinned by URL at 0.0.1, forge-ios#21; moving to 0.0.2 in forge-ios#52; 0.1.0 when released)
 - [ ] Profiles: Orca's Creality Ender-3 Pro machine profile + Alex's Cura settings mapped to process/filament profiles (0.12 detail PLA+, 0.2 standard PLA+, …) in `profiles/`; import/export (upstream Orca profiles until our own library, D-44, is ready)
@@ -215,7 +215,7 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 - [ ] Search across sites (after 1.0): official APIs only; per-user sign-in or a hub proxy, never keys in the app
 
 ## 1.0: the all-in-one bar (D-24)
-"Reasonably feature-complete" means Forge alone covers a hobbyist's whole loop, on iPhone and iPad, without a computer:
+"Reasonably feature-complete" means Thingforge alone covers a hobbyist's whole loop, on iPhone and iPad, without a computer:
 - **Discover:** Saved, Featured, and Originals, each with fit and print-time estimates for your printer; import from any link or the share sheet with license and attribution kept.
 - **Create:** import STL, 3MF, and OBJ; scan (quick on device, detailed via Mac optional); design from templates with parameters, helped by the on-device model.
 - **Prepare:** multiple objects and plates; move/rotate/scale, lay flat, arrange, auto-orient; per-object settings and modifiers; supports (normal and tree); brim, skirt, seam; profile library with import/export; common settings plus the engine's full settings list, rendered from its schema.
@@ -236,7 +236,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 ## Our own engine (D-32): starting now, in parallel
 - [x] Alex: licence and timing (question 15): right after the MVP; **MPL-2.0**, clean-room (2026-12-10)
 - [ ] Aim: the store build's on-device engine once the scoreboard says its prints are good enough, then a paid store build (D-38); first targets draft previews, quick estimates, bounded-memory slices
-- [x] Alex: where our engine's code lives (its own repo or a folder in SlicerKit), before N0; contributions take the Forge CLA either way (D-32) (decided 2026-12-10: `SlicerKit/engines/native`, AGPL-3.0 or commercial)
+- [x] Alex: where our engine's code lives (its own repo or a folder in SlicerKit), before N0; contributions take the CLA either way (D-32) (decided 2026-12-10: `SlicerKit/engines/native`, AGPL-3.0 or commercial)
 - [ ] Define the scoreboard bar for "good enough for the store": the fixtures, profiles and test prints our engine must match (D-41)
 - [ ] Swap the store build's engine (one engine package for another behind the seam), with Orca kept in the open build and on the hub
 - [ ] While integrating Orca (Phase 2b): note what we'd do differently in SlicerKit `docs/native-engine.md`
