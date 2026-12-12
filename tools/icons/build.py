@@ -12,7 +12,8 @@ Outputs, all regenerated (don't edit by hand), under design/brand/icon/export/:
   ios-asset-catalog/  AppIcon-1024.png (the full icon) and AppIcon-1024-tinted.png (mono source)
   appstore/           AppStore-1024.png (no transparency, as App Store Connect requires)
   web/                favicons, apple-touch-icon, PWA and maskable icons
-  github/             icon-512.png and mark-512.png (the anvil and spark on transparency)
+  github/             icon-512.png, mark-512.png (the anvil and spark on transparency) and
+                      social-preview-1280x640.png (the repos' social preview: the mark on the background)
   android/            adaptive-icon foreground, background and monochrome, and the Play Store icon
   preview/            preview.png: the icon at every size, rounded, plus the tinted look
 
@@ -116,7 +117,9 @@ def main() -> int:
         magick(full, "-resize", "512x512", dirs["github"] / "icon-512.png")
         magick(mark, "-trim", "+repage", "-resize", "460x460", "-background", "none", "-gravity", "center",
                "-extent", "512x512", dirs["github"] / "mark-512.png")
-        count += 2
+        magick("-size", "1280x640", f"gradient:{BACKGROUND[0]}-{BACKGROUND[1]}", "(", mark, "-resize", "560x560", ")",
+               "-gravity", "center", "-composite", dirs["github"] / "social-preview-1280x640.png")
+        count += 3
 
         android = dirs["android"]
         # Adaptive icon: 108 dp canvas, the inner 72 dp is always shown, so the mark sits in 2/3.

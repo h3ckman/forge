@@ -1,4 +1,4 @@
-# CLAUDE.md — Forge (working name)
+# CLAUDE.md — Forge, the project behind Thingforge
 
 Instructions for Claude Code in this repo. Keep this file short; the detail lives in `docs/`.
 
@@ -6,6 +6,8 @@ Instructions for Claude Code in this repo. Keep this file short; the detail live
 Run `/kickoff` (`.claude/skills/kickoff/SKILL.md`): read the docs, check them against this machine, and write your interpretation, plan, and doubts in plan mode before changing anything. The order of work across the repos, the gates, and the kickoff prompts are in `docs/guides/working-with-claude.md`.
 
 ## What we're building
+**Thingforge** ("Thingforge: Make It Real", thingforge.app, IDs `app.thingforge`) is the product people see; **Forge** is the project's internal name: repos, Swift modules, targets, schemes and these docs keep it, and users never see it (D-58).
+
 An independent, all-in-one 3D-printing studio for iPhone and iPad, on device and private by default (D-24), first for Alex's Creality Ender 3 Pro:
 **scan or describe an object → printable model → slice on the device → print (at home or away) → versioned record of every iteration.**
 

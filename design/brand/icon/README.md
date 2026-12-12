@@ -34,7 +34,7 @@ Run `python3 tools/icons/build.py` (needs ImageMagick 7: `brew install imagemagi
 | `ios-asset-catalog/AppIcon-1024-tinted.png` | 1024 | Greyscale source for the tinted and clear looks: the spark brightest |
 | `appstore/AppStore-1024.png` | 1024 | App Store Connect (no transparency) |
 | `web/` | 16–512 | `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` |
-| `github/` | 512 | `icon-512.png` (the full icon) and `mark-512.png` (anvil and spark on transparency) |
+| `github/` | 512, 1280×640 | `icon-512.png` (the full icon, shown in the READMEs), `mark-512.png` (anvil and spark on transparency) and `social-preview-1280x640.png` (the forge and forge-ios repos' social preview) |
 | `android/` | 432, 512 | Adaptive-icon foreground, background and monochrome; Play Store icon |
 | `preview/preview.png` | | The icon rounded at 360, 180, 120, 87, 58 and 40 px on light and dark, plus the tinted look |
 
