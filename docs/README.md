@@ -20,6 +20,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | [`platforms.md`](platforms.md) | What's shared across iOS, Android, and the web, and what's native |
 | [`design-pipeline.md`](design-pipeline.md) | Model creation on device and opt-in AI |
 | [`scanning.md`](scanning.md) | Scan quality, quick vs detailed path, the Mac helper |
+| [`content-policy.md`](content-policy.md) | What Discover shows and filters, reports and hiding, licences and credit for every source |
 
 **Guides** (how-to, kept current)
 
@@ -27,6 +28,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 |---|---|
 | [`guides/print-server.md`](guides/print-server.md) | What the Pi setup does, step by step (the scripts are in `infra/pi`) |
 | [`guides/orca-cli.md`](guides/orca-cli.md) | OrcaSlicer's command line, for the hub and tests; exact flags per version in [`guides/orca-cli-flags.md`](guides/orca-cli-flags.md) (generated) |
+| [`guides/catalogue-sources.md`](guides/catalogue-sources.md) | Registering Thingforge with MyMiniFactory and Thingiverse, and the email to MyMiniFactory (Alex's steps, D-59) |
 | [`guides/working-with-claude.md`](guides/working-with-claude.md) | Chat ↔ Code relay, start ritual, order of work across repos, kickoff prompts |
 | [`guides/github.md`](guides/github.md) | Issues, the Project, labels, milestones, and the GitHub settings we use (D-37) |
 | [`guides/releases.md`](guides/releases.md) | The release note in every PR, how releases and changelogs are built from it, versions, and the metrics (D-57) |

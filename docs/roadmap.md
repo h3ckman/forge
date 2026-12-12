@@ -209,10 +209,11 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 - [ ] v1 (Phase 1): the tab, Saved, import from links and the share sheet with source/author/license kept
 - [x] Spike S16, desk research (2026-12-09): `research/catalogue-apis.md`. First MyMiniFactory, then Thingiverse; Printables and MakerWorld have no public API
 - [ ] S16 hands-on: register a MyMiniFactory key and a Thingiverse app; test search, object, download, limits, and license fields ([h3ckman/forge#12](https://github.com/h3ckman/forge/issues/12))
-- [ ] Content policy written (what Discover filters, how reports work) before any third-party search
+- [x] Content policy written (what Discover filters, how reports work) before any third-party search; reaching sites without keys decided in D-59 (2026-12-12: `content-policy.md`, `catalog/content-filter.json`, [h3ckman/forge#73](https://github.com/h3ckman/forge/issues/73))
+- [ ] MyMiniFactory and Thingiverse providers with federated search in forge-ios, off until the apps are registered ([h3ckman/forge-ios#105](https://github.com/h3ckman/forge-ios/issues/105)); Alex's registration steps in `guides/catalogue-sources.md`
 - [ ] Featured (after Phase 2b): `catalog/featured.json` in `forge` (links, licenses, test-print notes); each card shows "fits your bed" and an on-device estimate with the current profile; one tap to Print
 - [ ] Originals (with Phase 5): the template library and hand-made models presented in Discover
-- [ ] Search across sites (after 1.0): official APIs only; per-user sign-in or a hub proxy, never keys in the app
+- [ ] Search across sites (after 1.0): official APIs only; each person's own sign-in (D-59), never keys in the app
 
 ## 1.0: the all-in-one bar (D-24)
 "Reasonably feature-complete" means Thingforge alone covers a hobbyist's whole loop, on iPhone and iPad, without a computer:
