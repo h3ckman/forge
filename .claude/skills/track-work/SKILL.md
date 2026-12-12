@@ -5,8 +5,8 @@ description: Track Forge-family work in GitHub issues and the Forge Project (D-3
 Follow `docs/guides/github.md` in the forge repo (`~/Development/forge`). In short:
 
 1. **Before the work:** find its issue (`gh issue list -R h3ckman/<repo> --search "<words>"`), or open one with
-   `python3 ~/Development/forge/tools/github/track.py open <repo> "<title>" --type <task|bug|feature|research|docs|idea> --area <area> --size <S|M|L> [--milestone "<milestone>"] --what "<what and why>" --done "<item; item>" --links "<links>"`.
-   Title: what changes, plain words, no prefix. One `type:`, any `area:` from `tools/github/labels.tsv`. Milestones per repo are listed in the guide.
+   `python3 ~/Development/forge/tools/github/track.py open <repo> "<title>" --type <task|bug|feature|research|docs|idea> --area <area> --size <S|M|L> [--milestone "<milestone>"] --parent forge#<initiative> --what "<what and why>" --done "<item; item>" --links "<links>"`.
+   Title: what changes, plain words, no prefix. One `type:`, any `area:` from `tools/github/labels.tsv`. Milestones (versions) per repo are listed in the guide. Every issue goes under one initiative (`gh issue list -R h3ckman/forge --label initiative`); open a new initiative only for a new outcome.
 2. **Starting:** `track.py start <repo>#<n>` (In progress, this week's iteration, Start date).
 3. **Across sessions:** `track.py note <repo>#<n> "<what moved, what's next, what blocks>"`.
 4. **Every commit:** a first line under ~72 characters; a body saying why; the trailer `Refs h3ckman/<repo>#<n>` (`Fixes …` on the finishing commit). No Claude attribution. In h3ckman/OrcaSlicer: one topic per commit, OrcaSlicer's message style.

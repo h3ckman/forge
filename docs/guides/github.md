@@ -16,7 +16,7 @@ Issues link to docs instead of repeating them.
 ## The lifecycle (every piece of work)
 | Step | What happens | Command (`tools/github/track.py`) |
 |---|---|---|
-| 1. Open | Before the work starts (or as an idea for later): the right form, labels, milestone, Size; it joins the Project as **Backlog** or **Next** | `track.py open forge "Calibrate the Ender on Klipper" --type task --area printer --size M --milestone "Phase 0: Klipper on the Ender" --what "…" --done "PID hotend; PID bed; …"` |
+| 1. Open | Before the work starts (or as an idea for later): the right form, labels, milestone, Size; it joins the Project as **Backlog** or **Next**, under its initiative | `track.py open forge "Calibrate the Ender on Klipper" --type task --area printer --size M --milestone "Phase 0: Klipper on the Ender" --parent forge#55 --what "…" --done "PID hotend; PID bed; …"` |
 | 2. Start | **In progress**, in this week's Iteration | `track.py start forge#8` |
 | 3. Progress | For work over several sessions: a dated progress note | `track.py note forge#8 "PID done: hotend 22.1/1.08/113, bed 70.3/1.2/1028"` |
 | 4. Commit | Every commit references it (format below) | — |
@@ -37,7 +37,7 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 | **Milestone** (repo) | Versions (D-57). forge-ios: Forge 0.1 beta, Forge 0.2 beta · SlicerKit: 0.0.1 and 0.1.0 (closed), 0.1.2, 0.2.0 (G2) · ViewportKit: 0.2.0 · OrcaCore: core-v2.5.3, core-v2.5.3 platforms · forge-android: Forge Android 0.1 · forge: Phase 0 (the Pi setup; closes with its issues) | On open, if it belongs to one |
 | **Labels** | One `type:` (task, bug, feature, research, docs, idea) + any `area:` (printer, pi, slicing, engine-build, discover, scanning, design, ui, ci, licensing, upstream, github) | On open; list in `tools/github/labels.tsv` |
 
-Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level issues are parents.
+**Initiatives (the big picture, D-57):** a handful of issues in forge with the `initiative` label, one per outcome a stakeholder cares about: forge#49 G1: SlicerKit published (done) · forge#50 Forge public beta on TestFlight · forge#51 One 3D viewport for every screen · forge#52 SlicerKit and the Orca engine on every platform · forge#53 Our own slicing engine · forge#54 Forge 1.0: scan, create, and help when prints fail · forge#55 Alex's Ender 3 Pro on Klipper · forge#56 Forge on Android · forge#57 How we build. Every piece of work is a **sub-issue** of one initiative (`track.py open … --parent forge#N`, or the issue's "Parent issue" field), in any repo. An initiative's Status and dates come from its sub-issues (`track.py sync`), and its progress bar is GitHub's. Add an initiative only for a new outcome, such as the store launch when its work starts; an initiative closes when its outcome is true. Big work inside an initiative can have its own sub-issues.
 
 ## Formats
 **Issue title:** what changes, in plain words, no prefix (the repo and labels carry the category). "Calibrate the Ender on Klipper", not "[printer] calibration".
@@ -85,13 +85,14 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 5. *Auto-add sub-issues to project*: on. *Auto-archive items*, *Code changes requested*, *Code review approved*: off.
 6. *Sync with issue status* (under Statuses): off. It links the Status field both ways to GitHub's issue statuses (public preview since 2026-11-23, opt-in since 2026-12-10), so moving a card to Done would close the issue, and the workflows above would set the matching issue status instead of their own value. We don't use issue statuses, `track.py` already keeps Status current, and *Next* has no matching status. Revisit when issue statuses leave preview ([docs](https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issue-statuses)).
 
-**Views** (the tabs at the top; made by the API, finish each with ⋯ › the settings below, then Save; drag Roadmap to the front):
-1. **Roadmap**, Roadmap, filter `size:>=8` (the epics): Dates = Start date → Target date; Group by **Gate**; Markers: milestones and iterations.
-2. **Product map**, Board, filter `is:open`: Column by **Product**; Group by Gate; show Status and Size on cards.
-3. **Releases**, Table: Group by **Milestone**; Sort by Status.
-4. **This week**, Board, filter `iteration:@current OR status:"In progress"`: Column by Status; Slice by Repository.
-5. **Shipped**, Table, filter `is:closed`: Group by **Repository**; Sort by Closed, newest first.
-6. **Backlog** (was "View 1"), Table, filter `is:open`: Group by Status; Sort by Size.
+**Views** (the tabs at the top; made by the API, finish each with ⋯ › the settings below, then Save; drag Overview to the front):
+0. **Overview**, Table, filter `label:initiative`: one row per initiative with Sub-issues progress, Status, Gate, Product and dates. Complete as made; the page for stakeholders.
+1. **Roadmap**, Roadmap, filter `label:initiative`: Dates = Start date → Target date; Group by **Gate**; Markers: milestones and iterations.
+2. **Product map**, Board, filter `is:open -label:initiative`: Column by **Product**; Group by Gate; show Status and Size on cards.
+3. **Releases**, Table, filter `-label:initiative`: Group by **Milestone**; Sort by Status.
+4. **This week**, Board, filter `iteration:@current -label:initiative` (`track.py start` and `close` put items in the current iteration): Column by Status; Slice by Repository.
+5. **Shipped**, Table, filter `is:closed -label:initiative`: Group by **Repository**; Sort by Closed, newest first.
+6. **Backlog** (was "View 1"), Table, filter `is:open -label:initiative`: Group by **Parent issue** (the work under each initiative); Sort by Status.
 
 **Insights** (the chart icon; "New chart"):
 1. **Burn-up per milestone**: Line chart, X-axis **Time** (a historical chart), Y-axis Count of items, Group by Status; one chart per release milestone (filter `milestone:"Forge 0.1 beta"`). GitHub doesn't say whether historical charts are on every plan: if "Time" isn't offered, the metrics page covers the trend.
@@ -100,7 +101,7 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 4. **By gate**: Stacked bar, X-axis Gate, Group by Status.
 5. **By product**: Stacked bar, X-axis Product, Group by Status.
 
-**Status updates** (Project › Status update; also `createProjectV2StatusUpdate` in the API): a short dated note, On track / At risk, at each milestone or every couple of weeks. The first one is from 2026-12-11.
+**Status updates** (Project › Status update; also `createProjectV2StatusUpdate` in the API): a short dated note, On track / At risk, at each milestone or every couple of weeks: a table of the initiatives with their progress and what's next, written for someone outside the work. The first one is from 2026-12-11.
 
 ## Repo settings (done by setup.py)
 Secret scanning with push protection · Dependabot alerts and security updates · private vulnerability reporting · a ruleset on `main` (no deletion, no force-push) and a second, **Release note**, requiring `release-note / check` on pull requests (admins can bypass, so direct pushes still work; D-57) · wiki off · Issues on in the OrcaSlicer fork. Releases with generated notes, GitHub Pages for SlicerKit's DocC, and Discussions come when they're needed.
