@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MPL-2.0
 """Check forge's shared contracts (D-29): every schema in spec/ is a valid JSON Schema, every example
-validates against its schema, and every catalog/ item maps to a valid catalogue item.
+validates against its schema, and every item in catalog/ is a valid catalogue item.
 
 Examples live in spec/examples/<name>.json or spec/examples/<name>/*.json for spec/<name>.schema.json.
 
-catalog/featured.json and catalog/originals.json are written in their own authoring format
-(catalog/README.md); `catalog_item` maps one of their items to spec/catalog-item.schema.json, the
-mapping spec/catalog-item.md documents, so the two can't drift apart.
+catalog/featured.json and catalog/originals.json hold their items in the shared format
+(spec/catalog-item.schema.json, format 2 of the lists, catalog/README.md); each item's id.source
+must name its file, and the Featured stories and sections must name items the list holds.
 
 Needs jsonschema (CI pins it in .github/workflows/spec-check.yml): pip install jsonschema in a venv, then run it.
 """
@@ -19,59 +19,8 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def size(values: list[float] | None) -> dict | None:
-    return dict(zip("xyz", values)) if values and len(values) == 3 else None
-
-
-def catalog_item(source: str, item: dict) -> dict:
-    """One item of catalog/featured.json or catalog/originals.json in the shared format."""
-    out: dict = {"id": {"source": source, "key": item["id"]}, "name": item["title"]}
-    if "summary" in item:
-        out["description"] = item["summary"]
-    if "page" in item:
-        out["url"] = item["page"]
-    if "creator" in item:
-        out["creator"] = item["creator"]
-    out["license"] = item["license"]
-    if item.get("images"):
-        out["image"] = [{"contentUrl": url} for url in item["images"]]
-    if item.get("files"):
-        files = []
-        for f in item["files"]:
-            file = {"name": f["name"], "contentUrl": f["url"], "encodingFormat": f["format"]}
-            if "bytes" in f:
-                file["contentSize"] = f["bytes"]
-            if f.get("units", "mm") != "mm":
-                file["units"] = f["units"]
-            if size(f.get("dimensions")):
-                file["size"] = size(f["dimensions"])
-            files.append(file)
-        out["encoding"] = files
-    if item.get("links"):
-        out["links"] = [{"name": link["title"], "url": link["url"]} for link in item["links"]]
-    if item.get("tags"):
-        out["keywords"] = item["tags"]
-    if item.get("categories"):
-        out["categories"] = item["categories"]
-    if "added" in item:
-        out["datePublished"] = item["added"]
-    if size(item.get("dimensions")):
-        out["size"] = size(item["dimensions"])
-    printing = {}
-    if item.get("tested"):
-        printing["tested"] = True
-    if item.get("notes"):
-        printing["notes"] = item["notes"]
-    if printing:
-        out["printing"] = printing
-    if "shape" in item:
-        shape = {"kind": item["shape"], "parameters": item.get("parameters", [])}
-        if item.get("rules"):
-            shape["rules"] = item["rules"]
-        out["shape"] = shape
-    return out
+# The format of catalog/featured.json and catalog/originals.json; items in it are catalogue items.
+LIST_FORMAT = 2
 
 
 def main() -> int:
@@ -98,11 +47,29 @@ def main() -> int:
         if name == "catalog-item":
             for source in ("featured", "originals"):
                 path = ROOT / "catalog" / f"{source}.json"
-                items = json.loads(path.read_text())["items"]
-                for item in items:
-                    for error in validator.iter_errors(catalog_item(source, item)):
-                        errors.append(f"{path.relative_to(ROOT)}: {item['id']}: {'/'.join(map(str, error.path))}: {error.message}")
-                print(f"{path.relative_to(ROOT)}: {len(items)} item(s) mapped")
+                where = path.relative_to(ROOT)
+                content = json.loads(path.read_text())
+                if content.get("format") != LIST_FORMAT:
+                    errors.append(f"{where}: format is {content.get('format')!r}, expected {LIST_FORMAT}")
+                items = content["items"]
+                keys: set[str] = set()
+                for index, item in enumerate(items):
+                    label = item.get("id", {}).get("key", f"item {index}")
+                    for error in validator.iter_errors(item):
+                        errors.append(f"{where}: {label}: {'/'.join(map(str, error.path))}: {error.message}")
+                    if item.get("id", {}).get("source") != source:
+                        errors.append(f"{where}: {label}: id.source must be {source!r}")
+                    if label in keys:
+                        errors.append(f"{where}: {label}: listed twice")
+                    keys.add(label)
+                for story in content.get("stories", []):
+                    if story["item"] not in keys:
+                        errors.append(f"{where}: story {story['id']}: no item {story['item']!r}")
+                for section in content.get("sections", []):
+                    for key in section["items"]:
+                        if key not in keys:
+                            errors.append(f"{where}: section {section['id']}: no item {key!r}")
+                print(f"{where}: {len(items)} item(s)")
 
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
