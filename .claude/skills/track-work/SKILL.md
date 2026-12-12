@@ -7,14 +7,15 @@ Follow `docs/guides/github.md` in the forge repo (`~/Development/forge`). In sho
 1. **Before the work:** find its issue (`gh issue list -R h3ckman/<repo> --search "<words>"`), or open one with
    `python3 ~/Development/forge/tools/github/track.py open <repo> "<title>" --type <task|bug|feature|research|docs|idea> --area <area> --size <S|M|L> [--milestone "<milestone>"] --what "<what and why>" --done "<item; item>" --links "<links>"`.
    Title: what changes, plain words, no prefix. One `type:`, any `area:` from `tools/github/labels.tsv`. Milestones per repo are listed in the guide.
-2. **Starting:** `track.py start <repo>#<n>` (In progress, this week's iteration).
+2. **Starting:** `track.py start <repo>#<n>` (In progress, this week's iteration, Start date).
 3. **Across sessions:** `track.py note <repo>#<n> "<what moved, what's next, what blocks>"`.
 4. **Every commit:** a first line under ~72 characters; a body saying why; the trailer `Refs h3ckman/<repo>#<n>` (`Fixes …` on the finishing commit). No Claude attribution. In h3ckman/OrcaSlicer: one topic per commit, OrcaSlicer's message style.
-5. **Finished:** `track.py close <repo>#<n> --did "<outcome>" --commits "<shas>" --docs "<files, D-xx>" [--not-done "<…>"] [--followups "<repo>#<n>"]`.
-6. **Log:** the session's entry in `docs/log/<yyyy-mm>.md` links the issues; roadmap lines link their issues; decisions link the issue that raised them.
-7. **Docs pass (D-46):** end every session with a docs pass on what you touched: status lines, links, the log entry, finished plans to `docs/plans/done/`. Check with `python3 ~/Development/forge/tools/docs/check.py <repo>`.
+5. **Every PR:** fill the template's `release-note` block: one line per change for the people who use it (`New:`, `Improved:`, `Fixed:` or `Under the hood:`), or `none` (D-57, `docs/guides/releases.md`). The required `release-note / check` fails without it.
+6. **Finished:** `track.py close <repo>#<n> --did "<outcome>" --commits "<shas>" --docs "<files, D-xx>" [--not-done "<…>"] [--followups "<repo>#<n>"]` (Done, Target date). Dates and Product are never set by hand; `track.py sync` fills any that are missing.
+7. **Log:** the session's entry in `docs/log/<yyyy-mm>.md` links the issues; roadmap lines link their issues; decisions link the issue that raised them.
+8. **Docs pass (D-46):** end every session with a docs pass on what you touched: status lines, links, the log entry, finished plans to `docs/plans/done/`. Check with `python3 ~/Development/forge/tools/docs/check.py <repo>`.
 
-**Running the commands:** the sandbox can't reach GitHub with `gh`. Run them in Alex's Terminal panel (the terminal tools, cwd `~/Development/forge`), batched at natural points (start and end of a chunk of work), and check the output. If no terminal tool is available, list the exact lines for Alex to paste at the end of the turn.
+**Running the commands:** run them with `gh` from the sandbox (cwd `~/Development/forge`) and check the output. If GitHub is out of reach, run them in Alex's Terminal panel, or list the exact lines for Alex to paste at the end of the turn.
 
 **Allowed without asking:** opening, labelling, noting, and closing issues and setting Project fields on h3ckman repos (Alex's standing request). **Ask first:** posting anywhere else (OrcaSlicer upstream, other people's forks), creating repos, deleting issues.
 

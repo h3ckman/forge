@@ -31,10 +31,10 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 | **Status** | Backlog · Next · In progress · Done | `track.py`; closing moves to Done |
 | **Size** (number) | S = 1 (a session or less), M = 3 (a few sessions), L = 8 (multi-week) | On open; the form's "Rough size" |
 | **Iteration** | Weekly, Monday to Sunday, from 2026-12-07 | Set when work starts and when it closes |
-| **Start date / Target date** | Dates | Epics only (Size L, or issues with sub-issues), for the Roadmap view: start = when the work began, target = the planned or actual finish |
+| **Start date / Target date** | Dates: when the work started and when it closed | Automatic (D-57): `track.py start` and `close` set them, and `track.py sync` backfills items closed some other way (a merged PR) from GitHub's own dates. Nobody edits them by hand; a planned target is optional |
 | **Gate** | G1 · G2 · Beta · Store · Own engine · 1.0 (`roadmap.md`) | The gate the item serves, when it serves one (D-57) |
-| **Product** | Forge iOS · Forge Android · SlicerKit · ViewportKit · OrcaCore · Printer/Hub | The product it changes; family-wide work (docs, tracking, decisions) leaves it empty |
-| **Milestone** (repo) | Versions (D-57): "Forge 0.1 beta", "SlicerKit 0.2.0". Today's phase milestones (forge: Phase 0, Phase 1 · forge-ios: Phase 1, Phase 2b, Public beta (TestFlight) · forge-android: After 1.0 · SlicerKit: M0, M1 (G1) · OrcaCore: iOS build) are renamed once Alex agrees to the mapping in `plans/release-notes.md` | On open, if it belongs to one |
+| **Product** | Forge iOS · Forge Android · SlicerKit · ViewportKit · OrcaCore · Printer/Hub | Automatic from the repo (`track.py open` and `sync`); forge's own issues get one only when they serve a product (the Pi setup is Printer/Hub), and family-wide work leaves it empty |
+| **Milestone** (repo) | Versions (D-57). forge-ios: Forge 0.1 beta, Forge 0.2 beta · SlicerKit: 0.0.1 and 0.1.0 (closed), 0.1.2, 0.2.0 (G2) · ViewportKit: 0.2.0 · OrcaCore: core-v2.5.3, core-v2.5.3 platforms · forge-android: Forge Android 0.1 · forge: Phase 0 (the Pi setup; closes with its issues) | On open, if it belongs to one |
 | **Labels** | One `type:` (task, bug, feature, research, docs, idea) + any `area:` (printer, pi, slicing, engine-build, discover, scanning, design, ui, ci, licensing, upstream, github) | On open; list in `tools/github/labels.tsv` |
 
 Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level issues are parents.
@@ -75,10 +75,14 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 - *Auto-close issues with merged linked pull requests* (General): merging a PR closes the issues it links.
 - *Allow GitHub Actions to create and approve pull requests* (Actions › General › Workflow permissions), in SlicerKit and forge-ios: the release-watch and Update SlicerKit workflows open PRs.
 
-**Workflows** (Project › ⋯ › Workflows):
-1. *Auto-add to project*: turn on for each repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore), filter `is:issue,pr is:open`.
-2. *Item closed* → Status Done; *Pull request merged* → Done; *Item reopened* → In progress: turn on.
-3. *Auto-archive items*: off (the history is the point).
+**What's one-time and what isn't:** views, charts and workflows are set once and then follow the items by themselves. Everything that changes per item (Status, Size, Iteration, dates, Product, Gate, milestones) goes through the API, done by `track.py`. Nothing here needs touching again unless a view or chart is added.
+
+**Workflows** (Project › ⋯ › Workflows; a red mark means the workflow needs a value set before it can run):
+1. *Item added to project* → Status **Backlog**.
+2. *Item closed* → **Done**; *Pull request merged* → **Done**; *Item reopened* → **In progress**; *Pull request linked to issue* → **In progress**.
+3. *Auto-close issue* (closes an issue when its Status becomes Done): on.
+4. *Auto-add to project*: on, filter `is:issue,pr is:open`, for each repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore). Each repo needs its own copy of the workflow (⋯ › Duplicate); a personal account may allow only a few, and the issue forms add new issues anyway (`projects: ["h3ckman/1"]`).
+5. *Auto-add sub-issues to project*: on. *Auto-archive items*, *Code changes requested*, *Code review approved*: off.
 
 **Views** (the tabs at the top; made by the API, finish each with ⋯ › the settings below, then Save; drag Roadmap to the front):
 1. **Roadmap**, Roadmap, filter `size:>=8` (the epics): Dates = Start date → Target date; Group by **Gate**; Markers: milestones and iterations.

@@ -4,7 +4,7 @@ The process and every format: [`docs/guides/github.md`](../../docs/guides/github
 
 | File | What |
 |---|---|
-| `track.py` | One command per step of an issue's life: `open`, `start`, `note`, `close`, `status`, `dates`. Sets labels, milestone, and the Project's Status, Size, and Iteration |
+| `track.py` | One command per step of an issue's life: `open`, `start`, `note`, `close`, `status`, `dates`, plus `sync`. Sets labels, milestone, and the Project's Status, Size, Iteration, Product and dates (start and close set the dates; `sync` backfills them) |
 | `setup.py` | One-time (re-runnable) setup: repo settings, labels, milestones, the Forge Project's fields and README, and the issues in `backlog.json`. Dry run by default; `--apply` to do it |
 | `ghlib.py` | Shared helpers over the GitHub CLI (project fields, items, references) |
 | `templates/` | Issue forms and the PR template: the source for every repo's `.github/` |

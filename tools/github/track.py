@@ -11,13 +11,18 @@
                  [--docs "docs/…"] [--not-done "…"]
   track.py status <ref> Backlog|Next|"In progress"|Done
   track.py dates <ref> --start 2026-12-14 --target 2027-01-10
+  track.py sync                             # fill missing Product and dates on every Project item
+
+Dates and Product take care of themselves (D-57): open sets Product from the repo, start sets
+Start date (if empty), close sets Target date to the day it closed, and sync backfills items that
+were closed some other way (a merged PR) from GitHub's own opened and closed dates.
 
 <repo> is forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore (owner h3ckman), or owner/name.
 <ref> is forge#8, h3ckman/forge#8, or an issue URL. Prints the issue URL.
 """
 import argparse, datetime, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ghlib import OWNER, gh, parse_ref, project, item_for, set_field
+from ghlib import OWNER, PRODUCTS, gh, graphql, parse_ref, project, item_for, set_field, field_values
 
 TODAY = datetime.date.today().isoformat()
 
@@ -33,15 +38,50 @@ def body_from(a):
     return "\n\n".join(parts)
 
 
-def fields(repo, number, **values):
+def fields(repo, number, only_if_empty=(), **values):
+    """Set project fields by name; names in only_if_empty keep a value that's already there."""
     p = project()
     if not p:
         print("  (no Forge project; fields skipped)")
         return
     item = item_for(p, repo, number)
+    have = field_values(item) if only_if_empty else {}
     for k, v in values.items():
-        if v is not None:
+        if v is not None and not (k in only_if_empty and have.get(k)):
             set_field(p, item, k, v)
+
+
+def sync():
+    """Fill missing Product, Start date and Target date on every issue in the Project."""
+    p = project()
+    q = """query($login:String!,$c:String){ user(login:$login){ projectV2(number:%d){ items(first:100, after:$c){
+        pageInfo{ hasNextPage endCursor } nodes{ id
+        content{ ... on Issue{ number state createdAt closedAt repository{ name } } }
+        fieldValues(first:30){ nodes{
+          ... on ProjectV2ItemFieldDateValue{ date field{ ... on ProjectV2FieldCommon{ name } } }
+          ... on ProjectV2ItemFieldSingleSelectValue{ name field{ ... on ProjectV2FieldCommon{ name } } } } } } } } } }""" % p["number"]
+    cursor, changed = None, 0
+    while True:
+        page = graphql(q, login=OWNER, **({"c": cursor} if cursor else {}))["user"]["projectV2"]["items"]
+        for it in page["nodes"]:
+            c = it["content"]
+            if not c or "number" not in c:
+                continue
+            have = {v["field"]["name"]: v.get("date") or v.get("name") for v in it["fieldValues"]["nodes"] if v and v.get("field")}
+            want = {"Product": PRODUCTS.get(c["repository"]["name"])}
+            status = have.get("Status")
+            if c["state"] == "CLOSED" or status in ("In progress", "Done"):
+                want["Start date"] = c["createdAt"][:10]
+            if c["state"] == "CLOSED" and c["closedAt"]:
+                want["Target date"] = c["closedAt"][:10]
+            for k, v in want.items():
+                if v and not have.get(k):
+                    set_field(p, it["id"], k, v)
+                    changed += 1
+        if not page["pageInfo"]["hasNextPage"]:
+            break
+        cursor = page["pageInfo"]["endCursor"]
+    print(f"sync: {changed} field(s) filled")
 
 
 def main():
@@ -59,7 +99,12 @@ def main():
     c.add_argument("--not-done", default="")
     st = sub.add_parser("status"); st.add_argument("ref"); st.add_argument("value")
     d = sub.add_parser("dates"); d.add_argument("ref"); d.add_argument("--start"); d.add_argument("--target")
+    sub.add_parser("sync")
     a = ap.parse_args()
+
+    if a.cmd == "sync":
+        sync()
+        return
 
     if a.cmd == "open":
         repo = a.repo if "/" in a.repo else f"{OWNER}/{a.repo}"
@@ -70,13 +115,16 @@ def main():
             args += ["--milestone", a.milestone]
         url = gh(*args)
         number = int(url.rstrip("/").split("/")[-1])
-        fields(repo, number, Status=a.status, Size=a.size, Iteration="current" if a.status == "In progress" else None)
+        started = a.status == "In progress"
+        fields(repo, number, Status=a.status, Size=a.size, Iteration="current" if started else None,
+               Product=PRODUCTS.get(repo.split("/")[1]), **{"Start date": TODAY if started else None})
         print(url)
         return
     repo, number = parse_ref(a.ref)
     ref = f"{repo}#{number}"
     if a.cmd == "start":
-        fields(repo, number, Status="In progress", Iteration="current")
+        fields(repo, number, only_if_empty=("Start date",), Status="In progress", Iteration="current",
+               **{"Start date": TODAY})
         print(f"{ref}: In progress")
     elif a.cmd == "note":
         gh("issue", "comment", str(number), "-R", repo, "--body", f"**Progress ({TODAY}):** {a.text}")
@@ -96,7 +144,8 @@ def main():
             gh("issue", "comment", str(number), "-R", repo, "--body", "\n".join(lines))
         else:
             gh("issue", "close", str(number), "-R", repo, "--reason", "completed", "--comment", "\n".join(lines))
-        fields(repo, number, Status="Done", Iteration="current")
+        fields(repo, number, only_if_empty=("Start date",), Status="Done", Iteration="current",
+               **{"Start date": TODAY, "Target date": TODAY})
         print(f"{ref}: closed")
     elif a.cmd == "status":
         fields(repo, number, Status=a.value)
