@@ -77,12 +77,13 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 
 **What's one-time and what isn't:** views, charts and workflows are set once and then follow the items by themselves. Everything that changes per item (Status, Size, Iteration, dates, Product, Gate, milestones) goes through the API, done by `track.py`. Nothing here needs touching again unless a view or chart is added.
 
-**Workflows** (Project › ⋯ › Workflows; a red mark means the workflow needs a value set before it can run):
+**Workflows** (Project › ⋯ › Workflows; a red mark means the workflow needs a value set before it can run). **Set up 2026-12-12 by Alex, as below:**
 1. *Item added to project* → Status **Backlog**.
 2. *Item closed* → **Done**; *Pull request merged* → **Done**; *Item reopened* → **In progress**; *Pull request linked to issue* → **In progress**.
 3. *Auto-close issue* (closes an issue when its Status becomes Done): on.
 4. *Auto-add to project*: on, filter `is:issue,pr is:open`, for each repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore). Each repo needs its own copy of the workflow (⋯ › Duplicate); a personal account may allow only a few, and the issue forms add new issues anyway (`projects: ["h3ckman/1"]`).
 5. *Auto-add sub-issues to project*: on. *Auto-archive items*, *Code changes requested*, *Code review approved*: off.
+6. *Sync with issue status* (under Statuses): off. *Item closed* and *Item reopened* already move the Status; running both could make them fight over it.
 
 **Views** (the tabs at the top; made by the API, finish each with ⋯ › the settings below, then Save; drag Roadmap to the front):
 1. **Roadmap**, Roadmap, filter `size:>=8` (the epics): Dates = Start date → Target date; Group by **Gate**; Markers: milestones and iterations.
