@@ -138,6 +138,17 @@
     "shape": {
       "$ref": "#/$defs/shape"
     },
+    "generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "For Originals that are a generator preset (D-61, draft; spec/generator.schema.json): which generator and values made it, so Customise opens the generator with them. Sits alongside encoding: the prebuilt files work before and without the generator",
+      "required": ["id", "values"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The generator's id, as in design/generators/<id>.json" },
+        "version": { "type": "integer", "minimum": 1, "description": "The generator version the prebuilt files match" },
+        "values": { "type": "object", "description": "Parameter name to value; others keep the generator's defaults" }
+      }
+    },
     "metrics": {
       "type": "object",
       "additionalProperties": false,
