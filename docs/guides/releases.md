@@ -39,7 +39,7 @@ PRs from before D-57 fall back to their title, categorized by their labels or th
 
 | Repo | How a release is made |
 |---|---|
-| **SlicerKit** | Release PR: `notes.py assemble SlicerKit <last> main --version X.Y.Z --write-changelog CHANGELOG.md --format changelog`, merge; then the **Release** workflow with the version (and an optional intro) tags it and writes the body. Engine binaries (`engine-orca-*`) keep their own releases for now |
+| **SlicerKit** | Release PR: `notes.py assemble SlicerKit <last> main --version X.Y.Z --write-changelog CHANGELOG.md --format changelog`, merge; then the **Release** workflow with the version (and an optional intro) tags it and writes the body. The workflow builds and tests the engine binary and attaches it to the same release; there are no separate `engine-orca-*` releases |
 | **ViewportKit** | `scripts/release-binaries.sh X.Y.Z`, merge the lock files; the **Release** workflow drafts the release with the notes; attach the zips and `SHA256SUMS`, publish |
 | **forge-ios** | Bump `MARKETING_VERSION` in `Config/Base.xcconfig` (SemVer, from 0.1.0); the **Tester release** workflow archives and signs the app, uploads it to TestFlight, creates the pre-release `ios-v<version>` with the notes, `whats-new.txt` and `what-to-test.txt`, and sets the build's What to Test. The build number is the workflow's run number. Only Alex runs it; setup in forge-ios `docs/guides/testflight.md`. App Store submission stays by hand (Alex) |
 | **forge, forge-android** | No releases yet; the notes still go in every PR |
