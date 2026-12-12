@@ -64,7 +64,7 @@ Goal: a daily-driver app for printer control on iPhone and iPad, with projects i
 - [ ] UX review before each Phase 1 screen (D-25, `research/ux-landscape.md`): printer control in Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy; projects and files; first entries recorded ([h3ckman/forge-ios#1](https://github.com/h3ckman/forge-ios/issues/1))
 - [ ] Adaptive shell (`ui-design.md`, `forge-ios/docs/app-structure.md`): sidebar-adaptable `TabView` with **Discover · Create · Projects · Printer** and the Search tab; Settings from a toolbar button; `WorkspaceLayout` (compact / medium / expanded / large from the window width, plus compact height); previews and snapshot tests at every class ([h3ckman/forge-ios#2](https://github.com/h3ckman/forge-ios/issues/2))
 - [ ] Use-what-you-want first run (D-36): "what would you like to do?" instead of a required setup; every feature usable and tested with no printer, no folder, and no hub configured
-- [ ] Discover v1 (D-33): Saved models; import from a link and from the share sheet (share extension), recording source, author, and license in `forge.json`
+- [x] Discover v1 (D-33): Saved models; import from a link and from the share sheet (share extension), recording source, author, and license in `forge.json` (the home over CatalogKit, 2026-12-12: [h3ckman/forge-ios#113](https://github.com/h3ckman/forge-ios/pull/113))
 - [x] Design tokens in forge `design/tokens/` (DTCG, light/dark/increased contrast), the `forge-tokens` generator writing forge-ios `ForgeTokens`, the SwiftUI mapping in `ForgeUI`, and the first four component specs in `design/components/` (2026-12-11, forge-ios#25)
 - [ ] Domain icons as SVG in forge `design/icons/`, exported as custom SF Symbols when first needed
 - [ ] Contracts in `spec/`: JSON Schemas + example files for `forge.json`, `slice.json`, and hardware snapshots; tests read the examples
@@ -206,12 +206,12 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 - [ ] Structured-light scanner import (if one is bought)
 
 ## Discover: the model catalogue (D-33)
-- [ ] v1 (Phase 1): the tab, Saved, import from links and the share sheet with source/author/license kept
+- [x] v1 (Phase 1): the tab, Saved, import from links and the share sheet with source/author/license kept; the home (stories, rows, categories, model pages), Add to Projects with source, author and licence, Search across sources (2026-12-12, [h3ckman/forge-ios#111](https://github.com/h3ckman/forge-ios/pull/111), [#113](https://github.com/h3ckman/forge-ios/pull/113))
 - [x] Spike S16, desk research (2026-12-09): `research/catalogue-apis.md`. First MyMiniFactory, then Thingiverse; Printables and MakerWorld have no public API
 - [ ] S16 hands-on: register a MyMiniFactory key and a Thingiverse app; test search, object, download, limits, and license fields ([h3ckman/forge#12](https://github.com/h3ckman/forge/issues/12))
 - [x] Content policy written (what Discover filters, how reports work) before any third-party search; reaching sites without keys decided in D-59 (2026-12-12: `content-policy.md`, `catalog/content-filter.json`, [h3ckman/forge#73](https://github.com/h3ckman/forge/issues/73))
-- [ ] Featured (after Phase 2b): `catalog/featured.json` in `forge` (links, licenses, test-print notes); each card shows "fits your bed" and an on-device estimate with the current profile; one tap to Print
-- [ ] Originals (with Phase 5): the template library and hand-made models presented in Discover
+- [ ] Featured (after Phase 2b): `catalog/featured.json` in `forge` (links, licenses, test-print notes); each card shows "fits your bed" and an on-device estimate with the current profile; one tap to Print. Done 2026-12-12: the list (nine public-domain NASA models, [#75](https://github.com/h3ckman/forge/pull/75)) and fit; left: test prints, estimates, Print from the model page
+- [ ] Originals (with Phase 5): the template library and hand-made models presented in Discover. Done 2026-12-12: seven simple shapes built on the device and sized on the model page (`catalog/originals.json`); left: Create's templates once Design builds them
 - [ ] Search across sites (after 1.0): official APIs only; each person's own sign-in (D-59), never keys in the app; MyMiniFactory and Thingiverse providers built first, off until Alex registers the apps (`guides/catalogue-sources.md`, [h3ckman/forge-ios#105](https://github.com/h3ckman/forge-ios/issues/105))
 
 ## 1.0: the all-in-one bar (D-24)
