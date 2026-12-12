@@ -109,6 +109,8 @@ Today's theme already is the icon's palette:
 3. **Add the brand tokens unused:** `brand.secondary` (bronze), `brand.tertiary` (steel), `ember-line`, `temperature.*`. They're ready for later features (the "hot line" progress, temperature graphs, compare mode), each with its own screenshots.
 4. **Printer-state colours stay as they are.** The kit's ember / bronze / steel mapping is an idea for later.
 
+_Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; the log entry of that day lists where `accentText` is used._
+
 ### 6. App Store readiness (Alex signs and submits; Claude prepares)
 | Item | Who | Notes |
 |---|---|---|
