@@ -36,7 +36,7 @@ MyMiniFactory owns Thingiverse since 2026-02, so one message covers both. Send i
 >
 > Three questions:
 > 1. **Logos:** may the app show the MyMiniFactory and Thingiverse logos (unaltered) on the section headers for your models, e.g. "From MyMiniFactory" with your logo? If yes, which files and rules should we use?
-> 2. **Mobile sign-in:** our app is registered with the client key `thingforge`, and the app signs each person in with your OAuth (implicit, then `/v1/oauth/mobile/login` with that key). Is that the flow you want a downloadable app to use? Our API key stays off the app.
+> 2. **Mobile sign-in:** our app is registered with the client key `thingforge` and signs each person in with your implicit grant, which works. Your guide's `/v1/oauth/mobile/login` answers `null` for that key, so people have to sign in again every few minutes. Could you enable mobile login for `thingforge`, or tell us the flow you'd like a downloadable app to use (PKCE, perhaps)? Our API key stays off the app.
 > 3. **Thingiverse apps:** is app approval (beyond 10 users) still open, and does the API currently accept requests from apps? We'd request approval before our public beta.
 >
 > The app is free today. If we ever offer a paid version, we'd ask you first before your content appears in it.

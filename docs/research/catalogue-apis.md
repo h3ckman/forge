@@ -3,8 +3,8 @@
 _First checked 2026-12-09; terms, auth, limits and brand rules re-checked 2026-12-12 ([h3ckman/forge#73](https://github.com/h3ckman/forge/issues/73)). Official Thingiverse, MyMiniFactory and Cults pages refuse automated reads (HTTP 403), so their terms come from search snippets of those pages; MyMiniFactory's OpenAPI spec and OAuth doc were read directly from GitHub; Thingiverse's endpoints come from an active third-party client's source. (unverified) marks single-source or snippet-only claims. Policy (D-33): official APIs only, no scraping. How Thingforge reaches them: D-59. What Discover shows: [`../content-policy.md`](../content-policy.md)._
 
 ## TL;DR
-- **MyMiniFactory:** browse and search work with a user's sign-in, no key needed; downloads need the sign-in. Its **implicit grant plus "mobile login"** needs no client secret, so the app can sign in on its own (if the `client_key` it uses isn't a secret: ask MMF).
-- **Thingiverse:** the documented code flow needs the client secret, so it needs a tiny token broker (D-59); the old implicit flow may avoid it (unverified). 300 requests per 5 minutes per token; unapproved apps are capped at 10 users. **Reliability is at risk right now:** a client's README (2026-12-02) says Thingiverse blocks automated requests.
+- **MyMiniFactory:** browse and search work with a user's sign-in, no key needed; downloads need the sign-in. Its **implicit grant** needs no client secret and works (tested 2026-12-12); the 2-hour "mobile login" answers `null` for our key until MMF enables it, so people re-sign-in after the short token.
+- **Thingiverse:** the documented code flow needs the client secret, but the implicit flow works (tested 2026-12-12), so no broker is needed today (D-59 keeps it as the fallback). 300 requests per 5 minutes per token; unapproved apps are capped at 10 users. **Reliability is at risk right now:** a client's README (2026-12-02) says Thingiverse blocks automated requests.
 - **Logos:** neither site publishes rules that let an app show its logo. Text names with a link back are fine; logos need written permission. MyMiniFactory owns both since 2026-02, so **one email to MMF** can ask about both logos, the `client_key`, and Thingiverse app approval.
 - **Cults3D:** each key belongs to a Cults account, no files through the API: link-out cards only. **Smithsonian:** CC0 files, but the API key must not be shared: a curated shelf in `featured.json`, no runtime API. **NASA:** curated set; never the insignia.
 
@@ -60,13 +60,31 @@ Neither documents PKCE.
 None asks for "Powered by".
 
 ## Recommendation (updated 2026-12-12)
-1. **MyMiniFactory first**, signed in on the device with the implicit grant and mobile login (no secret), once MMF confirms `client_key` may ship.
-2. **Thingiverse second**, through D-59's token broker if its implicit flow is gone, and only after a hands-on test shows the API answers apps today. Ask for approval before passing 10 users.
+1. **MyMiniFactory**, signed in on the device with the implicit grant (no secret); add the mobile login once MMF enables it for `thingforge`.
+2. **Thingiverse**, signed in on the device with the implicit grant; D-59's token broker only if that stops working. Ask for approval before passing 10 users.
 3. **Cults3D** as link-out cards; **Smithsonian and NASA** as hand-picked shelves in `catalog/featured.json`.
 4. **Printables, MakerWorld:** links and the share sheet. Watch Prusa's MCP server.
 
 ## Rules for the app
 Store and show licence, creator, and source link with every item. Cache metadata, never files; download straight from the source to the user (Thingiverse forbids redistribution). Don't store expiring download URLs. No catalogue key or secret in the app binary (D-33, D-59). Filter adult content in the app for every source (neither API guarantees it with a user token). Text source names; logos only with written permission.
 
-## Next checks (hands-on, [h3ckman/forge#12](https://github.com/h3ckman/forge/issues/12))
-With Alex's accounts: MMF implicit + mobile login on a phone; Thingiverse implicit flow, search, thing, files, download; real rate-limit headers; whether search hides mature items for a signed-in user; licence field values. Record results here with the date.
+## Hands-on results (2026-12-12, [h3ckman/forge#12](https://github.com/h3ckman/forge/issues/12))
+Alex registered both apps. Tested on an iOS simulator, signed in as Alex, through forge-ios's providers ([h3ckman/forge-ios#121](https://github.com/h3ckman/forge-ios/pull/121)).
+
+**MyMiniFactory**
+- **Registration:** the developer form (Settings › Developers) asks for a name, a client key you choose (an "application slug"), a homepage, a redirect URI and an email. It then shows that key and an API key. There is no client ID or secret: the key you chose is the OAuth `client_id`.
+- **Sign-in:** the implicit grant works with `client_id=thingforge` and the custom-scheme redirect.
+- **Mobile login:** `/v1/oauth/mobile/login` answers HTTP 200 with the body `null` for our key and a real token. A made-up token gets the same answer, where the guide promises a token or `{"error": …}`. It's probably enabled per app by MMF. The app keeps the short token meanwhile.
+- **Search:** `categories` and `files` come as `{total_count, items}`, and `price.value` is a string. Results are mostly paid store models. The undocumented `store=0` limits them to free ones (dragon: 63,183 → 4,996 results).
+- **Page sizes:** pages come back shorter than `per_page`, and `per_page=2` returned none.
+- **Licences:** MMF's own licences come as a rights list ("Download - Share - Maintain License - Credit - Remix - Commercial") next to the `licenses[]` flags. Creative Commons models name their CC licence.
+- **Downloads:** files carry `download_url` only for a signed-in person; it's `null` with the API key. A 77 MB file downloaded with the person's token.
+
+**Thingiverse**
+- **Registration:** the app page shows a client ID, a client secret, and an app token for read-only access without a user.
+- **Sign-in:** the implicit grant works, so no broker is needed today.
+- **What a first sign-in shows:** a paid-plan offer (with Skip), then a consent page asking for broad rights (post, edit and create Things, read user info). The page shows the app's uploaded graphic at full size.
+- **Bot blocking:** from a Mac's command line, `api.thingiverse.com` and the authorize page answer with Cloudflare's "Just a moment" challenge (403), even with the app token. The app's requests went through.
+- **Data:** search results have no licence or files, so the app loads the thing and its files when a model opens. Downloads work with the person's token.
+
+**Still to check:** rate-limit headers; whether search hides mature items for a signed-in person; whether Thingiverse can ask for read-only rights; whether MMF enables mobile login (the email).
