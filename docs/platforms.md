@@ -12,7 +12,7 @@ Every app follows D-36: each feature works on its own and in any combination, so
 |---|---|---|
 | Slicing engines | Each engine's C++ core and shim behind one C interface (SlicerKit's `docs/engines.md`), built per platform from the same engine folder in SlicerKit; later, possibly a native Swift engine compiled for every platform from one codebase (D-32) | Packaging: XCFramework, AAR with `.so` files, WebAssembly module |
 | Domain logic | Specs and test vectors; Swift packages kept portable (they may run on Android through the Swift SDK for Android) | Kotlin or TypeScript ports where Swift isn't used |
-| Files and contracts | `forge.json`, `slice.json`, hardware snapshots, calibration, design requests (JSON Schemas in `spec/`); the hub's OpenAPI; Moonraker client behavior | — |
+| Files and contracts | `forge.json`, `slice.json`, hardware snapshots, calibration, design requests, catalogue items (JSON Schemas in `spec/`); the hub's OpenAPI; Moonraker client behavior | — |
 | Design | Design tokens (colors, spacing, radii, type roles, motion, G-code feature colors), domain icons, layout classes, terminology | Components, navigation, system materials, fonts, haptics, gestures |
 | UX | Information architecture (Discover, Create, Projects, Printer, Search; Settings from a toolbar button; Workspace modes), flows, state machines (slicing, print preflight) | Controls and patterns (an iOS sheet vs a Material bottom sheet, an inspector vs a side sheet) |
 | System surfaces | What they show (print progress, alerts, quick actions) | Live Activities ↔ Android 16 progress-centric notifications; widgets ↔ Android widgets; App Intents ↔ App Actions; Control Center ↔ Quick Settings tiles |

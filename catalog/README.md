@@ -16,6 +16,8 @@ _Thingforge's own catalogue (D-33): what Discover shows before any site is conne
 - **Originals** are ours: CC BY-NC-SA 4.0 (D-23), creator Thingforge.
 
 ## Item format (version 1)
+The authoring format of these files. Every source shares one item format, [`spec/catalog-item.schema.json`](../spec/catalog-item.schema.json) ([`catalog-item.md`](../spec/catalog-item.md)); `tools/spec/check.py` maps each item here to it and validates it in CI, and these files move over to it together with forge-ios's CatalogKit.
+
 `id`, `title`, `summary`, `creator {name, url}`, `license {id, name, url, terms}`, `page`, `images[]`, `files[] {name, url, format, bytes, units, dimensions}`, `links[] {title, url}`, `dimensions`, `tags[]`, `categories[]` (ids from `categories.json`), `notes[]`, `tested`, `added`. Originals add `shape` (box, cylinder, tube, hexPrism, cone, pyramid), `parameters[] {name, title, default, min, max, step, unit, description}` and `rules[] {less, than, by, message}`. The apps read these into CatalogKit's `CatalogItem`, the shape every source shares.
 
 ## The first set (2026-12-12)
