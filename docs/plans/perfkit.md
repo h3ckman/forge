@@ -12,7 +12,7 @@ Forge's developer mode and the sample apps are the first users. A new app gets a
 ## Repos
 | Repo | Holds |
 |---|---|
-| **PerfKit** (new, MPL-2.0) | Swift: `PerfTrace` (facade and backends), `PerfBench` (harness), `PerfBenchXCTest` (the test runner), `PerfBenchUI` (overlay, trace recording, benchmark list); Rust: `perfkit-trace`; later Kotlin `perfkit-android`; `schemas/run.schema.json`. No 3D, slicing or Forge |
+| **PerfKit** (new, MPL-2.0; name decided by Alex 2026-12-11) | Swift: `PerfTrace` (facade and backends), `PerfBench` (harness), `PerfBenchXCTest` (the test runner), `PerfBenchUI` (overlay, trace recording, benchmark list); Rust: `perfkit-trace`; later Kotlin `perfkit-android`; `schemas/run.schema.json`. No 3D, slicing or Forge |
 | **forge-corpus** (new, data) | generated meshes and G-code, their generators and `manifest.json` (Part 4) |
 | **forge** `spec/` | `trace-names.md`: every span name and field the libraries use |
 | ViewportKit, SlicerKit, forge-ios | their own spans, suites, budgets and `benchmarks/baselines/` |
@@ -221,6 +221,6 @@ An exporter writes the history tool's format (Bencher or github-action-benchmark
 - A new app adds PerfKit, registers one suite, and gets the benchmark list, the overlay and trace export with nothing from Forge.
 
 ## Open questions for Alex
-1. The names `PerfKit` and `forge-corpus`. A data repo keeps about 300 MB out of every forge clone.
+1. The corpus repo's name (`forge-corpus`?). A data repo keeps about 300 MB out of every forge clone. (`PerfKit` is decided.)
 2. Which older iPhone sets the `oldest-supported` tier?
 3. Should App Store builds have developer mode behind a hidden toggle, or Debug and TestFlight only?
