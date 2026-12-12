@@ -12,7 +12,7 @@
 - **Generator definitions are data** in forge `design/generators/` (CC BY 4.0), versioned; a version bump means the same values give a different mesh. Nothing is downloaded or executed.
 - **Every made model records how it was made:** the generator, its version, the values, the hashes of photos and fonts used, and the core's version, in the project beside the model (`generator.json`, like `mesh-recipe.json`), so it reopens with its settings and rebuilds the same (D-12, D-42).
 - **Fonts are bundled, licensed for embedding and sale** (SIL OFL 1.1 or Apache-2.0, D-23, D-38), the same files on every platform; the device's own fonts are offered too and rebuild only where that font exists; no importing font files yet.
-- **Outputs belong to the person who made them;** Originals that are only a template preset are listed without NC; designed Originals keep CC BY-NC-SA (D-23).
+- **What someone makes in the Templates editor is theirs;** every Original as listed, presets included, stays CC BY-NC-SA (Alex, 2026-12-12; D-23).
 
 **Alternatives:**
 - **Geometry written per platform** (today's template approach): native and quick to start, but three implementations drift and the same values stop giving the same model.

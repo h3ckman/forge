@@ -187,7 +187,7 @@ Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); 
 - **A made model** is saved into its project as a new iteration (D-12, `data-layout.md`): `v004 Mia keychain/` with `Mia keychain.3mf` (parts, colours, swap heights), `.stl` per part on request, and **`generator.json`**: generator id, version and SHA-256 of the definition; core version; all values; inputs (the cropped photo kept as `inputs/photo.heic`, its hash, the preparation); fonts by id, version and hash; outputs with their hashes; app and date. `forge.json`'s iteration names `source: generator:text-keychain`. The same record goes into the 3MF's metadata (D-42, spike S17). A schema `spec/generator-run.schema.json` follows this plan.
 - **Reopening** a generated model opens the generator with those values; a change saves a new iteration. If the generator's version moved on, the old version rebuilds as it was (generator files are kept per version) or the person upgrades it, seeing the difference.
 - **Presets:** each generator ships a few; people save their own (*Save as preset*), kept in the app's settings and synced with iCloud key-value storage (a few kB each), exportable as a small `.tfpreset` (JSON) file to share. A preset holds no photo, only settings.
-- **Licence of outputs:** what a person makes with a generator is theirs to use, share or sell. Generator definitions are CC BY 4.0; fonts' OFL doesn't restrict the shapes made from them. **Originals that are only a preset** (a keychain with "Thingforge" on it) are listed under the same terms, with no NC, since anyone can make the identical model from the generator; designed Originals (hand-modelled or scripted, like the flagstone bases) keep CC BY-NC-SA (D-23). Proposed; the default unless Alex objects.
+- **Licence of outputs:** what a person makes with a generator is theirs to use, share or sell. Generator definitions are CC BY 4.0; fonts' OFL doesn't restrict the shapes made from them. **Every Original stays CC BY-NC-SA, presets included** (Alex, 2026-12-12; D-23): the Original as listed, its files and picture, can't be sold. What someone makes in the Templates editor is theirs, whether they started from scratch or from a preset Original's *Customise*.
 
 ## 9. In the app
 **Where:** in **Create**, not a new tab. Create's job is "make something new, from the camera, from words, or both" (navigation plan §3); generators are a third way in, from settings. A tab of its own would split making in two and push Search or Printer out of the bar.
@@ -291,9 +291,8 @@ Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); 
 - A saved model reopens with its settings; changing one saves a new iteration.
 
 ## Alex's answers (2026-12-12)
-Name: **Templates**. Wave 1 = Create's screens, wave 2 = every generator. Mini bases: researched (wave 2 row 5). Fonts: the 16, with previews, plus the device's own; no importing yet. `M600` vs `PAUSE`: explained in §5.2, Thingforge detects it. Braille: Grade 1. Core: Rust. SCAD: maybe, perhaps our own reader. Filament painting: wanted, sized in §4.
+Name: **Templates**. Wave 1 = Create's screens, wave 2 = every generator. Mini bases: researched (wave 2 row 5). Fonts: the 16, with previews, plus the device's own; no importing yet. `M600` vs `PAUSE`: explained in §5.2, Thingforge detects it. Braille: Grade 1. Core: Rust. SCAD: maybe, perhaps our own reader. Filament painting: wanted, sized in §4. Originals, presets included, keep CC BY-NC-SA.
 
 ## Open questions for Alex
-1. **Originals that are presets:** listed without NC (anyone can make the same model from the template), designed Originals keep CC BY-NC-SA (§8.3). OK?
-2. **Filament painting:** wave 3 after Lithophane and Image print, at roughly two to three weeks of sessions: worth it then, or earlier?
-3. **Wave 2 order:** Fit test, Text, Box, Gridfinity, Mini bases, then the image ones. Move anything up?
+1. **Filament painting:** wave 3 after Lithophane and Image print, at roughly two to three weeks of sessions: worth it then, or earlier?
+2. **Wave 2 order:** Fit test, Text, Box, Gridfinity, Mini bases, then the image ones. Move anything up?
