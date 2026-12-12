@@ -1,6 +1,6 @@
 # Icon direction: Thingforge
 
-_Status: v2, 2026-12-12 (the spark). Product name **Thingforge** (App Store: "Thingforge: Make It Real", [D-58](../../docs/decisions/D-58-thingforge-name.md)); **Forge** stays the project and engine-family name. The artwork and how it's built: `icon/README.md`. Colour roles for the app: `color-roles.md`._
+_Status: v2, 2026-12-12 (the spark). Product name **Thingforge** (App Store: "Thingforge: Make It Real", [D-58](../../docs/decisions/D-58-thingforge-name.md)). The artwork and how it's built: `icon/README.md`. Colour roles for the app: `color-roles.md`._
 
 ## What the icon says
 - **One-line idea:** a steel anvil at the moment of the strike: a spark bursts from its face. Something is being made right now.

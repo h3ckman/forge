@@ -1,6 +1,6 @@
 # Thingforge: overview
 
-_**Thingforge** ("Thingforge: Make It Real", [thingforge.app](https://thingforge.app)) is the app people install; **Forge** is the project behind it: the repos, packages, targets and these docs ([D-58](decisions/D-58-thingforge-name.md))._
+_**Thingforge**: "Thingforge: Make It Real", [thingforge.app](https://thingforge.app) ([D-58](decisions/D-58-thingforge-name.md))._
 
 ## Vision
 Open one app on the iPhone or iPad and go from "I need a thing" to "it's printing" without juggling tools:
@@ -9,7 +9,7 @@ Open one app on the iPhone or iPad and go from "I need a thing" to "it's printin
 
 **Positioning (D-24):** an independent, native, all-in-one 3D-printing studio for iPhone and iPad that is reasonably feature-complete on its own: create (scan or design), slice, preview, print, and keep records, **on device and private by default**. Nothing leaves the device unless you send it to your printer or opt in to a helper (the Pi hub for notifications, the Mac for detailed scans, a cloud model for harder design requests).
 
-**Use as much or as little as you want (D-36):** every part stands alone. Use only Discover, only scanning, only slicing, only printer control, or any mix; set up the Pi with Forge's scripts, another installer, or by hand; use SlicerKit and the other packages in your own apps. Nothing requires the rest.
+**Use as much or as little as you want (D-36):** every part stands alone. Use only Discover, only scanning, only slicing, only printer control, or any mix; set up the Pi with Thingforge's scripts, another installer, or by hand; use SlicerKit and the other packages in your own apps. Nothing requires the rest.
 
 ## Why: today's workflow
 - Slice by hand in Cura on the Mac → copy G-code to a microSD → walk it to the printer → start it.
@@ -29,7 +29,7 @@ Open one app on the iPhone or iPad and go from "I need a thing" to "it's printin
 
 ## Non-goals for now
 - Every printer protocol at once. Connectors arrive in order (D-39): export and Moonraker, then OctoPrint, PrusaLink, and the rest.
-- Android or web apps before Forge 1.0 (only the habits that keep those ports cheap, D-29).
+- Android or web apps before Thingforge 1.0 (only the habits that keep those ports cheap, D-29).
 - Replacing desktop slicers for deep manual tuning.
 - Writing our own slicer engine, CAD kernel, or firmware.
 
@@ -58,7 +58,7 @@ Each rung is useful on its own; stop at any rung.
 Details: `architecture.md` (with `flows.md`, `data-layout.md`, `operations.md`). Scanning strategy: `scanning.md`.
 
 ## Glossary
-- **Thingforge**: the product and brand, the name people see. **Forge**: the internal name of the project, its repos (forge, forge-ios, forge-android), Swift modules (`ForgeCore`, `ForgeUI`…) and targets; never shown to users. "Thingforge, built on Forge" connects them (D-58).
+- **Forge** (in code): the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeCore`, `ForgeUI`…) and targets keep the name Forge from before the rename to Thingforge (D-58); it never appears in anything people read.
 - **Klipper**: firmware split in two. Motion planning runs on the Pi; a small MCU firmware runs on the printer board. **Moonraker** is its API server. **Fluidd/Mainsail** are web UIs; **Crowsnest** streams webcams.
 - **Agent** (Moonraker): an external program that connects to Moonraker, exposes methods to other clients, emits events, and can be called from Klipper macros. forge-hub is one.
 - **libslic3r**: the C++ slicing core shared (in forks) by PrusaSlicer, Bambu Studio, and OrcaSlicer. **SlicerKit** is our engine-neutral Swift package; each slicer comes as an **engine package** (SlicerKitOrca, SlicerKitPrusa) that plugs into it, much as database drivers plug into one API. In the app these are just *slicers*.

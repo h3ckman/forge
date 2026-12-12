@@ -3,7 +3,7 @@
 _How to pitch the project at the right level, and which files to show, in order. Less is more for most audiences: lead with the one thing they care about, and stop when they stop asking. The facts behind every line: [`summary.md`](summary.md)._
 
 ## The one-liners
-- **The name:** "Thingforge: make it real." Thingforge is the app; Forge is the project and its repos ("Thingforge, built on Forge", D-58). Link [thingforge.app](https://thingforge.app).
+- **The name:** "Thingforge: make it real." Link [thingforge.app](https://thingforge.app).
 - **Plain:** "An app that turns a 3D model into a print, all on your phone, no computer or cloud needed."
 - **Technical:** "A native iPhone app that runs OrcaSlicer's C++ slicing engine on the device, through an open, engine-neutral Swift library and a fork of OrcaSlicer that builds its engine for each platform."
 - **Product:** "One private app from idea to print. The engines are open source; the apps are native per platform and can become a product later."

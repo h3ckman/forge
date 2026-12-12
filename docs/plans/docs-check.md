@@ -15,7 +15,7 @@
 - **Related docs, found automatically:** for each changed file, look for docs that already mention it: its path, its folder or package (`Packages/PrinterKit`), or its file name, in backticks or links. If none of those docs changed in the same commit or PR, warn and name up to three. Nothing to maintain: the docs' own references are the map. An optional `docs/doc-map.json` can add or silence pairs later, if the guesses are noisy.
 - Code changed but this month's `docs/log/` has no new entry.
 - A doc over the length limit.
-- A README status line dated more than 14 days ago in a repo whose code changed since.
+- A README with a status line (READMEs say what the thing is and how to use it; progress goes in the roadmap and the log).
 - A doc that still calls a decision "proposed" after the decision is Decided (wording drift like D-56's).
 
 ## Running it
