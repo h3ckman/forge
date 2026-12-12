@@ -6,7 +6,7 @@
 
 **Decision:**
 - **The app and brand are "Thingforge"**: one word, one capital. App Store name **"Thingforge: Make It Real"**; proposed subtitle "Scan, design, slice and print". It covers the whole app (scan, create, slice, print), not only printing.
-- **Thingforge everywhere (Alex, 2026-12-12):** the product and the project are just Thingforge, in READMEs, docs and everything people read; no "built on Forge". The repos, folders, Swift modules (`ForgeCore`, `ForgeUI`…), targets and schemes still carry the name Forge from before the rename: an implementation detail, mentioned only in developer docs. Whether to rename them is Alex's open question. SlicerKit, ViewportKit and OrcaCore keep their own names.
+- **Thingforge everywhere (Alex, 2026-12-12):** the product and the project are just Thingforge, in READMEs, docs and everything people read; no "built on Forge". Repo, folder, Swift module (`ForgeCore`, `ForgeUI`…), target and scheme names keep "forge"/"Forge" from before the rename and stay as they are for now (Alex, 2026-12-12); developer docs say so in one plain sentence where it helps, and nothing people read uses Forge as a name. SlicerKit, ViewportKit and OrcaCore keep their own names.
 - **Identifiers: `app.thingforge`** for everything (the app, extensions, app group, iCloud container, keychain group), the reverse of `thingforge.app`. They're created only in the paid developer account, never by the free Personal Team.
 - **Claimed by Alex (2026-12-12):**
   - domains `thingforge.app` (main), `.net`, `.store`, `.ai`, with WHOIS privacy on all four;
