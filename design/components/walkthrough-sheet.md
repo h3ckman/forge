@@ -23,7 +23,7 @@ _Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https:
 - **Explain-only steps** have one button that moves on (`next`).
 - **Hero opening:** a first step with `style: hero` fills the screen: the walkthrough's mark in an accent halo that glows once (still with Reduce Motion), a large title, a badge line with the step's symbol, the message, and a big primary button over a quiet way out (`finishEarly`, "Just start"). No progress, no Close: the way out is the second button. It doesn't count in "Step 1 of 4".
 - Steps and choices with a `when` rule appear only while it holds.
-- The end lists every step with its choice, done or skipped, under the walkthrough's `outro`.
+- The end lists every step with its choice, done or skipped, under the walkthrough's `outro`, with its `footer` below.
 - Content comes from a walkthrough entry in `../app-guides/`.
 
 **Layout:** one readable column, up to 600 pt wide, at every layout class. The buttons are standard system buttons at the large size, one per row at the column's full width: the main action (prominent) first, then the others (bordered), then Skip (borderless). Footers, choice explanations and the progress line use footnote and subheadline sizes, never caption.
