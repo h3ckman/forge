@@ -78,7 +78,7 @@ App actions (`perform`, `doIt`), events and facts are named here as their user p
 | `ai.forgeModel.offered`, `ai.forgeModel.downloadSize` | fact | Forge's own model can be offered here, and its download size as text. |
 | `printer.configured` | fact | A printer is selected (not export only). |
 | `printer.health.needsLook` | fact | The printer doctor has found something worth a look. |
-| `printer.opened`, `printer.discovery.empty` | event | The Printer tab opened; discovery found nothing for 6 s. |
+| `printer.opened` | event | The Printer tab opened. |
 | `create.opened`, `create.modeChanged` | event | Create opened; its mode changed. |
 | `workspace.opened`, `slice.finished` | event | The Workspace opened; a slice finished. |
 
@@ -87,7 +87,7 @@ The samples also use `printer.connected`, `printer.canEmergencyStop` and `printe
 ## Entries in use
 - `welcome`: the first-launch walkthrough (D-49).
 - `tour.start`, `tour.projects`, `tour.printer`: the tour, on the real tabs after the welcome.
-- `printer.exportOnly`, `printer.discovery.zeroconf`, `printer.health`: the Printer tab, discovery (forge-ios#27), the printer doctor.
+- `printer.exportOnly`, `printer.health`: the Printer tab, the printer doctor. When discovery finds nothing, Add a printer explains zeroconf in the screen itself rather than in a one-time tip, since it's needed every time (forge-ios#27).
 - `create.modes`, `create.aiControl` (spotlighted), `create.mode.<mode>`: Create.
 - `workspace.gestures`, `workspace.firstSlice`: the Workspace.
 
