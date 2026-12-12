@@ -1,6 +1,6 @@
 # Plan: generators, models made on the device from a few settings ([h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90))
 
-**Status:** Draft, iterating with Alex (started 2026-12-12) · **Updated:** 2026-12-12
+**Status:** Draft, iterating with Alex (started 2026-12-12; Alex's first answers in, 2026-12-12) · **Updated:** 2026-12-12
 
 **Goal:** type a name, pick a font and get a keychain; enter a drawer's size and get Gridfinity baseplates that fit the bed; pick a photo and get a lithophane: models made on the device from a few settings, checked for printing, ready for the plate. Every generator is data in one shared format (D-61, draft) built by one geometry core, so iOS, Android and the web make the same model from the same values.
 
@@ -8,10 +8,10 @@ Research and sources: [`research/generators.md`](../research/generators.md). Dec
 
 ## In short
 1. **Generators are what Create's templates grow into.** One format for templates, generators, the Originals' simple shapes and AI-written parts: settings people see plus a CSG recipe (D-51's format, with generator ops). The 7 templates and 7 Originals move into it.
-2. **One core, on the device.** A portable library (working name GeneratorKit, MPL-2.0) runs recipes on Manifold, shapes text with HarfBuzz from bundled OFL fonts, turns photos into height maps, checks printability and splits for the bed. Written once, linked into every app (iOS now; Android JNI and WebAssembly later). OpenSCAD stays on the hub, opt-in, for `.scad` files.
-3. **Start with what makers print most, and what Alex asked for:** Text (keychain, plate, sign letters with filament pegs), Box, Gridfinity, Mini bases, Fit test; then Lithophane and Image print; then the long tail.
-4. **They live in Create**, beside the camera and the typing page: a *Make from settings* gallery, the typing page's starter chips, a photo's *Make a lithophane* action, and Discover's Originals as presets with *Customise*.
-5. **Every made model remembers its settings** (`generator.json` beside it, D-12), reopens editable, and rebuilds the same.
+2. **One core, on the device.** A portable library (working name GeneratorKit, MPL-2.0) runs recipes on Manifold, shapes text with HarfBuzz from bundled OFL fonts, turns photos into height maps, checks printability and splits for the bed. Written once, linked into every app (iOS now; Android JNI and WebAssembly later). OpenSCAD stays out of the apps (GPL); a clean-room SCAD reader of our own is a later option (§8.2).
+3. **Wave 1 is Create's screens and the core** (Alex, 2026-12-12): the *Templates* gallery and editor, with today's templates and shapes built for real. **Wave 2 is every generator:** Fit test, Text, Box, Gridfinity, Mini bases, Lithophane, Image print and the rest. Then the long tail, with filament painting.
+4. **They live in Create**, called **Templates** in the app (Alex, 2026-12-12), beside the camera and the typing page: a *Templates* gallery, the typing page's starter chips, a photo's *Make a lithophane* action, and Discover's Originals as presets with *Customise*.
+5. **Every made model remembers its settings** (`generator.json` beside it, like the scan's `mesh-recipe.json`, D-12), reopens editable, and rebuilds the same.
 
 ## 1. What exists today
 | Piece | Where | What it does | Gap |
@@ -20,51 +20,52 @@ Research and sources: [`research/generators.md`](../research/generators.md). Dec
 | Template filling (AI) | forge [`ai/create.fill-template.json`](../../ai/create.fill-template.json); forge-ios `ForgeAI` `FilledTemplate`, `App/Sources/Create/TemplateSuggestion.swift` (Help mode's *Suggest a template*) | The on-device model (Qwen3.5 2B) or the person's Claude picks a template and proposes values; the app clamps and checks them | Nothing builds the part yet: proposals stop at values |
 | CSG program | forge [`spec/csg-program.schema.json`](../../spec/csg-program.schema.json) (D-51); forge-ios `CSGProgram.swift`, `CSGChecker` | Primitives, meshes by path and hash, transforms, plane cuts, booleans, named parameters and arithmetic | Evaluated only by a bounding-box stand-in; "the Manifold evaluator is a follow-up". No 2D ops, no fonts, no images, no patterns |
 | Originals | forge [`catalog/originals.json`](../../catalog/originals.json); forge-ios `CatalogKit/ShapeRecipe.swift`; `catalog/originals/build.py` (forge#92) | Seven simple shapes built on the device from `shape`; designed Originals as prebuilt STLs from one Python function each on manifold3d 4.0 (seeded, deterministic), sliced by Orca's CLI for time and weight | `shape` is a fourth parameter format; build.py models can't be customised |
-| Mesh recipe | forge-ios `spec/mesh-recipe.schema.json` | How a scan became a printable model, with provenance | The pattern generators' `generator.json` follows |
 | Manifold | Named in D-09, `design-pipeline.md` (P0) and the roadmap (Phase 5: "Geometry kernel on device (Manifold) + template library") | — | **Not in any repo yet** |
 | Navigation plan | forge-ios `docs/plans/navigation-rework.md` (draft, h3ckman/forge-ios#120) | Create gets two goals (Part · Scan), a typing page until the camera is first used, starter chips | Generators must slot into the typing page and the camera's photo results (§9) |
 
 ## 2. What people use, and where it falls short on a phone
 Details and sources: [`research/generators.md`](../research/generators.md).
-- **MakerWorld's Parametric Model Maker** is the reference: customise a model from its page, OpenSCAD (and Fusion 360) on Bambu's servers, ~1,800 font families. But it's desktop-web, server-rendered with 3–10 s timeouts and outages, limited to the libraries Bambu installed, Bambu-centred, and not confirmed in the Handy app. MakerLab's one-off tools (Make My Sign, Image to Keychain, Make My Lithophane, Chroma Canvas) are the best single-purpose generators and assume an AMS.
-- **Thingiverse's Customizer** has been unreliable for years; **Printables has none.**
-- **Popular:** small, quick, useful prints: name keychains and signs, Gridfinity, boxes, cable organisers, funnels; lithophanes and HueForge-style pictures are their own big categories.
-- **On a phone today:** single-purpose lithophane apps, Bambu Handy for Bambu printers, CAD and sculpting apps. **Nobody makes these models on the device and hands them straight to a slicer for any printer.** That's Thingforge's gap: offline, no account, no timeout, sliced and printed in the same app, with the settings kept.
+- **MakerWorld's Parametric Model Maker** is the reference: customise a model from its page, OpenSCAD (and Fusion 360) on Bambu's servers, ~1,800 font families. But it's desktop-web, server-rendered with 3–10 s timeouts and outages, limited to the libraries Bambu installed, Bambu-centred, and not confirmed in the Handy app. MakerLab's one-off tools (Make My Sign, Image to Keychain, Make My Lithophane, Chroma Canvas) are the best single-purpose generators and assume an AMS. **Thingiverse's Customizer** has been unreliable for years; **Printables has none.**
+- **Popular:** small, quick, useful prints: name keychains and signs, Gridfinity, boxes, cable organisers, funnels; lithophanes and HueForge-style pictures are their own big categories. **On a phone today:** single-purpose lithophane apps, Bambu Handy for Bambu printers, CAD and sculpting apps. **Nobody makes these models on the device and hands them straight to a slicer for any printer.** That's Thingforge's gap: offline, no account, no timeout, sliced and printed in the same app, with the settings kept.
 
 ## 3. One idea: templates, generators, Originals and AI parts are the same thing
-A **generator** = **settings** (what people see and the AI fills) + **rules** (checks between settings) + a **recipe** (a CSG program the core evaluates) + **outputs** (which parts, which colours) + **printing advice** (orientation, supports, colour swaps). Then:
-- a **Create template** is a generator for a functional part (the hook, the bracket);
-- an **Original** is a generator preset with a picture and a licence, shown in Discover (or a hand-made mesh, as now);
-- a **saved model** is a generator run: generator id, version and values;
-- an **AI-designed part** is a recipe the model wrote, with its parameters as settings; a good one can become a generator;
-- Create's **manual edits** write the same recipe steps (D-51).
+A **generator** = **settings** (what people see and the AI fills) + **rules** (checks between settings) + a **recipe** (a CSG program the core evaluates) + **outputs** (which parts, which colours) + **printing advice** (orientation, supports, colour swaps). Then a **Create template** is a generator for a functional part (the hook, the bracket); an **Original** can be a generator preset with a picture and a licence, shown in Discover; a **saved model** is a generator run (id, version, values); an **AI-designed part** is a recipe the model wrote, with its parameters as settings; Create's **manual edits** write the same recipe steps (D-51). In the app they're all **Templates**.
 
 ## 4. The catalogue
 Ranked by value (how much makers print it, how well it fits Thingforge and Alex) against effort (the core ops it needs on top of the basics). Effort **S** = only ops wave 1 already has; **M** = one new op; **L** = several or hard ones. Clearances come from the fit test (`fit_clearance`, default 0.2 mm) where the printer has one.
 
-### Wave 1: the core and the five generators that prove it
+### Wave 1: Create's Templates, and the core under them
+No new generators: the screens and the engine, proven on what exists.
+| Piece | What lands |
+|---|---|
+| The core | The language spike (Rust by default), then recipes on Manifold, expressions and rules, checks, 3MF and STL output (§8) |
+| Templates in Create | The gallery, the editor (iPhone and iPad, every layout class), presets, *Save* with `generator.json`, reopen, *Open on plate*, the swap list on the plate (§9) |
+| Today's parts, built for real | The 7 templates (box with lid, hook, bracket, spacer, clip, holder, knob) and the 7 Originals shapes moved to the generator format and built by the core; *Suggest a template* ends in a model, not just values |
+| Fonts | The font picker with live previews of the person's own text, the 16 bundled fonts and the device's own fonts (§10), ready for Text in wave 2 |
+
+### Wave 2: every generator
+In this order; Fit test first because it makes every later fit right. Effort: **S** = ops wave 1 has; **M** = one new op; **L** = several or hard ones. Clearances come from the fit test (`fit_clearance`, default 0.2 mm).
 | # | Generator | Settings (main) | Printability rules | Value | Effort |
 |---|---|---|---|---|---|
-| 1 | **Text** (keychain, plate, letters, sign, stencil, label: §5) | Text, font, size, style, base, joints, colours | Stroke ≥0.8 mm (warn), ≥1.5 mm for letters under 10 mm; raised ≥0.6 mm; fits the bed or splits; pegs only where the stroke fits them | Highest (Alex's ask; MakerWorld's top type) | M: text2d, offset, explode, pegs |
-| 2 | **Box** (from `box-with-lid`) | Inside W×D×H or outside; wall; floor; corner radius; lid (none, lift-off with lip, sliding, snap, magnetic 6×2); dividers rows × columns; label recess with text; stackable | Wall ≥1.2 mm (3 perimeters), default 1.6; floor ≥1.2; lid clearance = fit_clearance (0.2); sliding grooves 45° so no supports; 0.4 mm bottom chamfer (elephant's foot) | High | S |
-| 3 | **Gridfinity** bin and baseplate | Bin: units X × Y, height units (7 mm), dividers, scoop, label tab, magnet holes 6×2, screw holes, stacking lip, half-grid. Baseplate: units or *fit to a drawer* (W × D in mm, centred padding), magnets, weighted, split into pieces | Spec numbers (42 mm grid, 41.5 mm bins, 4.75 mm base profile, 6.5×2.4 magnet holes); baseplates ≤5×5 per piece on a 235 mm bed, joined by printed clips or filament pegs | High (MIT standard, huge following) | M: profile sweep, repeat |
-| 4 | **Mini bases** (tabletop) | Shape (round 25/28/32/40/50/60, oval, square), thickness 3 mm, bevel, magnet pocket (5×2, 6×2, 8×3, from a list), text underneath, movement tray n × m | Magnet pocket = magnet + 0.15 mm; ≥0.6 mm floor under the pocket; bevel ≤45° | High for Alex (D&D minis), quick | S |
-| 5 | **Fit test** | Hole and peg pairs from −0.1 to +0.4 mm in 0.05 steps; a slide pair; filament-peg holes 1.85–2.15 mm | Prints in ~15 min; the person picks the pair that fits; Thingforge saves `fit_clearance` and `filament_peg_hole` for that printer and material | High: makes every other generator fit first time | S |
-| — | **The 7 templates and 7 Originals** | As today | As today | Needed for one format | S each |
-
-### Wave 2: images
-| # | Generator | Settings | Rules | Value | Effort |
-|---|---|---|---|---|---|
-| 6 | **Lithophane** (flat, curved, cylinder, night-light panel: §6) | Photo, crop, contrast, negative, size, thickest/thinnest, frame, feet or hanger, shape | Thinnest ≥0.6 (default 0.8), thickest 3.0; ≥0.6 mm between them; printed upright; white PLA; 0.12 mm layers; 100% infill | High (gift prints, on-device photos are a phone's strength) | M: heightmap |
+| 1 | **Fit test** | Hole and peg pairs from −0.1 to +0.4 mm in 0.05 steps; a slide pair; filament-peg holes 1.85–2.15 mm | ~15 min; the person picks the pair that fits; Thingforge saves `fit_clearance` and `filament_peg_hole` for that printer and material | High: every other fit right first time | S |
+| 2 | **Text** (keychain, plate, letters, sign, stencil, label: §5) | Text, font, size, style, base, joints, colours | Stroke ≥0.8 mm (warn), ≥1.5 mm for letters under 10 mm; raised ≥0.6 mm; fits the bed or splits; pegs only where the stroke fits them | Highest (Alex's ask; MakerWorld's top type) | M: text2d, offset, explode, pegs |
+| 3 | **Box** (grows from `box-with-lid`) | Inside W×D×H or outside; wall; floor; corner radius; lid (none, lift-off with lip, sliding, snap, magnetic); dividers rows × columns; label recess with text; stackable | Wall ≥1.2 mm (3 perimeters), default 1.6; floor ≥1.2; lid clearance = fit_clearance; sliding grooves 45° so no supports; 0.4 mm bottom chamfer (elephant's foot) | High | S |
+| 4 | **Gridfinity** bin and baseplate | Bin: units X × Y, height units (7 mm), dividers, scoop, label tab, magnet holes 6×2, screw holes, stacking lip, half-grid. Baseplate: units or *fit to a drawer* (W × D in mm, centred padding), magnets, weighted, split into pieces | Spec numbers (42 mm grid, 41.5 mm bins, 4.75 mm base profile, 6.5×2.4 magnet holes); baseplates ≤5×5 per piece on a 235 mm bed, joined by printed clips or filament pegs | High (MIT standard, huge following) | M: profile sweep, repeat |
+| 5 | **Mini bases** (tabletop) | Size by creature (D&D's 5-foot square = 1 inch: Tiny 20 mm, Small and Medium 25 mm, Large 50, Huge 75, Gargantuan 100) or wargame sizes (25, 28.5, 32, 40, 50, 60 mm); round, oval, square, hex; thickness 3 mm; bevel; magnet pocket sized to the base by default (≤28 mm: 5×2; 32–40: 6×2; 50+: 8×2 or two 6×2; also 3×2, 4×2, 6×3, 8×3, 10×2); name underneath; movement tray n × m | Pocket = magnet + 0.15 mm; ≥0.6 mm floor under it; bevel ≤45° | High for Alex (D&D minis), quick | S |
+| 6 | **Lithophane** (flat, curved, cylinder, night-light panel: §6) | Photo, crop, contrast, negative, size, thickest/thinnest, frame, feet or hanger, shape | Thinnest ≥0.6 (default 0.8), thickest 3.0; ≥0.6 mm between them; printed upright; white PLA; 0.12 mm layers; 100% infill | High (gift prints; photos are a phone's strength) | M: heightmap |
 | 7 | **Image print** (flat, 2–4 colours by layer: §7) | Photo or drawing, colours (2–4), detail, size, layer bands, base, outline, pieces | Islands ≥1 mm² dropped or merged; features ≥0.8 mm; colour bands whole layers; fits the bed or splits | High (keychains, coasters, logos) | L: quantise, trace |
-| 8 | **Coaster** | Shape, size 90–100 mm, thickness, rim, face: text or image print | Rim ≥1.2 mm; flat face down | Medium | S (reuses 1, 7) |
+| 8 | **Coaster** | Shape, size 90–100 mm, thickness, rim, face: text or image print | Rim ≥1.2 mm; flat face down | Medium | S (reuses 2, 7) |
 | 9 | **Stencil** (text or image) | As Text or Image print; thickness 0.6–1.2 mm; bridge width | Every enclosed island bridged (auto) or a stencil font; bridges ≥1.2 mm wide | Medium | M: auto-bridge |
-| 10 | **Braille label** | Text (Grade 1 first), with or without printed letters, plate, mounting | ADA 703.3.1 dot sizes; domed dots; vertical printing offered (reads better) | Medium; meaningful | S |
-| 11 | **QR tag** (Wi-Fi, link, contact) | Content, size, two colours, base, hole | Module ≥2 mm (scanner tolerance) (unverified); raised 0.6–1 mm; colour swap at the top of the base | Medium (popular on MakerWorld) | S + a QR encoder (permissive) |
+| 10 | **Braille label** | Text (Grade 1), with or without printed letters, plate, mounting | ADA 703.3.1 dot sizes; domed dots; vertical printing offered (reads better) | Medium; meaningful | S |
+| 11 | **QR tag** (Wi-Fi, link, contact) | Content, size, two colours, base, hole | Module ≥2 mm (unverified); raised 0.6–1 mm; colour swap at the top of the base | Medium (popular on MakerWorld) | S + a QR encoder (permissive) |
 | 12 | **Cookie cutter / stamp** (from text or an image outline) | Outline offset, wall 0.8–1.2 mm, height 12–15 mm, handle rim; stamp: mirrored, raised | Wall ≥0.8 mm; food-safety note (PLA isn't food-safe without care) | Medium | S once 7 exists |
 
+Mini base sizes: D&D's grid is one inch per 5-foot square, so creatures take 1, 2, 3 or 4 squares; magnet sizes vary by maker, with 5×2 the usual default and 6×2 common from 32 mm up ([first4magnets](https://www.first4magnets.com/warhammer-magnet-size-guide), [Magnet Baron](https://themagnetbaron.com/blogs/magnet-guide/warhammer-40k-base-size-chart), [base set](https://makerworld.com/en/models/247965)).
+
 ### Wave 3: the long tail
-Holder grid (batteries, hex bits, pens, SD cards; generalises `round-holder`, S) · lithophane lamp, globe, heart, candle holder (M) · vase and plant pot for spiral mode (M) · phone and tablet stand (S) · funnel (S) · pegboard hooks for 1" pegboard, not Multiboard (S) · hinged print-in-place box (no settled clearances, L) · threaded jar and lid (port from threads-scad, CC0, L) · filament painting, HueForge-style (TD per filament, many swaps at 0.08 mm, L) · colour (CMYK) lithophane, multi-material printers only (L).
+Holder grid (batteries, hex bits, pens, SD cards; generalises `round-holder`, S) · lithophane lamp, globe, heart, candle holder (M) · vase and plant pot for spiral mode (M) · phone and tablet stand (S) · funnel (S) · pegboard hooks for 1" pegboard, not Multiboard (S) · hinged print-in-place box (no settled clearances, L) · threaded jar and lid (port from threads-scad, CC0, L) · colour (CMYK) lithophane, multi-material printers only (L) · **filament painting** (below).
+
+**Filament painting (HueForge-style), sized:** a photo becomes a relief whose height picks how much of each stacked filament shows; light through thin layers mixes the colours. It reuses the lithophane's height map and the image print's colour matching, so it comes after both. New work: a filament library with each filament's colour and Transmission Distance (Prusa publishes values; a calibration print for others), a light-transmission model that predicts the colour at each height, choosing 3–6 swap heights and the filament order, and a believable live preview (the hard part: if the preview lies, the print disappoints). Rough size: ~2,000 lines in the core (Rust) and ~1,500–2,000 in the app (filament picker, swap sliders, preview shader), about two to three weeks of sessions. On the Ender it's 3–6 manual swaps at 0.08 mm layers, which works but needs someone at the printer. Medium-hard: harder than the image print, easier than a slicer feature.
 
 ## 5. The text generator in depth
 **Styles** (a picker at the top; each sets sensible defaults and shows only its settings):
@@ -105,15 +106,17 @@ Holder grid (batteries, hex bits, pens, SD cards; generalises `round-holder`, S)
 
 ### 5.2 Multi-colour by layer, on one nozzle
 - Two colours: the plate prints in colour A; at the first layer above the plate the printer pauses for colour B. The generator writes the swap height into `printing.colourChanges`; the plate turns it into a pause in the slicer's custom layer G-code (OrcaSlicer's "Add pause/colour change" equivalent, through SlicerKit) and the print screen shows a **swap list**: "Layer 13 (2.4 mm): swap to white".
-- The pause G-code is the printer's: Klipper uses `PAUSE` (or an `M600` macro if defined), Marlin `M600`. Thingforge reads what the printer has (D-39 capabilities); if the Klipper printer has no `M600`, the setup assistant (D-48) can offer one with consent. Thingforge never edits `printer.cfg` on its own.
+- **Why the pause command matters:** to swap filament, the G-code has to tell the printer to stop at that layer, park the head and wait. Marlin printers understand `M600` ("change filament"). Klipper has no built-in `M600`; it has `PAUSE` and `RESUME` macros (Fluidd's standard config includes them), and `M600` only works if someone added a macro by that name. A file with `M600` on a Klipper printer without the macro would print straight through with the wrong colour. So Thingforge asks the printer what it has (Moonraker lists its macros; D-39 capabilities) and writes `M600` where it exists, otherwise `PAUSE`; with no printer connected it asks once which the printer uses. Nothing for Alex to set up; the setup assistant (D-48) can offer an `M600` macro that parks the head and unloads, with consent. Thingforge never edits `printer.cfg` on its own.
 - Swaps land on whole layers: the generator rounds heights to the plate's layer height, and the plate warns if the slicer's layer height doesn't land on them.
 
 ### 5.3 Fonts in the text generator
 - Bundled fonts appear with the person's own text as the preview (like Apple's font picker, but from Thingforge's set), grouped: Bold · Rounded · Script (joined) · Slab · Stencil · Display · Mono. Scripts show a "joins letters" badge, thin fonts a "needs bigger sizes" one.
-- **A person's own font:** import a `.ttf` or `.otf` from Files; it works on that device only (it isn't in other apps' bundles), a preset that uses it says so, and the person is responsible for its licence. Fonts are parsed by HarfBuzz, which is built for untrusted files.
+- **Preview before choosing** (Alex): the picker shows the person's own text set in each font, and the 3D preview updates as they move through the list, before they commit.
+- **The device's own fonts** (Alex: fine to offer) appear in a second section, *On this iPhone/iPad*: the app reads the font file and the same core shapes it, so it behaves like a bundled font. A model made with one records the font's name and hash and rebuilds only where that font exists (other platforms fall back and say so); shipped presets and Originals use bundled fonts only. Apple's SF fonts are left out: their licence covers interface mockups, not other uses (to confirm when built).
+- **Importing fonts from Files:** not yet (Alex, 2026-12-12).
 
 ### 5.4 Braille
-- Grade 1 (letters, numbers, punctuation) from a table we write; Grade 2 (contractions) needs liblouis (LGPL, awkward in an iOS app) or our own tables: later, and an open question. ADA signs require Grade 2, so Grade 1 labels are labelled as labels, not signage.
+- **Grade 1 first** (Alex): every letter spelled out, one cell per letter, plus numbers and punctuation; a table we write. **Grade 2** uses contractions (one cell for "and", "the", "ing"…), about 25% shorter and what experienced readers and ADA signs expect; it needs liblouis (LGPL, awkward in an iOS app) or our own tables, so it's later. Grade 1 output is called a label, not signage.
 - Dots: domed (spherical caps), base 1.5 mm, height 0.8 mm (inside ADA's 0.6–0.9), 2.4 mm apart in a cell, 6.6 mm cell to cell, 10 mm line to line (all mid-range of ADA 703.3.1). Printing upright (vertical) reads better than flat (CHI '24); the generator offers both, default upright with a stand.
 
 ## 6. Lithophanes
@@ -170,7 +173,9 @@ Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); 
 
 **The core (B):** recipe evaluation, expressions and rules; text (HarfBuzz shaping and outlines, adaptive Bézier flattening to 0.02 mm); images (greys, contrast, quantising, tracing, height maps); printability checks (watertight, stroke test, bed fit, overhang estimate); splitting and pegs; mesh output (3MF with parts and colours, STL). Manifold 4.x (Apache-2.0, pinned) does the solid and 2D work. Licence MPL-2.0 like the other portable packages (D-23); no GPL code in it.
 
-**Language: a spike decides** between (1) **Rust** with Manifold's C API (fits D-55, "the app links one combined Rust library", and D-53's shared Rust; rustybuzz and ttf-parser are MIT/Apache Rust ports of HarfBuzz's shaping and outline reading), (2) Rust with the pure-Rust Manifold port (manifold-rust, Apache-2.0; easiest WebAssembly, but young), and (3) **C++** (Manifold and HarfBuzz are C++; Swift and Kotlin via a C API; Cadova + Apus prove the Swift side). Measure: build for iOS, Android (NDK) and WebAssembly; the keychain and lithophane examples' time on an A17 Pro and a mid-range Android; identical meshes across the three. Default if the spike is a tie: Rust with Manifold's C API.
+**Language: a spike decides** between (1) **Rust** with Manifold's C API (fits D-55, "the app links one combined Rust library", and D-53's shared Rust; rustybuzz and ttf-parser are MIT/Apache Rust ports of HarfBuzz's shaping and outline reading), (2) Rust with the pure-Rust Manifold port (manifold-rust, Apache-2.0; easiest WebAssembly, but young), and (3) **C++** (Manifold and HarfBuzz are C++; Swift and Kotlin via a C API; Cadova + Apus prove the Swift side). Measure: build for iOS, Android (NDK) and WebAssembly; the keychain and lithophane examples' time on an A17 Pro and a mid-range Android; identical meshes across the three. **Rust is the choice** (Alex, matching D-55); the spike only checks how to bind Manifold (its C API or the Rust port) and that WebAssembly and Android builds work.
+
+**SCAD files later:** no hub yet, and Alex may write a SCAD implementation of our own. A clean-room reader of the OpenSCAD language (the language isn't GPL, OpenSCAD's code is) that turns `.scad` into this format's recipes would let Customizer files and BSD-licensed libraries such as BOSL2 run on the device; the recipe ops already mirror OpenSCAD's. Not planned yet.
 
 **Determinism** (the same values give the same mesh, byte for byte where the platform allows; lessons from the Originals script: Manifold 4.0 takes circle quality per call, and polygons must be forced counter-clockwise or they read as holes):
 - Same core version, same Manifold version, same font files (by SHA-256), same generator version, and the inputs' hashes (photos after cropping, masks).
@@ -182,11 +187,11 @@ Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); 
 - **A made model** is saved into its project as a new iteration (D-12, `data-layout.md`): `v004 Mia keychain/` with `Mia keychain.3mf` (parts, colours, swap heights), `.stl` per part on request, and **`generator.json`**: generator id, version and SHA-256 of the definition; core version; all values; inputs (the cropped photo kept as `inputs/photo.heic`, its hash, the preparation); fonts by id, version and hash; outputs with their hashes; app and date. `forge.json`'s iteration names `source: generator:text-keychain`. The same record goes into the 3MF's metadata (D-42, spike S17). A schema `spec/generator-run.schema.json` follows this plan.
 - **Reopening** a generated model opens the generator with those values; a change saves a new iteration. If the generator's version moved on, the old version rebuilds as it was (generator files are kept per version) or the person upgrades it, seeing the difference.
 - **Presets:** each generator ships a few; people save their own (*Save as preset*), kept in the app's settings and synced with iCloud key-value storage (a few kB each), exportable as a small `.tfpreset` (JSON) file to share. A preset holds no photo, only settings.
-- **Licence of outputs:** what a person makes with a generator is theirs. Generator definitions are CC BY 4.0; fonts' OFL doesn't restrict the shapes made from them. Originals stay CC BY-NC-SA (open question 6).
+- **Licence of outputs:** what a person makes with a generator is theirs to use, share or sell. Generator definitions are CC BY 4.0; fonts' OFL doesn't restrict the shapes made from them. **Originals that are only a preset** (a keychain with "Thingforge" on it) are listed under the same terms, with no NC, since anyone can make the identical model from the generator; designed Originals (hand-modelled or scripted, like the flagstone bases) keep CC BY-NC-SA (D-23). Proposed; the default unless Alex objects.
 
 ## 9. In the app
 **Where:** in **Create**, not a new tab. Create's job is "make something new, from the camera, from words, or both" (navigation plan §3); generators are a third way in, from settings. A tab of its own would split making in two and push Search or Printer out of the bar.
-- **The typing page** (navigation plan §5): its starter chips (*Hook · Box · Bracket*) are generators; below them a **Make from settings** row: Text · Box · Gridfinity · Lithophane · Image print · *All*.
+- **The typing page** (navigation plan §5): its starter chips (*Hook · Box · Bracket*) are templates; below them a **Templates** row: Text · Box · Gridfinity · Lithophane · Image print · *All*.
 - **The camera page:** in *Part*, a template match proposes a generator with the measured values (as today's *Suggest a template*); after a photo, the photo's menu offers **Make a lithophane** and **Make an image print**. The ＋ menu gets **New from settings…** beside *Import* and *Test cube*.
 - **Discover:** Originals that are presets open with **Customise**: a catalogue item's optional `generator {id, version, values}` (in `spec/catalog-item.schema.json` with this plan) sits beside its prebuilt `encoding`, so the STL works offline and before the core exists, and *Customise* appears once it does. When a generator lands, the Originals script's version of that model becomes a check that the generator gives the same mesh. Candidate presets from the Originals plan (forge#91): Gridfinity bins and a 4×4 baseplate, condition rings, initiative sliders, name tag, lithophane frame; a *Make your own* shelf shows a few generators with presets ("Name keychain", "Gridfinity bin 2×1").
 - **Search:** generators appear in results ("keychain" → the Text generator's Keychain style) and as a Browse tile.
@@ -196,7 +201,7 @@ Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); 
 **The gallery** (iPhone, compact width):
 ```
 ┌─────────────────────────────┐
-│ ‹ Create   Make from settings│
+│ ‹ Create        Templates    │
 │ ┌──────┐ ┌──────┐ ┌──────┐  │
 │ │ Abc  │ │ ▭▭   │ │ ▦▦   │  │
 │ │ Text │ │ Box  │ │Gridf.│  │
@@ -259,7 +264,7 @@ Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); 
 | Stencil | Allerta Stencil, Big Shoulders Stencil | OFL | Stencils bridge by design |
 | Display | Bungee, Black Ops One | OFL | Bold signs |
 | Mono | JetBrains Mono | OFL | Labels, numbers |
-| Thin script (optional) | Great Vibes | OFL | Beautiful, needs ≥40 mm or *Thicken*; maybe skip |
+| Thin script | Great Vibes | OFL | Beautiful, needs ≥40 mm or *Thicken* (kept, Alex: the 16 are fine) |
 
 **Outline to geometry:** font bytes → HarfBuzz shaping (kerning, ligatures, joins, direction) → glyph outlines (HarfBuzz's draw API, or ttf-parser in Rust) → adaptive flattening of quadratic and cubic Béziers to a chord error of 0.02 mm → contours with the non-zero fill rule → Manifold `CrossSection` → offset (bold-er, outline, plate border) → extrude. Core Text isn't used for geometry, so iPhone, Android and web match.
 
@@ -269,14 +274,13 @@ Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); 
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | This plan, research and D-61 draft; Alex's answers to the questions below | forge#90 | in progress |
-| 2 | Spike: the core's language (Rust + Manifold C API, Rust port, C++) on iOS, Android and WebAssembly; keychain and lithophane timed; meshes compared | to open (forge-ios) | not started |
+| 2 | Spike: binding Manifold from Rust (C API or the Rust port) for iOS, Android and WebAssembly; keychain and lithophane timed | to open (forge-ios) | not started |
 | 3 | Format: `generator.schema.json` final, `csg-program` format 2 (generator ops), `generator-run.schema.json`, conformance vectors | to open (forge) | not started |
-| 4 | The core with wave-1 ops; text (fonts bundled, licences recorded); checks; 3MF output | to open (forge-ios) | not started |
-| 5 | Generators in the app: gallery, editor (iPhone and iPad), save and reopen, presets, *Open on plate*; swap list on the plate | to open (forge-ios) | not started |
-| 6 | Wave 1 generators: Text (keychain, plate, letters, wall sign), Box, Gridfinity, Mini bases, Fit test; templates and Originals migrated | to open | not started |
-| 7 | AI and Shortcuts read generators; Discover's *Customise* | to open | not started |
-| 8 | Wave 2: Lithophane (with its guide), Image print, Coaster, Stencil, Braille, QR, cookie cutter | to open | not started |
-| 9 | Android and web get the core (with the Android app, D-29) | later | not started |
+| 4 | **Wave 1:** the core (wave-1 ops, checks, 3MF); Templates in Create (gallery, editor on iPhone and iPad, presets, save and reopen, *Open on plate*, swap list); the 7 templates and 7 shapes built for real; the font picker | to open (forge-ios) | not started |
+| 5 | AI and Shortcuts read templates; Discover's *Customise* | to open | not started |
+| 6 | **Wave 2:** Fit test, Text, Box, Gridfinity, Mini bases, Lithophane (with its guide), Image print, Coaster, Stencil, Braille, QR, cookie cutter | to open | not started |
+| 7 | Wave 3: the long tail, then filament painting | later | not started |
+| 8 | Android and web get the core (with the Android app, D-29) | later | not started |
 
 ## How we'll know it's done
 - Typing "Mia", picking Pacifico and tapping *Open on plate* gives a one-piece, two-colour keychain sliced with a pause at the plate's top, in under a minute, offline.
@@ -286,14 +290,10 @@ Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); 
 - The conformance vectors give identical mesh hashes on iPhone and the Mac (and Android and WebAssembly when they come).
 - A saved model reopens with its settings; changing one saves a new iteration.
 
+## Alex's answers (2026-12-12)
+Name: **Templates**. Wave 1 = Create's screens, wave 2 = every generator. Mini bases: researched (wave 2 row 5). Fonts: the 16, with previews, plus the device's own; no importing yet. `M600` vs `PAUSE`: explained in §5.2, Thingforge detects it. Braille: Grade 1. Core: Rust. SCAD: maybe, perhaps our own reader. Filament painting: wanted, sized in §4.
+
 ## Open questions for Alex
-1. **Name in the app:** *Make from settings* (plain), *Generators*, or *Templates*? Internally they're generators either way.
-2. **Wave 1 order:** Text, Box, Gridfinity, Mini bases, Fit test: right five? Anything you'd swap in (cable organisers, funnels, holder grid)?
-3. **Mini bases:** which sizes and magnets do you actually use for your D&D minis?
-4. **Fonts:** the 16 above, or fewer? Is a person's own font (device only) worth it in the first version? Keep Great Vibes?
-5. **Multi-colour on the Ender:** is a manual swap list at pauses what you want, and does your Klipper config have `M600` or just `PAUSE`? (I won't touch `printer.cfg`; the setup assistant would offer it.)
-6. **Licence of Originals that are presets:** a generator's output is the person's own (no NC). Should Originals that are just presets drop CC BY-NC-SA, or keep it?
-7. **Braille:** Grade 1 labels first, Grade 2 later via our own tables (liblouis is LGPL)? Is Braille worth wave 2 at all?
-8. **Core language spike:** happy for a spike to decide Rust vs C++ (default Rust, per D-55)?
-9. **OpenSCAD import:** should the hub (opt-in) render `.scad` Customizer files from MakerWorld/Thingiverse as generators later, reading their parameter comments? It would bring the big library in, outside the store build.
-10. **Filament painting (HueForge-style):** wave 3, or not at all?
+1. **Originals that are presets:** listed without NC (anyone can make the same model from the template), designed Originals keep CC BY-NC-SA (§8.3). OK?
+2. **Filament painting:** wave 3 after Lithophane and Image print, at roughly two to three weeks of sessions: worth it then, or earlier?
+3. **Wave 2 order:** Fit test, Text, Box, Gridfinity, Mini bases, then the image ones. Move anything up?

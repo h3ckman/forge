@@ -89,6 +89,10 @@ _Researched 2026-12-12 ([h3ckman/forge#90](https://github.com/h3ckman/forge/issu
 | Braille (ADA 703.3.1) | Domed dots 1.5–1.6 mm base, 0.6–0.9 mm high; 2.3–2.5 mm within a cell; 6.1–7.6 mm cell to cell; 10–10.2 mm line to line; signs need contracted (Grade 2) Braille below the text | [Access Board](https://www.access-board.gov/ada/chapter/ch07) |
 | Braille printing | 75° and vertical prints read faster than flat (CHI '24); 0.2 mm layers preferred by newer readers; stepped dots snag; FDM dots came out ~0.38 mm high, still readable | [CHI '24](https://vis.khoury.northeastern.edu/pubs/Puerta2024EffectOrientationReadability), [tactiles.eu](https://tactiles.eu/?p=6840), [guide](https://github.com/tactile-graphics/guides/wiki/Braille) |
 
+## Mini bases
+- D&D plays on a 1-inch (25 mm) grid, one square per 5 feet: Small and Medium take one square, Large 2×2 (50 mm), Huge 3×3 (75 mm), Gargantuan 4×4 (100 mm); wargames add 28.5, 32, 40 and 60 mm rounds. No official chart turned up; these are the usual community and retailer sizes ([SelfCAD](https://www.selfcad.com/blog/what-size-are-dnd-miniatures), [Magnet Baron chart](https://themagnetbaron.com/blogs/magnet-guide/warhammer-40k-base-size-chart)).
+- Magnets: 5×2 mm is the usual parametric default ([base set](https://makerworld.com/en/models/247965)); 6×2 (or 6×2.6) common from 32 mm up; 3×2 or 4×2 for 25 mm; 8×2 or 8×1.5 for big bases ([first4magnets](https://www.first4magnets.com/warhammer-magnet-size-guide), [6×2 bases](https://www.myminifactory.com/object/3d-print-round-bases-6x2mm-magnet-ready-623082)). Advice varies by seller (unverified).
+
 ## Phone apps
 - **Bambu Handy:** printer control, MakerWorld, MakerLab's lithophane tool; Bambu printers only ([App Store](https://apps.apple.com/app/id1625671285)).
 - **CreateLitho, Lit Pic:** photo-to-lithophane apps on iOS ([review](https://all3dp.com/1/createlitho-review/), [Lit Pic](https://apps.apple.com/us/app/id1489604752)).
