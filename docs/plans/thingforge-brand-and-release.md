@@ -115,17 +115,17 @@ _Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; the 
 ### 6. App Store readiness (Alex signs and submits; Claude prepares)
 | Item | Who | Notes |
 |---|---|---|
-| Apple Developer Program (paid) | Alex | On the roadmap's launch track |
+| Apple Developer Program (paid) | Alex | **Enrolled, Alex, 2026-12-12** |
 | App Store Connect record: name, `app.thingforge`, SKU | Alex | Reserves "Thingforge" in the store |
 | Upload pipeline: archive, sign, upload to TestFlight from CI | Claude | **Built 2026-12-12** ([forge-ios#92](https://github.com/h3ckman/forge-ios/issues/92)): forge-ios's **Tester release** workflow archives, signs automatically with an App Store Connect API key, uploads, creates the GitHub tester release (D-57) and sets What to Test. Without the secrets a run skips cleanly. Alex's setup, click by click: forge-ios `docs/guides/testflight.md` (App IDs and group, app record, an **Admin** API key, four repo secrets) |
-| Demo content for screenshots and review | Claude | Sample models and a simulated printer, so screenshots and App Review never need Alex's network or printer |
-| Screenshots: iPhone 6.9″, iPad 13″, light and dark | Claude | XCUITest flows on the simulator using the demo content: reproducible every release |
-| Privacy label and policy | Claude drafts, Alex approves | Default: nothing leaves the device. The optional Claude provider sends prompts from the device straight to Anthropic, with the user's own key and account, only after they turn it on; we never receive them. Likely label: **Data Not Collected**, to confirm against Apple's definitions. The policy names the opt-in. TestFlight's external testing also needs the policy URL |
-| Export compliance | Claude | Only standard HTTPS: `ITSAppUsesNonExemptEncryption = NO` |
-| Age rating, content rights | Claude drafts | |
+| Demo content for screenshots and review | Claude | **Done 2026-12-12** ([forge-ios#93](https://github.com/h3ckman/forge-ios/issues/93)): Settings › Demo mode (and `-demo.enabled YES` for UI tests) shows sample projects made on the device (a vase with its slice, a gear, a cube; CC BY-NC-SA 4.0) and a simulated printer part way through a print; the person's own printers and folder come back when it's off. Explained in forge-ios `docs/store/app-review.md` |
+| Screenshots: iPhone 6.9″, iPad 13″, light and dark | Claude | **Flow done 2026-12-12**: the `Screenshots` scheme's UI test and `tools/store/screenshots.sh` (own simulators, 9:41 status bar) write forge-ios `docs/store/screenshots/`; Alex picks the set |
+| Privacy label and policy | Claude drafts, Alex approves | **Drafted 2026-12-12**: forge-ios `docs/store/privacy-policy.md` (and the generated page for `thingforge.app/privacy`, not published), `privacy-label.md`: **Data Not Collected**, checked against Apple's definitions (the Claude provider is the user's own account, straight to Anthropic; nothing reaches us), and `App/Sources/PrivacyInfo.xcprivacy`. The in-app opt-in wording (Settings › AI › Claude) was already clear. Alex approves, then publishes the page |
+| Export compliance | Claude | **Done 2026-12-12**: `ITSAppUsesNonExemptEncryption = NO` (HTTPS through URLSession, CryptoKit hashing, the Keychain; the Orca core has no OpenSSL) |
+| Age rating, content rights | Claude drafts | **Drafted 2026-12-12**: forge-ios `docs/store/age-rating.md` (4+) and content rights in `listing.md` |
 | Open-source obligations | Claude | The Orca engine is AGPL (D-38): the Licenses screen links the exact source for each release (OrcaCore tag, SlicerKit version), and every NOTICE is bundled |
-| Name, subtitle, description, keywords, What's New | Claude drafts, Alex approves | Name "Thingforge: Make It Real"; subtitle "Scan, design, slice and print". Keywords: "3D printing, slicer, 3D scan, Klipper, G-code, maker". What's New comes from `tools/release/notes.py --format appstore` |
-| Support URL, marketing page | Claude | On `thingforge.app` (GitHub Pages behind the domain), with the icon (`export/web/`); support email `support@thingforge.app` |
+| Name, subtitle, description, keywords, What's New | Claude drafts, Alex approves | Name "Thingforge: Make It Real"; subtitle "Scan, design, slice and print". **Drafted 2026-12-12** in forge-ios `docs/store/listing.md` (description, promotional text, keywords, category, checked by `tools/store/check_listing.py`). What's New comes from `tools/release/notes.py --format appstore` |
+| Support URL, marketing page | Claude | On `thingforge.app` (GitHub Pages behind the domain), with the icon (`export/web/`); support email `support@thingforge.app`. **Planned 2026-12-12** in forge-ios `docs/store/listing.md`: `/support` and `/privacy` must be live before external TestFlight and submission; not built or published yet |
 | D-38 owner's checklist and a clearance search (before any paid build) | Alex, with a lawyer | Free release first, so not blocking TestFlight |
 
 ### 7. Docs and repos
