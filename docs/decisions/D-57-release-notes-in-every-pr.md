@@ -19,7 +19,7 @@
 **Consequences:**
 - PR authors (Claude, mostly) write one more line, and a PR without it can't merge until it has one, even `none`. An admin can bypass the rule, so direct pushes to `main` still work.
 - The PRs that the built-in token opens start no workflows, so the workflows that open them write a note and post the check's status themselves.
-- Folding the `engine-orca-*` binary releases into SlicerKit's SemVer releases is a separate, later step (plan, step 8).
+- Folding the `engine-orca-*` binary releases into SlicerKit's SemVer releases was a separate step (plan, step 8), done 2026-12-12 ([SlicerKit#62](https://github.com/h3ckman/SlicerKit/issues/62)): each SlicerKit release now carries its engine binary.
 - Revisit if the check gets in the way of small docs PRs: `none` is the cheap answer.
 
 Raised in [h3ckman/forge#43](https://github.com/h3ckman/forge/issues/43).

@@ -14,7 +14,7 @@
 | 5 | forge-ios `MARKETING_VERSION = 0.1.0`, the CI build number, the Tester release workflow | forge#43 | done |
 | 6 | The Metrics workflow, CSV and charts on the `metrics` branch | forge#43 | done (first run 2026-12-11); traffic waits for the `METRICS_TOKEN` secret |
 | 7 | Test counts in the metrics (from each repo's test results) | — | not started |
-| 8 | **Later:** fold the `engine-orca-*` binary releases into SlicerKit's SemVer releases (one release with the engine zip attached), so the notes and downloads live in one place | — | not started; separate decision |
+| 8 | Fold the `engine-orca-*` binary releases into SlicerKit's SemVer releases (one release with the engine zip attached), so the notes and downloads live in one place | [SlicerKit#62](https://github.com/h3ckman/SlicerKit/issues/62) | done (2026-12-12, Alex agreed); from SlicerKit 0.1.3 the Release workflow attaches the engine binary to the version's own release; 0.2.0 carries engine revision 5 |
 
 ## Milestone mapping (done 2026-12-12, as Alex agreed)
 | Repo | Today | Proposed |
