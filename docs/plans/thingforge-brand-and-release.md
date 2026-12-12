@@ -1,0 +1,156 @@
+# Plan: Thingforge, the brand, and getting ready for the App Store
+
+_Status: proposed, 2026-12-12. The name is decided and claimed: domains, email, the GitHub org and the social handles are Alex's. Work starts after Alex's iPhone check of the current build. Source: Alex's design session (the brand kit made as "Layersmith": `icon-direction.md`, `color-roles.md`, the icon layers and `build.py`). The name is recorded in [D-58](../decisions/D-58-thingforge-name.md)._
+
+## Decided (Alex, 2026-12-12)
+- **Name: Thingforge.** One word, one capital, everywhere.
+  - It covers the whole app: scan a thing, create it, slice it, print it.
+  - "Forge" keeps the anvil icon, the cooling palette and the link to the internal project name.
+- **IDs: `app.thingforge`** for everything: the app, its extensions, the app group and the iCloud container. It's the reverse of `thingforge.app`, which Alex owns.
+- **App Store name: "Thingforge: Make It Real"** (24 of 30 characters). Proposed subtitle: "Scan, design, slice and print" (29), which is also where search weighs keywords.
+- **Claimed (2026-12-12):** `thingforge.app` (the main domain), plus `thingforge.net`, `thingforge.store` and `thingforge.ai`, held so nobody else takes them; the GitHub org `thingforge`. `thingforge.co` wasn't taken. Email at `thingforge.app` for the social accounts (step 1).
+- **Privacy: nothing leaves the device by default.** The Claude provider is the user's own choice, with their own key.
+- **The brand kit's assets are cleared for use** (the reference images included).
+- **The theme stays as it is.** The brand adds an icon, a name and a few tokens, not a restyle (step 5).
+
+**Names ruled out, and why:**
+- **Layerforge:** a pending US application for LAYERFORGE covers 3D-printing filament (serial 99738948).
+- **Layersmith:** clean, but its `.com`, `.app` and most handles are taken.
+- **"Layer" names in general:** they only describe printing.
+
+## What changes, and what doesn't
+| Name | What it is | Changes? |
+|---|---|---|
+| **Thingforge** | The app people install and the brand | **New** |
+| Forge | The project, the repos (forge, forge-ios, forge-android), Swift modules (`ForgeCore`, `ForgeUI`…), targets, schemes | Stays internal, never shown to users |
+| SlicerKit, ViewportKit, OrcaCore | Developer libraries with their own names | Stays |
+
+"Thingforge, built on Forge" connects them (READMEs, the About screen).
+
+## Native first (the rule for every step)
+- System fonts, SF Symbols, system controls, lists, sheets and Liquid Glass stay as they are. No custom chrome, bevels, textures or fonts.
+- Colour comes only through `ForgeTokens`; no hex in views. System colours stay for success, warning and error.
+- Any change to how a screen looks gets before/after screenshots in its PR (light, dark, Increase Contrast) and Alex's OK.
+
+## Steps
+### 0. Gate: Alex checks the current build on his iPhone
+Version 0.1.0 with SlicerKit 0.1.2 (the wgpu G-code preview). Nothing below starts until that's done.
+
+### 1. Claim the name (Alex, now)
+**Checked by Claude, 2026-12-12** (quick checks, not legal clearance):
+| Check | Result |
+|---|---|
+| USPTO | No THINGFORGE marks, live or dead |
+| Domains | `thingforge.com` taken, with nothing found running there; `.app`, `.co`, `.io`, `.dev` free |
+| Handles | X, TikTok, YouTube free; Facebook, Pinterest taken; Instagram not checked |
+| GitHub | `thingforge` free |
+| App Store, web | Nothing named Thingforge |
+
+**The one risk:** "Thing" echoes Thingiverse (UltiMaker).
+- "Thing" is an everyday word used by many brands (Thinger.io, Nordic's Thingy, PTC's ThingWorx), and the names differ overall.
+- Still, UltiMaker is the likeliest objector, so a lawyer's clearance search comes before any paid launch (D-38).
+
+**Alex:**
+- [x] Domains: `thingforge.app`, `.net`, `.store`, `.ai` (Squarespace), with WHOIS privacy on for all four.
+- [x] GitHub org `thingforge`.
+- [x] Email at `thingforge.app` by **Squarespace email forwarding** (2026-12-12): `hello@` (public, social sign-ups), `support@` (the App Store listing) and `devs@` (GitHub, Apple developer accounts), all forwarding to Alex's inbox. All three verified. Replies come from his own address; a real inbox later (iCloud+ Custom Email Domain or Google Workspace) means removing the forwarding rules first, and the addresses stay the same.
+- [x] Social handles claimed (2026-12-12), signed up with `hello@thingforge.app`; YouTube in its own Google account on that address.
+- [ ] WIPO's Global Brand Database and the UK register, by hand.
+- [ ] Optionally, a US trademark application (class 9, downloadable software; class 42, SaaS) once the free release is near.
+
+Recorded as **[D-58](../decisions/D-58-thingforge-name.md)** (2026-12-12): the name, the IDs, "Forge" as the internal family. It fulfils D-43's "Name" item.
+
+### 2. Bring the brand kit into forge (`design/brand/`, `tools/icons/`)
+- Copy the kit, renaming Layersmith to Thingforge in file names, text and `build.py`.
+- Rebuild with `python3 tools/icons/build.py` (needs `librsvg` and `imagemagick`) and check `export/preview/preview.png`. The artwork itself doesn't change.
+- `design/brand/NOTICE.md`:
+  - every asset is original or cleared by Alex (2026-12-12);
+  - the name and icon are all rights reserved, outside the open licences (D-23);
+  - trademark is their real protection.
+
+### 3. The app icon (forge-ios)
+- The deployment target is iOS 27, so the Icon Composer `.icon` file is the only icon needed (no asset-catalog fallback).
+- **Alex builds `Thingforge.icon` in Icon Composer (about 15 minutes)**, following the kit's steps: groups Glow / Anvil / Hot, light and dark, tinted and clear. It's a GUI app Claude can't drive.
+- Claude adds it to the target, removes the old `AppIcon`, and screenshots every appearance on iPhone and iPad into the PR.
+- Widgets and the share extension show the app's icon.
+
+### 4. The name and IDs in the app (forge-ios)
+- **IDs:**
+  - `FORGE_BUNDLE_PREFIX = app.thingforge` in `Config/Base.xcconfig`;
+  - `PRODUCT_BUNDLE_IDENTIFIER` becomes `$(FORGE_BUNDLE_PREFIX)`, giving the app `app.thingforge`;
+  - extensions: `app.thingforge.share`, `app.thingforge.widgets`, `app.thingforge.liveactivity`…;
+  - `group.app.thingforge` (app group), `iCloud.app.thingforge` (iCloud container), and the keychain group to match.
+- **The free-team trap:** a bundle ID registered by the free Personal Team can't later be used by the paid team.
+  - Local builds keep `Signing.local.xcconfig`'s own prefix (`com.alexheck`), so `app.thingforge` is only ever registered in the paid account.
+  - Check that the override still applies after the change.
+- **What the switch does on Alex's phone:**
+  - the renamed app installs as a new app next to the old "Forge";
+  - projects in the old iCloud Drive folder and the stored Claude key stay with the old app.
+  - No users exist, so there's no migration. Alex re-adds his printer and key, then deletes the old app.
+- **User-facing text:** `CFBundleDisplayName` "Thingforge", with extension names meant for people. Every user-facing "Forge" changes:
+  - permission prompts in `Info.plist`;
+  - the String Catalogs;
+  - help and guidance content;
+  - App Shortcuts phrases (via `${applicationName}`);
+  - Live Activity and widget text;
+  - the About screen.
+  
+  Found by search, so nothing is missed.
+- Targets, modules, folders and internal URL schemes don't change.
+
+### 5. Colour: keep the theme, add only what earns its place
+Today's theme already is the icon's palette:
+- **The accent:** `#E0531B` in light mode and `#FF6A2E` in dark, with Increase Contrast variants. The icon's hot layer runs to `#E0450C`, a shade most people can't tell apart.
+- **Background and text:** system backgrounds and greys.
+
+**By default, nothing visible changes.**
+1. **Keep `color.accent` as it is.** Swapping to `#E0450C` gains almost nothing: contrast on white goes from 3.9 to 4.2, and neither reaches 4.5 for small text.
+2. **Add `color.accentText` (`#C2410C`, 5.2:1 on white)** for small accent-coloured text and links in light mode, only where such text exists.
+3. **Add the brand tokens unused:** `brand.secondary` (bronze), `brand.tertiary` (steel), `ember-line`, `temperature.*`. They're ready for later features (the "hot line" progress, temperature graphs, compare mode), each with its own screenshots.
+4. **Printer-state colours stay as they are.** The kit's ember / bronze / steel mapping is an idea for later.
+
+### 6. App Store readiness (Alex signs and submits; Claude prepares)
+| Item | Who | Notes |
+|---|---|---|
+| Apple Developer Program (paid) | Alex | On the roadmap's launch track |
+| App Store Connect record: name, `app.thingforge`, SKU | Alex | Reserves "Thingforge" in the store |
+| Upload pipeline: archive, sign, upload to TestFlight from CI | Claude | Needs an App Store Connect API key added as secrets by Alex. Also creates the GitHub tester release (D-57) |
+| Demo content for screenshots and review | Claude | Sample models and a simulated printer, so screenshots and App Review never need Alex's network or printer |
+| Screenshots: iPhone 6.9″, iPad 13″, light and dark | Claude | XCUITest flows on the simulator using the demo content: reproducible every release |
+| Privacy label and policy | Claude drafts, Alex approves | Default: nothing leaves the device. The optional Claude provider sends prompts from the device straight to Anthropic, with the user's own key and account, only after they turn it on; we never receive them. Likely label: **Data Not Collected**, to confirm against Apple's definitions. The policy names the opt-in. TestFlight's external testing also needs the policy URL |
+| Export compliance | Claude | Only standard HTTPS: `ITSAppUsesNonExemptEncryption = NO` |
+| Age rating, content rights | Claude drafts | |
+| Open-source obligations | Claude | The Orca engine is AGPL (D-38): the Licenses screen links the exact source for each release (OrcaCore tag, SlicerKit version), and every NOTICE is bundled |
+| Name, subtitle, description, keywords, What's New | Claude drafts, Alex approves | Name "Thingforge: Make It Real"; subtitle "Scan, design, slice and print". Keywords: "3D printing, slicer, 3D scan, Klipper, G-code, maker". What's New comes from `tools/release/notes.py --format appstore` |
+| Support URL, marketing page | Claude | On `thingforge.app` (GitHub Pages behind the domain), with the icon (`export/web/`); support email `support@thingforge.app` |
+| D-38 owner's checklist and a clearance search (before any paid build) | Alex, with a lawyer | Free release first, so not blocking TestFlight |
+
+### 7. Docs and repos
+- READMEs, the overview and summary docs name Thingforge, "built on Forge".
+- The GitHub social preview image comes from `export/github/`.
+- The roadmap's launch track and the Project's "Store" gate link this plan. Repo names don't change.
+
+## Order and size
+| Step | Size | Blocks |
+|---|---|---|
+| 1: claims (Alex), then D-58 | S | 2–7 |
+| 2: brand kit | S | 3 |
+| 3: icon (Alex in Icon Composer, then Claude) | S | |
+| 4: IDs and name | M | 6 |
+| 5: two tokens | S | |
+| 6: demo content, screenshots, privacy, pipeline | L | TestFlight |
+| 7: docs | S | |
+
+Steps 3, 4 and 5 can run as three separate PRs in forge-ios at once; 6 needs 4 merged.
+
+## Out of scope
+- Renaming repos, modules or targets.
+- Android's icon (ready in `export/android/`; with D-29).
+- Alternate app icons, including the D&D variant (later, possibly with the one-time unlock, D-38).
+- Printer-state recolouring.
+- A custom anvil symbol.
+
+## Still for Alex
+1. The WIPO and UK register checks (step 1).
+2. The Icon Composer session.
+3. The Developer Program and the App Store Connect record.

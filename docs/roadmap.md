@@ -14,7 +14,7 @@ Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-wee
 
 ## Launch track (D-43): ship early, on every front
 Runs alongside the phases. Alex posts; Claude drafts.
-- [ ] **Name** (before any public post): shortlist checked against the App Store, domains, GitHub, and a basic US/EU trademark search; Alex picks; app display name, bundle name, landing page and docs follow (repos may keep their names)
+- [x] **Name** (before any public post): **Thingforge**, "Thingforge: Make It Real" ([D-58](decisions/D-58-thingforge-name.md), 2026-12-12); domains, email, GitHub org and handles claimed. Next: the brand kit, icon and rename ([plan](plans/thingforge-brand-and-release.md))
 - [ ] Apple Developer Program (paid) for TestFlight and the store (question 2)
 - [ ] Alex, with a lawyer, before any paid build: the owner's checklist in D-38 (employment terms, AI-assisted code, individual vs organization seller account or an LLC, trademark after the rename, the store build's ingredients)
 - [ ] **Developer launch at G1:** SlicerKit 0.1 + OrcaCore's first release with DocC, the sample app and the scoreboard (D-41); posts drafted for Swift Forums, r/swift, r/iOSProgramming, Show HN; listed on the Swift Package Index
