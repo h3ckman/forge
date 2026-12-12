@@ -16,7 +16,8 @@ One JSON shape for one model, whatever catalogue it comes from: Thingforge's Fea
 - **Licences are normalized:** an SPDX id where one exists (`CC-BY-4.0`, `CC0-1.0`), `LicenseRef-<name>` for a site's own licence (`LicenseRef-MyMiniFactory`), `public-domain` for works without copyright, `unknown` when the source gives nothing readable. `terms` keeps the source's own words (NASA's media guidelines, MyMiniFactory's list of rights). `commercial` and `derivatives`, when the source states them, win over what the id implies. The apps treat `unknown` as no commercial use and no derivatives (`docs/content-policy.md`), and a `LicenseRef-` id as granting only what `commercial` and `derivatives` say.
 - **Files stay at the source.** `encoding[].contentUrl` points there; nothing is re-hosted. Links that expire or need the person's sign-in are resolved by the source's provider at download time and never stored.
 - **Printing advice is advice.** `printing.settings` uses SlicerKit's common-setting ids (`layer_height`, `infill_density`, `supports`, `brim_width`…) in SlicerKit's units, never an engine's own setting names; the person's profile decides. `printing.tested` is true only when whoever listed it printed it.
-- **Flags drive the content policy:** `adult` and `paid` items are never listed; `remix` marks a model made from another (`isBasedOn` names the parent when known).
+- **Flags drive the content policy and printing:** `adult` and `paid` items are never listed; `remix` marks a model made from another (`isBasedOn` names the parent when known); `presupported` means the files carry their own supports.
+- **Printing numbers are for everything:** `printing.time` (minutes) and `weight` (grams of filament) cover all `parts` printed once, on the `printer` named when `tested`.
 - **Readers ignore what they don't know.** The schema is strict so that writers are caught early; a reader skips unknown fields, flags and setting ids, so a newer writer doesn't break an older app. Adding an optional field keeps format 1; renaming or removing one, or changing a meaning, is format 2.
 
 ## Field mapping
@@ -26,7 +27,7 @@ One JSON shape for one model, whatever catalogue it comes from: Thingforge's Fea
 | `name` | `name` | `title` |
 | `description` | `description` | `summary` |
 | `url` | `url` | `pageURL` |
-| `creator {name, url}` | `creator` (`Person` or `Organization`) | `creator` |
+| `creator {name, url, image}` | `creator` (`Person` or `Organization`; `image`) | `creator` (`name`, `url`, `image`) |
 | `license {id, name, url, terms, commercial, derivatives}` | `license` (the licence URL, else `https://spdx.org/licenses/<id>.html`) | `license` (`CatalogLicense`) |
 | `image[] {contentUrl, thumbnailUrl}` | `image` (`ImageObject`) | `images` (`url`, `thumbnail`) |
 | `encoding[] {name, contentUrl, encodingFormat, contentSize, units, size}` | `encoding` (`MediaObject`; `encodingFormat` as a media type such as `model/stl`, `model/3mf`; `contentSize` as text) | `files` (`name`, `url`, `format`, `bytes`, `units`, `dimensions`) |
@@ -35,14 +36,16 @@ One JSON shape for one model, whatever catalogue it comes from: Thingforge's Fea
 | `categories[]` | `genre` | `categories` |
 | `dateCreated` | `dateCreated` | `created` |
 | `datePublished` | `datePublished` | `published` |
+| `dateModified` | `dateModified` | `modified` |
 | `isBasedOn[]` | `isBasedOn` | `basedOn` (`CatalogReference`: `.page(URL)` or `.item(ID)`) |
 | `size {x, y, z}` | `width` (x), `height` (z); y as `additionalProperty` `depth`; `unitCode` `MMT` | `dimensions` |
 | `printing.tested` | not written | `testPrinted` |
 | `printing.notes[]` | not written | `notes` |
 | `printing.material`, `nozzle`, `settings` | not written | `material`, `nozzle`, `printSettings` (`CatalogSettingValue`) |
+| `printing.time` (minutes), `weight` (grams), `printer`, `parts` | not written | `printMinutes`, `filamentGrams`, `testPrinter`, `parts` |
 | `shape {kind, parameters, rules}` | `isResizable: true` | `shape` (`ShapeRecipe`) |
-| `metrics {likes, downloads, makes}` | `interactionStatistic` (`LikeAction`, `DownloadAction`); makes not written | `metrics` |
-| `flags[]` | `paid` → `isAccessibleForFree: false`; `adult` → `isFamilyFriendly: false`; `remix` → `isBasedOn` | `flags` |
+| `metrics {likes, downloads, makes, views, comments, remixes}` | `interactionStatistic` (`LikeAction`, `DownloadAction`, `CommentAction`); makes, views and remixes not written | `metrics` |
+| `flags[]` | `paid` → `isAccessibleForFree: false`; `adult` → `isFamilyFriendly: false`; `remix` → `isBasedOn`; `presupported` not written | `flags` |
 | `extras {}` | not written | `extras` |
 
 JSON-LD adds `"@context": "https://schema.org"` and `"@type": "3DModel"`; fields marked "not written" are Thingforge's own and stay out of it.
@@ -52,8 +55,9 @@ JSON-LD adds `"@context": "https://schema.org"` and `"@type": "3DModel"`; fields
 |---|---|---|
 | Featured | `featured` | Hand-picked (`catalog/featured.json`); licences are SPDX ids or `public-domain` with `terms` |
 | Originals | `originals` | Built on the device from `shape`; no files, no `url`; CC BY-NC-SA 4.0, creator Thingforge |
-| MyMiniFactory | `myminifactory` | Creative Commons models name their CC licence. MyMiniFactory's own licence is `LicenseRef-MyMiniFactory`, name "MyMiniFactory licence", with its rights list ("Download · Share · Maintain License · Credit · Remix · Commercial") as `terms` and the per-object `licenses[]` flags as `commercial` (`commercial-use`) and `derivatives` (`remix`). `paid` from a price above zero |
-| Thingiverse | `thingiverse` | `derivatives` from `allows_derivatives`; `adult` from `is_nsfw`; `remix` from `is_derivative` |
+| MyMiniFactory | `myminifactory` | Creative Commons models name their CC licence. MyMiniFactory's own licence is `LicenseRef-MyMiniFactory`, name "MyMiniFactory licence", with its rights list ("Download · Share · Maintain License · Credit · Remix · Commercial") as `terms` and the per-object `licenses[]` flags as `commercial` (`commercial-use`) and `derivatives` (`remix`). `paid` from a price above zero. `metrics.views` from `views`, `makes` from the `prints` listed, `creator.image` from `designer.avatar_thumbnail_url` (else `avatar_url`); no modified date or comment count in its API |
+| Thingiverse | `thingiverse` | `derivatives` from `allows_derivatives`; `adult` from `is_nsfw`; `remix` from `is_derivative`; `creator.image` from `creator.thumbnail`. View, comment and remix counts and a modified date are left unmapped until a live answer confirms their names |
+| Any site | | `presupported` when the title or a tag says presupported (or pre-supported) |
 | On a device | `saved`, `recent` | The person's own; never leave the device |
 
 The MyMiniFactory and Thingiverse examples are illustrative, not real listings; the Featured and Original examples are real items from `catalog/`.

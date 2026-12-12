@@ -102,6 +102,18 @@
       ],
       "description": "When the source published it; for Featured, the day it joined the list (schema.org datePublished)"
     },
+    "dateModified": {
+      "type": "string",
+      "anyOf": [
+        {
+          "format": "date"
+        },
+        {
+          "format": "date-time"
+        }
+      ],
+      "description": "When the source last changed the model or its files (schema.org dateModified)"
+    },
     "isBasedOn": {
       "type": "array",
       "description": "What a remix was made from: the parent's page, or its catalogue id (schema.org isBasedOn)",
@@ -142,18 +154,32 @@
         "makes": {
           "type": "integer",
           "minimum": 0
+        },
+        "views": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "comments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "remixes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Models made from this one, as the source counts them"
         }
       }
     },
     "flags": {
       "type": "array",
       "uniqueItems": true,
-      "description": "What the content policy (forge docs/content-policy.md) and the apps need to know. adult: the source marks it mature (never listed). paid: sold, not free (never listed or downloaded). remix: made from another model",
+      "description": "What the content policy (forge docs/content-policy.md) and the apps need to know. adult: the source marks it mature (never listed). paid: sold, not free (never listed or downloaded). presupported: the files come with supports, so the slicer needn't add them. remix: made from another model",
       "items": {
         "type": "string",
         "enum": [
           "adult",
           "paid",
+          "presupported",
           "remix"
         ]
       }
@@ -208,6 +234,10 @@
         "url": {
           "$ref": "#/$defs/webURL",
           "description": "Their profile at the source"
+        },
+        "image": {
+          "$ref": "#/$defs/webURL",
+          "description": "Their picture at the source, for the credit line"
         }
       }
     },
@@ -370,6 +400,26 @@
               "boolean"
             ]
           }
+        },
+        "time": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "How long one print of everything took or should take, in minutes"
+        },
+        "weight": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Filament used for everything, in grams"
+        },
+        "printer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The printer it was printed on, when tested"
+        },
+        "parts": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many pieces to print and put together"
         }
       }
     },
