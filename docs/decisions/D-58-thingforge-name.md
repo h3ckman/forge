@@ -36,4 +36,4 @@
 - A lawyer's clearance search comes before any paid build (D-38), with Thingiverse as the mark to look at.
 - A US application (class 9 and 42) is optional, once the free release is near.
 
-Fulfils D-43's "Name" item.
+Fulfils D-43's "Name" item. Tracked in [h3ckman/forge#60](https://github.com/h3ckman/forge/issues/60).

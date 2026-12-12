@@ -1,6 +1,6 @@
 # Plan: Thingforge, the brand, and getting ready for the App Store
 
-_Status: proposed, 2026-12-12. The name is decided and claimed: domains, email, the GitHub org and the social handles are Alex's. Work starts after Alex's iPhone check of the current build. Source: Alex's design session (the brand kit made as "Layersmith": `icon-direction.md`, `color-roles.md`, the icon layers and `build.py`). The name is recorded in [D-58](../decisions/D-58-thingforge-name.md)._
+_Status: proposed, 2026-12-12. The name is decided and claimed: domains, email, the GitHub org and the social handles are Alex's. Work starts after Alex's iPhone check of the current build. Source: Alex's design session (the brand kit made as "Layersmith": `icon-direction.md`, `color-roles.md`, the icon layers and `build.py`). The name is recorded in [D-58](../decisions/D-58-thingforge-name.md); tracked in [h3ckman/forge#60](https://github.com/h3ckman/forge/issues/60)._
 
 ## Decided (Alex, 2026-12-12)
 - **Name: Thingforge.** One word, one capital, everywhere.
