@@ -1,0 +1,473 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge/spec/catalog-item.schema.json",
+  "$comment": "SPDX-License-Identifier: CC-BY-4.0",
+  "title": "Thingforge catalogue item, format 1",
+  "description": "One 3D model from any catalogue (Thingforge's Featured and Originals, MyMiniFactory, Thingiverse, later others), the same shape whatever the source: who made it, under what licence, where it lives, how to get it, and what helps print it. Field names follow schema.org 3DModel / CreativeWork / MediaObject where they match; the rest are Thingforge's own, for printing. Lengths are millimeters, Z up. Prose spec and the mapping to schema.org and CatalogKit: spec/catalog-item.md. Licensed CC BY 4.0 (forge D-23).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "license"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/itemID"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The title to show (schema.org name)"
+    },
+    "description": {
+      "type": "string",
+      "description": "A short summary in plain text, no HTML (schema.org description)"
+    },
+    "url": {
+      "$ref": "#/$defs/webURL",
+      "description": "The item's own page at its source, where credit and reports go (schema.org url). Absent for Originals, which have no page"
+    },
+    "creator": {
+      "$ref": "#/$defs/creator"
+    },
+    "license": {
+      "$ref": "#/$defs/license"
+    },
+    "image": {
+      "type": "array",
+      "description": "Pictures, the main one first (schema.org image, as ImageObject)",
+      "items": {
+        "$ref": "#/$defs/image"
+      }
+    },
+    "encoding": {
+      "type": "array",
+      "description": "The printable files at the source (schema.org encoding, as MediaObject). Only their description is shared; the bytes go straight from the source to the person",
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    },
+    "links": {
+      "type": "array",
+      "description": "Other things worth opening: build instructions, the source page's parts",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "url"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "$ref": "#/$defs/webURL"
+          }
+        }
+      }
+    },
+    "keywords": {
+      "type": "array",
+      "description": "The source's tags, as it gives them (schema.org keywords)",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "categories": {
+      "type": "array",
+      "description": "Ids from Thingforge's shared vocabulary (forge catalog/categories.json), so every source browses alike",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      }
+    },
+    "dateCreated": {
+      "type": "string",
+      "format": "date",
+      "description": "When the model was made, when the source says (schema.org dateCreated)"
+    },
+    "datePublished": {
+      "type": "string",
+      "anyOf": [
+        {
+          "format": "date"
+        },
+        {
+          "format": "date-time"
+        }
+      ],
+      "description": "When the source published it; for Featured, the day it joined the list (schema.org datePublished)"
+    },
+    "isBasedOn": {
+      "type": "array",
+      "description": "What a remix was made from: the parent's page, or its catalogue id (schema.org isBasedOn)",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/webURL"
+          },
+          {
+            "$ref": "#/$defs/itemID"
+          }
+        ]
+      }
+    },
+    "size": {
+      "$ref": "#/$defs/size",
+      "description": "The whole model's size in millimeters, Z up, when known; files carry their own"
+    },
+    "printing": {
+      "$ref": "#/$defs/printing"
+    },
+    "shape": {
+      "$ref": "#/$defs/shape"
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Counts the source reports, shown as it reports them",
+      "properties": {
+        "likes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "downloads": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "makes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "flags": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "What the content policy (forge docs/content-policy.md) and the apps need to know. adult: the source marks it mature (never listed). paid: sold, not free (never listed or downloaded). remix: made from another model",
+      "items": {
+        "type": "string",
+        "enum": [
+          "adult",
+          "paid",
+          "remix"
+        ]
+      }
+    },
+    "extras": {
+      "type": "object",
+      "description": "Source-specific values a provider carries along, as text. Apps ignore keys they don't know",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "webURL": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://"
+    },
+    "itemID": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Unique across sources: the source plus the source's own key; written source:key in text",
+      "required": [
+        "source",
+        "key"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "featured, originals, myminifactory, thingiverse; on a device also saved and recent"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The source's own id for the item"
+        }
+      }
+    },
+    "creator": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Who to credit (schema.org creator, a Person or Organization)",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "$ref": "#/$defs/webURL",
+          "description": "Their profile at the source"
+        }
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The model's licence, normalized so every source answers the same questions: may I sell prints, may I remix it, whom do I credit (schema.org license)",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(public-domain|unknown|LicenseRef-[A-Za-z0-9.-]+|[A-Za-z0-9][A-Za-z0-9.+-]*)$",
+          "description": "An SPDX identifier where one exists (CC-BY-4.0, CC0-1.0), LicenseRef-<name> for a site's own licence (LicenseRef-MyMiniFactory), public-domain for works without copyright, unknown when the source gives nothing readable"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name to show, as the source gives it"
+        },
+        "url": {
+          "$ref": "#/$defs/webURL",
+          "description": "The licence text"
+        },
+        "terms": {
+          "type": "string",
+          "description": "Conditions beyond the id, in the source's words: NASA's media guidelines, or a site licence's list of rights"
+        },
+        "commercial": {
+          "type": "boolean",
+          "description": "Prints may be sold, when the source says so directly; wins over what the id implies"
+        },
+        "derivatives": {
+          "type": "boolean",
+          "description": "Remixes are allowed, when the source says so directly; wins over what the id implies"
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contentUrl"
+      ],
+      "properties": {
+        "contentUrl": {
+          "$ref": "#/$defs/webURL"
+        },
+        "thumbnailUrl": {
+          "$ref": "#/$defs/webURL",
+          "description": "A smaller rendition for cards, when the source has one"
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "contentUrl",
+        "encodingFormat"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contentUrl": {
+          "$ref": "#/$defs/webURL",
+          "description": "Where to fetch it. A source whose links expire or need the person's sign-in resolves the real request in its provider; expiring links are never stored"
+        },
+        "encodingFormat": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+$",
+          "description": "The file's extension, lowercased: stl, 3mf, obj, step, gcode. JSON-LD writes the media type (model/stl, model/3mf)"
+        },
+        "contentSize": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Size in bytes. JSON-LD writes it as text"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "mm",
+            "cm",
+            "in"
+          ],
+          "default": "mm",
+          "description": "The unit the file's numbers are in; STL has none, so the source says. Apps scale to millimeters on import"
+        },
+        "size": {
+          "$ref": "#/$defs/size",
+          "description": "The model's size in millimeters, after units"
+        }
+      }
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "y": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "z": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Height; the maker's up"
+        }
+      }
+    },
+    "printing": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What helps print it, from whoever listed it. Everything here is optional advice; the person's own profile decides",
+      "properties": {
+        "tested": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whoever listed it printed it, and the notes come from that print"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "material": {
+          "type": "string",
+          "description": "A material family: PLA, PETG, ABS, ASA, TPU, resin"
+        },
+        "nozzle": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Nozzle diameter in millimeters"
+        },
+        "settings": {
+          "type": "object",
+          "description": "Recommended values by SlicerKit common-setting id (layer_height, infill_density, supports, brim_width…), in SlicerKit's units. Never an engine's own setting names. Apps ignore ids they don't know",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    "shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "For Originals: a simple shape the apps build on the device, adjustable, watertight, standing on Z = 0 and centered in X and Y. No files to download",
+      "required": [
+        "kind",
+        "parameters"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "box",
+            "cylinder",
+            "tube",
+            "hexPrism",
+            "cone",
+            "pyramid"
+          ]
+        },
+        "parameters": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "title",
+              "default",
+              "min",
+              "max"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "default": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "default": 0.5
+              },
+              "unit": {
+                "type": "string",
+                "default": "mm"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "rules": {
+          "type": "array",
+          "description": "less must stay at least by below than",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "less",
+              "than",
+              "by",
+              "message"
+            ],
+            "properties": {
+              "less": {
+                "type": "string"
+              },
+              "than": {
+                "type": "string"
+              },
+              "by": {
+                "type": "number"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
