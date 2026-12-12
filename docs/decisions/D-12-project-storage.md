@@ -1,6 +1,6 @@
 # D-12 · Project storage
 
-**Status:** Decided (rev 4); adoption rules Decided (rev 5, 2026-12-10, from Alex's real folder) · **Updated:** 2026-12-10
+**Status:** Decided (rev 4); adoption rules Decided (rev 5, 2026-12-10, from Alex's real folder); where new projects save Decided (rev 6, Alex, 2026-12-12) · **Updated:** 2026-12-12
 
 Alex is fine with the app reading and writing iCloud Drive (rev 3's "no" meant the code repo on the Mac). His existing **Documents › Interests › 3d Printing** folder already syncs through iCloud (Desktop & Documents) and holds models, G-code, projects, and other files, so Forge works in that folder instead of starting a new one.
 
@@ -23,3 +23,10 @@ Alex is fine with the app reading and writing iCloud Drive (rev 3's "no" meant t
 **Forge's own layout** (for what it creates): readable iteration folders (`v003 taller arches/`, label optional) with `slices/<timestamp>_…/` holding `model.gcode`, `slice.json`, and `hardware.md`; all bookkeeping in one `forge.json` per project. Folders still make sense in Finder and Cura.
 
 Import and export work anywhere through the document picker and share sheet, and files can be opened in place. Iterations, slices, prints, and captures are append-only folders, so iCloud conflicts are rare; `forge.json` is written with file coordination, and a conflict copy is shown in the app, never silently merged. Capture folders are big (hundreds of MB) and count against iCloud storage; the app offers to delete capture images once the Mac's model exists. The Pi stores no projects. Code lives in `~/Development` (D-02).
+
+**Rev 6 (2026-12-12, Alex): where new projects save is the person's choice, and nothing is asked up front** (forge-ios [#119](https://github.com/h3ckman/forge-ios/issues/119), draft PR [#120](https://github.com/h3ckman/forge-ios/pull/120)).
+- **First launch asks nothing:** the welcome loses its *Where projects live* step. New projects go to the app's iCloud folder (*iCloud Drive › Thingforge*), or to *On My iPhone › Thingforge* without iCloud. The first save says where it went, once.
+- **Folders are added, not chosen instead:** *Add a Folder…* (in Library's title menu, its empty state and Settings › Storage) adds a folder such as Alex's *3d Printing*, read with rev 5's rules. Adding one asks once: **Save Here** (it becomes where new projects go) or **Only Show Its Projects**. Library shows projects from every folder; exactly one is the save location at a time.
+- **Always visible:** Library's title menu lists *Save new projects to* with a checkmark, every folder, *Add a Folder…* and *Show in Files*; every save shows a *Save to* row; Settings › Storage lists the same.
+- Rev 4's order of roots stays for reading old setups: a folder chosen before rev 6 becomes an added folder that is the save location.
+
