@@ -1,6 +1,6 @@
 # Plan: Thingforge, the brand, and getting ready for the App Store
 
-_Status: in progress, 2026-12-12. The name is decided and claimed: domains, email, the GitHub org and the social handles are Alex's. Work starts after Alex's iPhone check of the current build. Source: Alex's design session (the brand kit made as "Layersmith": `icon-direction.md`, `color-roles.md`, the icon layers and `build.py`). The name is recorded in [D-58](../decisions/D-58-thingforge-name.md); tracked in [h3ckman/forge#60](https://github.com/h3ckman/forge/issues/60)._
+_Status: in progress, 2026-12-12. The name is decided and claimed: domains, email, the GitHub org and the social handles are Alex's. Steps 2–5 and 7 are done; Alex's register checks (step 1) and App Store readiness (step 6) remain. Source: Alex's design session (the brand kit made as "Layersmith": `icon-direction.md`, `color-roles.md`, the icon layers and `build.py`). The name is recorded in [D-58](../decisions/D-58-thingforge-name.md); tracked in [h3ckman/forge#60](https://github.com/h3ckman/forge/issues/60)._
 
 ## Decided (Alex, 2026-12-12)
 - **Name: Thingforge.** One word, one capital, everywhere.
@@ -118,7 +118,7 @@ _Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; the 
 |---|---|---|
 | Apple Developer Program (paid) | Alex | On the roadmap's launch track |
 | App Store Connect record: name, `app.thingforge`, SKU | Alex | Reserves "Thingforge" in the store |
-| Upload pipeline: archive, sign, upload to TestFlight from CI | Claude | Needs an App Store Connect API key added as secrets by Alex. Also creates the GitHub tester release (D-57) |
+| Upload pipeline: archive, sign, upload to TestFlight from CI | Claude | **Built 2026-12-12** ([forge-ios#92](https://github.com/h3ckman/forge-ios/issues/92)): forge-ios's **Tester release** workflow archives, signs automatically with an App Store Connect API key, uploads, creates the GitHub tester release (D-57) and sets What to Test. Without the secrets a run skips cleanly. Alex's setup, click by click: forge-ios `docs/guides/testflight.md` (App IDs and group, app record, an **Admin** API key, four repo secrets) |
 | Demo content for screenshots and review | Claude | Sample models and a simulated printer, so screenshots and App Review never need Alex's network or printer |
 | Screenshots: iPhone 6.9″, iPad 13″, light and dark | Claude | XCUITest flows on the simulator using the demo content: reproducible every release |
 | Privacy label and policy | Claude drafts, Alex approves | Default: nothing leaves the device. The optional Claude provider sends prompts from the device straight to Anthropic, with the user's own key and account, only after they turn it on; we never receive them. Likely label: **Data Not Collected**, to confirm against Apple's definitions. The policy names the opt-in. TestFlight's external testing also needs the policy URL |
@@ -130,8 +130,9 @@ _Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; the 
 | D-38 owner's checklist and a clearance search (before any paid build) | Alex, with a lawyer | Free release first, so not blocking TestFlight |
 
 ### 7. Docs and repos
+**Done 2026-12-12:** the READMEs of forge, forge-ios, forge-android, SlicerKit and ViewportKit, and forge's overview, summary, pitch, roadmap and `CLAUDE.md`, say Thingforge where they mean the product and Forge where they mean the project or code; the icon heads forge's and forge-ios's READMEs. Each repo's GitHub description names Thingforge, with `thingforge.app` as the homepage of forge and forge-ios.
 - READMEs, the overview and summary docs name Thingforge, "built on Forge".
-- The GitHub social preview image comes from `export/github/`.
+- **The social preview (Alex, by hand: GitHub has no API for it):** for **forge** and **forge-ios**, open the repo › **Settings** › General › **Social preview** › **Edit** › **Upload an image…**, and choose `design/brand/icon/export/github/social-preview-1280x640.png` from a forge checkout (1280×640, under GitHub's 1 MB). SlicerKit and ViewportKit are libraries and keep GitHub's default card.
 - The roadmap's launch track and the Project's "Store" gate link this plan. Repo names don't change.
 
 ## Order and size
@@ -143,7 +144,7 @@ _Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; the 
 | 4: IDs and name | M | 6 |
 | 5: two tokens | S | |
 | 6: demo content, screenshots, privacy, pipeline | L | TestFlight |
-| 7: docs | S | |
+| 7: docs (done) | S | |
 
 Steps 3, 4 and 5 can run as three separate PRs in forge-ios at once; 6 needs 4 merged.
 
