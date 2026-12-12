@@ -1,22 +1,22 @@
 # Forge in numbers
-_Updated 2026-12-11 by the Metrics workflow in h3ckman/forge (D-57). The data is in the CSV files beside this page._
+_Updated 2026-12-12 by the Metrics workflow in h3ckman/forge (D-57). The data is in the CSV files beside this page._
 
 | Repo | Stars | Forks | Watchers | Open issues and PRs | Downloads (all releases) |
 |---|---|---|---|---|---|
-| forge | 0 | 0 | 0 | 12 | 0 |
-| forge-ios | 0 | 0 | 0 | 14 | 94 |
-| forge-android | 0 | 0 | 0 | 2 | 0 |
-| SlicerKit | 0 | 0 | 0 | 13 | 243 |
-| ViewportKit | 0 | 0 | 0 | 2 | 20 |
-| OrcaCore | 0 | 0 | 0 | 7 | 20 |
+| forge | 0 | 0 | 0 | 23 | 0 |
+| forge-ios | 0 | 0 | 0 | 24 | 188 |
+| forge-android | 0 | 0 | 0 | 1 | 0 |
+| SlicerKit | 0 | 0 | 0 | 7 | 389 |
+| ViewportKit | 0 | 0 | 0 | 1 | 267 |
+| OrcaCore | 0 | 0 | 0 | 1 | 55 |
 
 ## Stars, all repos
 ```mermaid
 xychart-beta
     title "Stars"
-    x-axis ["12-11"]
+    x-axis ["12-11", "12-12"]
     y-axis "stars" 0 --> 1.1
-    line [0]
+    line [0, 0]
 ```
 
 ## Traffic, all repos (last 60 days)
@@ -28,18 +28,18 @@ _Clones per day: no data yet._
 ```mermaid
 xychart-beta
     title "Downloads (running total)"
-    x-axis ["12-11"]
-    y-axis "downloads" 0 --> 414.7
-    line [377]
+    x-axis ["12-11", "12-12"]
+    y-axis "downloads" 0 --> 988.9
+    line [377, 899]
 ```
 
 ## Forge for iOS: App Store download size
 ```mermaid
 xychart-beta
     title "Download size (MB)"
-    x-axis ["12-11"]
-    y-axis "MB" 0 --> 22.83
-    line [20.7527]
+    x-axis ["12-11", "12-12"]
+    y-axis "MB" 0 --> 33.24
+    line [20.7527, 30.2208]
 ```
 
 ## Gaps in the last run
