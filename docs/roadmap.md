@@ -248,7 +248,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] Alex: Maven Central (Sonatype) namespace and signing key, and an npm organization, before the first Android and web packages
 - [ ] `sk_engine.h` published as a versioned spec with `SlicerKitConformance` as its test
 - [ ] **Scoreboard (D-41):** CI publishes conformance and golden results per engine and version as a static page; device timings and memory once real devices run them
-- [ ] **Benchmarks (D-54, [plan](plans/benchmarks.md)):** named stages and CI budgets for opening models, slicing, G-code drawing and the AI, on Apple's, Swift's and Rust's existing tools; one result format; a Device performance screen under Settings › Advanced
+- [ ] **Tracing and benchmarks (D-54, [plan](plans/perfkit.md)):** PerfKit, a reusable framework: one trace vocabulary across Swift, Rust and Kotlin; one benchmark harness for tests, the command line and the app; budgets and per-hardware baselines; a generated corpus; developer mode in forge-ios
 - [ ] **Repo lines and Rust (D-55, [plan](plans/repo-lines-and-rust.md)):** link spike, component map, one Rust guide, the G-code renderer to ViewportKit, one combined Rust library in the app
 - [ ] **Docs check ([plan](plans/docs-check.md)):** fail on broken links, missing statuses and index mismatches; warn when related docs weren't touched; run before commit with gitleaks; no more log conflicts
 

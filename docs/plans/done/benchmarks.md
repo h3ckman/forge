@@ -1,8 +1,10 @@
 # Plan: benchmarks across Forge on existing tools ([h3ckman/forge#31](https://github.com/h3ckman/forge/issues/31))
 
-**Status:** in progress (started 2026-12-11) · **Updated:** 2026-12-11
+**Status:** superseded (2026-12-11) · **Updated:** 2026-12-11
 
-**Goal:** every heavy path (open a model, slice, draw G-code, run the AI, scan) has named stages, CI budgets on the simulator and devices, and results in one format. Those results feed the scoreboard and an advanced in-app screen, measured with Apple's, Swift's and Rust's existing tools ([D-54](../decisions/D-54-benchmarks-on-existing-tools.md)).
+**Outcome:** superseded by [perfkit.md](../perfkit.md) before any step started. Alex chose a reusable framework in its own repo over Forge-only glue, so [D-54](../../decisions/D-54-benchmarks-on-existing-tools.md) was updated and the steps below were folded into the new plan.
+
+**Goal:** every heavy path (open a model, slice, draw G-code, run the AI, scan) has named stages, CI budgets on the simulator and devices, and results in one format. Those results feed the scoreboard and an advanced in-app screen, measured with Apple's, Swift's and Rust's existing tools ([D-54](../../decisions/D-54-benchmarks-on-existing-tools.md)).
 
 ## Steps, in order
 | # | Step | Issue | State |
