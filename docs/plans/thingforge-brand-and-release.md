@@ -118,7 +118,7 @@ _Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; the 
 |---|---|---|
 | Apple Developer Program (paid) | Alex | On the roadmap's launch track |
 | App Store Connect record: name, `app.thingforge`, SKU | Alex | Reserves "Thingforge" in the store |
-| Upload pipeline: archive, sign, upload to TestFlight from CI | Claude | Needs an App Store Connect API key added as secrets by Alex. Also creates the GitHub tester release (D-57) |
+| Upload pipeline: archive, sign, upload to TestFlight from CI | Claude | **Built 2026-12-12** ([forge-ios#92](https://github.com/h3ckman/forge-ios/issues/92)): forge-ios's **Tester release** workflow archives, signs automatically with an App Store Connect API key, uploads, creates the GitHub tester release (D-57) and sets What to Test. Without the secrets a run skips cleanly. Alex's setup, click by click: forge-ios `docs/guides/testflight.md` (App IDs and group, app record, an **Admin** API key, four repo secrets) |
 | Demo content for screenshots and review | Claude | Sample models and a simulated printer, so screenshots and App Review never need Alex's network or printer |
 | Screenshots: iPhone 6.9″, iPad 13″, light and dark | Claude | XCUITest flows on the simulator using the demo content: reproducible every release |
 | Privacy label and policy | Claude drafts, Alex approves | Default: nothing leaves the device. The optional Claude provider sends prompts from the device straight to Anthropic, with the user's own key and account, only after they turn it on; we never receive them. Likely label: **Data Not Collected**, to confirm against Apple's definitions. The policy names the opt-in. TestFlight's external testing also needs the policy URL |
