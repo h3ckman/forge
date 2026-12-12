@@ -1,6 +1,6 @@
 # D-54 · Tracing and benchmarks: a reusable framework on existing tools
 
-**Status:** Decided (Alex, 2026-12-11; updated by Alex 2026-12-11 to a reusable framework in its own repo) · **Updated:** 2026-12-11 · [h3ckman/forge#31](https://github.com/h3ckman/forge/issues/31) · Plan: [perfkit](../plans/perfkit.md)
+**Status:** Decided (Alex, 2026-12-11; updated by Alex 2026-12-11 to a reusable framework in its own repo) · **Updated:** 2026-12-12 · [h3ckman/forge#31](https://github.com/h3ckman/forge/issues/31) · Plan: [perfkit](../plans/perfkit.md)
 
 **Why:**
 - ViewportKit's timed sample test caught a main-thread freeze that a build-only CI missed (ViewportKit#8). The same can happen in slicing, G-code drawing and the AI.
@@ -65,3 +65,5 @@ It has two thin layers over existing tools, and nothing in it knows about 3D, sl
   - runs record the thermal state and wait for it to cool or mark the run throttled;
   - simulator results guard against regressions, and device results set defaults.
 - Revisit after the first device baselines: the thresholds, and the oldest-supported tier.
+
+**Update (2026-12-12):** forge-ios marks its first intervals (`launch.setup`, `slice.run`, `profiles.load`, `printer.connect`, `catalogue.home`) with `mxSignpost` from its `Diagnostics` package (D-60), so Instruments and MetricKit see them with one call. When `PerfTrace` lands, that becomes a MetricKit sink and the names move to `spec/trace-names.md` unchanged.
