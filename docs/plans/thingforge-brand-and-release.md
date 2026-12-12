@@ -71,7 +71,8 @@ Recorded as **[D-58](../decisions/D-58-thingforge-name.md)** (2026-12-12): the n
 
 ### 3. The app icon (forge-ios)
 - The deployment target is iOS 27, so the Icon Composer `.icon` file is the only icon needed (no asset-catalog fallback).
-- **Alex builds `Thingforge.icon` in Icon Composer (about 15 minutes)**, following the kit's steps: groups Glow / Anvil / Hot, light and dark, tinted and clear. It's a GUI app Claude can't drive.
+- **The artwork is v2, the spark (2026-12-12):** a faceted steel anvil with a spark burst on deep graphite, one appearance, made with Gemini; the layered anvil was dropped (`design/brand/icon-direction.md`).
+- **Alex builds `Thingforge.icon` in Icon Composer (about five minutes)**, from the layers in `design/brand/icon/export/icon-composer/`, glass off (`design/brand/icon/README.md`). Previously: groups Glow / Anvil / Hot, light and dark, tinted and clear. It's a GUI app Claude can't drive.
 - Claude adds it to the target, removes the old `AppIcon`, and screenshots every appearance on iPhone and iPad into the PR.
 - Widgets and the share extension show the app's icon.
 

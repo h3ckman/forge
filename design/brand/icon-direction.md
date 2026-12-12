@@ -1,42 +1,32 @@
 # Icon direction: Thingforge
 
-_Status: final v1, 2026-12-11. Product name **Thingforge** (App Store: "Thingforge: Make It Real", D-58); **Forge** stays the project and engine-family name. The artwork is in `icon/`; colour roles for the app are in `color-roles.md`._
+_Status: v2, 2026-12-12 (the spark). Product name **Thingforge** (App Store: "Thingforge: Make It Real", [D-58](../../docs/decisions/D-58-thingforge-name.md)); **Forge** stays the project and engine-family name. The artwork and how it's built: `icon/README.md`. Colour roles for the app: `color-roles.md`._
 
 ## What the icon says
-- **One-line idea:** the smith's anvil, built from print layers that cool from top to bottom. The newest layer is still hot, and it's being laid right now.
-- **Mood:** a well-made workshop tool. Calm and precise, with one spot of heat. Trustworthy rather than flashy.
-- **Native first:** a flat glyph, with iOS's Icon Composer adding the Liquid Glass, depth, light and corners. No custom bevels, chrome or baked effects. Light, dark, tinted and clear looks from day one.
+- **One-line idea:** a steel anvil at the moment of the strike: a spark bursts from its face. Something is being made right now.
+- **Mood:** a solid, well-made workshop tool with one burst of heat. Confident and energetic, not flashy.
+- **One appearance:** a dark icon, the same in light and dark mode. iOS makes the tinted and clear looks from the layers, with the spark as the brightest part.
 
 ## The design
-- **Shape** (from the ChatGPT exploration): the face has a small step between the horn and the flat top, the horn tapers to a point on the left, and the right end is cut at an angle. Below it: the body (an inverted trapezoid), the waist (concave sides) and the base (a flared trapezoid). The gaps between layers are the layer lines.
-- **Cooling gradient:** the layers run ember, bronze, grey, steel, hottest at the top.
-- **Hot line:** a thin pale line along the top edge, ending in a small white-hot dot, with a soft warm glow behind the face.
-- **Size:** the anvil spans about 78% of the width, optically centred.
-
-| Part | Light | Dark |
-|---|---|---|
-| Background | `#F7F3EC` → `#E8E1D6` | `#2A2C31` → `#141517` |
-| Glow | `#FF8A3D` at 16% | `#FF6B1A` at 32% |
-| Hot layer (face) | `#FFD27A` → `#FF7A1F` → `#E0450C` | same |
-| Body (bronze) | `#B8693C` → `#94553A` | `#C9784A` → `#A9643F` |
-| Waist (grey) | `#5A5C60` → `#4A4C51` | `#8A8C92` → `#76787E` |
-| Base (steel) | `#3E4756` → `#2F3743` | `#6F8299` → `#5C6E84` |
-| Hot line, dot | `#FFF1C8`, `#FFF8E6` | same |
+- **Anvil:** a classic blacksmith's anvil, horn to the left, faceted like machined steel: lighter top faces, darker sides. It spans about 77% of the width, centred, sitting a little below the middle so the spark has room above.
+- **Spark:** a many-pointed burst at the strike point on the face, a little right of centre: a near-white core, yellow, then ember-orange rays, with a few flying fragments. It's the first thing the eye hits and still reads as a star at 58 px.
+- **Heat:** a soft ember glow behind the spark, and warm light from it falling on the anvil's face and right side.
+- **Background:** deep blue graphite, `#2A3342` (top) to `#171E27` (bottom).
+- **Glass:** off. The artwork carries its own shading; iOS's Liquid Glass on top would double it.
 
 ## Decisions along the way
-- **Name:** Thingforge ([D-58](../../docs/decisions/D-58-thingforge-name.md)). The artwork was drawn under the working name Layersmith; the anvil fits "forge" as well.
-- **Palette:** Ember & graphite, then the cooling gradient (ember, bronze, grey, steel). Chosen over "Steel & signal" and "Patina".
-- **Kept:** the hot line and glow (the line doubles as the print-progress motif).
-- **Tried and dropped:** print layer lines across every layer, and a stair-stepped horn. Both were too busy.
-- **Why an anvil isn't a cliché here:** it's built from print layers and coloured by temperature. None of Bambu Handy, OrcaSlicer, PrusaSlicer, Cura, Creality Cloud, Printables, Thingiverse or Mobileraker uses an anvil, layer bands or this palette.
+- **v1, the layered anvil (2026-12-11):** an anvil built from four print layers cooling from ember to steel, with a hot line being laid. Dropped: the bands read as a diagram, and at Home Screen size they became stripes. "Layer" also undersold an app that scans, creates and prints. The artwork is kept in `icon/references/layered-anvil/`.
+- **Flat anvil with a spark:** clean and native, but the spark was lost below 87 px; a bigger burst fixed that.
+- **Faceted 3D anvil (chosen, Alex, 2026-12-12):** more presence and energy than the flat version. The polished round lightened the steel so its shape holds on the dark background at small sizes.
+- **Why an anvil isn't a cliché here:** none of Bambu Handy, OrcaSlicer, PrusaSlicer, Cura, Creality Cloud, Printables, Thingiverse or Mobileraker uses an anvil or a spark, and the anvil ties directly to the name.
 
 ## Rules for any future change
-- 1024 × 1024, square, full bleed. No rounded corners, text, shadows, glass or gloss in the artwork.
+- 1024 × 1024, square, full bleed. No rounded corners, text, frames or baked glass in the artwork.
 - Nothing from other brands' marks (no printer shapes, no nozzle, no Apple glyphs).
-- Change `icon/src/*.svg`, then run `tools/icons/build.py`; never edit the exports.
+- Change `icon/src/anvil.png` or `icon/src/spark.png` (aligned 1024 layers) or the constants in `tools/icons/build.py`, then rebuild; never edit the exports.
 - It must still read at 29 pt and in the tinted and clear looks (check `icon/export/preview/preview.png`).
 
 ## Ideas for later
-- **Alternate icons** people can pick in the app: "Cold steel" (no heat), "Patina", and a D&D variant with a d20 on the anvil. A few could come with the one-time unlock (D-38).
-- **The hot line as a motif:** print progress in the Live Activity, the Dynamic Island, widgets and the Printer tab, plus a first-launch animation where the anvil builds itself layer by layer.
-- A custom anvil symbol (our own SVG, in SF Symbols style) for the welcome screen and empty states.
+- **The spark as a motif:** "it's done" and "making it" moments: print complete, slice finished, the Live Activity and widgets.
+- **Alternate icons** people can pick in the app: "Cold steel" (no spark), a light version, and a D&D variant with a d20 on the anvil. A few could come with the one-time unlock (D-38).
+- A simplified anvil-and-spark symbol (our own SVG, in SF Symbols style) for the welcome screen and empty states.
