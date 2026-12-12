@@ -27,6 +27,7 @@ Runs alongside the phases. Alex posts; Claude drafts.
 - [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
 - [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); a fallback build ready (hub slicing, later our own engine). ~~Alex confirms D-38's store engine~~ (2026-12-10: Orca now, our own engine next)
 - [ ] **Store gate:** free App Store release; posts for r/ipad, r/iosapps, Product Hunt; reach out to YouTube makers who review apps
+- [x] Release notes written in every PR, milestones as versions, Gate and Product in the Project, daily metrics on forge's `metrics` branch (D-57, [plan](plans/release-notes.md), [h3ckman/forge#43](https://github.com/h3ckman/forge/issues/43))
 - [ ] Measures reviewed monthly in the log: testers, outside issues and PRs, stars, SlicerKit dependants, ratings
 
 ## Phase 0: Klipper on the Ender (S/M)
@@ -264,15 +265,10 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 
 ## Docs and plans, every repo (D-46)
 - [x] Alex: D-46 decided, with no scheduled docs pass (2026-12-10)
-- [x] Templates in `docs/templates/` (plan, decision, log entry, research, report) ([h3ckman/forge#26](https://github.com/h3ckman/forge/issues/26))
-- [x] `tools/docs/check.py` (links, length, status lines, finished plans) in each repo's CI, warnings first: forge, forge-android and SlicerKit done (2026-12-10, forge#26); forge-ios (2026-12-11, [h3ckman/forge-ios#28](https://github.com/h3ckman/forge-ios/issues/28))
-- [ ] First consolidation: done for forge (`architecture.md` split, Phase 1 plan to `plans/done/`), forge-android (roadmap, log, plans) and SlicerKit (`design.md` split, `plans/`); forge-ios (roadmap, log, plans, the connectors plan kept in `plans/done/`; 2026-12-11, forge-ios#28); waiting: SlicerKit's `session-log.md` to monthly `docs/log/` files (after the engine N0 session)
+- [x] Templates in `docs/templates/` (plan, decision, log entry, research, report) ([h3ckman/forge#26](https://github.com/h3ckman/forge/issues/26)); `tools/docs/check.py` (links, length, status lines, finished plans) in each repo's CI, warnings first: forge, forge-android and SlicerKit done (2026-12-10, forge#26); forge-ios (2026-12-11, [h3ckman/forge-ios#28](https://github.com/h3ckman/forge-ios/issues/28))
+- [ ] First consolidation: done for forge (`architecture.md` split, Phase 1 plan to `plans/done/`), forge-android (roadmap, log, plans) and SlicerKit (`design.md` split, `plans/`); forge-ios (roadmap, log, plans, the connectors plan kept in `plans/done/`; 2026-12-11, forge-ios#28); SlicerKit's `session-log.md` became `docs/log/2026-12.md` (2026-12-12)
 - [x] Docs pass in every session: track-work skill and the agent files of forge, SlicerKit and forge-android done (2026-12-10); forge-ios's `CLAUDE.md` (2026-12-11, forge-ios#28)
 - [ ] Turn the check to `--strict` in each repo once it's clean
-
-## Release notes, versions and metrics (D-57, [plan](plans/release-notes.md))
-- [x] Project Gate and Product fields and views; a required `release-note` block in every PR (not OrcaCore); `tools/release/notes.py`; forge-ios 0.1.0 with tester releases; daily metrics ([h3ckman/forge#43](https://github.com/h3ckman/forge/issues/43))
-- [ ] Milestones renamed to versions (mapping in the plan, waiting for Alex); later, the `engine-orca-*` releases folded into SlicerKit's
 
 ## Community and upstream track (alongside Phases 1–5)
 - [x] License files per D-23 (2026-12-09): AGPL-3.0 for the apps and engine folders, MPL-2.0 for SlicerKit's core, forge's code, and each MPL package in `forge-ios/Packages/`, CC BY 4.0 for `forge/docs/`, GPL-3.0 note on `printer.cfg`

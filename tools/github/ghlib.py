@@ -12,6 +12,10 @@ STATUSES = [  # name, color, description (the Project's Status field)
 ]
 SIZES = {"S": 1, "M": 3, "L": 8}   # Size field: S = a session or less, M = a few sessions, L = multi-week
 ITERATION_START = "2026-12-07"      # weekly iterations, Monday to Sunday
+PRODUCTS = {  # Product field (D-57) by repo; forge's family-wide work has none
+    "forge-ios": "Forge iOS", "forge-android": "Forge Android", "SlicerKit": "SlicerKit",
+    "ViewportKit": "ViewportKit", "OrcaCore": "OrcaCore", "OrcaSlicer": "OrcaCore",
+}
 
 
 class GhError(RuntimeError):
@@ -79,6 +83,19 @@ def item_for(proj, repo, number):
     out = graphql("""mutation($p:ID!,$c:ID!){ addProjectV2ItemById(input:{projectId:$p,contentId:$c}){ item{ id } } }""",
                   p=proj["id"], c=issue["id"])
     return out["addProjectV2ItemById"]["item"]["id"]
+
+
+def field_values(item_id):
+    """{field name: value} already set on a project item (dates as yyyy-mm-dd, options by name)."""
+    data = graphql("""query($i:ID!){ node(id:$i){ ... on ProjectV2Item{ fieldValues(first:30){ nodes{
+        ... on ProjectV2ItemFieldDateValue{ date field{ ... on ProjectV2FieldCommon{ name } } }
+        ... on ProjectV2ItemFieldSingleSelectValue{ name field{ ... on ProjectV2FieldCommon{ name } } }
+        ... on ProjectV2ItemFieldNumberValue{ number field{ ... on ProjectV2FieldCommon{ name } } } } } } } }""", i=item_id)
+    out = {}
+    for v in data["node"]["fieldValues"]["nodes"]:
+        if v and v.get("field"):
+            out[v["field"]["name"]] = v.get("date") or v.get("name") or v.get("number")
+    return out
 
 
 def set_field(proj, item_id, name, value):
