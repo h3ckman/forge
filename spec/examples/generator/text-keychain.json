@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "id": "text-keychain",
+  "version": 1,
+  "title": "Name keychain",
+  "summary": "A name or word on a plate that follows the letters' outline, with a ring hole, in one or two colours.",
+  "category": "text",
+  "keywords": ["keychain", "keyring", "name", "tag", "bag tag", "gift"],
+  "groups": [
+    { "id": "text", "title": "Text" },
+    { "id": "plate", "title": "Plate" },
+    { "id": "ring", "title": "Ring hole" },
+    { "id": "colours", "title": "Colours", "advanced": true }
+  ],
+  "parameters": [
+    { "name": "name", "type": "text", "default": "Thingforge", "maxLength": 24, "group": "text", "title": "Text", "description": "The word or name on the keychain" },
+    { "name": "font", "type": "font", "default": "fredoka-bold", "group": "text", "title": "Font", "description": "The letters' font" },
+    { "name": "letter_height", "type": "number", "default": 14, "min": 6, "max": 40, "step": 0.5, "unit": "mm", "group": "text", "title": "Letter height", "description": "Height of a capital letter" },
+    { "name": "letter_spacing", "type": "number", "default": 0, "min": -2, "max": 6, "step": 0.1, "unit": "mm", "group": "text", "title": "Spacing", "description": "Extra space between letters; negative pulls them together so they touch", "advanced": true },
+    { "name": "text_height", "type": "number", "default": 1.2, "min": 0.4, "max": 5, "step": 0.2, "unit": "mm", "group": "text", "title": "Raised by", "description": "How far the letters stand above the plate" },
+    { "name": "border", "type": "number", "default": 2.5, "min": 1, "max": 8, "step": 0.5, "unit": "mm", "group": "plate", "title": "Border", "description": "How far the plate reaches beyond the letters" },
+    { "name": "base_thickness", "type": "number", "default": 2.4, "min": 1.2, "max": 6, "step": 0.2, "unit": "mm", "group": "plate", "title": "Plate thickness", "description": "Thickness of the plate under the letters" },
+    { "name": "ring_side", "type": "choice", "default": "left", "options": [ { "value": "left", "title": "Left" }, { "value": "right", "title": "Right" }, { "value": "none", "title": "No ring hole" } ], "group": "ring", "title": "Ring hole", "description": "Where the tab with the ring hole goes" },
+    { "name": "hole", "type": "number", "default": 4, "min": 2.5, "max": 8, "step": 0.5, "unit": "mm", "group": "ring", "title": "Hole diameter", "description": "Diameter of the hole the key ring goes through", "visibleWhen": "ring_side != 'none'" },
+    { "name": "two_colours", "type": "boolean", "default": true, "group": "colours", "title": "Two colours", "description": "Letters in a second colour: a filament swap at the top of the plate, or a second part for a multi-colour printer" },
+    { "name": "plate_colour", "type": "colour", "default": "#1F1F1F", "group": "colours", "title": "Plate", "description": "Plate filament colour" },
+    { "name": "letter_colour", "type": "colour", "default": "#F2F2F2", "group": "colours", "title": "Letters", "description": "Letter filament colour", "visibleWhen": "two_colours" }
+  ],
+  "derived": [
+    { "name": "ring_outer", "value": "hole + 2 * max(border, 2)", "note": "The tab around the hole keeps at least 2 mm of material" },
+    { "name": "ring_x", "value": "ring_side == 'left' ? glyphs.min_x - border - ring_outer / 2 + 1 : glyphs.max_x + border + ring_outer / 2 - 1" }
+  ],
+  "rules": [
+    { "check": "len(name) > 0", "message": "Type at least one letter.", "parameters": ["name"] },
+    { "check": "text_height >= 0.6", "severity": "warning", "message": "Letters lower than 0.6 mm are hard to see; try 1 mm or more.", "parameters": ["text_height"] },
+    { "check": "body.max_x - body.min_x <= 225", "message": "Too long for the 235 mm bed: make the letters smaller or the text shorter.", "parameters": ["letter_height", "name"] }
+  ],
+  "recipe": {
+    "kernel": "1.0",
+    "program": {
+      "units": "mm",
+      "parameters": [],
+      "nodes": [
+        { "id": "glyphs", "op": "text2d", "text": "name", "font": "font", "fontSize": "letter_height", "spacing": "letter_spacing", "halign": "center", "valign": "center", "note": "The shaped letters, kerned, as outlines" },
+        { "id": "plate_outline", "op": "offset", "radius": "border", "join": "round", "children": ["glyphs"], "note": "The plate follows the letters" },
+        { "id": "tab", "op": "circle2d", "radius": "ring_outer / 2", "center": ["ring_x", 0], "when": "ring_side != 'none'" },
+        { "id": "plate2d", "op": "union", "children": ["plate_outline", "tab"] },
+        { "id": "plate", "op": "extrude", "height": "base_thickness", "children": ["plate2d"] },
+        { "id": "hole2d", "op": "circle2d", "radius": "hole / 2", "center": ["ring_x", 0], "when": "ring_side != 'none'" },
+        { "id": "hole_cut", "op": "extrude", "height": "base_thickness + text_height + 2", "children": ["hole2d"], "vector": [0, 0, -1] },
+        { "id": "letters_raw", "op": "extrude", "height": "text_height", "children": ["glyphs"] },
+        { "id": "letters", "op": "translate", "vector": [0, 0, "base_thickness"], "children": ["letters_raw"] },
+        { "id": "plate_body", "op": "difference", "children": ["plate", "hole_cut"] },
+        { "id": "body", "op": "union", "children": ["plate_body", "letters"] }
+      ],
+      "root": "body"
+    }
+  },
+  "outputs": [
+    { "id": "keychain", "node": "body", "name": "{name} keychain", "when": "not two_colours" },
+    { "id": "plate", "node": "plate_body", "name": "{name} plate", "colour": "plate_colour", "when": "two_colours" },
+    { "id": "letters", "node": "letters", "name": "{name} letters", "colour": "letter_colour", "when": "two_colours" }
+  ],
+  "printing": {
+    "orientation": "as-built",
+    "supports": "none",
+    "layerHeight": 0.2,
+    "infill": 20,
+    "colourChanges": [ { "at": "base_thickness", "colour": "letter_colour", "when": "two_colours" } ],
+    "notes": ["One-nozzle printers: print plate and letters together and swap filament when the pause comes at the top of the plate."]
+  },
+  "presets": [
+    { "id": "bag-tag", "title": "Bag tag", "values": { "letter_height": 20, "border": 4, "base_thickness": 3, "hole": 6 } },
+    { "id": "small-charm", "title": "Small charm", "values": { "letter_height": 9, "border": 1.5, "base_thickness": 1.8, "text_height": 0.8, "hole": 3 } }
+  ],
+  "guide": "generator-text"
+}

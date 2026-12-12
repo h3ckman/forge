@@ -5,6 +5,7 @@ _Formats that cross a platform, process or service boundary (D-29): a JSON Schem
 | Schema | What it describes | Spec |
 |---|---|---|
 | [`catalog-item.schema.json`](catalog-item.schema.json) | A 3D model from any catalogue (Featured, Originals, MyMiniFactory, Thingiverse…), with field names from schema.org `3DModel` | [`catalog-item.md`](catalog-item.md) |
+| [`generator.schema.json`](generator.schema.json) | **Draft** (D-61): a parametric model made on the device: settings, rules and a CSG recipe | [`../docs/plans/generators.md`](../docs/plans/generators.md) |
 | [`csg-program.schema.json`](csg-program.schema.json) | A part as a declarative geometry program the apps evaluate on the device (D-51) | `ai/README.md` |
 
 Project files (`capture.json`, `slice.json` and the rest) are still in forge-ios's `spec/` and move here when Android starts (D-35).
