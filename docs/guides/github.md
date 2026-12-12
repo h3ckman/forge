@@ -83,7 +83,7 @@ Big work gets **sub-issues** (GitHub shows progress on the parent). Phase-level 
 3. *Auto-close issue* (closes an issue when its Status becomes Done): on.
 4. *Auto-add to project*: on, filter `is:issue,pr is:open`, for each repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore). Each repo needs its own copy of the workflow (⋯ › Duplicate); a personal account may allow only a few, and the issue forms add new issues anyway (`projects: ["h3ckman/1"]`).
 5. *Auto-add sub-issues to project*: on. *Auto-archive items*, *Code changes requested*, *Code review approved*: off.
-6. *Sync with issue status* (under Statuses): off. *Item closed* and *Item reopened* already move the Status; running both could make them fight over it.
+6. *Sync with issue status* (under Statuses): off. It links the Status field both ways to GitHub's issue statuses (public preview since 2026-11-23, opt-in since 2026-12-10), so moving a card to Done would close the issue, and the workflows above would set the matching issue status instead of their own value. We don't use issue statuses, `track.py` already keeps Status current, and *Next* has no matching status. Revisit when issue statuses leave preview ([docs](https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issue-statuses)).
 
 **Views** (the tabs at the top; made by the API, finish each with ⋯ › the settings below, then Save; drag Roadmap to the front):
 1. **Roadmap**, Roadmap, filter `size:>=8` (the epics): Dates = Start date → Target date; Group by **Gate**; Markers: milestones and iterations.
