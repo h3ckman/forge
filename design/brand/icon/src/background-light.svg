@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Thingforge icon: background (light)</title>
+  <desc>Full-bleed vertical gradient. In Icon Composer, set this as the background fill instead of importing it.</desc>
+  <defs>
+    <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7F3EC"/>
+      <stop offset="1" stop-color="#E8E1D6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#fill)"/>
+</svg>

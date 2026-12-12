@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Thingforge icon: anvil waist (dark)</title>
+  <desc>Third layer, neutral grey (cooling gradient). On transparency.</desc>
+  <defs>
+    <linearGradient id="fill" x1="0" y1="543" x2="0" y2="614" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8A8C92"/>
+      <stop offset="1" stop-color="#76787E"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(524,512) scale(0.95) translate(-510,-518)">
+    <path d="M392 543 H747 Q727 578 753 614 H386 Q412 578 392 543 Z" fill="url(#fill)"/>
+  </g>
+</svg>

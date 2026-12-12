@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Thingforge icon: hot layer</title>
+  <desc>The anvil's face and horn, ember gradient. Same in light and dark. On transparency.</desc>
+  <defs>
+    <linearGradient id="fill" x1="0" y1="314" x2="0" y2="437" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD27A"/>
+      <stop offset="0.45" stop-color="#FF7A1F"/>
+      <stop offset="1" stop-color="#E0450C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(524,512) scale(0.95) translate(-510,-518)">
+    <path d="M90 335 L286 335 C312 335 330 328 347 314 L912 314 Q930 314 930 332 Q930 340 924 349 L885 421 Q879 437 860 437 L302 437 C220 430 150 393 90 335 Z" fill="url(#fill)"/>
+  </g>
+</svg>

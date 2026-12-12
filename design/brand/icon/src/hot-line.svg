@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Thingforge icon: hot line</title>
+  <desc>The layer being laid: a pale line along the top edge ending in a white-hot dot. Same in light and dark. On transparency.</desc>
+  <defs>
+    <clipPath id="face"><path d="M90 335 L286 335 C312 335 330 328 347 314 L912 314 Q930 314 930 332 Q930 340 924 349 L885 421 Q879 437 860 437 L302 437 C220 430 150 393 90 335 Z"/></clipPath>
+    <filter id="soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <g transform="translate(524,512) scale(0.95) translate(-510,-518)">
+    <rect x="340" y="314" width="420" height="14" fill="#FFF1C8" clip-path="url(#face)"/>
+    <circle cx="760" cy="321" r="20" fill="#FFE6A6" filter="url(#soft)"/>
+    <circle cx="760" cy="321" r="10" fill="#FFF8E6"/>
+  </g>
+</svg>
