@@ -9,7 +9,7 @@ A middle ground between open source and protecting the work: code that includes 
 | `forge-ios`, `forge-android` (the apps) | **AGPL-3.0-only** | Required: they link the engines. Forks must stay open |
 | SlicerKit engine packages (`engines/orca`, `engines/prusa`) | **AGPL-3.0-only** | Required: built from AGPL slicers |
 | SlicerKit core, `abi/`, GCodeKit, GCodeKitUI, the test engine | **MPL-2.0** | Others can build on the API; improvements to it are shared (SlicerKit SK-20) |
-| Packages that may leave the app: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`, `ForgeAI`, `ForgeLocalModel` (in `forge-ios/Packages/` for now, D-35) | **MPL-2.0**, own `LICENSE` each | Same middle ground; PrinterKit becomes a public library later |
+| Packages that may leave the app: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`, `ForgeAI`, `ForgeLocalModel`, `CatalogKit` (in `forge-ios/Packages/` for now, D-35) | **MPL-2.0**, own `LICENSE` each | Same middle ground; PrinterKit becomes a public library later |
 | Other app packages (`ForgeUI`, `ProjectStore`, `ModelViewer`, `DesignKit`, …) | AGPL-3.0 (the app's) | App code |
 | `forge` code: Pi setup (`infra/pi`), tools | **MPL-2.0** (repo `LICENSE`) | Scripts others can reuse and improve |
 | `infra/pi/klipper/printer.cfg` | **GPL-3.0-only** | Derived from Klipper's own config |
@@ -48,3 +48,5 @@ Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), sw
 | Not taken: Llama 3.2, Gemma, LFM2.5 | Llama licence, Gemma terms, LFM Open License | — | Not Apache-2.0 or MIT |
 
 **Update (2026-12-11):** wgpu and its dependencies (SlicerKit `gpu/`) are MIT or Apache-2.0, plus Zlib, ISC, CC0, Unlicense-or-MIT and BSD-2-or-MIT; Unicode-3.0 at build time only. Full list in SlicerKit `gpu/NOTICE.md`. ViewportKit's Rust readers likewise list theirs in ViewportKit `rust/NOTICE.md`.
+
+**Update (2026-12-12): catalogue content** (D-33, forge-ios#106). `CatalogKit` (the catalogue layer behind Discover and Search) is MPL-2.0 like the other portable packages. Featured's first set lists nine models from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), which NASA describes as free and without copyright; NASA's media guidelines (no implied endorsement, no insignia) travel with each item as `terms`. The apps link to the files and download them from NASA's repository; nothing is re-hosted. Thingforge Originals are CC BY-NC-SA 4.0 as above. Rules for adding items: [`catalog/README.md`](../../catalog/README.md).
