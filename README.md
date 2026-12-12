@@ -1,8 +1,10 @@
-# Forge
+<p align="center"><img src="design/brand/icon/export/github/icon-512.png" alt="Thingforge app icon: a steel anvil with a spark" width="128"></p>
 
-A native 3D-printing studio for iPhone and iPad. Find a model, or scan or describe one; slice it on the device; print it on your own printer at home or away (Klipper, OctoPrint, PrusaLink and more, or export for any printer); and keep a record of every version.
+# Thingforge, built on Forge
 
-> **Status (2026-12-10): the printer runs Klipper ([`infra/pi`](infra/pi/README.md)); the app controls it and reads your project folders; OrcaSlicer 2.5.3 slices on the iPhone Simulator through SlicerKit. First releases next.** Working name. Built first for one Creality Ender 3 Pro running Klipper. New here? [`docs/summary.md`](docs/summary.md) is the whole project in one page.
+**[Thingforge](https://thingforge.app)** ("Thingforge: Make It Real") is a native 3D-printing studio for iPhone and iPad. Find a model, or scan or describe one; slice it on the device; print it on your own printer at home or away (Klipper, OctoPrint, PrusaLink and more, or export for any printer); and keep a record of every version. **Forge** is the project behind it: these repos, their Swift packages and targets keep that name ([D-58](docs/decisions/D-58-thingforge-name.md)).
+
+> **Status (2026-12-10): the printer runs Klipper ([`infra/pi`](infra/pi/README.md)); the app controls it and reads your project folders; OrcaSlicer 2.5.3 slices on the iPhone Simulator through SlicerKit. First releases next.** Built first for one Creality Ender 3 Pro running Klipper. New here? [`docs/summary.md`](docs/summary.md) is the whole project in one page.
 
 **Repos:** this one holds the plan for every repo, the Raspberry Pi setup, and later the optional hub. The iPhone and iPad app is [forge-ios](https://github.com/h3ckman/forge-ios); the Android app, planned after 1.0, is [forge-android](https://github.com/h3ckman/forge-android); slicing is [SlicerKit](https://github.com/h3ckman/SlicerKit) (D-35), whose OrcaSlicer engine is built from our fork [h3ckman/OrcaCore](https://github.com/h3ckman/OrcaCore) (`core/<version>` branches, one release per OrcaSlicer version with a core per platform); every 3D view is built on [ViewportKit](https://github.com/h3ckman/ViewportKit) (D-52).
 
@@ -27,7 +29,7 @@ Anything off this path waits.
 ## How it fits together
 ```mermaid
 flowchart LR
-  APP["Forge app<br/>iPhone + iPad"] -->|"slices with"| SK["SlicerKit<br/>(separate repo)"]
+  APP["Thingforge app<br/>iPhone + iPad"] -->|"slices with"| SK["SlicerKit<br/>(separate repo)"]
   APP -->|"printer connectors"| PRN["Your printer<br/>Moonraker, OctoPrint, PrusaLink…, or export"]
   PI["Raspberry Pi with Klipper<br/>(optional upgrade, infra/pi)"] -.-> PRN
   APP <-->|"projects"| ICL["iCloud Drive<br/>3d Printing folder"]
@@ -55,6 +57,6 @@ flowchart LR
 | The apps ([forge-ios](https://github.com/h3ckman/forge-ios), [forge-android](https://github.com/h3ckman/forge-android)) | AGPL-3.0 (they link slicer engines built on libslic3r) |
 | [SlicerKit](https://github.com/h3ckman/SlicerKit) | MPL-2.0 core; AGPL-3.0 engines |
 
-The Forge name and logo aren't licensed. The full picture and the reasons: [D-23](docs/decisions/D-23-license-boundaries.md). The store path (a free store build with OrcaSlicer now, our own engine later): [D-38](docs/decisions/D-38-a-commercial-path-for-the-apps.md).
+The Thingforge and Forge names and the Thingforge icon aren't licensed ([`design/brand/NOTICE.md`](design/brand/NOTICE.md)). The full picture and the reasons: [D-23](docs/decisions/D-23-license-boundaries.md). The store path (a free store build with OrcaSlicer now, our own engine later): [D-38](docs/decisions/D-38-a-commercial-path-for-the-apps.md).
 
 **Contributing:** this repo and SlicerKit take a DCO sign-off ([`CONTRIBUTING.md`](CONTRIBUTING.md)); the apps and our own engine take the Forge CLA ([`CLA.md`](CLA.md), a draft until a lawyer has read it).

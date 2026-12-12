@@ -1,6 +1,6 @@
-# Forge: overview
+# Thingforge: overview
 
-_Working name._
+_**Thingforge** ("Thingforge: Make It Real", [thingforge.app](https://thingforge.app)) is the app people install; **Forge** is the project behind it: the repos, packages, targets and these docs ([D-58](decisions/D-58-thingforge-name.md))._
 
 ## Vision
 Open one app on the iPhone or iPad and go from "I need a thing" to "it's printing" without juggling tools:
@@ -58,6 +58,7 @@ Each rung is useful on its own; stop at any rung.
 Details: `architecture.md` (with `flows.md`, `data-layout.md`, `operations.md`). Scanning strategy: `scanning.md`.
 
 ## Glossary
+- **Thingforge**: the product and brand, the name people see. **Forge**: the internal name of the project, its repos (forge, forge-ios, forge-android), Swift modules (`ForgeCore`, `ForgeUI`…) and targets; never shown to users. "Thingforge, built on Forge" connects them (D-58).
 - **Klipper**: firmware split in two. Motion planning runs on the Pi; a small MCU firmware runs on the printer board. **Moonraker** is its API server. **Fluidd/Mainsail** are web UIs; **Crowsnest** streams webcams.
 - **Agent** (Moonraker): an external program that connects to Moonraker, exposes methods to other clients, emits events, and can be called from Klipper macros. forge-hub is one.
 - **libslic3r**: the C++ slicing core shared (in forks) by PrusaSlicer, Bambu Studio, and OrcaSlicer. **SlicerKit** is our engine-neutral Swift package; each slicer comes as an **engine package** (SlicerKitOrca, SlicerKitPrusa) that plugs into it, much as database drivers plug into one API. In the app these are just *slicers*.

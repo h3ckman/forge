@@ -1,6 +1,6 @@
 # Plan: Thingforge, the brand, and getting ready for the App Store
 
-_Status: in progress, 2026-12-12. The name is decided and claimed: domains, email, the GitHub org and the social handles are Alex's. Work starts after Alex's iPhone check of the current build. Source: Alex's design session (the brand kit made as "Layersmith": `icon-direction.md`, `color-roles.md`, the icon layers and `build.py`). The name is recorded in [D-58](../decisions/D-58-thingforge-name.md); tracked in [h3ckman/forge#60](https://github.com/h3ckman/forge/issues/60)._
+_Status: in progress, 2026-12-12. The name is decided and claimed: domains, email, the GitHub org and the social handles are Alex's. Steps 2–5 and 7 are done; Alex's register checks (step 1) and App Store readiness (step 6) remain. Source: Alex's design session (the brand kit made as "Layersmith": `icon-direction.md`, `color-roles.md`, the icon layers and `build.py`). The name is recorded in [D-58](../decisions/D-58-thingforge-name.md); tracked in [h3ckman/forge#60](https://github.com/h3ckman/forge/issues/60)._
 
 ## Decided (Alex, 2026-12-12)
 - **Name: Thingforge.** One word, one capital, everywhere.
@@ -130,8 +130,9 @@ _Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; the 
 | D-38 owner's checklist and a clearance search (before any paid build) | Alex, with a lawyer | Free release first, so not blocking TestFlight |
 
 ### 7. Docs and repos
+**Done 2026-12-12:** the READMEs of forge, forge-ios, forge-android, SlicerKit and ViewportKit, and forge's overview, summary, pitch, roadmap and `CLAUDE.md`, say Thingforge where they mean the product and Forge where they mean the project or code; the icon heads forge's and forge-ios's READMEs. Each repo's GitHub description names Thingforge, with `thingforge.app` as the homepage of forge and forge-ios.
 - READMEs, the overview and summary docs name Thingforge, "built on Forge".
-- The GitHub social preview image comes from `export/github/`.
+- **The social preview (Alex, by hand: GitHub has no API for it):** for **forge** and **forge-ios**, open the repo › **Settings** › General › **Social preview** › **Edit** › **Upload an image…**, and choose `design/brand/icon/export/github/social-preview-1280x640.png` from a forge checkout (1280×640, under GitHub's 1 MB). SlicerKit and ViewportKit are libraries and keep GitHub's default card.
 - The roadmap's launch track and the Project's "Store" gate link this plan. Repo names don't change.
 
 ## Order and size
@@ -143,7 +144,7 @@ _Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; the 
 | 4: IDs and name | M | 6 |
 | 5: two tokens | S | |
 | 6: demo content, screenshots, privacy, pipeline | L | TestFlight |
-| 7: docs | S | |
+| 7: docs (done) | S | |
 
 Steps 3, 4 and 5 can run as three separate PRs in forge-ios at once; 6 needs 4 merged.
 
