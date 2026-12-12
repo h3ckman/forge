@@ -1,198 +1,159 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Build every Thingforge icon asset from the source layer SVGs.
+"""Build every Thingforge icon asset from the two source layers.
 
-Source of truth: design/brand/icon/src/*.svg (hand-editable, one layer per file, all on a 1024x1024 canvas).
-This script never invents shapes or colours; it only stacks, scales and clips those layers, then rasterises.
+Source of truth: design/brand/icon/src/anvil.png and src/spark.png (1024 x 1024, transparent,
+aligned to each other). Everything else (the background, the glow behind the spark, the warm
+light on the anvil, the brightening that keeps the anvil readable at small sizes) is set by the
+constants below, so the look can be tuned here and rebuilt in one step.
 
-Outputs (all regenerated; don't edit by hand):
-  design/brand/icon/composed/   full icons and platform variants as SVG
-  design/brand/icon/export/     PNG/ICO for Icon Composer, the App Store, the iOS 18 asset-catalog fallback,
-                                Android, the web and GitHub, plus a preview sheet
+Outputs, all regenerated (don't edit by hand), under design/brand/icon/export/:
+  icon-composer/      the layers for Icon Composer: background, glow, anvil, reflection, spark
+  ios-asset-catalog/  AppIcon-1024.png (the full icon) and AppIcon-1024-tinted.png (mono source)
+  appstore/           AppStore-1024.png (no transparency, as App Store Connect requires)
+  web/                favicons, apple-touch-icon, PWA and maskable icons
+  github/             icon-512.png and mark-512.png (the anvil and spark on transparency)
+  android/            adaptive-icon foreground, background and monochrome, and the Play Store icon
+  preview/            preview.png: the icon at every size, rounded, plus the tinted look
 
-Needs: Python 3.9+, `rsvg-convert` (librsvg) or `resvg`, and ImageMagick (`magick` or `convert`).
-  macOS: brew install librsvg imagemagick      (or: brew install resvg imagemagick)
-Run from anywhere:  python3 tools/icons/build.py
+Needs ImageMagick 7 (`magick`): brew install imagemagick. Run from anywhere: python3 tools/icons/build.py
 """
 from __future__ import annotations
 
-import base64
-import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ICON = ROOT / "design/brand/icon"
-SRC, COMPOSED, EXPORT = ICON / "src", ICON / "composed", ICON / "export"
+SRC, EXPORT = ICON / "src", ICON / "export"
+SIZE = 1024
 
-# Stacking order, back to front. "{m}" is the appearance: light or dark.
-GLYPH = ["base-{m}", "waist-{m}", "body-{m}", "hot-layer", "hot-line"]
-FULL = ["background-{m}", "glow-{m}"] + GLYPH
-
-CORNER = 229          # ~22.4% of 1024, close to Apple's continuous corner; only for previews, web and GitHub images
-ANDROID_SCALE = 0.62  # anvil fits Android's 66/108 dp safe circle
-MASKABLE_SCALE = 0.78 # anvil fits the web manifest's 80% maskable safe circle
-BG = {"light": "#F7F3EC", "dark": "#141517"}  # flatten colour for opaque exports (matches the background gradient ends)
-
-
-# ---------- tools ----------
-def find_tool(*names: str) -> str | None:
-    return next((n for n in names if shutil.which(n)), None)
+# The look. Colours are sRGB hex; strengths are 0 to 1.
+BACKGROUND = ("#2A3342", "#171E27")   # top to bottom, deep blue graphite
+GLOW = dict(color="#FF7A1F", strength=0.30, diameter=880, x=215, y=10)        # halo behind the spark
+REFLECTION = dict(color="#FF9A50", strength=0.32, diameter=560, x=375, y=160)  # warm light on the anvil
+ANVIL_LEVEL = "0%,100%"   # raise the top (e.g. 0%,85%) to brighten the steel if a darker anvil is used
+ANVIL_GAMMA = "1.0"
+CORNER = 0.2237          # iOS-like corner radius, previews only (iOS rounds the real icon itself)
 
 
-RASTER = find_tool("resvg", "rsvg-convert")
-MAGICK = find_tool("magick", "convert")
-if not RASTER or not MAGICK:
-    sys.exit("Needs rsvg-convert or resvg, and ImageMagick. macOS: brew install librsvg imagemagick")
+def magick(*args: str | Path) -> None:
+    subprocess.run(["magick", *map(str, args)], check=True)
 
 
-def run(*args: str) -> None:
-    subprocess.run(args, check=True)
+def radial(out: Path, tmp: Path, color: str, strength: float, diameter: int, x: int, y: int) -> None:
+    """A soft disc of `color` fading to transparent, placed at (x, y) on the 1024 canvas."""
+    mask, disc = tmp / f"{out.stem}-mask.png", tmp / f"{out.stem}-disc.png"
+    magick("-size", f"{diameter}x{diameter}", "radial-gradient:white-black",
+           "-evaluate", "pow", "1.6", "-evaluate", "multiply", str(strength), mask)
+    magick("-size", f"{diameter}x{diameter}", f"xc:{color}", mask, "-alpha", "off",
+           "-compose", "CopyOpacity", "-composite", disc)
+    magick("-size", f"{SIZE}x{SIZE}", "xc:none", disc, "-geometry", f"+{x}+{y}",
+           "-compose", "Over", "-composite", out)
 
 
-def render(svg: Path, png: Path, size: int) -> None:
-    png.parent.mkdir(parents=True, exist_ok=True)
-    if RASTER == "resvg":
-        run("resvg", "-w", str(size), "-h", str(size), str(svg), str(png))
-    else:
-        run("rsvg-convert", "-w", str(size), "-h", str(size), str(svg), "-o", str(png))
+def rounded(src: Path, out: Path, px: int) -> None:
+    r = round(px * CORNER)
+    magick(src, "-alpha", "set", "-resize", f"{px}x{px}", "(", "-size", f"{px}x{px}", "xc:none", "-fill", "white",
+           "-draw", f"roundrectangle 0,0,{px - 1},{px - 1},{r},{r}", ")",
+           "-compose", "DstIn", "-composite", out)
 
 
-def flatten(png: Path, colour: str) -> None:
-    """Remove the alpha channel (App Store, Play Store and apple-touch icons must be opaque)."""
-    run(MAGICK, str(png), "-background", colour, "-alpha", "remove", "-alpha", "off", f"PNG24:{png}")
+def main() -> int:
+    if not shutil.which("magick"):
+        print("Needs ImageMagick 7 (`magick`): brew install imagemagick", file=sys.stderr)
+        return 1
+    for name in ("anvil.png", "spark.png"):
+        if not (SRC / name).exists():
+            print(f"Missing source layer: {SRC / name}", file=sys.stderr)
+            return 1
 
+    if EXPORT.exists():
+        shutil.rmtree(EXPORT)
+    dirs = {d: EXPORT / d for d in ("icon-composer", "ios-asset-catalog", "appstore", "web", "github", "android", "preview")}
+    for d in dirs.values():
+        d.mkdir(parents=True)
+    ic = dirs["icon-composer"]
+    count = 0
 
-# ---------- composing ----------
-def layer(name: str, prefix: str) -> str:
-    """A source SVG's content, with its ids made unique so layers can share one document."""
-    text = (SRC / f"{name}.svg").read_text()
-    body = re.search(r"<svg[^>]*>(.*)</svg>", text, re.S).group(1)
-    body = re.sub(r"<title>.*?</title>|<desc>.*?</desc>", "", body, flags=re.S)
-    body = re.sub(r'id="([^"]+)"', lambda m: f'id="{prefix}-{m.group(1)}"', body)
-    return re.sub(r"url\(#([^)]+)\)", lambda m: f"url(#{prefix}-{m.group(1)})", body)
+    with tempfile.TemporaryDirectory() as t:
+        tmp = Path(t)
+        # Layers, back to front.
+        magick("-size", f"{SIZE}x{SIZE}", f"gradient:{BACKGROUND[0]}-{BACKGROUND[1]}", ic / "background.png")
+        radial(ic / "glow.png", tmp, **GLOW)
+        magick(SRC / "anvil.png", "-channel", "RGB", "-level", ANVIL_LEVEL, "-gamma", ANVIL_GAMMA, "+channel", ic / "anvil.png")
+        radial(tmp / "warm.png", tmp, **REFLECTION)
+        magick(tmp / "warm.png", ic / "anvil.png", "-compose", "DstIn", "-composite", ic / "reflection.png")
+        shutil.copy(SRC / "spark.png", ic / "spark.png")
+        count += 5
 
+        full = dirs["ios-asset-catalog"] / "AppIcon-1024.png"
+        magick(ic / "background.png", ic / "glow.png", "-composite", ic / "anvil.png", "-composite",
+               ic / "reflection.png", "-composite", ic / "spark.png", "-composite", full)
+        # Mono source for tinted and clear looks: the spark brightest, the steel compressed to mid greys.
+        mark = tmp / "mark.png"
+        magick(ic / "glow.png", ic / "anvil.png", "-composite", ic / "reflection.png", "-composite",
+               ic / "spark.png", "-composite", mark)
+        magick("-size", f"{SIZE}x{SIZE}", "xc:black", "(", ic / "anvil.png", "-colorspace", "gray",
+               "+level", "8%,62%", ")", "-composite", "(", ic / "spark.png", "-colorspace", "gray",
+               "-level", "0%,60%", ")", "-composite", "-colorspace", "gray",
+               dirs["ios-asset-catalog"] / "AppIcon-1024-tinted.png")
+        magick(full, "-alpha", "off", "-background", BACKGROUND[1], "-flatten", dirs["appstore"] / "AppStore-1024.png")
+        count += 3
 
-def compose(out: str, names: list[str], *, scale: float = 1.0, rounded: bool = False, backdrop: list[str] = ()) -> Path:
-    """Stack layers (back to front). `scale` shrinks the anvil about the centre; `backdrop` layers stay full size."""
-    back = "".join(f'<g id="{n}">{layer(n, f"b{i}")}</g>' for i, n in enumerate(backdrop))
-    front = "".join(f'<g id="{n}">{layer(n, f"l{i}")}</g>' for i, n in enumerate(names))
-    if scale != 1.0:
-        front = f'<g transform="translate(512 512) scale({scale}) translate(-512 -512)">{front}</g>'
-    content = back + front
-    if rounded:
-        content = (f'<defs><clipPath id="corner"><rect width="1024" height="1024" rx="{CORNER}"/></clipPath></defs>'
-                   f'<g clip-path="url(#corner)">{content}</g>')
-    path = COMPOSED / f"{out}.svg"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">\n'
-                    f'<!-- Generated by tools/icons/build.py from design/brand/icon/src. Do not edit. -->\n{content}\n</svg>\n')
-    return path
+        web = dirs["web"]
+        for name, px in (("apple-touch-icon.png", 180), ("icon-192.png", 192), ("icon-512.png", 512), ("favicon-32.png", 32)):
+            magick(full, "-resize", f"{px}x{px}", web / name)
+        magick(full, "-define", "icon:auto-resize=48,32,16", web / "favicon.ico")
+        # Maskable: content inside the 80% safe zone on the background.
+        magick(ic / "background.png", "(", mark, "-resize", "80%", ")", "-gravity", "center", "-composite",
+               "-resize", "512x512", web / "icon-maskable-512.png")
+        count += 6
 
+        magick(full, "-resize", "512x512", dirs["github"] / "icon-512.png")
+        magick(mark, "-trim", "+repage", "-resize", "460x460", "-background", "none", "-gravity", "center",
+               "-extent", "512x512", dirs["github"] / "mark-512.png")
+        count += 2
 
-def fill(names: list[str], mode: str) -> list[str]:
-    return [n.format(m=mode) for n in names]
+        android = dirs["android"]
+        # Adaptive icon: 108 dp canvas, the inner 72 dp is always shown, so the mark sits in 2/3.
+        magick("-size", "432x432", "xc:none", "(", mark, "-resize", "288x288", ")", "-gravity", "center",
+               "-composite", android / "ic_launcher_foreground.png")
+        magick(ic / "background.png", "-resize", "432x432", android / "ic_launcher_background.png")
+        magick("-size", "432x432", "xc:none", "(", mark, "-resize", "288x288", "-alpha", "extract",
+               "-threshold", "35%", "-background", "white", "-alpha", "shape", ")", "-gravity", "center",
+               "-composite", android / "ic_launcher_monochrome.png")
+        magick(full, "-resize", "512x512", android / "play-store-512.png")
+        count += 4
 
+        # Preview sheet: the icon rounded at real sizes, on light and dark backdrops, plus tinted.
+        sheet = []
+        for backdrop, label in (("#F2F2F7", "light"), ("#1C1C1E", "dark")):
+            parts = []
+            for px in (360, 180, 120, 87, 58, 40):
+                r = tmp / f"{label}-{px}.png"
+                rounded(full, r, px)
+                parts.append(r)
+            tinted = tmp / f"{label}-tinted.png"
+            rounded(dirs["ios-asset-catalog"] / "AppIcon-1024-tinted.png", tinted, 180)
+            row = tmp / f"row-{label}.png"
+            args: list[str | Path] = ["-size", "1440x420", f"xc:{backdrop}"]
+            x = 30
+            for p, px in zip(parts, (360, 180, 120, 87, 58, 40)):
+                args += [p, "-geometry", f"+{x}+{30 + (360 - px) // 2}", "-composite"]
+                x += px + 40
+            args += [tinted, "-geometry", f"+{x + 20}+{30 + 90}", "-composite", row]
+            magick(*args)
+            sheet.append(row)
+        magick(*sheet, "-append", dirs["preview"] / "preview.png")
+        count += 1
 
-def main() -> None:
-    for d in (COMPOSED, EXPORT):
-        shutil.rmtree(d, ignore_errors=True)
-
-    # Composed SVGs
-    svgs = {}
-    for m in ("light", "dark"):
-        svgs[f"icon-{m}"] = compose(f"thingforge-icon-{m}", fill(FULL, m))
-        svgs[f"glyph-{m}"] = compose(f"thingforge-glyph-{m}", fill(GLYPH, m))
-        svgs[f"rounded-{m}"] = compose(f"thingforge-icon-rounded-{m}", fill(FULL, m), rounded=True)
-    svgs["android-fg"] = compose("android-foreground", fill(GLYPH, "light"), scale=ANDROID_SCALE)
-    svgs["android-bg"] = compose("android-background", ["background-light"])
-    svgs["android-mono"] = compose("android-monochrome", ["anvil-mono"], scale=ANDROID_SCALE)
-    svgs["maskable"] = compose("web-maskable", fill(GLYPH, "light"), scale=MASKABLE_SCALE,
-                               backdrop=["background-light", "glow-light"])
-
-    # Icon Composer: each source layer as a 1024 PNG, in case an SVG feature doesn't import
-    for src in sorted(SRC.glob("*.svg")):
-        render(src, EXPORT / "icon-composer" / f"{src.stem}.png", 1024)
-
-    # App Store marketing icon (opaque, square; Apple rounds it)
-    out = EXPORT / "appstore/AppStore-1024.png"
-    render(svgs["icon-light"], out, 1024); flatten(out, BG["light"])
-
-    # iOS 18-and-earlier fallback: single-size asset catalog (Any, Dark, Tinted)
-    cat = EXPORT / "ios-asset-catalog"
-    render(svgs["icon-light"], cat / "AppIcon-1024.png", 1024); flatten(cat / "AppIcon-1024.png", BG["light"])
-    render(svgs["glyph-dark"], cat / "AppIcon-1024-dark.png", 1024)  # transparent: iOS supplies the dark backdrop
-    tinted = cat / "AppIcon-1024-tinted.png"
-    render(svgs["glyph-dark"], tinted, 1024)
-    run(MAGICK, str(tinted), "-colorspace", "Gray", "-level", "8%,92%", "-background", "black",
-        "-alpha", "remove", "-alpha", "off", f"PNG24:{tinted}")
-
-    # Android adaptive icon (xxxhdpi 432 px = 108 dp at 4x) and Play Store icon
-    a = EXPORT / "android"
-    render(svgs["android-fg"], a / "ic_launcher_foreground.png", 432)
-    render(svgs["android-bg"], a / "ic_launcher_background.png", 432)
-    render(svgs["android-mono"], a / "ic_launcher_monochrome.png", 432)
-    render(svgs["icon-light"], a / "play-store-512.png", 512); flatten(a / "play-store-512.png", BG["light"])
-
-    # Web
-    w = EXPORT / "web"
-    w.mkdir(parents=True, exist_ok=True)
-    shutil.copy(svgs["rounded-light"], w / "favicon.svg")
-    for s in (16, 32, 48):
-        render(svgs["rounded-light"], w / f"favicon-{s}.png", s)
-    run(MAGICK, *(str(w / f"favicon-{s}.png") for s in (16, 32, 48)), str(w / "favicon.ico"))
-    for s in (16, 48):
-        (w / f"favicon-{s}.png").unlink()
-    render(svgs["icon-light"], w / "apple-touch-icon.png", 180); flatten(w / "apple-touch-icon.png", BG["light"])
-    render(svgs["rounded-light"], w / "icon-192.png", 192)
-    render(svgs["rounded-light"], w / "icon-512.png", 512)
-    render(svgs["maskable"], w / "icon-maskable-512.png", 512); flatten(w / "icon-maskable-512.png", BG["light"])
-
-    # GitHub and docs
-    g = EXPORT / "github"
-    for m in ("light", "dark"):
-        render(svgs[f"rounded-{m}"], g / f"icon-{m}-512.png", 512)
-        render(svgs[f"glyph-{m}"], g / f"mark-for-{m}-backgrounds-512.png", 512)
-
-    preview()
-    print(f"Built {sum(1 for _ in EXPORT.rglob('*.*'))} exports and {sum(1 for _ in COMPOSED.glob('*.svg'))} composed SVGs.")
-
-
-def preview() -> None:
-    """A sheet of the looks at large and small sizes, for a quick visual check."""
-    tiles = [("Light", "rounded-light"), ("Dark", "rounded-dark")]
-    parts, x = [], 40
-    for label, name in tiles:
-        body = (COMPOSED / f"thingforge-icon-{name}.svg").read_text()
-        body = re.search(r"<svg[^>]*>(.*)</svg>", body, re.S).group(1)
-        for size, dx, dy in ((420, 0, 40), (120, 0, 500), (87, 140, 516), (58, 247, 530), (40, 325, 539)):
-            uid = f"{name}{size}"
-            b = re.sub(r'id="([^"]+)"', lambda m: f'id="{uid}-{m.group(1)}"', body)
-            b = re.sub(r"url\(#([^)]+)\)", lambda m: f"url(#{uid}-{m.group(1)})", b)
-            parts.append(f'<g transform="translate({x + dx} {dy}) scale({size / 1024})">{b}</g>')
-        parts.append(f'<text x="{x + 210}" y="680" font-family="sans-serif" font-size="22" text-anchor="middle" fill="#555">{label}</text>')
-        x += 480
-    tinted = EXPORT / "ios-asset-catalog/AppIcon-1024-tinted.png"
-    tinted_uri = "data:image/png;base64," + base64.b64encode(tinted.read_bytes()).decode()
-    sheet = COMPOSED.parent / "export/preview/preview.svg"
-    sheet.parent.mkdir(parents=True, exist_ok=True)
-    sheet.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="710">'
-                     f'<rect width="1440" height="710" fill="#fff"/>{"".join(parts)}'
-                     f'<clipPath id="tc"><rect x="1000" y="40" width="420" height="420" rx="94"/></clipPath>'
-                     f'<image x="1000" y="40" width="420" height="420" clip-path="url(#tc)" xlink:href="{tinted_uri}"/>'
-                     f'<text x="1210" y="680" font-family="sans-serif" font-size="22" text-anchor="middle" fill="#555">Tinted source (iOS 18 fallback)</text></svg>')
-    render_wide(sheet, sheet.with_suffix(".png"))
-    sheet.unlink()
-
-
-def render_wide(svg: Path, png: Path) -> None:
-    if RASTER == "resvg":
-        run("resvg", str(svg), str(png))
-    else:
-        run("rsvg-convert", str(svg), "-o", str(png))
+    print(f"Built {count} exports from {SRC.relative_to(ROOT)}.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
