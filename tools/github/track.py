@@ -3,7 +3,7 @@
 """Track a piece of work the Forge way (D-37, docs/guides/github.md), one command per step.
 
   track.py open  <repo> "<title>" --type task --area pi [--area ci] --size M
-                 [--milestone "Phase 0: Klipper on the Ender"] [--status Next|"In progress"]
+                 [--milestone "Forge 0.1 beta"] [--status Next|"In progress"] [--parent forge#50]
                  [--body-file what.md | --what "…" --done "…" --links "…"]
   track.py start <ref>                      # In progress + this week's iteration
   track.py note  <ref> "<progress text>"    # a dated progress comment
@@ -16,6 +16,8 @@
 Dates and Product take care of themselves (D-57): open sets Product from the repo, start sets
 Start date (if empty), close sets Target date to the day it closed, and sync backfills items that
 were closed some other way (a merged PR) from GitHub's own opened and closed dates.
+Initiatives (label `initiative`, the Roadmap's rows) take their Start date and Status from their
+sub-issues; every piece of work belongs to one (--parent).
 
 <repo> is forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore (owner h3ckman), or owner/name.
 <ref> is forge#8, h3ckman/forge#8, or an issue URL. Prints the issue URL.
@@ -56,7 +58,8 @@ def sync():
     p = project()
     q = """query($login:String!,$c:String){ user(login:$login){ projectV2(number:%d){ items(first:100, after:$c){
         pageInfo{ hasNextPage endCursor } nodes{ id
-        content{ ... on Issue{ number state createdAt closedAt repository{ name } } }
+        content{ ... on Issue{ number state createdAt closedAt repository{ name } labels(first:20){ nodes{ name } }
+          subIssues(first:100){ nodes{ state createdAt closedAt } } } }
         fieldValues(first:30){ nodes{
           ... on ProjectV2ItemFieldDateValue{ date field{ ... on ProjectV2FieldCommon{ name } } }
           ... on ProjectV2ItemFieldSingleSelectValue{ name field{ ... on ProjectV2FieldCommon{ name } } } } } } } } } }""" % p["number"]
@@ -74,8 +77,20 @@ def sync():
                 want["Start date"] = c["createdAt"][:10]
             if c["state"] == "CLOSED" and c["closedAt"]:
                 want["Target date"] = c["closedAt"][:10]
+            rolled = set()
+            if "initiative" in {l["name"] for l in c["labels"]["nodes"]}:
+                kids = c["subIssues"]["nodes"]
+                if kids:
+                    want["Start date"] = min(k["createdAt"] for k in kids)[:10]
+                    rolled.add("Start date")
+                if c["state"] == "CLOSED" and kids and all(k["closedAt"] for k in kids):
+                    want["Target date"] = max(k["closedAt"] for k in kids)[:10]
+                    rolled.add("Target date")
+                if c["state"] != "CLOSED":
+                    want["Status"] = "In progress" if any(k["state"] == "CLOSED" for k in kids) else "Next"
+                    rolled.add("Status")
             for k, v in want.items():
-                if v and not have.get(k):
+                if v and (not have.get(k) or (k in rolled and have.get(k) != v)):
                     set_field(p, it["id"], k, v)
                     changed += 1
         if not page["pageInfo"]["hasNextPage"]:
@@ -91,6 +106,7 @@ def main():
     o.add_argument("--type", required=True, choices=["task", "bug", "feature", "research", "docs", "idea"])
     o.add_argument("--area", action="append", default=[]); o.add_argument("--size", choices=["S", "M", "L"])
     o.add_argument("--milestone"); o.add_argument("--status", default="Backlog")
+    o.add_argument("--parent", help="the initiative this belongs to, e.g. forge#50")
     o.add_argument("--body-file"); o.add_argument("--what", default=""); o.add_argument("--done", default=""); o.add_argument("--links", default="")
     s = sub.add_parser("start"); s.add_argument("ref")
     n = sub.add_parser("note"); n.add_argument("ref"); n.add_argument("text")
@@ -118,6 +134,11 @@ def main():
         started = a.status == "In progress"
         fields(repo, number, Status=a.status, Size=a.size, Iteration="current" if started else None,
                Product=PRODUCTS.get(repo.split("/")[1]), **{"Start date": TODAY if started else None})
+        if a.parent:
+            prepo, pnum = parse_ref(a.parent)
+            node = lambda r, n: gh("api", f"repos/{r}/issues/{n}", "-q", ".node_id")
+            graphql("mutation($p:ID!,$c:ID!){ addSubIssue(input:{issueId:$p,subIssueId:$c}){ issue{ number } } }",
+                    p=node(prepo, pnum), c=node(repo, number))
         print(url)
         return
     repo, number = parse_ref(a.ref)
