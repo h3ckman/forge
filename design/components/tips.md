@@ -23,4 +23,4 @@ The screen chooses which; the content doesn't.
 
 **Accessibility:** read as one element with its buttons. Reduce Motion is respected (the system's own transitions). It works at every layout class and text size.
 
-**Used in:** the tour after the welcome (Discover, Projects, Printer), the export-only Printer tab, discovery finding nothing (zeroconf, forge-ios#27), the printer doctor's first finding, Create's modes, the Workspace's gestures and first slice. Create's mode carousel and AI control use the spotlight overlay (`app-guides-overlay.md`).
+**Used in:** the tour after the welcome (Discover, Projects, Printer), the export-only Printer tab, the printer doctor's first finding, Create's modes, the Workspace's gestures and first slice. Create's mode carousel and AI control use the spotlight overlay (`app-guides-overlay.md`).
