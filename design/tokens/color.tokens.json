@@ -49,6 +49,53 @@
         }
       }
     },
+    "accentText": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.7608,
+          0.2549,
+          0.0471
+        ],
+        "alpha": 1,
+        "hex": "#c2410c"
+      },
+      "$description": "The accent for small text and links, where the accent itself is too light on white (5.2:1 here; the accent is 3.9:1). The same as the accent in dark mode and in Increase Contrast; use the accent for fills, symbols, and large or bold text.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.4157,
+              0.1804
+            ],
+            "alpha": 1,
+            "hex": "#ff6a2e"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.702,
+              0.2392,
+              0.0431
+            ],
+            "alpha": 1,
+            "hex": "#b33d0b"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.5804,
+              0.4
+            ],
+            "alpha": 1,
+            "hex": "#ff9466"
+          }
+        }
+      }
+    },
     "onAccent": {
       "$value": {
         "colorSpace": "srgb",

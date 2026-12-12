@@ -4,6 +4,7 @@ The look and behaviour every Forge app shares, written once (D-29, `../docs/ui-d
 
 | Folder | Holds | Used by |
 |---|---|---|
+| `brand/` | The Thingforge brand: the app icon (source layers, `tools/icons/build.py`, exports for iOS, Android, web and GitHub), the icon direction, colour roles and NOTICE. The name and icon are all rights reserved (D-23, D-58), unlike the rest of this folder | forge-ios (the `.icon` file), the website, GitHub |
 | `tokens/` | Design tokens: named design values (colours, printer-state colours, G-code feature colours, spacing, radii, type roles, motion, layout classes), in the W3C Design Tokens (DTCG) JSON format, with light, dark and increased-contrast values | forge-ios generates Swift (`ForgeTokens`); forge-android will generate Kotlin; the web app CSS |
 | `icons/` | Forge's own domain icons (nozzle, bed, spool, layers…) as SVG; SF Symbols cover generic chrome on Apple only | Each app exports them in its own format |
 | `app-guides/` | Tips, assistant steps and help pages as data (D-49) | Each app's guidance system (TipKit on iOS) |

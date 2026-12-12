@@ -1,6 +1,6 @@
 # Plan: Thingforge, the brand, and getting ready for the App Store
 
-_Status: proposed, 2026-12-12. The name is decided and claimed: domains, email, the GitHub org and the social handles are Alex's. Work starts after Alex's iPhone check of the current build. Source: Alex's design session (the brand kit made as "Layersmith": `icon-direction.md`, `color-roles.md`, the icon layers and `build.py`). The name is recorded in [D-58](../decisions/D-58-thingforge-name.md); tracked in [h3ckman/forge#60](https://github.com/h3ckman/forge/issues/60)._
+_Status: in progress, 2026-12-12. The name is decided and claimed: domains, email, the GitHub org and the social handles are Alex's. Work starts after Alex's iPhone check of the current build. Source: Alex's design session (the brand kit made as "Layersmith": `icon-direction.md`, `color-roles.md`, the icon layers and `build.py`). The name is recorded in [D-58](../decisions/D-58-thingforge-name.md); tracked in [h3ckman/forge#60](https://github.com/h3ckman/forge/issues/60)._
 
 ## Decided (Alex, 2026-12-12)
 - **Name: Thingforge.** One word, one capital, everywhere.
@@ -61,6 +61,7 @@ Version 0.1.0 with SlicerKit 0.1.2 (the wgpu G-code preview). Nothing below star
 Recorded as **[D-58](../decisions/D-58-thingforge-name.md)** (2026-12-12): the name, the IDs, "Forge" as the internal family. It fulfils D-43's "Name" item.
 
 ### 2. Bring the brand kit into forge (`design/brand/`, `tools/icons/`)
+**Done 2026-12-12:** the kit is in `design/brand/` and `tools/icons/`, renamed to Thingforge; the build reproduces (33 exports, 10 composed SVGs); the Icon Composer steps for Alex are in `design/brand/icon/README.md`.
 - Copy the kit, renaming Layersmith to Thingforge in file names, text and `build.py`.
 - Rebuild with `python3 tools/icons/build.py` (needs `librsvg` and `imagemagick`) and check `export/preview/preview.png`. The artwork itself doesn't change.
 - `design/brand/NOTICE.md`:
@@ -108,6 +109,8 @@ Today's theme already is the icon's palette:
 2. **Add `color.accentText` (`#C2410C`, 5.2:1 on white)** for small accent-coloured text and links in light mode, only where such text exists.
 3. **Add the brand tokens unused:** `brand.secondary` (bronze), `brand.tertiary` (steel), `ember-line`, `temperature.*`. They're ready for later features (the "hot line" progress, temperature graphs, compare mode), each with its own screenshots.
 4. **Printer-state colours stay as they are.** The kit's ember / bronze / steel mapping is an idea for later.
+
+_Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; the log entry of that day lists where `accentText` is used._
 
 ### 6. App Store readiness (Alex signs and submits; Claude prepares)
 | Item | Who | Notes |
