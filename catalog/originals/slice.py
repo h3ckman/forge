@@ -36,6 +36,13 @@ REFERENCE: dict[str, dict] = {
     "hex-key-rack": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
     "dice-tray-hex": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
     "gyroid-sphere": {"process": "0.12mm Fine @Creality Ender3 Pro 0.4", "set": {}},
+    "fit-test": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
+    "gridfinity-bins": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
+    "gridfinity-baseplate": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
+    "dice-tower": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
+    "condition-rings": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
+    "initiative-tracker": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
+    "planetary-fidget": {"process": "0.20mm Standard @Creality Ender3 Pro 0.4", "set": {}},
     "vase-twist": {
         "process": "0.20mm Standard @Creality Ender3 Pro 0.4",
         "set": {"spiral_mode": "1", "wall_loops": "1", "top_shell_layers": "0", "sparse_infill_density": "0%", "bottom_shell_layers": "4"},
