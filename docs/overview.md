@@ -62,7 +62,7 @@ Details: `architecture.md` (with `flows.md`, `data-layout.md`, `operations.md`).
 - **Klipper**: firmware split in two. Motion planning runs on the Pi; a small MCU firmware runs on the printer board. **Moonraker** is its API server. **Fluidd/Mainsail** are web UIs; **Crowsnest** streams webcams.
 - **Agent** (Moonraker): an external program that connects to Moonraker, exposes methods to other clients, emits events, and can be called from Klipper macros. forge-hub is one.
 - **libslic3r**: the C++ slicing core shared (in forks) by PrusaSlicer, Bambu Studio, and OrcaSlicer. **SlicerKit** is our engine-neutral Swift package; each slicer comes as an **engine package** (SlicerKitOrca, SlicerKitPrusa) that plugs into it, much as database drivers plug into one API. In the app these are just *slicers*.
-- **Gate**: a milestone other work waits for. **G1** = SlicerKit 0.1.0 (with its OrcaSlicer engine) published; **G2** = SlicerKit 0.2.0 with SlicerKitPrusa published (`roadmap.md`).
+- **Gate**: a milestone other work waits for. **G1** = SlicerKit 0.1.0 (with its OrcaSlicer engine) published; **G2** = the SlicerKit release that adds SlicerKitPrusa, published (`roadmap.md`).
 - **Layout class**: compact, medium, expanded, or large, from the window's width (Android's breakpoints, so every platform shares them, `ui-design.md`).
 - **Design tokens**: named design values (colors, spacing, G-code feature colors…) kept in one file format and generated into each platform's code.
 - **Profiles**: machine (printer), process (quality), filament.
@@ -75,7 +75,7 @@ Details: `architecture.md` (with `flows.md`, `data-layout.md`, `operations.md`).
 - **Hardware snapshot**: nozzle, hotend, extruder, firmware, bed, and material at the time of slicing (`hardware.md`).
 
 ## Status
-As of 2026-12-10: the Pi setup in `infra/pi` runs the printer; the app's Printer and Projects tabs work; OrcaSlicer 2.5.3, built for iOS in our fork, slices through SlicerKit on the iPhone Simulator; CI pipelines for the fork's Orca core, SlicerKit, and the app are in place, with the first releases next. One-page version: [`summary.md`](summary.md). What happened when: [`log/`](log/). What's next: [`roadmap.md`](roadmap.md).
+As of 2026-12-12: the Pi setup in `infra/pi` runs the printer; SlicerKit 0.1.0 was published on 2026-12-11 (gate G1) and 0.2.0 on 2026-12-12; the app slices on the device with OrcaSlicer 2.5.3 through SlicerKit's releases, previews G-code, and sends or exports with a slice record; the Printer tab works against the real printer; Discover has Featured, Originals, MyMiniFactory and Thingiverse; the five-tab navigation is landing; the TestFlight pipeline is ready for the public beta. One-page version: [`summary.md`](summary.md). What happened when: [`log/`](log/). What's next: [`roadmap.md`](roadmap.md).
 
 ## Using these docs with Claude Code
 `CLAUDE.md` sits at the repo root and this folder at `docs/`. Start every session with `/kickoff`: Claude reads the docs, checks them against the machine, and writes its own interpretation and plan (in plan mode) before building. Every session ends by updating the session log, the roadmap checkboxes, and any decisions. The order of work across repos and the kickoff prompts: `guides/working-with-claude.md`.

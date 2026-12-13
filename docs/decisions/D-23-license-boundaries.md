@@ -8,6 +8,7 @@ A middle ground between open source and protecting the work: code that includes 
 |---|---|---|
 | `forge-ios`, `forge-android` (the apps) | **AGPL-3.0-only** | Required: they link the engines. Forks must stay open |
 | SlicerKit engine packages (`engines/orca`, `engines/prusa`) | **AGPL-3.0-only** | Required: built from AGPL slicers |
+| Our own engine (SlicerKit `engines/native`, D-32) | **AGPL-3.0-only, or a commercial licence** (dual) | Open-source users take the AGPL; closed apps and printer makers buy a licence; the CLA lets the project ship it in store and paid builds (2026-12-11) |
 | SlicerKit core, `abi/`, GCodeKit, GCodeKitUI, the test engine | **MPL-2.0** | Others can build on the API; improvements to it are shared (SlicerKit SK-20) |
 | Packages that may leave the app: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens`, `CaptureKit`, `ForgeAI`, `ForgeLocalModel`, `CatalogKit`, `Diagnostics` (in `forge-ios/Packages/` for now, D-35) | **MPL-2.0**, own `LICENSE` each | Same middle ground; PrinterKit becomes a public library later |
 | Other app packages (`ForgeUI`, `ProjectStore`, `ModelViewer`, `DesignKit`, …) | AGPL-3.0 (the app's) | App code |

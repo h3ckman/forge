@@ -36,6 +36,7 @@ Tips, walkthroughs and help pages as data, shared by every app (D-49). Apps rend
 
 | `finishEarly` | A walkthrough's way out on its first step, such as "Just start". |
 | `outro` | A walkthrough's line above the summary at the end. |
+| `footer` | A walkthrough's line under the summary at the end, such as where new projects save and where to change it. |
 
 ### Walkthrough steps
 Beyond `id`, `title`, `message`, `check`, `doIt`, `help` and `skippable`, a step may have:
@@ -69,15 +70,15 @@ App actions (`perform`, `doIt`), events and facts are named here as their user p
 | `guides.showTips`, `guides.hideTips` | action | Settings › Show tips on or off; handled by the app-guides layer itself. |
 | `ai.useForgeModel`, `ai.useDeviceModel`, `ai.off` | action | Settings › AI: Forge's on-device model, the device's own model, or no AI. |
 | `printer.exportOnly` | action | No printer: the Printer tab exports G-code. |
-| `projects.useThisDevice` | action | Projects live in the app's own folder on the device. |
 | `printer.add` | screen | Find a printer on the network or enter it (`opens`). |
-| `projects.chooseFolder` | screen | The system folder picker for the projects folder (`opens`). |
 | `welcome.seen` | fact | The welcome was closed, however; the tour's tips wait for it. |
-| `setup.ai`, `setup.printer`, `setup.projects`, `setup.tips` | fact | The welcome's choices, mirroring the current settings (`device`/`none`, `find`/`exportOnly`, `thisDevice`/`folder`, `on`/`off`). |
+| `setup.ai`, `setup.printer`, `setup.tips` | fact | The welcome's choices, mirroring the current settings (`device`/`none`, `find`/`exportOnly`, `on`/`off`). |
 | `ai.deviceModel.available` | fact | The device's own model is ready (Apple Intelligence on iOS). |
 | `ai.forgeModel.offered`, `ai.forgeModel.downloadSize` | fact | Forge's own model can be offered here, and its download size as text. |
 | `printer.configured` | fact | A printer is selected (not export only). |
 | `printer.health.needsLook` | fact | The printer doctor has found something worth a look. |
+| `discover.openSources` | action | Settings › Discover › Sources over the current screen, to sign in to a site. |
+| `discover.needsSignIn` | fact | Other sites are offered and none is signed in; the sign-in card on Discover and Search waits for it. |
 | `printer.opened` | event | The Printer tab opened. |
 | `create.opened`, `create.modeChanged` | event | Create opened; its mode changed. |
 | `workspace.opened`, `slice.finished` | event | The Workspace opened; a slice finished. |
@@ -85,10 +86,10 @@ App actions (`perform`, `doIt`), events and facts are named here as their user p
 The samples also use `printer.connected`, `printer.canEmergencyStop` and `printer.enableDiscovery`.
 
 ## Entries in use
-- `welcome`: the first-launch walkthrough (D-49).
-- `tour.start`, `tour.projects`, `tour.printer`: the tour, on the real tabs after the welcome.
+- `welcome`: the first-launch walkthrough (D-49): the intro, then AI, printer and tips, then the summary with where new projects save. It asks nothing about storage (D-12 rev 6).
+- `tour.start`, `tour.projects` (Library), `tour.printer`: the tour, on the real tabs after the welcome.
 - `printer.exportOnly`, `printer.health`: the Printer tab, the printer doctor. When discovery finds nothing, Add a printer explains zeroconf in the screen itself rather than in a one-time tip, since it's needed every time (forge-ios#27).
 - `create.modes`, `create.aiControl` (spotlighted), `create.mode.<mode>`: Create.
 - `workspace.gestures`, `workspace.firstSlice`: the Workspace.
 
-Help pages: `getting-started`, `privacy`, `printers`, `zeroconf`, `projects-folder`, `ai`, `workspace`, `slicing`, `printer-doctor`.
+Help pages: `getting-started`, `privacy`, `printers`, `zeroconf`, `projects-folder` (Library and where projects save; the topic id stays), `ai`, `workspace`, `slicing`, `printer-doctor`.

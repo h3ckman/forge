@@ -24,6 +24,10 @@
       "type": "string",
       "description": "A short summary in plain text, no HTML (schema.org description)"
     },
+    "instructions": {
+      "type": "string",
+      "description": "How to print and put it together, in the maker's words, as plain text; separate from the description (Thingiverse instructions, MyMiniFactory printing_details)"
+    },
     "url": {
       "$ref": "#/$defs/webURL",
       "description": "The item's own page at its source, where credit and reports go (schema.org url). Absent for Originals, which have no page"
@@ -178,26 +182,33 @@
           "type": "integer",
           "minimum": 0,
           "description": "Models made from this one, as the source counts them"
+        },
+        "collects": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many people saved it to a collection"
         }
       }
     },
     "flags": {
       "type": "array",
       "uniqueItems": true,
-      "description": "What the content policy (forge docs/content-policy.md) and the apps need to know. adult: the source marks it mature (never listed). paid: sold, not free (never listed or downloaded). presupported: the files come with supports, so the slicer needn't add them. remix: made from another model",
+      "description": "What the content policy (forge docs/content-policy.md) and the apps need to know. adult: the source marks it mature (never listed). ai-generated: the source says it was made with AI (labelled). paid: sold, not free (never listed or downloaded). presupported: the files carry their own supports. remix: made from another model. staff-pick: the source's own staff picked it",
       "items": {
         "type": "string",
         "enum": [
           "adult",
+          "ai-generated",
           "paid",
           "presupported",
-          "remix"
+          "remix",
+          "staff-pick"
         ]
       }
     },
     "extras": {
       "type": "object",
-      "description": "Source-specific values a provider carries along, as text. Apps ignore keys they don't know",
+      "description": "Source-specific values a provider carries along, as text. Apps ignore keys they don't know. Known keys: `description.markdown` and `description.html`, the description as the site wrote it (Thingiverse sends Markdown, MyMiniFactory HTML), for a model page that shows it formatted; `description` stays plain text",
       "additionalProperties": {
         "type": "string"
       }
@@ -325,7 +336,7 @@
         "encodingFormat": {
           "type": "string",
           "pattern": "^[a-z0-9]+$",
-          "description": "The file's extension, lowercased: stl, 3mf, obj, step, gcode. JSON-LD writes the media type (model/stl, model/3mf)"
+          "description": "The file's extension, lowercased: stl, 3mf, obj, step, gcode, or zip for an archive the apps unpack. JSON-LD writes the media type (model/stl, model/3mf, application/zip)"
         },
         "contentSize": {
           "type": "integer",
@@ -345,6 +356,32 @@
         "size": {
           "$ref": "#/$defs/size",
           "description": "The model's size in millimeters, after units"
+        },
+        "thumbnailUrl": {
+          "$ref": "#/$defs/webURL",
+          "description": "A render of this file, when the source has one"
+        },
+        "dateModified": {
+          "type": "string",
+          "anyOf": [
+            {
+              "format": "date"
+            },
+            {
+              "format": "date-time"
+            }
+          ],
+          "description": "When this file was uploaded or last replaced; later than the item's datePublished when the maker updated it"
+        },
+        "downloads": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How often this file was downloaded, as the source counts"
+        },
+        "checksum": {
+          "type": "string",
+          "pattern": "^(md5|sha1|sha256|sha512):[0-9a-f]+$",
+          "description": "The file's hash as algorithm:hex, lowercase, to check a download against. Which algorithm each source uses is in spec/catalog-item.md (Thingiverse: md5)"
         }
       }
     },
