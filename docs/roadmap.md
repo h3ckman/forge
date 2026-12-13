@@ -9,7 +9,7 @@ Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-wee
 | **G2** | SlicerKit 0.2.0 with SlicerKitPrusa is published, and both engines pass SlicerKit's conformance kit in one app | Phase 2c in Thingforge |
 | **Beta** | Thingforge public beta on TestFlight: the beta bar in D-43 (import → slice on device → preview → send through Moonraker or OctoPrint, or export → Printer tab → projects with slice records), as Thingforge (D-58) | Maker launch (D-43) |
 | **Store** | A free App Store release with Orca on device (D-38, confirmed by Alex 2026-12-10) | Store launch |
-| **Own engine in the store** | Our own MPL engine passes the scoreboard's bar for everyday prints and becomes the store build's on-device engine; a paid store build becomes possible (D-32, D-38) | Paid build |
+| **Own engine in the store** | Our own engine (AGPL-3.0 or commercial, D-32) passes the scoreboard's bar for everyday prints and becomes the store build's on-device engine; a paid store build becomes possible (D-32, D-38) | Paid build |
 | **1.0** | The all-in-one bar below | — |
 
 ## Launch track (D-43): ship early, on every front

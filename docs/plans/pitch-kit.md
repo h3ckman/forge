@@ -194,7 +194,7 @@ The optional ideas wait for Alex to pick; none is in this split.
 
 ## Questions for Alex
 1. **Audience:** one general big-picture kit (friends, managers, possible partners, developers), with the business slide in it? Or a separate investor version later? Recommended: one general kit now.
-2. **Our own engine's licence:** the D-32 file says MPL-2.0 (Decided 2026-12-10), but its row in the decisions index says "AGPL-3.0 or commercial (dual licensing)" (2026-12-11). Slides 9, 10 and 13 need one answer. Which is current?
+2. ~~**Our own engine's licence**~~ answered 2026-12-12: **AGPL-3.0 or a commercial licence** (D-32, Alex 2026-12-11). Slides 9, 10 and 13 say that; the stale MPL-2.0 lines in D-32, D-23, D-38, the roadmap, `summary.md`, the README and SlicerKit's docs are fixed in this PR.
 3. **Moving `docs/pitch.md` into `docs/pitch/README.md`:** OK? Recommended, so the whole kit lives in one place.
 4. **Committing the built PPTX and PDF** (a few MB each, rebuilt only at refreshes): OK? Recommended, since they're meant to be kept in the repo and downloaded from GitHub.
 5. **Screenshots:** forge-ios's snapshot images now, and the store screenshots once you've run `tools/store/screenshots.sh`? Recommended.

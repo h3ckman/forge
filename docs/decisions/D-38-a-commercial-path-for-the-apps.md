@@ -1,6 +1,6 @@
 # D-38 · A possible commercial path for the apps
 
-**Status:** **Decided** (Alex, 2026-12-10): free store build with Orca now; our own MPL engine becomes the store's engine; a paid store build then · **Updated:** 2026-12-10
+**Status:** **Decided** (Alex, 2026-12-10): free store build with Orca now; our own engine (AGPL-3.0 or commercial, D-32) becomes the store's engine; a paid store build then · **Updated:** 2026-12-12
 
 Forge and SlicerKit are personal, unpaid work, done so they're genuinely useful. **Free for a while, or forever, is fine** (Alex, 2026-12-09). But if a user base makes it an option, a paid app or a **subscription** for the Forge apps (never SlicerKit) should be possible without rework. So nothing changes today, and choices from now on keep that door open: plan for it, don't build for it.
 
@@ -42,7 +42,7 @@ Not legal advice: talk to a lawyer before charging for anything or submitting to
 **Option kept open (Alex, 2026-12-10): a fully paid store app.** A maybe, not a plan. Once the store build slices only with our own engine, it may be sold outright (a price, a subscription, or in-app purchases), with no free store tier. How: the public repo stays AGPL-3.0, and the store build is distributed under our own terms (dual licensing, Signal's model), which only the copyright holder can do. Conditions that keep the option alive:
 - every outside contribution to the apps comes in under the CLA (D-23), from the first merged PR;
 - no third-party copyleft code (GPL/AGPL) in the store build; MPL and permissive dependencies only, with their notices (checked against D-23);
-- our engine's MPL duties met (its source public, notices in the app); Orca stays in the open build only.
+- our engine shipped under the project's own rights (it's AGPL-3.0 or commercial, D-32, and its contributions take the CLA), with its source public; Orca stays in the open build only.
 Trade-offs: anyone can still build the AGPL app themselves, and moving from free to paid can upset early users, so say "free with Orca now, our own engine later" publicly from the start.
 
 **The owner's side of the paid door (2026-12-10, h3ckman/forge#22).** The CLA covers outside contributors. These are the owner's own items, checked before any paid build, with a lawyer:
