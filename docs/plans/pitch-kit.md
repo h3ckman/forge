@@ -1,6 +1,6 @@
 # Plan: a pitch kit, the whole plan as an executive summary and a deck ([h3ckman/forge#103](https://github.com/h3ckman/forge/issues/103))
 
-**Status:** proposed (2026-12-12), waiting for Alex · **Updated:** 2026-12-12
+**Status:** in progress (agreed by Alex 2026-12-12; building) · **Updated:** 2026-12-12
 
 **Goal:** an executive summary (PDF, two pages) and a deck (PPTX, about 15 slides) that tell Thingforge's whole plan: the vision, the problem, what's different, the pieces, the flow, where it stands, the roadmap, the business door and the brand. Both are built from Markdown in `docs/pitch/` by one command, and a `pitch` skill refreshes them at milestones, not on every PR.
 
@@ -30,7 +30,7 @@ One story, told twice: the deck for talking, the summary for reading. Each slide
 ### The deck (about 15 slides)
 | # | Slide (one message) | Draws on |
 |---|---|---|
-| 1 | **Thingforge: Make It Real.** The icon, the tagline, thingforge.app, the as-of date | [D-58](../decisions/D-58-thingforge-name.md), [`design/brand/`](../../design/brand/README.md) |
+| 1 | **Thingforge: Make It Real.** The icon, the tagline, thingforge.app, "Alex Heck · Founder", the as-of date | [D-58](../decisions/D-58-thingforge-name.md), [`design/brand/`](../../design/brand/README.md) |
 | 2 | **From "I need a thing" to "it's printing", in one app.** The loop: scan or describe → printable model → slice on the device → print at home or away → a record of every version | [`overview.md`](../overview.md) › Vision |
 | 3 | **Today it's a computer, an SD card and three apps.** Today's workflow, and parts that fit something real mean CAD and calipers | [`overview.md`](../overview.md) › Why; [`summary.md`](../summary.md) › What it solves |
 | 4 | **Who it's for.** Makers with a home printer; people without one (export); developers (SlicerKit); OrcaSlicer's community (its engine on new platforms) | [`summary.md`](../summary.md) › What it solves; [`pitch.md`](../pitch.md) › By audience |
@@ -51,7 +51,7 @@ Speaker notes carry the detail and the links. An appendix slide lists the repos 
 ### The executive summary (two pages)
 | Section | Draws on |
 |---|---|
-| Header: name, tagline, one-paragraph pitch, as-of date | D-58; [`overview.md`](../overview.md) › Vision, Positioning |
+| Header: name, tagline, "Alex Heck · Founder", one-paragraph pitch, as-of date | D-58; [`overview.md`](../overview.md) › Vision, Positioning |
 | The problem, and who it's for | [`overview.md`](../overview.md) › Why; [`summary.md`](../summary.md) › What it solves; [`research/market-gaps.md`](../research/market-gaps.md) |
 | How it works: the loop and the five tabs, with three or four screenshots | D-33, D-45, D-12; [`flows.md`](../flows.md) |
 | What makes it different (the six tiles) | D-24, D-36, D-38, D-39, D-25, D-29 |
@@ -109,7 +109,10 @@ Notes: what to say, with links.
 
 **Look:** colours from `design/tokens/` (`brand.tokens.json`, `color.tokens.json`: the cooling palette, with ember for accents only). Fonts are Helvetica and Arial, which every reader has and ReportLab needs no embedding for. SF Pro is licensed for Apple-platform UI mockups only, so it isn't used. The title and closing slides are dark graphite with the icon; the content slides are light. There are no accent bars.
 
-**Images:** only what we made, each listed in `docs/pitch/NOTICE.md`.
+**Images:** only what we made, each listed in `docs/pitch/images.json`, from which `build.py` writes `docs/pitch/NOTICE.md`.
+- **The manifest** (`images.json`) is a list of `{"file": "discover.png", "from": "forge-ios:App/Tests/Snapshots/discover-compact.png", "what": "Discover on iPhone, from the app's snapshot test", "licence": "CC BY 4.0; shows the Thingforge name and logo, which are not licensed"}`. `from` is `forge-ios:<path>` (read from forge-ios's `main`) or `forge:<path>` (this repo).
+- **Pulled at build time (Alex, 2026-12-12: "whatever's latest"):** `build.py --pull` fetches every `forge-ios:` image from forge-ios's `origin/main` (`git -C ../forge-ios fetch` and `git show origin/main:<path>`; through `gh api` when there's no checkout) into `docs/pitch/images/`, then builds. The pulled copies are committed, so a build without network gives the same files.
+- **Placeholders:** an image that's listed but missing is drawn as a neutral box with its `what` text, so content can be written before the screens land.
 - **Brand:** the icon and mark from `design/brand/icon/export/` (not licensed, as the footer says).
 - **The app:** forge-ios's snapshot-test images (`App/Tests/Snapshots/`, rendered from the real app: Discover, Create, Library, the plate, Printer), copied in at a refresh.
 - **Later:** the store screenshots (`forge-ios/docs/store/screenshots/`, made by `tools/store/screenshots.sh` in Alex's terminal, since the simulator can't start in the sandbox) replace the snapshots once they exist.
@@ -128,7 +131,7 @@ The link is then committed like any file. Until it exists, "refresh the pitch ki
 1. **Gather.** Read the kit's `as-of` and find what changed since: `git log --since=<as-of>` on `docs/roadmap.md`, `docs/decisions/`, `docs/overview.md`, `docs/summary.md`, `design/brand/` and the month's log; `gh release list` for SlicerKit, ViewportKit and OrcaCore; closed milestones in forge-ios. List the changes in chat first.
 2. **Fix the source of truth first.** If `summary.md` › Where it stands or `overview.md` › Status lags, update those (one fact, one place), then the pitch.
 3. **Update the sources.** Always slide 11 and the gate timeline; other slides only where a decision their `draws on` names has changed. Bump `as-of` and `milestone`.
-4. **Refresh the images.** Copy the newest snapshots or store screenshots, and update `NOTICE.md`.
+4. **Refresh the images.** Always `uv run tools/pitch/build.py --pull`, so the newest screens from forge-ios's `main` come in; switch a manifest entry to a better source (store screenshots) when one exists.
 5. **Build and check.** `uv run tools/pitch/build.py`. `check.py` fails on:
    - "Forge" as a product name (`\bForge\b` not inside "Thingforge" or a GitHub URL);
    - an image missing from `NOTICE.md`;
@@ -172,15 +175,15 @@ Two sub-sessions on separate files, run in parallel, then integration here. The 
 | Session | Owns | Done when |
 |---|---|---|
 | **A: tooling** | `tools/pitch/` (`build.py`, `check.py`, `SKILL.md`, `README.md`) and a small test fixture | `uv run tools/pitch/build.py --source <fixture>` writes a PPTX and a PDF that open and pass `check.py`; every layout is shown once; colours come from the tokens |
-| **B: content** | `docs/pitch/` (`deck.md`, `executive-summary.md`, `README.md` moved from `docs/pitch.md`, `images/`, `NOTICE.md`); `docs/summary.md` › Where it stands and `overview.md` › Status refreshed; the doc map and the links to `pitch.md` updated | every slide and section above is written, with `draws on` links that resolve; images copied and listed; docs check clean |
-| **Here: integrate** | the first build, visual QA, fixes in either branch, the built files committed, the log entry | both PRs merged when green; the files' paths and how to run the skill reported; the `ln -s` line handed to Alex |
+| **B: content** | `docs/pitch/` (`deck.md`, `executive-summary.md`, `README.md` moved from `docs/pitch.md`, `images.json`); `docs/summary.md` › Where it stands and `overview.md` › Status refreshed; the doc map and the links to `pitch.md` updated | every slide and section above is written, with `draws on` links that resolve; images listed in the manifest (placeholders until the screens land); docs check clean |
+| **Here: integrate** | the first build, visual QA, fixes in either branch, the built files committed, the log entry; the screenshot pass (`--pull`) once Create (forge-ios#162) is on `main` | both PRs merged when green; the files' paths and how to run the skill reported; the `ln -s` line handed to Alex |
 
 The optional ideas wait for Alex to pick; none is in this split.
 
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | This plan, agreed by Alex | forge#103 | in progress |
+| 1 | This plan, agreed by Alex | forge#103 | done |
 | 2 | Tooling (session A) | forge#103 | not started |
 | 3 | Content (session B) | forge#103 | not started |
 | 4 | Integrate, build, look, merge | forge#103 | not started |
@@ -192,10 +195,10 @@ The optional ideas wait for Alex to pick; none is in this split.
 - No "Forge" as a product name; every image has a line in `NOTICE.md`; no stock images.
 - The `pitch` skill, run with no changes since `as-of`, reports "nothing to refresh".
 
-## Questions for Alex
-1. **Audience:** one general big-picture kit (friends, managers, possible partners, developers), with the business slide in it? Or a separate investor version later? Recommended: one general kit now.
-2. **Our own engine's licence:** the D-32 file says MPL-2.0 (Decided 2026-12-10), but its row in the decisions index says "AGPL-3.0 or commercial (dual licensing)" (2026-12-11). Slides 9, 10 and 13 need one answer. Which is current?
-3. **Moving `docs/pitch.md` into `docs/pitch/README.md`:** OK? Recommended, so the whole kit lives in one place.
-4. **Committing the built PPTX and PDF** (a few MB each, rebuilt only at refreshes): OK? Recommended, since they're meant to be kept in the repo and downloaded from GitHub.
-5. **Screenshots:** forge-ios's snapshot images now, and the store screenshots once you've run `tools/store/screenshots.sh`? Recommended.
-6. **Your name** on the title slide and the summary's header, as in your files? Recommended, since the repos are public under your name anyway.
+## Alex's answers (2026-12-12)
+1. One general kit now; an investor version only later.
+2. Our own engine: AGPL-3.0 or commercial (D-32).
+3. `docs/pitch.md` moves into `docs/pitch/README.md`.
+4. The built PPTX and PDF are committed.
+5. Screenshots: whatever's latest, pulled from forge-ios's `main` at build time; the screenshot pass waits until the navigation build's Create (forge-ios#162) is on `main`, with placeholders until then.
+6. "Alex Heck · Founder" on the title slide and the summary.

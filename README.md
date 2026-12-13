@@ -18,7 +18,7 @@ The long-term goal is an all-in-one studio that also comes to Android and the we
 | **Gate G1** | SlicerKit 0.1.0 published, with the OrcaSlicer engine: the developer launch (D-43) |
 | Phase 2b → **Beta** | Slice on the phone and print, with provenance: a public TestFlight beta under the app's real name |
 | **Store** | A free App Store release (D-38) |
-| Right after G1 | The engines for Android and the web (D-40); our own engine (MPL-2.0, D-32), which becomes the store build's engine once its prints are good |
+| Right after G1 | The engines for Android and the web (D-40); our own engine (AGPL-3.0 or commercial, D-32), which becomes the store build's engine once its prints are good |
 | Phases 2c–5 | A second slicer (PrusaSlicer), more printer connectors, Lock Screen progress, scanning, model creation; Discover's Featured and Originals with print estimates |
 | After 1.0 | The Android and web apps |
 
