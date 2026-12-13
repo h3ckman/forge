@@ -197,7 +197,7 @@
     },
     "extras": {
       "type": "object",
-      "description": "Source-specific values a provider carries along, as text. Apps ignore keys they don't know",
+      "description": "Source-specific values a provider carries along, as text. Apps ignore keys they don't know. Known keys: `description.markdown` and `description.html`, the description as the site wrote it (Thingiverse sends Markdown, MyMiniFactory HTML), for a model page that shows it formatted; `description` stays plain text",
       "additionalProperties": {
         "type": "string"
       }
