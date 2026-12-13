@@ -20,6 +20,7 @@ python3 catalog/originals/slice.py --profiles <OrcaSlicer source>/resources/prof
 
 ## Adding a model
 1. **Ours only:** an original design, not a copy or a lookalike of someone else's model, character or brand. Open standards (Gridfinity's grid) are fine with our own geometry.
-2. **Printable as it comes:** no supports where the design allows, nothing thinner than two lines (0.8 mm) or a gap under 0.5 mm, flat bottoms, parts laid out on the bed in their print orientation.
-3. Add a function with `@model("<key>")` to `build.py`, a line to `REFERENCE` in `slice.py`, and the item to `originals.json` with the words only: `name`, `description`, `instructions` if it needs them, `keywords`, `categories`, `dateCreated`, and `printing` (material, nozzle, parts, settings, notes).
-4. Run both scripts: `build.py` fills in `encoding`, `size` and `image`, `slice.py` the time and weight. Look at the picture and run `tools/spec/check.py`. After the merge, forge-ios picks the list up with `sync-catalog.py`.
+2. **Chunky over fiddly:** Alex prints at 0.20 mm unless detail needs 0.12 mm; D&D pieces especially stay clean and bold. Text uses `text()` (bold, capitals at least 4 mm, raised 0.8 mm).
+3. **Printable as it comes:** no supports where the design allows, nothing thinner than two lines (0.8 mm), at least 0.35 mm between parts that must come apart (the fit test checks a printer), flat bottoms, parts laid out on the bed in their print orientation.
+4. Add a function with `@model("<key>")` to `build.py` (`upright=True` or `picture=` when the print layout isn't how it looks in use; the dice tower prints in halves but pictures whole), a line to `REFERENCE` in `slice.py`, and the item to `originals.json` with the words only: `name`, `description`, `instructions` if it needs them, `keywords`, `categories`, `dateCreated`, and `printing` (material, nozzle, parts, settings, notes).
+5. Run both scripts: `build.py` fills in `encoding`, `size` and `image`, `slice.py` the time and weight. Look at the picture and run `tools/spec/check.py`. After the merge, forge-ios picks the list up with `sync-catalog.py`.

@@ -43,14 +43,16 @@ class Model:
     build: Callable[[], list[Manifold]]
     view: tuple[float, float] = (28, -60)  # elevation, azimuth for the picture
     upright: bool = False  # the picture stands it the way it's used: printed on its side, Y up
+    picture: Callable[[], list[Manifold]] | None = None  # what the picture shows, when not the print layout
 
 
 MODELS: dict[str, Model] = {}
 
 
-def model(key: str, view: tuple[float, float] = (28, -60), upright: bool = False):
+def model(key: str, view: tuple[float, float] = (28, -60), upright: bool = False,
+          picture: Callable[[], list[Manifold]] | None = None):
     def register(fn: Callable[[], list[Manifold]]):
-        MODELS[key] = Model(key, fn, view, upright)
+        MODELS[key] = Model(key, fn, view, upright, picture)
         return fn
 
     return register
@@ -327,6 +329,342 @@ def gyroid_sphere() -> list[Manifold]:
 
 
 # ---------------------------------------------------------------------------------------------
+# Text: bold DejaVu Sans (Bitstream Vera licence, free to use; matplotlib ships it), turned into
+# outlines. Even-odd filling, so letters keep their holes.
+
+def text(s: str, cap: float) -> CrossSection:
+    """The string's outline with capital letters `cap` mm tall, starting at the origin."""
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.textpath import TextPath
+
+    path = TextPath((0, 0), s, size=cap / 0.729, prop=FontProperties(family="DejaVu Sans", weight="bold"))
+    out = CrossSection()
+    for points in path.to_polygons(closed_only=True):
+        if len(points) < 3:
+            continue
+        piece = poly([(float(x), float(y)) for x, y in points[:-1]])
+        out = (out - piece) + (piece - out)
+    return out
+
+
+def centred(cs: CrossSection) -> CrossSection:
+    lo_x, lo_y, hi_x, hi_y = cs.bounds()
+    return cs.translate((-(lo_x + hi_x) / 2, -(lo_y + hi_y) / 2))
+
+
+def bent(cs: CrossSection, radius: float, at: float = 90.0) -> CrossSection:
+    """Bends a horizontal line of text round a circle of `radius`, centred on the angle `at`
+    (degrees), reading clockwise along the top as it does on a coin."""
+    polys = []
+    for contour in cs.to_polygons():
+        pts = []
+        n = len(contour)
+        for i in range(n):  # short steps, so straight strokes follow the curve
+            a, b = np.array(contour[i]), np.array(contour[(i + 1) % n])
+            steps = max(1, int(np.linalg.norm(b - a) / 0.3))
+            pts += [a + (b - a) * t / steps for t in range(steps)]
+        warped = []
+        for x, y in pts:
+            ang = math.radians(at) - x / radius
+            warped.append(((radius + y) * math.cos(ang), (radius + y) * math.sin(ang)))
+        polys.append(warped)
+    return CrossSection(polys)
+
+
+# ---------------------------------------------------------------------------------------------
+# Fit test: five pegs printed in place in holes 0.1 to 0.5 mm looser than the peg all round,
+# each marked with its clearance. The smallest gap whose peg pushes out is the clearance to
+# use for print-in-place on this printer, at these settings.
+
+@model("fit-test", view=(50, -60))
+def fit_test() -> list[Manifold]:
+    gaps = (0.1, 0.2, 0.3, 0.4, 0.5)
+    peg_d, pitch, plate_h = 8.0, 16.0, 4.0
+    width, depth = pitch * len(gaps) + 6, 30.0
+    plan = rounded(CrossSection.square((width, depth)), 3.0).translate((-width / 2, -depth / 2))
+    plate = Manifold.hull(Manifold.batch_boolean([
+        plan.offset(-0.6, JoinType.Round, quality=Q).extrude(0.01),
+        plan.extrude(plate_h - 0.6).translate((0, 0, 0.6))], _union()))
+    parts, holes = [], []
+    for i, g in enumerate(gaps):
+        x = (i - (len(gaps) - 1) / 2) * pitch
+        holes.append(Manifold.cylinder(plate_h + 2, peg_d / 2 + g, peg_d / 2 + g, Q).translate((x, 5, -1)))
+        peg = Manifold.cylinder(plate_h + 3, peg_d / 2, peg_d / 2, Q).translate((x, 5, 0))
+        grip = Manifold.cylinder(1.6, peg_d / 2, peg_d / 2 - 1.0, Q).translate((x, 5, plate_h + 3))  # chamfered top
+        parts.append(peg + grip)
+        label = centred(text(f"{g:.1f}", 4.5)).translate((x, -8))
+        holes.append(label.extrude(0.8).translate((0, 0, plate_h - 0.8)))  # engraved, so the face stays flat
+    return [plate - Manifold.batch_boolean(holes, _union()), *parts]
+
+
+# ---------------------------------------------------------------------------------------------
+# Gridfinity-compatible bins and baseplate, from the open standard (42 mm grid, 7 mm height
+# units) with our own geometry. The foot and the socket share one profile: 45° chamfers with a
+# straight 1.8 mm between them.
+
+GRID, UNIT = 42.0, 7.0
+
+
+def rounded_square(size_x: float, size_y: float, r: float) -> CrossSection:
+    return rounded(CrossSection.square((size_x, size_y)), r).translate((-size_x / 2, -size_y / 2))
+
+
+def stepped(levels: list[tuple[float, float]], size_x: float, size_y: float, r: float) -> Manifold:
+    """A convex solid through rounded squares inset by `inset` at height `z`: [(z, inset)…]."""
+    rings = [rounded_square(size_x - 2 * i, size_y - 2 * i, max(r - i, 0.3)).extrude(0.001).translate((0, 0, z)) for z, i in levels]
+    return Manifold.batch_boolean([Manifold.hull(Manifold.batch_boolean([a, b], _union())) for a, b in zip(rings, rings[1:])], _union())
+
+
+def bin_foot(x: int, y: int) -> Manifold:
+    size = GRID - 0.5
+    one = stepped([(0, 2.95), (0.8, 2.15), (2.6, 2.15), (4.75, 0)], size, size, 3.75)
+    feet = [one.translate(((i - (x - 1) / 2) * GRID, (j - (y - 1) / 2) * GRID, 0)) for i in range(x) for j in range(y)]
+    return Manifold.batch_boolean(feet, _union())
+
+
+def gridfinity_bin(x: int, y: int, units: int = 3, wall: float = 1.2) -> Manifold:
+    sx, sy, top = x * GRID - 0.5, y * GRID - 0.5, units * UNIT
+    body = rounded_square(sx, sy, 3.75).extrude(top - 4.75).translate((0, 0, 4.75))
+    floor = 4.75 + 1.2
+    cavity = rounded_square(sx - 2 * wall, sy - 2 * wall, 3.75 - wall).extrude(top).translate((0, 0, floor))
+    scoop = Manifold.hull(Manifold.batch_boolean([
+        rounded_square(sx - 2 * wall, 0.01, 0).extrude(0.001).translate((0, -(sy / 2 - wall), floor)),
+        rounded_square(sx - 2 * wall, 0.01, 0).extrude(0.001).translate((0, -(sy / 2 - wall) + 8, floor)),
+        rounded_square(sx - 2 * wall, 0.01, 0).extrude(0.001).translate((0, -(sy / 2 - wall), floor + 8))], _union()))
+    return (body + bin_foot(x, y)) - (cavity - scoop)
+
+
+@model("gridfinity-bins", view=(35, -60))
+def gridfinity_bins() -> list[Manifold]:
+    return arrange([gridfinity_bin(1, 1), gridfinity_bin(2, 1)], gap=6, columns=2)
+
+
+@model("gridfinity-baseplate", view=(45, -60))
+def gridfinity_baseplate() -> list[Manifold]:
+    n = 3
+    size = n * GRID
+    plate = rounded_square(size, size, 4.0).extrude(4.65)
+    socket = stepped([(-0.01, 2.85), (2.15, 0.7), (3.95, 0.7), (4.66, 0)], GRID, GRID, 4.0)
+    cells = [socket.translate(((i - (n - 1) / 2) * GRID, (j - (n - 1) / 2) * GRID, 0)) for i in range(n) for j in range(n)]
+    return [plate - Manifold.batch_boolean(cells, _union())]
+
+
+# ---------------------------------------------------------------------------------------------
+# Dice tower: three 45° baffles and a ramp out into a tray. Built whole, then split down the
+# middle into two halves that lie on their outer walls, so every baffle prints as an upright
+# wall and nothing needs supports. Square pegs on one half find sockets in the other; glue them.
+
+def slab(y0: float, z0: float, y1: float, z1: float, thick: float, x0: float, x1: float) -> Manifold:
+    """A sloping plate from (y0, z0) down to (y1, z1), `thick` mm thick, spanning x0 to x1."""
+    dy, dz = y1 - y0, z1 - z0
+    n = math.hypot(dy, dz)
+    ny, nz = -dz / n * thick, dy / n * thick  # perpendicular, towards the underside
+    if nz > 0:
+        ny, nz = -ny, -nz
+    side = poly([(y0, z0), (y1, z1), (y1 + ny, z1 + nz), (y0 + ny, z0 + nz)])
+    # The profile is drawn in (y, z): extrude along x, then turn so the profile's axes are y and z.
+    return side.extrude(x1 - x0).rotate((90, 0, 90)).translate((x0, 0, 0))
+
+
+def dice_tower_whole() -> Manifold:
+    """The tower and tray as they stand on the table."""
+    w, d, h = 66.0, 66.0, 160.0  # tower outside: x across, y front (0) to back
+    side, end = 3.0, 6.0  # side walls; front and back walls carry the pegs
+    tray, rim, floor = 45.0, 18.0, 3.0
+    tower = Manifold.cube((w, d, h)) - Manifold.cube((w - 2 * side, d - 2 * end, h + 2)).translate((side, end, floor))
+    tower = tower - Manifold.cube((w - 2 * side, end + 2, 42)).translate((side, -1, floor))  # the way out
+    inner_front, inner_back, reach = end, d - end, 30.0
+    parts = [tower]
+    parts.append(slab(inner_back, 148, inner_back - reach, 148 - reach, 3, side - 0.5, w - side + 0.5))
+    parts.append(slab(inner_front, 118, inner_front + reach, 118 - reach, 3, side - 0.5, w - side + 0.5))
+    parts.append(slab(inner_back, 88, inner_back - reach, 88 - reach, 3, side - 0.5, w - side + 0.5))
+    parts.append(slab(inner_back, 40, -1.0, floor, 3, side - 0.5, w - side + 0.5))  # ramp, out over the sill
+    walls = Manifold.cube((w, tray + 1, rim)).translate((0, -tray, 0))  # overlaps the front wall
+    walls = walls - Manifold.cube((w - 2 * side, tray - side + 1, rim)).translate((side, -tray + side, floor))
+    parts.append(walls)
+    whole = Manifold.batch_boolean(parts, _union())
+    return whole.trim_by_plane((0, 0, -1), -h)  # the ramp's lip stays inside the outline
+
+
+@model("dice-tower", view=(25, -55), picture=lambda: [dice_tower_whole()])
+def dice_tower() -> list[Manifold]:
+    whole = dice_tower_whole()
+    w, d, end = 66.0, 66.0, 6.0
+    half = w / 2
+    peg_at = [(end / 2, 70), (end / 2, 150), (d - end / 2, 20), (d - end / 2, 130)]  # (y, z) in the thick walls, above the way out
+    left = whole.trim_by_plane((-1, 0, 0), -half)
+    right = whole.trim_by_plane((1, 0, 0), half)
+    peg = lambda y, z: Manifold.cube((5.0, 3.0, 3.0)).translate((half - 0.01, y - 1.5, z - 1.5))
+    socket = lambda y, z: Manifold.cube((5.6, 3.5, 3.5)).translate((half - 5.6 + 0.01, y - 1.75, z - 1.75))
+    left = left + Manifold.batch_boolean([peg(y, z) for y, z in peg_at], _union())
+    right = right - Manifold.batch_boolean([socket(y, z).mirror((1, 0, 0)).translate((2 * half, 0, 0)) for y, z in peg_at], _union())
+
+    def lay(part: Manifold, flip: bool) -> Manifold:
+        # Outer wall down: the left half's x = 0 face, the right half's x = w face.
+        part = part.mirror((1, 0, 0)).translate((w, 0, 0)) if flip else part
+        part = part.rotate((0, -90, 0))  # x becomes z
+        lo = part.bounding_box()
+        return part.translate((-lo[0], -lo[1], -lo[2]))
+
+    a, b = lay(left, False), lay(right, True)
+    return arrange([a, b], gap=6, columns=1)
+
+
+# ---------------------------------------------------------------------------------------------
+# Condition rings: flat rings that sit round a 25 mm base, each with a raised word on top, twice,
+# so it reads from either side of the table. Large bold letters, raised four 0.2 mm layers.
+
+def condition_ring(word: str, inner: float = 25.8, outer: float = 40.0, height: float = 2.4) -> Manifold:
+    ring_plan = CrossSection.circle(outer / 2, Q) - CrossSection.circle(inner / 2, Q)
+    ring = Manifold.hull(Manifold.batch_boolean([
+        CrossSection.circle(outer / 2 - 0.5, Q).extrude(0.01),
+        CrossSection.circle(outer / 2, Q).extrude(height - 0.6).translate((0, 0, 0.5)),
+        CrossSection.circle(outer / 2 - 0.6, Q).extrude(0.01).translate((0, 0, height - 0.01))], _union()))
+    ring = ring - Manifold.cylinder(height + 2, inner / 2, inner / 2, Q).translate((0, 0, -1))
+    cap = 4.2
+    mid = (inner + outer) / 4
+    label = text(word, cap)
+    lo_x, _, hi_x, _ = label.bounds()
+    room = math.pi * (mid - cap / 2) * 0.9
+    if hi_x - lo_x > room:
+        label = label.scale(((room) / (hi_x - lo_x), 1))
+        lo_x, _, hi_x, _ = label.bounds()
+    label = label.translate((-(lo_x + hi_x) / 2, 0))
+    words = bent(label, mid - cap / 2, 90) + bent(label, mid - cap / 2, 270)
+    return ring + (words ^ ring_plan.offset(-0.6, JoinType.Round, quality=Q)).extrude(0.8).translate((0, 0, height - 0.01))
+
+
+CONDITIONS = ("PRONE", "STUNNED", "POISONED", "BLINDED", "CHARMED", "FRIGHTENED")
+
+
+@model("condition-rings", view=(60, -70))
+def condition_rings() -> list[Manifold]:
+    return arrange([condition_ring(w) for w in CONDITIONS], gap=4, columns=3)
+
+
+# ---------------------------------------------------------------------------------------------
+# Initiative tracker: a bar, hollow underneath, with a groove and eight numbered tabs that stand in it in turn
+# order. Tabs print flat; write names on them with a dry-wipe pen.
+
+@model("initiative-tracker", view=(40, -60))
+def initiative_tracker() -> list[Manifold]:
+    length, depth, height = 200.0, 32.0, 18.0
+    groove_w, groove_d = 3.0, 9.0
+    plan = rounded_square(length, depth, 4.0)
+    bar = Manifold.hull(Manifold.batch_boolean([
+        plan.extrude(height - 1.5),
+        plan.offset(-1.5, JoinType.Round, quality=Q).extrude(0.01).translate((0, 0, height - 0.01))], _union()))
+    bar = bar - Manifold.cube((length - 12, groove_w, groove_d + 1)).translate((-(length - 12) / 2, -groove_w / 2, height - groove_d))
+    # Hollow underneath: a shallow pocket under the groove, deep ones either side, 3 mm walls.
+    under = rounded_square(length - 8, depth - 8, 2.0).extrude(height - groove_d - 3.0)
+    side_w = (depth - 6 - groove_w - 6) / 2
+    off = groove_w / 2 + 3 + side_w / 2
+    sides = [rounded_square(length - 8, side_w, 1.5).extrude(height - 3.0).translate((0, s * off, 0)) for s in (-1, 1)]
+    bar = bar - Manifold.batch_boolean([under, *sides], _union()).translate((0, 0, -0.01))
+    tab_w, tab_h, tab_t = 22.0, 42.0, 2.4
+    tabs = []
+    for n in range(1, 9):
+        outline = rounded(CrossSection.square((tab_w, tab_h)), 3.0)
+        tab = outline.extrude(tab_t)
+        number = centred(text(str(n), 16.0)).translate((tab_w / 2, groove_d + (tab_h - groove_d) / 2))
+        tabs.append(tab + number.extrude(0.8).translate((0, 0, tab_t - 0.01)))
+    row = arrange(tabs, gap=4, columns=8)
+    bar = bar.translate((0, (tab_h + 6) / 2, 0))
+    row = [t.translate((0, -(depth + 6) / 2, 0)) for t in row]
+    return [bar, *row]
+
+
+# ---------------------------------------------------------------------------------------------
+# Planetary gear fidget: a sun, three planets and a ring, printed in place and turning straight
+# off the bed. Involute teeth (module 2, 20°) in herringbone, so the gears hold each other in
+# without a lid; every flank clears its neighbour by at least 0.35 mm, like the bag clip's gaps.
+
+def involute_gear(teeth: int, module: float, addendum: float, dedendum: float, steps: int = 8) -> CrossSection:
+    """An external involute gear's outline, a tooth centred on angle 0."""
+    pressure = math.radians(20)
+    r = module * teeth / 2
+    rb, ra, rf = r * math.cos(pressure), r + addendum, r - dedendum
+    inv = lambda a: math.tan(a) - a
+    half = math.pi / (2 * teeth) + inv(pressure)  # half the tooth's angle at the base circle
+
+    def flank_angle(rho: float) -> float:
+        if rho <= rb:
+            return half
+        return half - inv(math.acos(rb / rho))
+
+    radii = [max(rb, rf) + (ra - max(rb, rf)) * i / steps for i in range(steps + 1)]
+    pitch = 2 * math.pi / teeth
+    pts = []
+    for k in range(teeth):
+        c = k * pitch
+        right = [(rho, c - flank_angle(rho)) for rho in radii]
+        left = [(rho, c + flank_angle(rho)) for rho in reversed(radii)]
+        tooth = ([(rf, c - half)] if rf < rb else []) + right + left + ([(rf, c + half)] if rf < rb else [])
+        pts += [(rho * math.cos(a), rho * math.sin(a)) for rho, a in tooth]
+        nxt = c + pitch - half  # the root between this tooth and the next
+        pts += [(rf * math.cos(a), rf * math.sin(a)) for a in np.linspace(c + half, nxt, 4)[1:-1]]
+    return poly(pts)
+
+
+def herringbone(outline: CrossSection, height: float, twist: float) -> Manifold:
+    """Half the height turning one way, half the other: gears that can't slide apart."""
+    lower = outline.extrude(height / 2, n_divisions=12, twist_degrees=twist)
+    return lower + lower.mirror((0, 0, 1)).translate((0, 0, height))  # the top half mirrors the bottom
+
+
+@model("planetary-fidget", view=(45, -60))
+def planetary_fidget() -> list[Manifold]:
+    m, zs, zp, zr, n = 2.0, 9, 9, 27, 3
+    height, gap, ring_gap, helix = 12.0, 0.22, 0.42, math.radians(25)  # the ring's flanks meet at a flatter angle
+    rs, rp, rr = m * zs / 2, m * zp / 2, m * zr / 2
+    sun = involute_gear(zs, m, m, 1.25 * m).offset(-gap, JoinType.Round, quality=32)
+    planet = involute_gear(zp, m, m, 1.25 * m).offset(-gap, JoinType.Round, quality=32)
+    cavity = involute_gear(zr, m, 1.25 * m, m).offset(ring_gap, JoinType.Round, quality=32)  # the ring's tooth spaces
+    outer = rr + 1.25 * m + 4.0
+    grips = Manifold.batch_boolean([Manifold.cylinder(height, 2.2, 2.2, 32).translate((outer * math.cos(a), outer * math.sin(a), 0))
+                                    for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)], _union())
+    ring_plan = CrossSection.circle(outer, Q) - cavity
+
+    shift = (height / 2) * math.tan(helix)  # how far a tooth moves round its pitch circle per half
+    sun_twist = math.degrees(shift / rs)
+    parts = [herringbone(sun, height, sun_twist) - Manifold.cylinder(height + 2, 4.6, 4.6, 6).translate((0, 0, -1))]
+    ring = herringbone(ring_plan, height, -math.degrees(shift / rr)) + grips
+    parts.append(ring)
+
+    centre = rs + rp
+    for i in range(n):
+        at = 2 * math.pi * i / n
+        x, y = centre * math.cos(at), centre * math.sin(at)
+        sun_ring = (CrossSection.circle(outer, Q) - cavity) + sun
+        # The turns where the planet clears both sun and ring; take the middle of that range, so
+        # the backlash is shared out on both sides of every tooth.
+        steps = np.arange(0, 360 / zp, 0.1)
+        free = [(placed := planet.rotate(float(a)).translate((x, y))) and (placed ^ sun_ring).area() < 1e-6 for a in steps]
+        if not any(free):
+            raise SystemExit(f"planetary-fidget: planet {i + 1} can't mesh")
+        k = int(np.argmin(free))  # start the scan at a blocked turn, so a clear range isn't split
+        order = [(k + j) % len(steps) for j in range(len(steps))]
+        runs, run = [], []
+        for idx in order:
+            if free[idx]:
+                run.append(idx)
+            elif run:
+                runs.append(run)
+                run = []
+        if run:
+            runs.append(run)
+        widest = max(runs, key=len)
+        best = float(steps[widest[len(widest) // 2]])
+        gear = herringbone(planet.rotate(best), height, -math.degrees(shift / rp))
+        parts.append(gear.translate((x, y, 0)))
+    for i, gear in enumerate(parts[2:], start=1):  # print-in-place: nothing may come closer than this
+        closest = min(gear.min_gap(parts[0], 1.0), gear.min_gap(parts[1], 1.0))
+        if closest < 0.35:
+            raise SystemExit(f"planetary-fidget: planet {i} comes within {closest:.2f} mm of its neighbours")
+    return parts
+
+
+# ---------------------------------------------------------------------------------------------
 
 
 def mesh_arrays(parts: list[Manifold]) -> tuple[np.ndarray, np.ndarray]:
@@ -484,8 +822,10 @@ def main(keys: list[str]) -> None:
         verts, tris = mesh_arrays(parts)
         size = check(key, parts, verts)
         write_3mf(HERE / "models" / f"{key}.3mf", parts, key)
-        shown = np.stack([verts[:, 0], -verts[:, 2], verts[:, 1]], axis=1) if m.upright else verts
-        render(HERE / "images" / f"{key}.png", shown, tris, m.view)
+        shown, shown_tris = mesh_arrays(m.picture()) if m.picture else (verts, tris)
+        if m.upright:
+            shown = np.stack([shown[:, 0], -shown[:, 2], shown[:, 1]], axis=1)
+        render(HERE / "images" / f"{key}.png", shown, shown_tris, m.view)
         listed = update_item(key, size)
         print(f"{key}: {len(parts)} part(s), {size[0]} × {size[1]} × {size[2]} mm, {len(tris)} triangles"
               + ("" if listed else f"; add an item with key {key} to originals.json, then build again"))
