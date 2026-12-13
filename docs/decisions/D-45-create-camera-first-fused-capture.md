@@ -1,6 +1,6 @@
 # D-45 · Create: camera first, every method fused
 
-**Status:** Proposed (Alex's direction, 2026-12-10); goals, typing page and camera page Decided (Alex, 2026-12-12) · **Updated:** 2026-12-12
+**Status:** Proposed (Alex's direction, 2026-12-10); goals, typing page and camera page Decided (Alex, 2026-12-12; camera first again, forge-ios#175) · **Updated:** 2026-12-12
 
 **The idea:** the Create tab opens to the **camera**, the thing everyone already knows how to use, with overlays for everything else. A model isn't made by one method. Photos, LiDAR, your own measurements and AI all contribute, and Forge shows where each dimension came from. **Accuracy you can see** is the selling point.
 
@@ -41,4 +41,6 @@ Builds on D-08 (scanning), D-09 (model creation), `scanning.md`, `design-pipelin
 - **Depth you can see:** a light mesh over what's been seen (ARKit scene reconstruction), an outline traced on the object in focus with a 3D box and a live LiDAR size, and *Use* to add the sizes as LiDAR readings. Scan's photos keep their depth (AVFoundation's LiDAR depth camera); macro and lens switching in Scan's photo mode; Camera Control's click is the shutter, its slide a lens picker.
 - **A review before building a model:** the point cloud (or the photos' positions), the coverage ring, the object's size, then *Make a Model*, *Another Pass* or *Add Photos*.
 - The camera work gets its own plan in forge-ios when it starts; it needs device checks (`docs/plans/navigation-rework.md` §7 there).
+
+**Update (2026-12-12, Alex, after the checkpoint build): camera first again** (forge-ios [#175](https://github.com/h3ckman/forge-ios/issues/175)). "The Create screen feels like a real regression … I liked defaulting to a camera view." Create opens on the camera page, then as it was last left, so someone who only types stays on the typing page; the first visit asks for camera access. The capture bar goes back to two tools each side of the shutter: *Import* and *Measure* in both goals, then *Type a number* and *Questions* (Part) or *Photos* and *Walk around* (Scan). Part · Scan is a segmented control in a glass capsule again, as the modes were before (Alex: "reminiscent of Apple's camera app and felt native"), in place of the plain text words. The two goals, the typing page, full screen and the rest above stand. Report: forge-ios `docs/reports/2026-12-12-create-regression.md`.
 
