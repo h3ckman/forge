@@ -7,7 +7,8 @@ Refresh the pitch kit in forge's `docs/pitch/` (plan: `docs/plans/pitch-kit.md`;
 In Claude's sandbox: `export UV_CACHE_DIR=$TMPDIR/uv`, and every `uv run` below needs the network hosts `pypi.org` and `files.pythonhosted.org`.
 
 1. **Gather.** Read `as-of` from the front matter of `docs/pitch/deck.md` and list what changed since:
-   - `git log --since=<as-of> --oneline -- docs/roadmap.md docs/decisions/ docs/overview.md docs/summary.md design/brand/ docs/log/`
+   - `git log --since=<as-of> --oneline -- docs/roadmap.md docs/decisions/ docs/overview.md docs/summary.md design/brand/`
+   - `gh issue list -R h3ckman/forge --state closed --search "closed:>=<as-of>"` (and the same for forge-ios; their closing comments say what landed)
    - `gh release list -R h3ckman/SlicerKit`, `-R h3ckman/ViewportKit`, `-R h3ckman/OrcaCore` (releases since `as-of`)
    - `gh api repos/h3ckman/forge-ios/milestones?state=closed` (milestones closed since `as-of`)
 
@@ -24,7 +25,7 @@ In Claude's sandbox: `export UV_CACHE_DIR=$TMPDIR/uv`, and every `uv run` below 
 7. **Ship.**
    - Branch `docs/pitch-<milestone>` from `origin/main`.
    - An issue: `python3 tools/github/track.py open forge "Refresh the pitch kit for <milestone>" --type docs --area docs --size S --parent forge#<initiative> --what "…" --done "…"`, then `track.py start`.
-   - Commit with `Refs h3ckman/forge#<n>` and no Claude attribution; a PR whose `release-note` block says `none`; a dated entry in this month's `docs/log/` and the kit's "last refreshed" line in `docs/pitch/README.md`.
+   - Commit with `Refs h3ckman/forge#<n>` and no Claude attribution; a PR whose `release-note` block says `none`; the kit's "last refreshed" line in `docs/pitch/README.md`.
    - Merge when checks pass, then `track.py close`.
    - **Never post, upload or send the files anywhere.** Alex decides who sees them.
 

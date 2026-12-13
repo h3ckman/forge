@@ -97,7 +97,7 @@ Pressure advance (tower) → `SET_PRESSURE_ADVANCE` value into the config. Optio
 ### A11. Backups
 - Copy `~/printer_data/config` to the Mac before upgrades.
 - Klipper/Moonraker config versioned in the public Forge repo (`~/Development/forge/infra/pi/klipper/`) as **templates**: no API keys, serial-device IDs, LAN ranges, or tailnet names (those go in gitignored local overrides). `./deploy.sh config` syncs them to the Pi.
-- Note the Klipper/Moonraker versions in the session log when updating.
+- Note the Klipper/Moonraker versions in the update's issue when it closes.
 
 ---
 

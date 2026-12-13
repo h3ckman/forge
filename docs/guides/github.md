@@ -9,7 +9,7 @@ _D-37. Applies to every repo: forge, forge-ios, forge-android, SlicerKit, Viewpo
 | Status across all repos, the roadmap timeline, the charts | **The Forge Project** ([users/h3ckman/projects/1](https://github.com/users/h3ckman/projects/1)) |
 | Phases, gates, the order of work | `docs/roadmap.md` (each line links its issue) |
 | Why we chose something | `docs/decisions/` (links the issue that raised it) |
-| What happened in a session | `docs/log/` (links the issues it touched) |
+| What happened, what we learned | The issue's closing comment (`track.py close`), commits, and the PR's release note (D-57). No session log (D-46) |
 
 Issues link to docs instead of repeating them.
 
@@ -21,7 +21,6 @@ Issues link to docs instead of repeating them.
 | 3. Progress | For work over several sessions: a dated progress note | `track.py note forge#8 "PID done: hotend 22.1/1.08/113, bed 70.3/1.2/1028"` |
 | 4. Commit | Every commit references it (format below) | — |
 | 5. Close | Work that lands through a pull request: its body says `Fixes h3ckman/<repo>#N`, so merging closes the issue (repo setting below). Work pushed straight to `main`: the finishing commit's `Fixes` trailer closes it. Either way, then a closing comment in the standard format; **Done**, counted in this week's Iteration (`close` only comments if the issue is already closed) | `track.py close forge#8 --did "…" --commits "abc123 def456" --docs "infra/pi/README.md" --followups "forge#9"` |
-| 6. Log | The session's log entry links the issues it touched | — |
 
 Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them with `gh` directly; where its sandbox can't reach GitHub, it runs them in Alex's Terminal panel (or hands him the line).
 
@@ -64,8 +63,6 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 **Merge commit:** the PR's title and number, never the branch: `gh pr merge N --merge --subject "<PR title> (#N)"`.
 
 **Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (`gh pr merge N --auto --merge --subject "<PR title> (#N)"`, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check. Not for drafts, and not for anything on the *Ask Alex before* list.
-
-**Log entry:** `## yyyy-mm-dd: title ([h3ckman/<repo>#N](…))`, then Context · Changed · Findings · Next, five to ten lines.
 
 ## Templates (the single source)
 `tools/github/templates/` holds the issue forms (task, bug, feature, research, idea) and the PR template; every repo's `.github/` is a copy. Forms add new issues to the Forge Project automatically (`projects: ["h3ckman/1"]`). Change a template there, then copy it to the four repos in the same commit series.

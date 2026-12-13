@@ -1,6 +1,6 @@
 ---
 name: track-work
-description: Track Forge-family work in GitHub issues and the Forge Project (D-37). Use at the start of any piece of work in forge, forge-ios, forge-android, SlicerKit, ViewportKit, or h3ckman/OrcaSlicer, when it moves forward across sessions, and when it's finished; also when writing commit messages or log entries there.
+description: Track Forge-family work in GitHub issues and the Forge Project (D-37). Use at the start of any piece of work in forge, forge-ios, forge-android, SlicerKit, ViewportKit, or h3ckman/OrcaSlicer, when it moves forward across sessions, and when it's finished; also when writing commit messages or closing comments there.
 ---
 Follow `docs/guides/github.md` in the forge repo (`~/Development/forge`). In short:
 
@@ -12,8 +12,8 @@ Follow `docs/guides/github.md` in the forge repo (`~/Development/forge`). In sho
 4. **Every commit:** a first line under ~72 characters; a body saying why; the trailer `Refs h3ckman/<repo>#<n>` (`Fixes …` on the finishing commit). No Claude attribution. In h3ckman/OrcaSlicer: one topic per commit, OrcaSlicer's message style.
 5. **Every PR:** fill the template's `release-note` block: one line per change for the people who use it (`New:`, `Improved:`, `Fixed:` or `Under the hood:`), or `none` (D-57, `docs/guides/releases.md`). The required `release-note / check` fails without it.
 6. **Finished:** `track.py close <repo>#<n> --did "<outcome>" --commits "<shas>" --docs "<files, D-xx>" [--not-done "<…>"] [--followups "<repo>#<n>"]` (Done, Target date). Dates and Product are never set by hand; `track.py sync` fills any that are missing.
-7. **Log:** the session's entry in `docs/log/<yyyy-mm>.md` links the issues; roadmap lines link their issues; decisions link the issue that raised them.
-8. **Docs pass (D-46):** end every session with a docs pass on what you touched: status lines, links, the log entry, finished plans to `docs/plans/done/`. Check with `python3 ~/Development/forge/tools/docs/check.py <repo>`.
+7. **Links:** roadmap lines link their issues; decisions link the issue that raised them. No session log (D-46): what you learned and cross-repo notes go in the closing comment (step 6), version bumps in the release note (step 5), open questions in new issues.
+8. **Docs pass (D-46):** end every session with a docs pass on what you touched: status lines, links, finished plans to `docs/plans/done/`. Check with `python3 ~/Development/forge/tools/docs/check.py <repo>`.
 
 **Running the commands:** run them with `gh` from the sandbox (cwd `~/Development/forge`) and check the output. If GitHub is out of reach, run them in Alex's Terminal panel, or list the exact lines for Alex to paste at the end of the turn.
 

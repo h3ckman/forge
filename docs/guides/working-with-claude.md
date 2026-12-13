@@ -8,15 +8,15 @@ The plan was made in Claude chat: research, decisions, docs. The building happen
 ## The relay
 1. **Chat** researches, decides, and writes the docs in each repo (synced to the claude.ai Project, so later chats see them).
 2. **Code** runs the start ritual, writes its plan and a list of gaps, gets a go-ahead, then builds in the order below.
-3. **Code** ends every session by updating the session log, roadmap boxes, and decisions, including open questions.
+3. **Code** ends every session by updating roadmap boxes and decisions, closing its issues with what it learned (`track.py close`), and opening issues for open questions.
 4. **Chat** reads those (from the Project or the repo) when planning what's next, and updates the docs.
 
 ## Start ritual (every session, every repo)
-1. **Read** the repo's `CLAUDE.md` / `AGENTS.md`, the read-first docs it lists, and the newest session-log entries.
+1. **Read** the repo's `CLAUDE.md` / `AGENTS.md`, the read-first docs it lists, and the open issues for the work.
 2. **Check reality before trusting the docs:** `xcodebuild -version`, `swift --version`, `git status`, which repos exist in `~/Development`, the lock files, the versions of tools the scripts call. A doc can be out of date; the machine isn't.
 3. **Write an interpretation in plan mode** (`claude --permission-mode plan`, or Shift+Tab until the status bar shows plan mode): what the task is, the steps, the risks, everything in the docs that looks wrong, missing, or contradictory (with evidence), and questions only Alex can answer. Decide everything else yourself and say what you decided.
 4. **Build** in small steps, verifying each (it compiles, the test runs, the script got past the step).
-5. **Close the loop:** session-log entry (what changed, what you learned, what's next, questions), roadmap boxes, decisions changed in the same commit as the code.
+5. **Close the loop:** the issue's closing comment (what changed, what you learned, follow-ups), the PR's release note, roadmap boxes, decisions changed in the same commit as the code, and an issue for each open question. No session log (D-46).
 
 Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs this ritual when you type it.
 

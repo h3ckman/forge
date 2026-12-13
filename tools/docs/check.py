@@ -8,17 +8,16 @@ Fail (exit 1):
   link        a relative Markdown link points at a file that isn't there
   conflict    a doc still has merge markers (<<<<<<< or >>>>>>>)
 Warn (exit 0 unless --strict):
-  length      a doc under docs/ is over --max-lines (logs, LICENSE, templates and generated docs exempt)
+  length      a doc under docs/ is over --max-lines (LICENSE, templates and generated docs exempt)
   status      a plan or decision has no status line
   plan-done   a plan's status says it's finished, but it isn't in docs/plans/done/
   outcome     a plan in docs/plans/done/ has no outcome line
   index       a decision or plan is missing from its README, or the README's status differs from the file's
   drift       a doc calls a decision "proposed" after the decision itself says otherwise
   readme      the README has a status line (a README says what the thing is and how to use it; progress
-              goes in the roadmap and the log)
+              goes in the roadmap, issues and release notes)
 With --staged (the pre-commit hook) or --since REF (a pull request), also:
   related     a doc in docs/ or the README mentions a changed file (its path, folder, package or file name) but wasn't changed
-  log         code changed but the repo's log didn't
 
 Reads the files git tracks (so build output and ignored files are skipped). Links that leave the repo
 (side-by-side repos) and web links are not checked, nor `images/…` links listed in an `images.json` beside
@@ -38,8 +37,8 @@ from pathlib import Path
 
 FAIL = {"link", "conflict"}
 SKIP_DIRS = {"third_party", "node_modules", "build", ".build", "DerivedData", "Pods", "vendor"}
-DEFAULT_EXEMPT = ["docs/log/*", "docs/LICENSE*", "docs/templates/*"]
-FROZEN = ("docs/log/", "docs/reports/", "docs/plans/done/", "docs/templates/")
+DEFAULT_EXEMPT = ["docs/LICENSE*", "docs/templates/*"]
+FROZEN = ("docs/reports/", "docs/plans/done/", "docs/templates/")
 LINK = re.compile(r"!?\[[^\]]*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+\"[^\"]*\")?\s*\)")
 REF_DEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(\S+)")
 INLINE_CODE = re.compile(r"(`+)(?:(?!\1).)+?\1")
@@ -256,16 +255,12 @@ def check_changes(root: Path, texts: dict[str, list[str]], changed: list[str], r
         shown = ", ".join(paths[:3]) + (f" and {len(paths) - 3} more" if len(paths) > 3 else "")
         report("related", root / rel, 1, f"mentions changed {shown}; does it need an update?")
 
-    logs = [rel for rel in texts if rel.startswith("docs/log/") or rel == "docs/session-log.md"]
-    if logs and not any(p.startswith("docs/log/") or p == "docs/session-log.md" for p in changed):
-        report("log", root / sorted(logs)[-1], 1, "code changed but the log has no new entry")
-
 
 def check_readme(root: Path, texts: dict[str, list[str]], report) -> None:
     """A README says what the thing is and how to use it, not how far along it is."""
     for n, line in enumerate(texts.get("README.md", []), 1):
         if README_STATUS.match(line):
-            report("readme", root / "README.md", n, "status line in the README: progress goes in the roadmap and the log")
+            report("readme", root / "README.md", n, "status line in the README: progress goes in the roadmap")
             break
 
 

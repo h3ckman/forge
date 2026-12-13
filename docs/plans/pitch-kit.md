@@ -40,7 +40,7 @@ One story, told twice: the deck for talking, the summary for reading. Each slide
 | 8 | **The pieces, in layers.** OrcaCore → SlicerKit → the app; ViewportKit for every 3D view; PrinterKit connectors; the optional Pi hub and Mac helper, drawn as optional | [`summary.md`](../summary.md) › The pieces; [`architecture.md`](../architecture.md); D-28, D-35, D-56, D-05, D-19 |
 | 9 | **Open where others build, protected where it counts.** MPL libraries, AGPL engines, the name and logo kept; built to go upstream | [`summary.md`](../summary.md) › Why it's split; D-22, D-23, D-40 |
 | 10 | **Our own engine, in parallel.** Clean-room Rust, behind the same interface, the default for supported plates from N1, then the store build's engine | [D-32](../decisions/D-32-a-native-engine-explored.md); SlicerKit `docs/native-engine.md` |
-| 11 | **Where it stands** (the slide every refresh rewrites). Released versions, what works on the real printer, Discover's sources, the navigation build | [`roadmap.md`](../roadmap.md) ticks; [`log/`](../log/); [`summary.md`](../summary.md) › Where it stands |
+| 11 | **Where it stands** (the slide every refresh rewrites). Released versions, what works on the real printer, Discover's sources, the navigation build | [`roadmap.md`](../roadmap.md) ticks; closed issues and releases; [`summary.md`](../summary.md) › Where it stands |
 | 12 | **The road, gate by gate.** G1 ✓ → G2 → Beta on TestFlight → free App Store release → 1.0 → Android and the web; our own engine alongside | [`roadmap.md`](../roadmap.md) › Gates, Launch track, 1.0; D-43, D-40 |
 | 13 | **The business door.** Free store build with Orca now; our own engine becomes the store's engine; then a paid build, hosted conveniences, hardware kits, sponsorship; never SlicerKit. The moats: the name, the services, being what others build on. "Not legal advice" stays | [D-38](../decisions/D-38-a-commercial-path-for-the-apps.md), [D-51](../decisions/D-51-ai-providers-shared-instructions.md) › paid AI |
 | 14 | **The brand.** The name and why, the anvil and spark, the cooling palette, the tone; claimed domains and handles | [`design/brand/`](../../design/brand/README.md); [brand plan](thingforge-brand-and-release.md) |
@@ -56,7 +56,7 @@ Speaker notes carry the detail and the links. An appendix slide lists the repos 
 | How it works: the loop and the five tabs, with three or four screenshots | D-33, D-45, D-12; [`flows.md`](../flows.md) |
 | What makes it different (the six tiles) | D-24, D-36, D-38, D-39, D-25, D-29 |
 | How it's built: the pieces, open and protected | [`summary.md`](../summary.md); D-23, D-32, D-40 |
-| Where it stands, and the road (a small gate table) | [`roadmap.md`](../roadmap.md); [`log/`](../log/) |
+| Where it stands, and the road (a small gate table) | [`roadmap.md`](../roadmap.md); closed issues and releases |
 | The business door | D-38 |
 | The brand, the team, links | [`design/brand/`](../../design/brand/README.md); [`pitch/README.md`](../pitch/README.md) › Your part |
 
@@ -137,7 +137,7 @@ Notes: what to say, with links.
 
    It warns on decisions that are Open but described as settled.
 6. **Look.** Render the summary's pages to PNG and look at every one. For the PPTX, ask Alex to open it in Keynote once; nothing in the sandbox renders PPTX.
-7. **Ship.** A `docs/pitch-<milestone>` branch, an issue through `track.py`, a PR with release-note `none`, a log entry. Never post or send the files anywhere: Alex decides who sees them.
+7. **Ship.** A `docs/pitch-<milestone>` branch, an issue through `track.py`, a PR with release-note `none`. Never post or send the files anywhere: Alex decides who sees them.
 
 ## When to refresh
 At milestones, not per PR:
@@ -172,7 +172,7 @@ Two sub-sessions on separate files, run in parallel, then integration here. The 
 |---|---|---|
 | **A: tooling** | `tools/pitch/` (`build.py`, `check.py`, `SKILL.md`, `README.md`) and a small test fixture | `uv run tools/pitch/build.py --source <fixture>` writes a PPTX and a PDF that open and pass `check.py`; every layout is shown once; colours come from the tokens |
 | **B: content** | `docs/pitch/` (`deck.md`, `executive-summary.md`, `README.md` moved from `docs/pitch.md`, `images.json`); `docs/summary.md` › Where it stands and `overview.md` › Status refreshed; the doc map and the links to `pitch.md` updated | every slide and section above is written, with `draws on` links that resolve; images listed in the manifest (placeholders until the screens land); docs check clean |
-| **Here: integrate** | the first build, visual QA, fixes in either branch, the built files committed, the log entry; the screenshot pass (`--pull`) once Create (forge-ios#162) is on `main` | both PRs merged when green; the files' paths and how to run the skill reported; the `ln -s` line handed to Alex |
+| **Here: integrate** | the first build, visual QA, fixes in either branch, the built files committed; the screenshot pass (`--pull`) once Create (forge-ios#162) is on `main` | both PRs merged when green; the files' paths and how to run the skill reported; the `ln -s` line handed to Alex |
 
 The optional ideas wait for Alex to pick; none is in this split.
 

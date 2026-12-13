@@ -132,7 +132,7 @@ Smaller and faster on every device; the default for plates it supports from N1, 
 Notes: Decided in D-32. It never blocks the app: Orca carries the beta. Its first milestone, N0, landed on 2026-12-10 (walls-only and spiral-vase slices, Klipper and Marlin G-code). From N1 it makes the final G-code for every plate whose settings it supports, behind a G-code guard, and Orca slices the rest automatically. Because the project holds all the rights, open-source users take the AGPL, others can buy a licence, and Thingforge's own store build can ship with no third-party copyleft code. Details: SlicerKit's native-engine doc (https://github.com/h3ckman/SlicerKit/blob/main/docs/native-engine.md).
 
 ## Where it stands {layout=split}
-<!-- draws on: docs/roadmap.md, docs/log/2026-12.md, docs/summary.md -->
+<!-- draws on: docs/roadmap.md, closed issues and release notes, docs/summary.md -->
 ### As of 2026-12-12
 - SlicerKit 0.1.0 published 2026-12-11 (gate G1); 0.2.0 out.
 - OrcaSlicer 2.5.3 slices in the app, matching the desktop.
@@ -141,7 +141,7 @@ Notes: Decided in D-32. It never blocks the app: Orca carries the beta. Its firs
 ### In the app now
 ![An Original in Discover, ready to open on the plate](images/discover-original-compact.png)
 
-Notes: The slide every refresh rewrites. G1 passed on 2026-12-11 with SlicerKit 0.1.0; 0.2.0 followed on 2026-12-12 with OrcaSlicer's error detail passed to apps. In the app, a plate slices on the device with OrcaSlicer 2.5.3, previews its G-code, and sends to the printer or exports with a slice record; golden tests match desktop Orca 2.5.3 on four models. The Ender 3 Pro runs Klipper on a Pi 5 set up by our scripts, and the Printer tab works against it; no print has been started from the app on the real printer yet. Discover signs in to MyMiniFactory and Thingiverse, tested live (D-59, still Proposed). The TestFlight pipeline is built and the Apple Developer Program enrolment is done; the public beta comes next. Log: https://github.com/h3ckman/forge/blob/main/docs/log/2026-12.md.
+Notes: The slide every refresh rewrites. G1 passed on 2026-12-11 with SlicerKit 0.1.0; 0.2.0 followed on 2026-12-12 with OrcaSlicer's error detail passed to apps. In the app, a plate slices on the device with OrcaSlicer 2.5.3, previews its G-code, and sends to the printer or exports with a slice record; golden tests match desktop Orca 2.5.3 on four models. The Ender 3 Pro runs Klipper on a Pi 5 set up by our scripts, and the Printer tab works against it; no print has been started from the app on the real printer yet. Discover signs in to MyMiniFactory and Thingiverse, tested live (D-59, still Proposed). The TestFlight pipeline is built and the Apple Developer Program enrolment is done; the public beta comes next. Roadmap: https://github.com/h3ckman/forge/blob/main/docs/roadmap.md.
 
 ## The road, gate by gate {layout=timeline}
 <!-- draws on: docs/roadmap.md, docs/decisions/D-43-launch-early-on-every-front.md, docs/decisions/D-40-engine-distribution.md -->

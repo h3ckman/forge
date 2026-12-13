@@ -54,7 +54,7 @@ Each layer uses only the published releases of the one below it:
 **Our own engine, in parallel.** A slicer written from scratch in Rust, clean-room, behind the same interface, licensed AGPL-3.0 or commercially. Its first milestone landed on 2026-12-10. From its next milestone it becomes the default for plates it supports, with Orca as the automatic fallback, and later the store build's engine.
 
 ## Where it stands, and the road
-<!-- draws on: docs/roadmap.md, docs/log/2026-12.md, docs/summary.md, docs/decisions/D-43-launch-early-on-every-front.md -->
+<!-- draws on: docs/roadmap.md, closed issues and release notes, docs/summary.md, docs/decisions/D-43-launch-early-on-every-front.md -->
 As of 2026-12-12, SlicerKit 0.2.0 is out, a day after 0.1.0 passed gate G1.
 
 - **In the app,** a plate slices on the device with OrcaSlicer 2.5.3, previews, and sends or exports with a slice record.
