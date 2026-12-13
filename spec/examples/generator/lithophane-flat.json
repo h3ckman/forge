@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "id": "lithophane-flat",
+  "version": 1,
+  "title": "Lithophane",
+  "summary": "A photo as a thin panel that shows the picture when light shines through it: thick where the photo is dark, thin where it is light.",
+  "category": "image",
+  "keywords": ["lithophane", "photo", "picture", "night light", "lamp", "gift"],
+  "groups": [
+    { "id": "photo", "title": "Photo" },
+    { "id": "size", "title": "Size" },
+    { "id": "depth", "title": "Thickness" },
+    { "id": "frame", "title": "Frame" }
+  ],
+  "parameters": [
+    { "name": "photo", "type": "image", "default": null, "group": "photo", "title": "Photo", "description": "The picture; cropped, turned to greys and resized on the device before the mesh is made" },
+    { "name": "invert", "type": "boolean", "default": false, "group": "photo", "title": "Negative", "description": "Swap light and dark, for a picture that shows without a light behind it", "advanced": true },
+    { "name": "contrast", "type": "number", "default": 0, "min": -50, "max": 50, "step": 1, "unit": "percent", "group": "photo", "title": "Contrast", "description": "More or less contrast before the photo becomes thickness" },
+    { "name": "width", "type": "number", "default": 100, "min": 30, "max": 220, "step": 1, "unit": "mm", "group": "size", "title": "Width", "description": "Panel width; the height follows the crop" },
+    { "name": "resolution", "type": "number", "default": 0.2, "min": 0.1, "max": 0.5, "step": 0.05, "unit": "mm", "group": "size", "title": "Detail", "description": "Size of one pixel on the panel; 0.2 mm suits a 0.4 mm nozzle", "advanced": true },
+    { "name": "max_thickness", "type": "number", "default": 3, "min": 1.5, "max": 6, "step": 0.1, "unit": "mm", "group": "depth", "title": "Thickest", "description": "Thickness where the photo is black" },
+    { "name": "min_thickness", "type": "number", "default": 0.8, "min": 0.4, "max": 2, "step": 0.1, "unit": "mm", "group": "depth", "title": "Thinnest", "description": "Thickness where the photo is white" },
+    { "name": "frame", "type": "number", "default": 3, "min": 0, "max": 10, "step": 0.5, "unit": "mm", "group": "frame", "title": "Frame width", "description": "A solid border at full thickness; 0 for none" },
+    { "name": "stand", "type": "boolean", "default": true, "group": "frame", "title": "Feet", "description": "Two feet so the panel stands upright" }
+  ],
+  "rules": [
+    { "check": "min_thickness < max_thickness - 0.6", "message": "Leave at least 0.6 mm between the thinnest and thickest parts, or the picture won't show.", "parameters": ["min_thickness", "max_thickness"] },
+    { "check": "min_thickness >= 0.6", "severity": "warning", "message": "Below 0.6 mm the panel may have holes; 0.8 mm is safer.", "parameters": ["min_thickness"] }
+  ],
+  "recipe": {
+    "kernel": "1.0",
+    "program": {
+      "units": "mm",
+      "parameters": [],
+      "nodes": [
+        { "id": "relief", "op": "heightmap", "image": "photo", "width": "width", "pixel": "resolution", "low": "min_thickness", "high": "max_thickness", "invert": "invert", "contrast": "contrast", "note": "Dark pixels thick, light pixels thin; the back is flat" },
+        { "id": "frame_ring", "op": "frame", "children": ["relief"], "width": "frame", "height": "max_thickness", "when": "frame > 0" },
+        { "id": "panel", "op": "union", "children": ["relief", "frame_ring"] },
+        { "id": "feet", "op": "lithophaneFeet", "children": ["panel"], "when": "stand" },
+        { "id": "standing", "op": "rotate", "vector": [90, 0, 0], "children": ["panel"], "note": "Printed standing up, so the picture is made of perimeters, not top layers" },
+        { "id": "body", "op": "union", "children": ["standing", "feet"] }
+      ],
+      "root": "body"
+    }
+  },
+  "printing": {
+    "orientation": "as-built",
+    "supports": "none",
+    "layerHeight": 0.12,
+    "infill": 100,
+    "notes": ["White or natural PLA.", "100% infill, slow outer walls; brim if the panel is tall and thin."]
+  },
+  "presets": [
+    { "id": "night-light", "title": "Night light panel", "values": { "width": 80, "max_thickness": 3.2, "min_thickness": 0.8, "frame": 3 } },
+    { "id": "window", "title": "Window hanger", "values": { "width": 120, "stand": false, "frame": 5 } }
+  ],
+  "guide": "lithophane"
+}

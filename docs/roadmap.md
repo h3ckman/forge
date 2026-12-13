@@ -178,7 +178,7 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 ## Phase 5: Model creation (L)
 **On device first (D-09):**
 - [ ] Spike S10: Foundation Models guided generation → template + parameters on the eval set; quality and speed on the floor device
-- [ ] Geometry kernel on device (Manifold) + template library (box with lid, bracket, hook, spacer, clip, knob, sign letter, holder) with parameter schemas
+- [ ] Geometry kernel on device (Manifold) + template library (box with lid, bracket, hook, spacer, clip, knob, sign letter, holder) with parameter schemas; becomes generators: one format and one portable core (D-61 draft, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): wave 1 Create's Templates screens and the core; wave 2 Fit test, Text (name plate, keychain), Box, Gridfinity bin, Mini bases (core settings only); wave 3 Lithophane, Image print; after the navigation checkpoint and TestFlight
 - [ ] Design mode in the Workspace: parameters in the inspector, live rebuild in the canvas, checks (fits bed, walls, overhangs), save as an iteration, slice
 - [ ] DesignRequest form (tiered fields, templates, AR rough-measure helper)
 - [ ] Spike S9: OrcaSlicer 2.5's Design-tab kernel through SlicerKitOrca (OCCT + SolveSpace on iOS: size, memory, 3MF recipe round-trip with desktop Orca)

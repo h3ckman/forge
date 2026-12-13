@@ -48,6 +48,7 @@ One JSON shape for one model, whatever catalogue it comes from: Thingforge's Fea
 | `printing.material`, `nozzle`, `settings` | not written | `material`, `nozzle`, `printSettings` (`CatalogSettingValue`) |
 | `printing.time` (minutes), `weight` (grams), `printer`, `parts` | not written | `printMinutes`, `filamentGrams`, `testPrinter`, `parts` |
 | `shape {kind, parameters, rules}` | `isResizable: true` | `shape` (`ShapeRecipe`) |
+| `generator {id, version, values}` | `isResizable: true` | not yet (generators, D-61) |
 | `metrics {likes, downloads, makes, views, comments, remixes, collects}` | `interactionStatistic` (`LikeAction`, `DownloadAction`, `CommentAction`); makes, views, remixes and collects not written | `metrics` |
 | `flags[]` | `paid` → `isAccessibleForFree: false`; `adult` → `isFamilyFriendly: false`; `remix` → `isBasedOn`; `presupported`, `ai-generated` and `staff-pick` not written | `flags` |
 | `extras {}` | not written | `extras` |

@@ -13,6 +13,7 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [repo-lines-and-rust.md](repo-lines-and-rust.md): SlicerKit makes G-code, ViewportKit shows 3D, one Rust library in the app (D-55, forge#32), in progress
 - [docs-check.md](docs-check.md): the docs check fails on the obvious, warns on related docs, runs before commit (forge#41), in progress
 - [release-notes.md](release-notes.md): release notes in every PR, Project views, versions as milestones, metrics (D-57, forge#43), in progress
+- [generators.md](generators.md): models made on the device from a few settings: text, boxes, Gridfinity, lithophanes, image prints (D-61, forge#90), planned; building after the navigation checkpoint and TestFlight
 - [thingforge-brand-and-release.md](thingforge-brand-and-release.md): the Thingforge name, brand kit, icon, rename and App Store readiness (D-58, forge#60), in progress
 - [originals.md](originals.md): Originals worth printing, built from a script, sliced, pictured (forge#91), in progress
 - [pitch-kit.md](pitch-kit.md): an executive summary and a deck that tell the whole plan, built from Markdown, refreshed at milestones (forge#103), in progress
