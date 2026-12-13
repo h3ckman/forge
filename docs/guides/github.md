@@ -54,7 +54,7 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 **Follow-ups:** h3ckman/<repo>#N
 ```
 
-**Pull request:** the template's sections, including the **Release note** block: one line per change (`New:`, `Improved:`, `Fixed:` or `Under the hood:`) for the people who use it, or `none`. The `release-note / check` is required on `main`; how to write the line and how releases are built from it: [`releases.md`](releases.md) (D-57).
+**Pull request:** the template's sections, including the **Release note** block: one line per change (`New:`, `Improved:`, `Fixed:` or `Under the hood:`) for the people who use it, or `none`. The `release-note / check` is required on `main` (in forge-ios `App / required` too, the App build's gate, which passes without a macOS run when a PR doesn't touch the app); how to write the line and how releases are built from it: [`releases.md`](releases.md) (D-57).
 
 **Commit message:** a first line under ~72 characters saying what changed (the Marlin repo keeps its gitmoji prefix); a body saying why; then the reference trailer: `Refs h3ckman/<repo>#N`, or `Fixes h3ckman/<repo>#N` on the commit that finishes it. No Claude attribution lines. In the OrcaSlicer fork: one topic per commit, in OrcaSlicer's own message style, guarded so desktop builds are untouched; those commits become a pull request to OrcaSlicer.
 
@@ -62,7 +62,7 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 
 **Merge commit:** the PR's title and number, never the branch: `gh pr merge N --merge --subject "<PR title> (#N)"`.
 
-**Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (`gh pr merge N --auto --merge --subject "<PR title> (#N)"`, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check. Not for drafts, and not for anything on the *Ask Alex before* list.
+**Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (`gh pr merge N --auto --merge --subject "<PR title> (#N)"`, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check: in forge-ios it waits for the App build whenever the PR touches the app. Not for drafts, and not for anything on the *Ask Alex before* list.
 
 ## Templates (the single source)
 `tools/github/templates/` holds the issue forms (task, bug, feature, research, idea) and the PR template; every repo's `.github/` is a copy. Forms add new issues to the Forge Project automatically (`projects: ["h3ckman/1"]`). Change a template there, then copy it to the four repos in the same commit series.
