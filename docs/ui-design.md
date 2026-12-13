@@ -141,7 +141,7 @@ _Updated 2026-12-10 after the 3D-controls review (`research/ux-landscape.md`, "P
 
 ## Testing all sizes
 - Every screen has Xcode previews at compact, medium, expanded, and large widths, plus compact height, and at a large accessibility text size.
-- Snapshot tests at those sizes for the Workspace, Printer, and Projects screens; a missing layout fails CI.
+- Snapshot tests keep a reference picture only where it can catch something no other one can. Every screen snapshots compact, expanded and compact at an accessibility text size, in light mode. Medium, large, compact height and dark mode are added where the screen's layout or colours branch there, and each extra state is snapshotted once at compact, plus expanded where its layout changes. Shared components get every class once, in their own suite. A screen that gains a branch on a class gains that snapshot in the same change. Every class is still designed and previewed. The app repos say how their snapshots are drawn (forge-ios `docs/snapshot-tests.md`).
 - UI tests run on an iPhone and an iPad simulator.
 - Accessibility: VoiceOver labels on canvas controls, a spoken summary of the current layer and of the slice, Reduce Motion respected.
 
