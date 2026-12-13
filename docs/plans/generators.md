@@ -1,6 +1,6 @@
 # Plan: generators, models made on the device from a few settings ([h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90))
 
-**Status:** Draft, iterating with Alex (started 2026-12-12; Alex's first answers in, 2026-12-12) · **Updated:** 2026-12-12
+**Status:** Planned, questions answered (2026-12-13); building waits until after the navigation checkpoint and TestFlight · **Updated:** 2026-12-13
 
 **Goal:** type a name, pick a font and get a keychain; enter a drawer's size and get Gridfinity baseplates that fit the bed; pick a photo and get a lithophane: models made on the device from a few settings, checked for printing, ready for the plate. Every generator is data in one shared format (D-61, draft) built by one geometry core, so iOS, Android and the web make the same model from the same values.
 
@@ -9,7 +9,7 @@ Research and sources: [`research/generators.md`](../research/generators.md). Dec
 ## In short
 1. **Generators are what Create's templates grow into.** One format for templates, generators, the Originals' simple shapes and AI-written parts: settings people see plus a CSG recipe (D-51's format, with generator ops). The 7 templates and 7 Originals move into it.
 2. **One core, on the device.** A portable library (working name GeneratorKit, MPL-2.0) runs recipes on Manifold, shapes text with HarfBuzz from bundled OFL fonts, turns photos into height maps, checks printability and splits for the bed. Written once, linked into every app (iOS now; Android JNI and WebAssembly later). OpenSCAD stays out of the apps (GPL); a clean-room SCAD reader of our own is a later option (§8.2).
-3. **Wave 1 is Create's screens and the core** (Alex, 2026-12-12): the *Templates* gallery and editor, with today's templates and shapes built for real. **Wave 2 is every generator:** Fit test, Text, Box, Gridfinity, Mini bases, Lithophane, Image print and the rest. Then the long tail, with filament painting.
+3. **Wave 1 is Create's screens and the core** (Alex, 2026-12-12): the *Templates* gallery and editor, with today's templates and shapes built for real. **Wave 2, kept simple** (decided 2026-12-13): Fit test → Text (name plate and keychain) → Box → Gridfinity bin → Mini bases, each first version with its core settings only. **Wave 3:** Lithophane and Image print. Everything else, filament painting included, is *later*.
 4. **They live in Create**, called **Templates** in the app (Alex, 2026-12-12), beside the camera and the typing page: a *Templates* gallery, the typing page's starter chips, a photo's *Make a lithophane* action, and Discover's Originals as presets with *Customise*.
 5. **Every made model remembers its settings** (`generator.json` beside it, like the scan's `mesh-recipe.json`, D-12), reopens editable, and rebuilds the same.
 
@@ -43,31 +43,33 @@ No new generators: the screens and the engine, proven on what exists.
 | Today's parts, built for real | The 7 templates (box with lid, hook, bracket, spacer, clip, holder, knob) and the 7 Originals shapes moved to the generator format and built by the core; *Suggest a template* ends in a model, not just values |
 | Fonts | The font picker with live previews of the person's own text, the 16 bundled fonts and the device's own fonts (§10), ready for Text in wave 2 |
 
-### Wave 2: every generator
-In this order; Fit test first because it makes every later fit right. Effort: **S** = ops wave 1 has; **M** = one new op; **L** = several or hard ones. Clearances come from the fit test (`fit_clearance`, default 0.2 mm).
-| # | Generator | Settings (main) | Printability rules | Value | Effort |
+### Wave 2 and after: the generators
+**Decided 2026-12-13 (Alex delegated): nothing overly complex for now.** The *When* column says where each lands. Wave 2 runs in this order, Fit test first because it makes every later fit right, and **each first version has only its core settings: no advanced options in v1** (the settings below are the full set over time). Effort: **S** = ops wave 1 has; **M** = one new op; **L** = several or hard ones. Clearances come from the fit test (`fit_clearance`, default 0.2 mm).
+| When | Generator | Settings (main) | Printability rules | Value | Effort |
 |---|---|---|---|---|---|
-| 1 | **Fit test** | Hole and peg pairs from −0.1 to +0.4 mm in 0.05 steps; a slide pair; filament-peg holes 1.85–2.15 mm | ~15 min; the person picks the pair that fits; Thingforge saves `fit_clearance` and `filament_peg_hole` for that printer and material | High: every other fit right first time | S |
-| 2 | **Text** (keychain, plate, letters, sign, stencil, label: §5) | Text, font, size, style, base, joints, colours | Stroke ≥0.8 mm (warn), ≥1.5 mm for letters under 10 mm; raised ≥0.6 mm; fits the bed or splits; pegs only where the stroke fits them | Highest (Alex's ask; MakerWorld's top type) | M: text2d, offset, explode, pegs |
-| 3 | **Box** (grows from `box-with-lid`) | Inside W×D×H or outside; wall; floor; corner radius; lid (none, lift-off with lip, sliding, snap, magnetic); dividers rows × columns; label recess with text; stackable | Wall ≥1.2 mm (3 perimeters), default 1.6; floor ≥1.2; lid clearance = fit_clearance; sliding grooves 45° so no supports; 0.4 mm bottom chamfer (elephant's foot) | High | S |
-| 4 | **Gridfinity** bin and baseplate | Bin: units X × Y, height units (7 mm), dividers, scoop, label tab, magnet holes 6×2, screw holes, stacking lip, half-grid. Baseplate: units or *fit to a drawer* (W × D in mm, centred padding), magnets, weighted, split into pieces | Spec numbers (42 mm grid, 41.5 mm bins, 4.75 mm base profile, 6.5×2.4 magnet holes); baseplates ≤5×5 per piece on a 235 mm bed, joined by printed clips or filament pegs | High (MIT standard, huge following) | M: profile sweep, repeat |
-| 5 | **Mini bases** (tabletop) | Size by creature (D&D's 5-foot square = 1 inch: Tiny 20 mm, Small and Medium 25 mm, Large 50, Huge 75, Gargantuan 100) or wargame sizes (25, 28.5, 32, 40, 50, 60 mm); round, oval, square, hex; thickness 3 mm; bevel; magnet pocket sized to the base by default (≤28 mm: 5×2; 32–40: 6×2; 50+: 8×2 or two 6×2; also 3×2, 4×2, 6×3, 8×3, 10×2); name underneath; movement tray n × m | Pocket = magnet + 0.15 mm; ≥0.6 mm floor under it; bevel ≤45° | High for Alex (D&D minis), quick | S |
-| 6 | **Lithophane** (flat, curved, cylinder, night-light panel: §6) | Photo, crop, contrast, negative, size, thickest/thinnest, frame, feet or hanger, shape | Thinnest ≥0.6 (default 0.8), thickest 3.0; ≥0.6 mm between them; printed upright; white PLA; 0.12 mm layers; 100% infill | High (gift prints; photos are a phone's strength) | M: heightmap |
-| 7 | **Image print** (flat, 2–4 colours by layer: §7) | Photo or drawing, colours (2–4), detail, size, layer bands, base, outline, pieces | Islands ≥1 mm² dropped or merged; features ≥0.8 mm; colour bands whole layers; fits the bed or splits | High (keychains, coasters, logos) | L: quantise, trace |
-| 8 | **Coaster** | Shape, size 90–100 mm, thickness, rim, face: text or image print | Rim ≥1.2 mm; flat face down | Medium | S (reuses 2, 7) |
-| 9 | **Stencil** (text or image) | As Text or Image print; thickness 0.6–1.2 mm; bridge width | Every enclosed island bridged (auto) or a stencil font; bridges ≥1.2 mm wide | Medium | M: auto-bridge |
-| 10 | **Braille label** | Text (Grade 1), with or without printed letters, plate, mounting | ADA 703.3.1 dot sizes; domed dots; vertical printing offered (reads better) | Medium; meaningful | S |
-| 11 | **QR tag** (Wi-Fi, link, contact) | Content, size, two colours, base, hole | Module ≥2 mm (unverified); raised 0.6–1 mm; colour swap at the top of the base | Medium (popular on MakerWorld) | S + a QR encoder (permissive) |
-| 12 | **Cookie cutter / stamp** (from text or an image outline) | Outline offset, wall 0.8–1.2 mm, height 12–15 mm, handle rim; stamp: mirrored, raised | Wall ≥0.8 mm; food-safety note (PLA isn't food-safe without care) | Medium | S once 7 exists |
+| W2·1 | **Fit test** | Hole and peg pairs from −0.1 to +0.4 mm in 0.05 steps; a slide pair; filament-peg holes 1.85–2.15 mm | ~15 min; the person picks the pair that fits; Thingforge saves `fit_clearance` and `filament_peg_hole` for that printer and material | High: every other fit right first time | S |
+| W2·2 | **Text**: v1 name plate and keychain; letters, wall signs, stencil, Braille and multi-colour later (§5) | Text, font, size, style, base, joints, colours | Stroke ≥0.8 mm (warn), ≥1.5 mm for letters under 10 mm; raised ≥0.6 mm; fits the bed or splits; pegs only where the stroke fits them | Highest (Alex's ask; MakerWorld's top type) | M: text2d, offset, explode, pegs |
+| W2·3 | **Box** (grows from `box-with-lid`) | Inside W×D×H or outside; wall; floor; corner radius; lid (none, lift-off with lip, sliding, snap, magnetic); dividers rows × columns; label recess with text; stackable | Wall ≥1.2 mm (3 perimeters), default 1.6; floor ≥1.2; lid clearance = fit_clearance; sliding grooves 45° so no supports; 0.4 mm bottom chamfer (elephant's foot) | High | S |
+| W2·4 | **Gridfinity**: v1 the bin; baseplate later | Bin: units X × Y, height units (7 mm), dividers, scoop, label tab, magnet holes 6×2, screw holes, stacking lip, half-grid. Baseplate: units or *fit to a drawer* (W × D in mm, centred padding), magnets, weighted, split into pieces | Spec numbers (42 mm grid, 41.5 mm bins, 4.75 mm base profile, 6.5×2.4 magnet holes); baseplates ≤5×5 per piece on a 235 mm bed, joined by printed clips or filament pegs | High (MIT standard, huge following) | M: profile sweep, repeat |
+| W2·5 | **Mini bases** (tabletop) | Size by creature (D&D's 5-foot square = 1 inch: Tiny 20 mm, Small and Medium 25 mm, Large 50, Huge 75, Gargantuan 100) or wargame sizes (25, 28.5, 32, 40, 50, 60 mm); round, oval, square, hex; thickness 3 mm; bevel; magnet pocket sized to the base by default (≤28 mm: 5×2; 32–40: 6×2; 50+: 8×2 or two 6×2; also 3×2, 4×2, 6×3, 8×3, 10×2); name underneath; movement tray n × m | Pocket = magnet + 0.15 mm; ≥0.6 mm floor under it; bevel ≤45° | High for Alex (D&D minis), quick | S |
+| W3 | **Lithophane** (flat, curved, cylinder, night-light panel: §6) | Photo, crop, contrast, negative, size, thickest/thinnest, frame, feet or hanger, shape | Thinnest ≥0.6 (default 0.8), thickest 3.0; ≥0.6 mm between them; printed upright; white PLA; 0.12 mm layers; 100% infill | High (gift prints; photos are a phone's strength) | M: heightmap |
+| W3 | **Image print** (flat, 2–4 colours by layer: §7) | Photo or drawing, colours (2–4), detail, size, layer bands, base, outline, pieces | Islands ≥1 mm² dropped or merged; features ≥0.8 mm; colour bands whole layers; fits the bed or splits | High (keychains, coasters, logos) | L: quantise, trace |
+| Later | **Coaster** | Shape, size 90–100 mm, thickness, rim, face: text or image print | Rim ≥1.2 mm; flat face down | Medium | S (reuses Text, Image print) |
+| Later | **Stencil** (text or image) | As Text or Image print; thickness 0.6–1.2 mm; bridge width | Every enclosed island bridged (auto) or a stencil font; bridges ≥1.2 mm wide | Medium | M: auto-bridge |
+| Later | **Braille label** | Text (Grade 1), with or without printed letters, plate, mounting | ADA 703.3.1 dot sizes; domed dots; vertical printing offered (reads better) | Medium; meaningful | S |
+| Later | **QR tag** (Wi-Fi, link, contact) | Content, size, two colours, base, hole | Module ≥2 mm (unverified); raised 0.6–1 mm; colour swap at the top of the base | Medium (popular on MakerWorld) | S + a QR encoder (permissive) |
+| Later | **Cookie cutter / stamp** (from text or an image outline) | Outline offset, wall 0.8–1.2 mm, height 12–15 mm, handle rim; stamp: mirrored, raised | Wall ≥0.8 mm; food-safety note (PLA isn't food-safe without care) | Medium | S once Image print exists |
 
 Mini base sizes: D&D's grid is one inch per 5-foot square, so creatures take 1, 2, 3 or 4 squares; magnet sizes vary by maker, with 5×2 the usual default and 6×2 common from 32 mm up ([first4magnets](https://www.first4magnets.com/warhammer-magnet-size-guide), [Magnet Baron](https://themagnetbaron.com/blogs/magnet-guide/warhammer-40k-base-size-chart), [base set](https://makerworld.com/en/models/247965)).
 
-### Wave 3: the long tail
-Holder grid (batteries, hex bits, pens, SD cards; generalises `round-holder`, S) · lithophane lamp, globe, heart, candle holder (M) · vase and plant pot for spiral mode (M) · phone and tablet stand (S) · funnel (S) · pegboard hooks for 1" pegboard, not Multiboard (S) · hinged print-in-place box (no settled clearances, L) · threaded jar and lid (port from threads-scad, CC0, L) · colour (CMYK) lithophane, multi-material printers only (L) · **filament painting** (below).
+### Later
+No work planned until the simple generators have shipped and been printed (2026-12-13). The long tail: Holder grid (batteries, hex bits, pens, SD cards; generalises `round-holder`, S) · lithophane lamp, globe, heart, candle holder (M) · vase and plant pot for spiral mode (M) · phone and tablet stand (S) · funnel (S) · pegboard hooks for 1" pegboard, not Multiboard (S) · hinged print-in-place box (no settled clearances, L) · threaded jar and lid (port from threads-scad, CC0, L) · colour (CMYK) lithophane, multi-material printers only (L).
 
-**Filament painting (HueForge-style), sized:** a photo becomes a relief whose height picks how much of each stacked filament shows; light through thin layers mixes the colours. It reuses the lithophane's height map and the image print's colour matching, so it comes after both. New work: a filament library with each filament's colour and Transmission Distance (Prusa publishes values; a calibration print for others), a light-transmission model that predicts the colour at each height, choosing 3–6 swap heights and the filament order, and a believable live preview (the hard part: if the preview lies, the print disappoints). Rough size: ~2,000 lines in the core (Rust) and ~1,500–2,000 in the app (filament picker, swap sliders, preview shader), about two to three weeks of sessions. On the Ender it's 3–6 manual swaps at 0.08 mm layers, which works but needs someone at the printer. Medium-hard: harder than the image print, easier than a slicer feature.
+**Filament painting (HueForge-style): later, after wave 3** (decided 2026-12-13). Sized for when it comes: a photo becomes a relief whose height picks how much of each stacked filament shows; light through thin layers mixes the colours. It reuses the lithophane's height map and the image print's colour matching, so it comes after both. New work: a filament library with each filament's colour and Transmission Distance (Prusa publishes values; a calibration print for others), a light-transmission model that predicts the colour at each height, choosing 3–6 swap heights and the filament order, and a believable live preview (the hard part: if the preview lies, the print disappoints). Rough size: ~2,000 lines in the core (Rust) and ~1,500–2,000 in the app (filament picker, swap sliders, preview shader), about two to three weeks of sessions. On the Ender it's 3–6 manual swaps at 0.08 mm layers, which works but needs someone at the printer. Medium-hard: harder than the image print, easier than a slicer feature.
 
 ## 5. The text generator in depth
+**First version (wave 2):** the Name plate and Keychain styles with core settings (text, font, size, plate, raised height, ring hole), one colour. The rest of this section is the full design for later.
+
 **Styles** (a picker at the top; each sets sensible defaults and shows only its settings):
 | Style | What it makes | Typical defaults |
 |---|---|---|
@@ -273,26 +275,25 @@ Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); 
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | This plan, research and D-61 draft; Alex's answers to the questions below | forge#90 | in progress |
+| 1 | This plan, research and D-61 draft; all questions answered (2026-12-13) | forge#90 | done |
 | 2 | Spike: binding Manifold from Rust (C API or the Rust port) for iOS, Android and WebAssembly; keychain and lithophane timed | to open (forge-ios) | not started |
 | 3 | Format: `generator.schema.json` final, `csg-program` format 2 (generator ops), `generator-run.schema.json`, conformance vectors | to open (forge) | not started |
 | 4 | **Wave 1:** the core (wave-1 ops, checks, 3MF); Templates in Create (gallery, editor on iPhone and iPad, presets, save and reopen, *Open on plate*, swap list); the 7 templates and 7 shapes built for real; the font picker | to open (forge-ios) | not started |
 | 5 | AI and Shortcuts read templates; Discover's *Customise* | to open | not started |
-| 6 | **Wave 2:** Fit test, Text, Box, Gridfinity, Mini bases, Lithophane (with its guide), Image print, Coaster, Stencil, Braille, QR, cookie cutter | to open | not started |
-| 7 | Wave 3: the long tail, then filament painting | later | not started |
+| 6 | **Wave 2** (core settings only): Fit test, Text (name plate, keychain), Box, Gridfinity bin, Mini bases | to open | not started |
+| 7 | **Wave 3:** Lithophane (with its guide), Image print; then *later* (text extras, baseplates, coaster, stencil, Braille, QR, cookie cutter, the long tail, filament painting) once wave 2 has shipped and been printed | later | not started |
 | 8 | Android and web get the core (with the Android app, D-29) | later | not started |
 
 ## How we'll know it's done
-- Typing "Mia", picking Pacifico and tapping *Open on plate* gives a one-piece, two-colour keychain sliced with a pause at the plate's top, in under a minute, offline.
-- A 300 mm "HECK" in Lobster splits into pieces that each fit 225 × 225 mm, with filament-peg holes that take 1.75 mm filament snugly after the fit test.
-- A 280 × 200 mm drawer gets baseplates in pieces that fit the bed and bins that drop in.
-- A lithophane from a photo prints upright and shows the picture with a light behind it.
+- Wave 2: typing "Mia", picking Pacifico and tapping *Open on plate* gives a one-piece keychain, sliced, in under a minute, offline.
+- Later: a 300 mm "HECK" in Lobster splits into pieces that each fit 225 × 225 mm, with filament-peg holes that take 1.75 mm filament snugly after the fit test.
+- Later: a 280 × 200 mm drawer gets baseplates in pieces that fit the bed and bins that drop in.
+- Wave 3: a lithophane from a photo prints upright and shows the picture with a light behind it.
 - The conformance vectors give identical mesh hashes on iPhone and the Mac (and Android and WebAssembly when they come).
 - A saved model reopens with its settings; changing one saves a new iteration.
 
 ## Alex's answers (2026-12-12)
 Name: **Templates**. Wave 1 = Create's screens, wave 2 = every generator. Mini bases: researched (wave 2 row 5). Fonts: the 16, with previews, plus the device's own; no importing yet. `M600` vs `PAUSE`: explained in §5.2, Thingforge detects it. Braille: Grade 1. Core: Rust. SCAD: maybe, perhaps our own reader. Filament painting: wanted, sized in §4. Originals, presets included, keep CC BY-NC-SA.
 
-## Open questions for Alex
-1. **Filament painting:** wave 3 after Lithophane and Image print, at roughly two to three weeks of sessions: worth it then, or earlier?
-2. **Wave 2 order:** Fit test, Text, Box, Gridfinity, Mini bases, then the image ones. Move anything up?
+## Decided 2026-12-13 (Alex delegated to the coordinating session)
+Guideline: nothing overly complex for now. Filament painting moves to *later*, with no work planned until the simple generators have shipped and been printed. Wave 2 order: Fit test → Text (name plate and keychain first; stencils, Braille and multi-colour later) → Box → Gridfinity bin → Mini bases; Lithophane and Image print in wave 3. Each first version keeps to its core settings. Building waits until after the navigation checkpoint and TestFlight. No open questions remain.

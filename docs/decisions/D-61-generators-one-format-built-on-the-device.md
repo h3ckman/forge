@@ -1,6 +1,6 @@
 # D-61 · Generators: one parametric format, built on the device by one shared core
 
-**Status:** Proposed (draft, iterating with Alex, 2026-12-12; [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)) · **Updated:** 2026-12-12 (Alex's first answers)
+**Status:** Proposed (2026-12-12; questions answered 2026-12-13; [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)) · **Updated:** 2026-12-13
 
 **Why:** Alex wants models made on the fly from a few settings (text and signs, boxes, lithophanes, flat image prints and more) that work the same in every Thingforge app (D-29). Three parameter formats already exist and drift apart: Create's templates (`design/templates/`, geometry written per app), the CSG program the AI writes (`spec/csg-program.schema.json`, D-51), and the Originals' `ShapeRecipe` (forge-ios `CatalogKit`). Customizers elsewhere (MakerWorld, Thingiverse) run OpenSCAD on a server, which doesn't fit "on the device and private by default" (D-24) or a store build (D-38: OpenSCAD is GPL). The plan and research: [`plans/generators.md`](../plans/generators.md), [`research/generators.md`](../research/generators.md).
 
@@ -12,6 +12,7 @@
 - **Generator definitions are data** in forge `design/generators/` (CC BY 4.0), versioned; a version bump means the same values give a different mesh. Nothing is downloaded or executed.
 - **Every made model records how it was made:** the generator, its version, the values, the hashes of photos and fonts used, and the core's version, in the project beside the model (`generator.json`, like `mesh-recipe.json`), so it reopens with its settings and rebuilds the same (D-12, D-42).
 - **Fonts are bundled, licensed for embedding and sale** (SIL OFL 1.1 or Apache-2.0, D-23, D-38), the same files on every platform; the device's own fonts are offered too and rebuild only where that font exists; no importing font files yet.
+- **Simple first** (decided 2026-12-13, Alex delegated): after wave 1 (Create's Templates screens and the core), wave 2 is Fit test, Text (name plate and keychain), Box, Gridfinity bin and Mini bases, each with core settings only; Lithophane and Image print are wave 3; filament painting and the rest wait until those have shipped and been printed. Building starts after the navigation checkpoint and TestFlight.
 - **What someone makes in the Templates editor is theirs;** every Original as listed, presets included, stays CC BY-NC-SA (Alex, 2026-12-12; D-23).
 
 **Alternatives:**
