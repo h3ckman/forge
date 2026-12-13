@@ -72,7 +72,7 @@ Speaker notes carry the detail and the links. An appendix slide lists the repos 
 | `docs/pitch/Thingforge-deck.pptx`, `Thingforge-executive-summary.pdf` | The built files, committed so they can be downloaded from GitHub. Rebuilt only at a refresh |
 | `tools/pitch/build.py` | Markdown → PPTX and PDF, one command |
 | `tools/pitch/check.py` | Names, images, links and sizes (also run by `build.py`) |
-| `tools/pitch/SKILL.md` | The `pitch` skill (see below) |
+| `.claude/skills/pitch/SKILL.md` | The `pitch` skill (see below); it runs the scripts in `tools/pitch/` |
 
 **Markdown is the source; the binaries are built.** Hand-editing the PPTX would bring back the problem we're fixing.
 - **Deck: python-pptx** (MIT). It writes native, editable text and shapes, so the deck still works in Keynote and PowerPoint.
@@ -121,11 +121,7 @@ Notes: what to say, with links.
 - **Never:** stock photos, the mockup kit's images, or anything from Downloads. `check.py` fails on any image not listed in `NOTICE.md`.
 
 ## The skill: `pitch`
-**Where:** the sandbox can't write `.claude/skills/`. So the skill is committed as `tools/pitch/SKILL.md`, and Alex links it once, from the forge checkout:
-```bash
-ln -s ../../tools/pitch .claude/skills/pitch
-```
-The link is then committed like any file. Until it exists, "refresh the pitch kit, following `tools/pitch/SKILL.md`" works the same.
+**Where:** `.claude/skills/pitch/SKILL.md`, like forge's other skills; it runs the scripts in `tools/pitch/`, which people and CI use too.
 
 **What it does** (quick and dirty, about one session):
 1. **Gather.** Read the kit's `as-of` and find what changed since: `git log --since=<as-of>` on `docs/roadmap.md`, `docs/decisions/`, `docs/overview.md`, `docs/summary.md`, `design/brand/` and the month's log; `gh release list` for SlicerKit, ViewportKit and OrcaCore; closed milestones in forge-ios. List the changes in chat first.
