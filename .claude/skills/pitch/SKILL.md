@@ -28,4 +28,3 @@ In Claude's sandbox: `export UV_CACHE_DIR=$TMPDIR/uv`, and every `uv run` below 
    - Merge when checks pass, then `track.py close`.
    - **Never post, upload or send the files anywhere.** Alex decides who sees them.
 
-Until Alex links this skill (`ln -s ../../tools/pitch .claude/skills/pitch` from the forge checkout; the sandbox can't write `.claude/skills/`), "refresh the pitch kit, following `tools/pitch/SKILL.md`" works the same.

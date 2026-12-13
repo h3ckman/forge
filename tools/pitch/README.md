@@ -1,6 +1,6 @@
 # Pitch kit tools
 
-Build Thingforge's pitch kit, the deck and the two-page executive summary, from Markdown in `docs/pitch/`, and check it. The plan and the reasons: [`docs/plans/pitch-kit.md`](../../docs/plans/pitch-kit.md). Refreshing the kit at a milestone: the `pitch` skill, [`SKILL.md`](SKILL.md).
+Build Thingforge's pitch kit, the deck and the two-page executive summary, from Markdown in `docs/pitch/`, and check it. The plan and the reasons: [`docs/plans/pitch-kit.md`](../../docs/plans/pitch-kit.md). Refreshing the kit at a milestone: the `pitch` skill, [`.claude/skills/pitch/SKILL.md`](../../.claude/skills/pitch/SKILL.md).
 
 ```bash
 uv run tools/pitch/build.py            # docs/pitch/*.md → Thingforge-deck.pptx, Thingforge-executive-summary.pdf, NOTICE.md; then check.py
@@ -16,7 +16,6 @@ Options for `build.py`: `--source DIR` (default `docs/pitch`), `--out DIR` (defa
 | `build.py` | Parses the sources, lays out the deck with python-pptx (native, editable text boxes and shapes, 16:9) and the summary with ReportLab (US Letter), writes `NOTICE.md` from `images.json`, runs `check.py`. `--pull` fetches `forge-ios:<path>` images from forge-ios's `origin/main` (the checkout beside this one, or `FORGE_IOS_DIR`; else `gh api`) and copies `forge:<path>` ones |
 | `check.py` | Fails on "Forge" as a product name, an image not in `images.json` (or an entry without `file`, `what`, `licence`, `from`), a `draws on` source that doesn't exist, text estimated to overflow its box or a summary over its pages, a built file over 10 MB. Warns on a cited decision that's Open and a missing image |
 | `preview.py` | Renders the summary exactly (PDFium) and the deck roughly (Pillow; nothing in the sandbox renders PPTX, so Keynote stays the real check) |
-| `SKILL.md` | The `pitch` skill. Alex links it once from the forge checkout: `ln -s ../../tools/pitch .claude/skills/pitch` |
 | `fixture/`, `test_build.py` | A small kit using every layout, and tests that build it, read both files back and seed failures |
 
 **Dependencies** (declared inline, PEP 723; build tools only, nothing ships, D-23): python-pptx (MIT; brings lxml BSD-3, Pillow MIT-CMU, XlsxWriter BSD-2), Python-Markdown (BSD-3), ReportLab (BSD-3), pypdfium2 (Apache-2.0 or BSD-3; PDFium BSD-3).
