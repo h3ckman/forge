@@ -39,28 +39,26 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 |---|---|
 | [`decisions/`](decisions/README.md) | One file per decision (D-01 …), the index, and [open questions](decisions/questions.md) |
 | [`plans/`](plans/README.md) | Plans for work spanning sessions, with a status line; moved to [`plans/done/`](plans/done/) with an outcome line when finished |
-| [`templates/`](templates/README.md) | Templates for a plan, a decision, a log entry, a research doc, a report: used by every repo (D-46) |
+| [`templates/`](templates/README.md) | Templates for a plan, a decision, a research doc, a report: used by every repo (D-46) |
 
 **Dated records** (written once, not updated)
 
 | Folder | For |
 |---|---|
-| [`log/`](log/) | What happened, session by session; one file per month |
 | [`reports/`](reports/) | Point-in-time reviews, e.g. the first reality check (2026-12-09), the [strategy review](reports/2026-12-10-strategy-review.md) (2026-12-10) |
 | [`research/`](research/) | Surveys of what exists (refreshed now and then, with a date): [`landscape.md`](research/landscape.md) (projects, APIs, licenses), [`ux-landscape.md`](research/ux-landscape.md) (how other apps design the same screens), [`catalogue-apis.md`](research/catalogue-apis.md) (model sites' official APIs), [`market-gaps.md`](research/market-gaps.md) (who serves each step, the gaps, and where Forge, SlicerKit and OrcaCore fit) |
 - [`research/apple-frameworks.md`](research/apple-frameworks.md): Apple frameworks to build on (Live Activities, widgets, Quick Look, share extension, AR, NFC, App Intents…) and their order
 
 ## Rules (to stay accurate without getting long)
 1. **One fact, one place.** Link to it; don't copy it. If two docs need it, one owns it.
-2. **Kept-current docs say what's true now.** No revision histories inside them; history is in git and `log/`.
+2. **Kept-current docs say what's true now.** No revision histories inside them; history is in git, issues and release notes.
 3. **One decision per file, about a page.** Change its status and date when it changes; when it's replaced, mark it Superseded and link the new one. Never delete one.
 4. **Plans finish in `plans/done/`.** Write one in `plans/` (from the template) when work spans sessions, with a status line; when it lands, move anything lasting into a decision or a kept-current doc, add an outcome line, and move it to `plans/done/`. Never delete one.
-5. **Log entries are five to ten lines.** One file per month (`log/2026-12.md`), newest first.
-6. **Reports are frozen.** Fold their corrections into the kept-current docs once; the report stays as history.
-7. **About 300 lines per doc, at most.** Past that, split it or move history out. Logs and generated docs are exempt.
-8. **Paths in backticks are relative to `docs/`** unless they start with a repo name (`forge-ios/docs/…`) or `infra/`.
-9. **Start from a template** (`templates/`) for a plan, decision, log entry, research doc, or report.
-10. **End every session with a docs pass** on what it touched: status lines, links, the log entry, finished plans to `plans/done/`.
+5. **Reports are frozen.** Fold their corrections into the kept-current docs once; the report stays as history.
+6. **About 300 lines per doc, at most.** Past that, split it or move history out. Generated docs are exempt.
+7. **Paths in backticks are relative to `docs/`** unless they start with a repo name (`forge-ios/docs/…`) or `infra/`.
+8. **Start from a template** (`templates/`) for a plan, decision, research doc, or report.
+9. **End every session with a docs pass** on what it touched: status lines, links, finished plans to `plans/done/`. No session log (D-46): learnings and cross-repo notes go in the issue's closing comment, version bumps in release notes, open questions in issues.
 
 ## The layout in every repo (D-46)
 forge, forge-ios, forge-android, SlicerKit and ViewportKit share one layout and these rules. Each repo's `docs/README.md` maps its own docs and links here for the rules.
@@ -73,7 +71,6 @@ forge, forge-ios, forge-android, SlicerKit and ViewportKit share one layout and 
 | `docs/roadmap.md` | The repo's next work (forge's holds the cross-repo gates) |
 | `docs/decisions/` | One decision per file with an index (forge `D-nn`, SlicerKit `SK-nn`, forge-ios `FI-nn`), when the repo needs its own |
 | `docs/plans/`, `docs/plans/done/` | Plans with a status line; finished ones with an outcome line |
-| `docs/log/<yyyy-mm>.md` | Session entries, newest first; append only |
 | `docs/research/`, `docs/reports/` | Dated surveys; frozen reviews |
 
 **Checked automatically:** `tools/docs/check.py` (in forge) finds broken relative links, docs over 300 lines, plans and decisions without a status line, and finished plans still in `plans/`. It runs in each repo's CI through forge's reusable workflow `.github/workflows/docs-check.yml`; warnings for now, failures once the repos are clean. Run it locally with `python3 ~/Development/forge/tools/docs/check.py <repo>`.

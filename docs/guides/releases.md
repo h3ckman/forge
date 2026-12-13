@@ -18,7 +18,7 @@ Fixed: The G-code legend shows every line type on a phone.
 | **Fixed** | A bug is gone | `Fixed: Help pages no longer open blank.` |
 | **Under the hood** | Dependencies, build, CI, refactors, docs: worth listing for developers, left out of App Store text | `Under the hood: SlicerKit 0.1.1.` |
 
-Or the single word `none`, for changes nobody outside would notice (a typo in a plan, a log entry).
+Or the single word `none`, for changes nobody outside would notice (a typo in a plan, a docs rule).
 
 **Writing the line:** say what the person gets, not what the code does ("Slicing no longer stops at 99%", not "Fix race in progress callback"). Use one sentence in plain words, with no issue numbers (the tools add the PR link). For a library, the people are developers: name the API (`` New: `SlicingEngine.settingsSchema` lists every setting with its limits. ``).
 
