@@ -77,6 +77,8 @@ App actions (`perform`, `doIt`), events and facts are named here as their user p
 | `ai.forgeModel.offered`, `ai.forgeModel.downloadSize` | fact | Forge's own model can be offered here, and its download size as text. |
 | `printer.configured` | fact | A printer is selected (not export only). |
 | `printer.health.needsLook` | fact | The printer doctor has found something worth a look. |
+| `discover.openSources` | action | Settings › Discover › Sources over the current screen, to sign in to a site. |
+| `discover.needsSignIn` | fact | Other sites are offered and none is signed in; the sign-in card on Discover and Search waits for it. |
 | `printer.opened` | event | The Printer tab opened. |
 | `create.opened`, `create.modeChanged` | event | Create opened; its mode changed. |
 | `workspace.opened`, `slice.finished` | event | The Workspace opened; a slice finished. |
