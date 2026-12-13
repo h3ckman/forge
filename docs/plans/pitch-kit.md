@@ -1,6 +1,6 @@
 # Plan: a pitch kit, the whole plan as an executive summary and a deck ([h3ckman/forge#103](https://github.com/h3ckman/forge/issues/103))
 
-**Status:** in progress (agreed by Alex 2026-12-12; building) · **Updated:** 2026-12-12
+**Status:** in progress (built 2026-12-12; waiting for Alex to link the skill) · **Updated:** 2026-12-12
 
 **Goal:** an executive summary (PDF, two pages) and a deck (PPTX, about 15 slides) that tell Thingforge's whole plan: the vision, the problem, what's different, the pieces, the flow, where it stands, the roadmap, the business door and the brand. Both are built from Markdown in `docs/pitch/` by one command, and a `pitch` skill refreshes them at milestones, not on every PR.
 
@@ -33,7 +33,7 @@ One story, told twice: the deck for talking, the summary for reading. Each slide
 | 1 | **Thingforge: Make It Real.** The icon, the tagline, thingforge.app, "Alex Heck · Founder", the as-of date | [D-58](../decisions/D-58-thingforge-name.md), [`design/brand/`](../../design/brand/README.md) |
 | 2 | **From "I need a thing" to "it's printing", in one app.** The loop: scan or describe → printable model → slice on the device → print at home or away → a record of every version | [`overview.md`](../overview.md) › Vision |
 | 3 | **Today it's a computer, an SD card and three apps.** Today's workflow, and parts that fit something real mean CAD and calipers | [`overview.md`](../overview.md) › Why; [`summary.md`](../summary.md) › What it solves |
-| 4 | **Who it's for.** Makers with a home printer; people without one (export); developers (SlicerKit); OrcaSlicer's community (its engine on new platforms) | [`summary.md`](../summary.md) › What it solves; [`pitch.md`](../pitch.md) › By audience |
+| 4 | **Who it's for.** Makers with a home printer; people without one (export); developers (SlicerKit); OrcaSlicer's community (its engine on new platforms) | [`summary.md`](../summary.md) › What it solves; [`pitch/README.md`](../pitch/README.md) › By audience |
 | 5 | **What makes it different.** Six tiles: on device and private (D-24); all in one (D-24); any printer (D-39); no account (D-38); use as much or as little as you want (D-36); native on iPhone and iPad (D-25, D-29) | those decisions |
 | 6 | **Others slice on a phone; nobody does the whole loop.** Early Orca ports each carry their own engine build; nobody publishes the shared engine layer or one private, vendor-neutral app from idea to print | [`research/market-gaps.md`](../research/market-gaps.md) › verdict |
 | 7 | **Five tabs, one loop.** Discover · Create · Library · Printer · Search, each a sentence, with real app screenshots | [D-33](../decisions/D-33-discover-a-model-catalogue.md), [D-45](../decisions/D-45-create-camera-first-fused-capture.md), [D-12](../decisions/D-12-project-storage.md), [`flows.md`](../flows.md) |
@@ -44,7 +44,7 @@ One story, told twice: the deck for talking, the summary for reading. Each slide
 | 12 | **The road, gate by gate.** G1 ✓ → G2 → Beta on TestFlight → free App Store release → 1.0 → Android and the web; our own engine alongside | [`roadmap.md`](../roadmap.md) › Gates, Launch track, 1.0; D-43, D-40 |
 | 13 | **The business door.** Free store build with Orca now; our own engine becomes the store's engine; then a paid build, hosted conveniences, hardware kits, sponsorship; never SlicerKit. The moats: the name, the services, being what others build on. "Not legal advice" stays | [D-38](../decisions/D-38-a-commercial-path-for-the-apps.md), [D-51](../decisions/D-51-ai-providers-shared-instructions.md) › paid AI |
 | 14 | **The brand.** The name and why, the anvil and spark, the cooling palette, the tone; claimed domains and handles | [`design/brand/`](../../design/brand/README.md); [brand plan](thingforge-brand-and-release.md) |
-| 15 | **How it's made, and what's next.** One owner setting direction, Claude Code writing much of the code, every step tracked in GitHub; the next milestone and the ask for this audience | [`pitch.md`](../pitch.md) › Your part; D-37; [`roadmap.md`](../roadmap.md) |
+| 15 | **How it's made, and what's next.** One owner setting direction, Claude Code writing much of the code, every step tracked in GitHub; the next milestone and the ask for this audience | [`pitch/README.md`](../pitch/README.md) › Your part; D-37; [`roadmap.md`](../roadmap.md) |
 
 Speaker notes carry the detail and the links. An appendix slide lists the repos and decisions, for engineers only (repo names appear only as GitHub links there, D-58).
 
@@ -58,14 +58,14 @@ Speaker notes carry the detail and the links. An appendix slide lists the repos 
 | How it's built: the pieces, open and protected | [`summary.md`](../summary.md); D-23, D-32, D-40 |
 | Where it stands, and the road (a small gate table) | [`roadmap.md`](../roadmap.md); [`log/`](../log/) |
 | The business door | D-38 |
-| The brand, the team, links | [`design/brand/`](../../design/brand/README.md); [`pitch.md`](../pitch.md) › Your part |
+| The brand, the team, links | [`design/brand/`](../../design/brand/README.md); [`pitch/README.md`](../pitch/README.md) › Your part |
 
 ## Format and storage
 **Where:** `docs/pitch/`, linked from [`../README.md`](../README.md)'s doc map.
 
 | Path | What |
 |---|---|
-| `docs/pitch/README.md` | How to explain Thingforge to each audience: today's [`docs/pitch.md`](../pitch.md), moved here (`git mv`, links updated), plus what's in the kit and when it was last refreshed |
+| `docs/pitch/README.md` | How to explain Thingforge to each audience: today's `docs/pitch.md`, moved here (`git mv`, links updated), plus what's in the kit and when it was last refreshed |
 | `docs/pitch/deck.md` | The deck's source |
 | `docs/pitch/executive-summary.md` | The summary's source |
 | `docs/pitch/images/` and `NOTICE.md` | Every image the kit uses, each with its source, how it was made and its licence |
@@ -184,10 +184,10 @@ The optional ideas wait for Alex to pick; none is in this split.
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | This plan, agreed by Alex | forge#103 | done |
-| 2 | Tooling (session A) | forge#103 | not started |
-| 3 | Content (session B) | forge#103 | not started |
-| 4 | Integrate, build, look, merge | forge#103 | not started |
-| 5 | Alex links the skill; the first refresh at the next milestone | forge#103 | not started |
+| 2 | Tooling (session A): `tools/pitch/`, forge#107 | forge#103 | done |
+| 3 | Content (session B): `docs/pitch/`, forge#105 | forge#103 | done |
+| 4 | Integrate, build, look, merge (screens pulled after forge-ios#162) | forge#103 | done |
+| 5 | Alex links the skill and opens the deck in Keynote; the first refresh at the next milestone | forge#103 | not started |
 
 ## How we'll know it's done
 - `uv run tools/pitch/build.py` rebuilds both files from `docs/pitch/` in the sandbox, and `check.py` passes.
