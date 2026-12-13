@@ -8,8 +8,6 @@ author: Alex Heck · Founder
 
 ## Thingforge: Make It Real {layout=title}
 <!-- draws on: docs/decisions/D-58-thingforge-name.md, design/brand/README.md, docs/overview.md -->
-![The Thingforge icon: a steel anvil with a spark on graphite](images/icon-512.png)
-
 An all-in-one 3D-printing studio for iPhone and iPad, on device and private.
 
 thingforge.app
@@ -85,7 +83,7 @@ Find a model and print it.
 ![Discover's home on iPhone](images/discover-home-compact.png)
 ### Create
 Make a part, or scan an object.
-![Create on iPhone](images/create-compact.png)
+![Create on iPhone](images/create-typing-compact.png)
 ### Library
 Your projects and every version.
 ![Saving to Library on iPhone](images/library-save-compact.png)
@@ -140,8 +138,8 @@ Notes: Decided in D-32. It never blocks the app: Orca carries the beta. Its firs
 - OrcaSlicer 2.5.3 slices in the app, matching the desktop.
 - Discover: Featured, Originals, MyMiniFactory, Thingiverse.
 - Five tabs landing; TestFlight pipeline ready.
-### On the plate
-![A sliced plate on iPad](images/expanded-sliced.png)
+### In the app now
+![An Original in Discover, ready to open on the plate](images/discover-original-compact.png)
 
 Notes: The slide every refresh rewrites. G1 passed on 2026-12-11 with SlicerKit 0.1.0; 0.2.0 followed on 2026-12-12 with OrcaSlicer's error detail passed to apps. In the app, a plate slices on the device with OrcaSlicer 2.5.3, previews its G-code, and sends to the printer or exports with a slice record; golden tests match desktop Orca 2.5.3 on four models. The Ender 3 Pro runs Klipper on a Pi 5 set up by our scripts, and the Printer tab works against it; no print has been started from the app on the real printer yet. Discover signs in to MyMiniFactory and Thingiverse, tested live (D-59, still Proposed). The TestFlight pipeline is built and the Apple Developer Program enrolment is done; the public beta comes next. Log: https://github.com/h3ckman/forge/blob/main/docs/log/2026-12.md.
 

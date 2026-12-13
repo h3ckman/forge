@@ -1,6 +1,6 @@
 # Plan: a pitch kit, the whole plan as an executive summary and a deck ([h3ckman/forge#103](https://github.com/h3ckman/forge/issues/103))
 
-**Status:** in progress (agreed by Alex 2026-12-12; building) · **Updated:** 2026-12-12
+**Status:** in progress (built 2026-12-12; waiting for Alex to link the skill) · **Updated:** 2026-12-12
 
 **Goal:** an executive summary (PDF, two pages) and a deck (PPTX, about 15 slides) that tell Thingforge's whole plan: the vision, the problem, what's different, the pieces, the flow, where it stands, the roadmap, the business door and the brand. Both are built from Markdown in `docs/pitch/` by one command, and a `pitch` skill refreshes them at milestones, not on every PR.
 
@@ -184,10 +184,10 @@ The optional ideas wait for Alex to pick; none is in this split.
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | This plan, agreed by Alex | forge#103 | done |
-| 2 | Tooling (session A) | forge#103 | not started |
-| 3 | Content (session B) | forge#103 | not started |
-| 4 | Integrate, build, look, merge | forge#103 | not started |
-| 5 | Alex links the skill; the first refresh at the next milestone | forge#103 | not started |
+| 2 | Tooling (session A): `tools/pitch/`, forge#107 | forge#103 | done |
+| 3 | Content (session B): `docs/pitch/`, forge#105 | forge#103 | done |
+| 4 | Integrate, build, look, merge (screens pulled after forge-ios#162) | forge#103 | done |
+| 5 | Alex links the skill and opens the deck in Keynote; the first refresh at the next milestone | forge#103 | not started |
 
 ## How we'll know it's done
 - `uv run tools/pitch/build.py` rebuilds both files from `docs/pitch/` in the sandbox, and `check.py` passes.
