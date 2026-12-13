@@ -9,7 +9,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | Doc | For |
 |---|---|
 | [`summary.md`](summary.md) | The whole project in one page, to share: goal, principles, what it solves, layers and why they're split, status |
-| [`pitch.md`](pitch.md) | Explaining it by audience: what to say, which files to show, in what order |
+| [`pitch/`](pitch/README.md) | The pitch kit: explaining it by audience, the deck and the two-page executive summary (Markdown sources, built files), and when to refresh them |
 | [`overview.md`](overview.md) | Vision, principles, scope ladder, glossary |
 | [`roadmap.md`](roadmap.md) | Gates, phases, tasks, spikes, the 1.0 bar |
 | [`architecture.md`](architecture.md) | Principles, components, package boundaries, printer connectors, the hub API and the slicer engine contract |

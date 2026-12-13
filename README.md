@@ -38,7 +38,7 @@ flowchart LR
 ```
 
 ## Where to go next
-- **The whole project in one page** (to share): [`docs/summary.md`](docs/summary.md); explaining it to different people: [`docs/pitch.md`](docs/pitch.md)
+- **The whole project in one page** (to share): [`docs/summary.md`](docs/summary.md); explaining it to different people: [`docs/pitch/`](docs/pitch/README.md), with a deck and a two-page summary
 - **The plan in 5 minutes:** [`docs/overview.md`](docs/overview.md)
 - **What's decided and what's open:** [`docs/decisions/`](docs/decisions/README.md)
 - **What's next:** [`docs/roadmap.md`](docs/roadmap.md)

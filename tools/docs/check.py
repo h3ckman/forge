@@ -21,13 +21,15 @@ With --staged (the pre-commit hook) or --since REF (a pull request), also:
   log         code changed but the repo's log didn't
 
 Reads the files git tracks (so build output and ignored files are skipped). Links that leave the repo
-(side-by-side repos) and web links are not checked. Inside GitHub Actions the findings are also printed
+(side-by-side repos) and web links are not checked, nor `images/…` links listed in an `images.json` beside
+the doc (images a build pulls from another repo, as in docs/pitch). Inside GitHub Actions the findings are also printed
 as annotations. Python 3 standard library only.
 """
 from __future__ import annotations
 
 import argparse
 import fnmatch
+import json
 import os
 import re
 import subprocess
@@ -125,8 +127,20 @@ def check_links(root: Path, path: Path, lines: list[str], report) -> None:
                 resolved.relative_to(root)
             except ValueError:
                 continue  # another repo beside this one; not checkable here
-            if not resolved.exists():
+            if not resolved.exists() and not pulled_image(path, file_part):
                 report("link", path, n, f"broken link: {target}")
+
+
+def pulled_image(path: Path, target: str) -> bool:
+    """An image a build pulls from another repo, listed in an `images.json` beside the doc (docs/pitch)."""
+    manifest = path.parent / "images.json"
+    if not target.startswith("images/") or not manifest.exists():
+        return False
+    try:
+        entries = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return any(isinstance(e, dict) and e.get("file") == target.removeprefix("images/") for e in entries)
 
 
 def status_value(lines: list[str]) -> tuple[int, str] | None:
