@@ -63,6 +63,8 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 
 **Merge commit:** the PR's title and number, never the branch: `gh pr merge N --merge --subject "<PR title> (#N)"`.
 
+**Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (`gh pr merge N --auto --merge --subject "<PR title> (#N)"`, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check. Not for drafts, and not for anything on the *Ask Alex before* list.
+
 **Log entry:** `## yyyy-mm-dd: title ([h3ckman/<repo>#N](…))`, then Context · Changed · Findings · Next, five to ten lines.
 
 ## Templates (the single source)
