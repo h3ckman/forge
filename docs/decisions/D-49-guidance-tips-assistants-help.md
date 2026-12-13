@@ -1,6 +1,6 @@
 # D-49 · Guidance: tips, assistants and help, built once and reused
 
-**Status:** Proposed (Alex's direction, 2026-12-11) · **Updated:** 2026-12-11
+**Status:** Proposed (Alex's direction, 2026-12-11) · **Updated:** 2026-12-13 (a one-screen welcome)
 
 **The idea:** one guidance system for the whole app, built first, then used by whichever user paths need it. Guidance is **non-invasive**: it appears when it's useful, never blocks, can be dismissed, and can be turned off. The printer setup assistant (D-48) is one user of it, not a system of its own.
 
@@ -27,6 +27,8 @@
 3. **Optional links**, never required: profile and model sites (Printables, MakerWorld, Thingiverse) and sharing accounts, only when Forge has a feature that uses them, each with what it reads and stores.
 4. **A mini tour** of the four tabs, as tips on the real screens rather than slides.
 Apple's onboarding guidance applies: keep it short, let people start at once, and ask for permissions (camera, local network, photos) in context at first use, not up front. The welcome can be reopened from Settings › Help.
+
+**Update (2026-12-13, Alex): a one-screen welcome; setup where it's needed** ([h3ckman/forge-ios#196](https://github.com/h3ckman/forge-ios/issues/196), [#112](https://github.com/h3ckman/forge/issues/112); plan in forge-ios `docs/plans/first-launch.md`). Replaces point 2 of the first-launch path above and the welcome's setup steps described below. The welcome is **one screen** in Apple's own style: the app's icon, "Welcome to Thingforge", what Thingforge does as three rows (Discover, Create, Slice and print), the line "Nothing leaves this device unless you choose, and nothing needs an account" with Learn more, and one **Continue**. A full-screen sheet at compact width and a form sheet at regular width (D-25). Nothing is asked at launch, following the HIG's "defer setup": **AI** keeps its private default (Automatic: on-device models only) and Create offers Thingforge's model with its download size the first time AI would answer (D-51); the **printer** is set up from the Printer tab's empty state, where the local-network permission is asked; **tips** are on until Settings › Help › Show tips turns them off. The summary screen goes with the steps. The tour stays (point 4), opening with "Each tab works on its own" on Discover, and Settings › Help reopens the welcome. Why: Alex's direction to follow the round-2 first-launch mockups in spirit and Apple's guidelines where they differ; every default was already the private one, so the steps cost decisions and bought nothing (the first device test also found their buttons and footnotes too small). Points 1, 3 and 4 are unchanged.
 
 **Update (2026-12-11, Alex): names.** "Guidance" stays the umbrella (tips, walkthroughs, help). The step-by-step flows are **walkthroughs** (`WalkthroughSheet`, `design/components/walkthrough-sheet.md`), not "assistants": *assistant* is kept for AI (D-51), so the two never get confused in code, docs or the app. D-48's printer setup assistant is the printer setup walkthrough.
 

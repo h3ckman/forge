@@ -1,6 +1,6 @@
 # Walkthrough sheet
 
-_Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31); choices, hero opening and step rules in [#45](https://github.com/h3ckman/forge-ios/issues/45)). Android later, as a native sheet built to this spec._
+_Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31); choices, hero opening and step rules in [#45](https://github.com/h3ckman/forge-ios/issues/45); the hero with rows, as the one-screen welcome, in [#196](https://github.com/h3ckman/forge-ios/issues/196)). Android later, as a native sheet built to this spec._
 
 **Purpose:** a short task in steps, for jobs with choices (D-49). Examples: printer setup (D-48), the first slice, the first scan, calibration prints.
 
@@ -21,7 +21,7 @@ _Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https:
 - Nothing blocks: Close works at any step. Skipped steps are listed at the end.
 - **Choices:** a step that asks a question lists its answers as rows (symbol, title, explanation, detail such as a download size). Picking one runs its app action or opens the app's screen for it inside the sheet; once that works, the choice is recorded and the walkthrough moves on. The current choice shows a check mark, so a reopened walkthrough shows the settings as they are.
 - **Explain-only steps** have one button that moves on (`next`).
-- **Hero opening:** a first step with `style: hero` fills the screen: the walkthrough's mark in an accent halo that glows once (still with Reduce Motion), a large title, a badge line with the step's symbol, the message, and a big primary button over a quiet way out (`finishEarly`, "Just start"). No progress, no Close: the way out is the second button. It doesn't count in "Step 1 of 4".
+- **Hero opening:** a first step with `style: hero` is a welcome screen in the platform's own style: the app's icon (the walkthrough's `symbol` where there is none), a large title, the step's `rows` (symbol in the accent colour, a bold title and one secondary line each), the message under them in a smaller size with a **Learn more** link to the step's help, and one prominent button at the bottom (`next`, "Continue"), with a quiet way out under it only if the walkthrough has `finishEarly`. No progress, no Close. It doesn't count in "Step 1 of 4". A walkthrough whose only step is a hero ends when its button is pressed (no summary).
 - Steps and choices with a `when` rule appear only while it holds.
 - The end lists every step with its choice, done or skipped, under the walkthrough's `outro`, with its `footer` below.
 - Content comes from a walkthrough entry in `../app-guides/`.
@@ -30,4 +30,6 @@ _Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https:
 
 **Accessibility:** a step's title is a heading. The result of Do it for me is announced. Every control has a text label.
 
-**Used in:** the first-launch welcome (full screen on iOS, `welcome` in `../app-guides/`). Next: the printer setup walkthrough (D-48).
+**Presentation of a one-screen welcome:** a full-screen sheet at compact width, a form sheet at regular width (iPad, wide Split View), never chosen by device (D-25). It can't be swiped away; its button closes it. Reopened from Settings, the button reads **Done**.
+
+**Used in:** the first-launch welcome (one hero screen, `welcome` in `../app-guides/`). Next: the printer setup walkthrough (D-48).

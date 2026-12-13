@@ -112,7 +112,7 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [x] Printer doctor (D-50): portable checks (job end cause, heater glitches, MCU timing) over Moonraker logs and history; a summary card on failed jobs; preflight warnings; then AI questions over the findings (first checks, health status, job summary, preflight warning and log viewer: 2026-12-11, forge-ios#43; AI explanation later)
 - [x] App guides overlay, the first-launch welcome and the first tips (D-49, forge-ios#45)
 - [ ] The printer setup walkthrough (D-48); walkthroughs across real screens with the overlay; "what's new"
-- [x] First-launch welcome (D-49): skippable; what Thingforge is (private, on device); optional quick setup (AI model, printer, projects folder, tips); optional site links; mini tour as tips
+- [x] First-launch welcome (D-49): one screen in Apple's style, a form sheet on iPad; AI, printer and tips asked where they're first needed, not at launch (2026-12-13, forge-ios#196); optional site links; mini tour as tips
 - [ ] Printer setup assistant (D-48, on D-49's framework): checks recommended settings, explains, applies with consent (diff, backup, undo) or shows how; starts with the empty-discovery tip (forge-ios#27)
 - [ ] After 1.0: USB serial (Android OTG first; spike S18 for iPad USBDriverKit), ESP3D-style Wi-Fi boards
 
