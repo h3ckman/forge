@@ -33,7 +33,6 @@ Tips, walkthroughs and help pages as data, shared by every app (D-49). Apps rend
 | `actions` | A tip's buttons. Each has an `id`, a `title`, and exactly one of: `help` (a topic to open), `walkthrough` (an id to start), or `perform` (an app action by name). |
 | `help` | The topic the entry links to. |
 | `steps` | A walkthrough's steps: `id`, `title`, `message`, and optional `check` (a fact that is true when the step is already done), `doIt` (an app action for "Do it for me"), `help` (a topic for "Show me how"), and `skippable` (default true). |
-
 | `finishEarly` | A walkthrough's way out on its first step, such as "Just start". |
 | `outro` | A walkthrough's line above the summary at the end. |
 | `footer` | A walkthrough's line under the summary at the end, such as where new projects save and where to change it. |
@@ -43,8 +42,9 @@ Beyond `id`, `title`, `message`, `check`, `doIt`, `help` and `skippable`, a step
 
 | Field | Meaning |
 |---|---|
-| `style` | `standard` (default) or `hero`: the full-screen opening of a walkthrough like the welcome, with the entry's `symbol` as its mark, a large title and big buttons. It doesn't count in the progress. |
-| `symbol`, `badge` | A symbol for the step; on a hero step, with `badge`, a short line beside it ("Runs on your device"). |
+| `style` | `standard` (default) or `hero`: the opening of a walkthrough like the welcome, with the app's icon (or the entry's `symbol`) as its mark, a large title, its `rows`, the message, and one prominent button. It doesn't count in the progress. A walkthrough whose only step is a hero is a one-screen welcome. |
+| `rows` | On a hero step, what the app does as a list: each row has a `symbol`, a `title` and a one-line `message` (Apple's welcome-screen pattern). The step's `message` shows under them. |
+| `symbol`, `badge` | A symbol for the step; on a hero step without rows, `badge` is a short line beside it. |
 | `next` | The title of a button that just moves on, for a step that only explains. |
 | `choices`, `choiceFact` | Answers to pick from. Each has `id`, `title`, optional `message` and `symbol`, at most one of `perform` (an app action) or `opens` (an app screen that completes the choice, such as a printer form), optional `detail` (a fact whose text it shows, such as a download size) and optional `when`. The picked choice's id is stored in `choiceFact`; a step whose fact is set shows its current choice and counts as done. |
 | `footer` | A line under the step, such as where to change it later. |
@@ -68,13 +68,8 @@ App actions (`perform`, `doIt`), events and facts are named here as their user p
 | Name | Kind | Meaning |
 |---|---|---|
 | `guides.showTips`, `guides.hideTips` | action | Settings › Show tips on or off; handled by the app-guides layer itself. |
-| `ai.useForgeModel`, `ai.useDeviceModel`, `ai.off` | action | Settings › AI: Forge's on-device model, the device's own model, or no AI. |
 | `printer.exportOnly` | action | No printer: the Printer tab exports G-code. |
-| `printer.add` | screen | Find a printer on the network or enter it (`opens`). |
 | `welcome.seen` | fact | The welcome was closed, however; the tour's tips wait for it. |
-| `setup.ai`, `setup.printer`, `setup.tips` | fact | The welcome's choices, mirroring the current settings (`device`/`none`, `find`/`exportOnly`, `on`/`off`). |
-| `ai.deviceModel.available` | fact | The device's own model is ready (Apple Intelligence on iOS). |
-| `ai.forgeModel.offered`, `ai.forgeModel.downloadSize` | fact | Forge's own model can be offered here, and its download size as text. |
 | `printer.configured` | fact | A printer is selected (not export only). |
 | `printer.health.needsLook` | fact | The printer doctor has found something worth a look. |
 | `discover.openSources` | action | Settings › Discover › Sources over the current screen, to sign in to a site. |
@@ -86,7 +81,7 @@ App actions (`perform`, `doIt`), events and facts are named here as their user p
 The samples also use `printer.connected`, `printer.canEmergencyStop` and `printer.enableDiscovery`.
 
 ## Entries in use
-- `welcome`: the first-launch walkthrough (D-49): the intro, then AI, printer and tips, then the summary with where new projects save. It asks nothing about storage (D-12 rev 6).
+- `welcome`: the first-launch welcome (D-49): one screen, with what Thingforge does as three rows, the privacy line and Continue. It asks nothing: AI is offered the first time Create would use it, the printer from the Printer tab, and tips are on until Settings › Help › Show tips turns them off. Nothing about storage either (D-12 rev 6).
 - `tour.start`, `tour.projects` (Library), `tour.printer`: the tour, on the real tabs after the welcome.
 - `printer.exportOnly`, `printer.health`: the Printer tab, the printer doctor. When discovery finds nothing, Add a printer explains zeroconf in the screen itself rather than in a one-time tip, since it's needed every time (forge-ios#27).
 - `create.modes`, `create.aiControl` (spotlighted), `create.mode.<mode>`: Create.
