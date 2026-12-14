@@ -80,4 +80,4 @@ As of 2026-12-12: the Pi setup in `infra/pi` runs the printer; SlicerKit 0.1.0 w
 ## Using these docs with Claude Code
 `CLAUDE.md` sits at the repo root and this folder at `docs/`. Start every session with `/kickoff`: Claude reads the docs, checks them against the machine, and writes its own interpretation and plan (in plan mode) before building. Every session ends by updating the roadmap checkboxes and any decisions, and closing its issues with what it learned. The order of work across repos and the kickoff prompts: `guides/working-with-claude.md`.
 
-SlicerKit, SlicerKitOrca, and SlicerKitPrusa have their own `CLAUDE.md`, `/kickoff`, and docs. Run library work in a session there; when a change spans repos, add the others with `--add-dir` (and `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their `CLAUDE.md` loads).
+SlicerKit, SlicerKitOrca, and SlicerKitPrusa have their own `CLAUDE.md`, `/kickoff`, and docs. Run library work in a session there; when a change spans repos, run one session per repo (D-02).
