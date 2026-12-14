@@ -1,6 +1,6 @@
 # D-56 · One wgpu renderer for every 3D view; RealityKit only for AR
 
-**Status:** Decided (Alex, 2026-12-11; spike in [h3ckman/ViewportKit#9](https://github.com/h3ckman/ViewportKit/issues/9)) · **Updated:** 2026-12-11 · Plan: [wgpu-viewport](../plans/wgpu-viewport.md)
+**Status:** Decided (Alex, 2026-12-11; spike in [h3ckman/ViewportKit#9](https://github.com/h3ckman/ViewportKit/issues/9)) · **Updated:** 2026-12-13 · Plan: [wgpu-viewport](../plans/wgpu-viewport.md)
 
 **Why:** on the first device test (forge-ios `docs/reports/2026-12-11-first-device-test.md`) the RealityKit plate lagged while the wgpu-ready G-code view was smooth. D-52 and D-53 kept two renderers behind ViewportKit (RealityKit for models, wgpu for G-code), so every feature that touches both, such as a model ghost in the G-code view, lay-flat highlights or a print-bed scene, would be built twice. Android (Filament in D-53) and the web would each need a third model renderer.
 
@@ -14,7 +14,9 @@
 
 **Supersedes:** D-52's "RealityKit for models and a custom Metal renderer for G-code", and D-53's "model rendering stays native (RealityKit on Apple; Filament on Android)" and its "two renderers behind ViewportKit's renderer protocol". D-52's shared camera, gestures, home view and overlays stand. So do D-53's wgpu choice, its benchmark gate and the readers in Rust. VK-8 (ViewportKitRealityKit for the plate) narrows to AR.
 
-**Gate (as in D-53):** the wgpu plate replaces RealityKit in the app only when it is no worse on the plate benchmarks on the same devices: first frame, orbit, picking and memory with the small, 1M- and 5M-triangle models. The spike's simulator numbers are in the plan; device numbers come from the sample's Renderer Benchmark screen.
+**Gate (as in D-53, waived for the plate on 2026-12-13, below):** the wgpu plate replaces RealityKit in the app only when it is no worse on the plate benchmarks on the same devices: first frame, orbit, picking and memory with the small, 1M- and 5M-triangle models. The spike's simulator numbers are in the plan; device numbers come from the sample's Renderer Benchmark screen.
+
+**Update (2026-12-13): wgpu is the plate's default; the gate is waived.** Alex, on his own judgement of performance: "wgpu needs to be the default now, I always wanted that, we're good on performance." forge-ios draws the Prepare plate with wgpu on every install, new or existing (the old Developer picker's stored choice isn't carried over), and keeps RealityKit as a developer fallback behind Settings › Developer › Use RealityKit Plate, to compare the two or to recover ([h3ckman/forge-ios#218](https://github.com/h3ckman/forge-ios/issues/218), [h3ckman/forge#120](https://github.com/h3ckman/forge/issues/120)). The G-code preview already draws with wgpu by default (SlicerKit 0.2.0, Metal as its fallback). Still on RealityKit outside AR and capture: the Quick Look preview extension ([h3ckman/forge-ios#220](https://github.com/h3ckman/forge-ios/issues/220)). Removing the RealityKit plate and the switch: [h3ckman/forge-ios#219](https://github.com/h3ckman/forge-ios/issues/219).
 
 **Alternatives:**
 - **Keep RealityKit and fix the lag:** the lag is largely our own per-frame work, but RealityKit stays Apple-only. It would leave three model renderers (RealityKit, Filament, a web one) and no mixed model-plus-G-code view.
