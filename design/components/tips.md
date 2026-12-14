@@ -4,7 +4,9 @@ _Status: built in forge-ios with TipKit: one `Tip` struct per tip beside its scr
 
 **Purpose:** a one-line hint at the moment it helps, then gone (D-49). It never blocks a task.
 
-**Anatomy:** a compact card of a few lines: an optional symbol (in `color.accent`), a short title (subheadline, semibold), an optional message (footnote, secondary), up to two buttons as small links under the text, and a close button, on `color.surface` with `radius.l`. Never a large card: the tip sits beside or over the thing it explains and must leave it in view.
+**Anatomy:** a compact card of a few lines: an optional symbol (in `color.accent`), a short title (subheadline, semibold), an optional message (footnote, secondary), up to two buttons as small links under the text (the **text** role in `buttons.md`), and a close button, on `color.surface` with `radius.l`. Never a large card: the tip sits beside or over the thing it explains and must leave it in view.
+
+**One style:** every tip, inline or popover, on every screen, is drawn this way. No screen draws a tip card of its own or restyles one; a message that appears on two screens is one tip shown in both places (the sign-in card on Discover and Search is `discover.signIn`).
 
 **Placement:**
 - **Inline:** a card in the flow of a screen, beside or after the control it is about, so the control stays where it was (the first-slice tip sits under Preview and Export, not above them).

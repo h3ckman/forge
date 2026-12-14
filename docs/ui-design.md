@@ -96,6 +96,7 @@ These come cheap once the regions exist, and they're why the iPad version is wor
 
 ## Components
 The first four are built as specs every platform implements: forge `design/components/` (printer-state badge, slice summary, number entry, hold-to-confirm button).
+**Buttons, empty states and tips** follow one rule each, with the platform's own controls: a button's style and size come from its role (primary, secondary, text, all bordered buttons one size; `design/components/buttons.md`), an empty state has one primary button and text buttons (`empty-state.md`), and every tip has one style (`tips.md`).
 Feature views know nothing about where they sit. Containers arrange them per class and mode.
 | Component | Used in | Notes | Android / web later |
 |---|---|---|---|
