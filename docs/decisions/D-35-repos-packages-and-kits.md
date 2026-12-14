@@ -1,6 +1,6 @@
 # D-35 · Repos, packages, and the Kits
 
-**Status:** Decided (Alex, 2026-12-09; revised the same day; submodules decided 2026-12-11) · **Updated:** 2026-12-11
+**Status:** Decided (Alex, 2026-12-09; revised the same day; submodules decided 2026-12-11). **The repo layout and the 2026-12-11 parent-repo update are superseded by [D-62](D-62-one-repo-for-the-apps.md)** (2026-12-14): the apps move into `forge`, and the libraries stay their own repos without submodules. The rule for when something gets its own repo, the Kits and PrinterKit's plan stand. · **Updated:** 2026-12-14
 
 **When something gets its own repo:** only when all three hold: people outside Forge would want it on its own, it changes on its own schedule, and it's heavy or licensed differently. Until then it's a product inside a package. Extract when a second user appears, not before.
 
@@ -29,6 +29,8 @@ Licenses: D-23.
 **Update (2026-12-11, Alex): design lives in forge now.** Android is close, so the platform-neutral design files start in `forge/design/` (tokens, domain icons, component specs) instead of starting in forge-ios and moving later. forge-ios keeps `ForgeTokens` (generated from forge's tokens, the generated Swift committed so builds don't need forge) and `ForgeUI` (its native components).
 
 **Update (2026-12-11, Alex):** a fifth repo, **ViewportKit** (`h3ckman/ViewportKit`, MPL-2.0, `~/Development/ViewportKit`): the shared 3D viewport (D-52), a public library from the start. Dependencies point down: ViewportKit ← SlicerKit (G-code preview) ← forge-ios.
+
+*(Superseded 2026-12-14 by [D-62](D-62-one-repo-for-the-apps.md): the apps move into `forge`, and the libraries stay their own repos without submodules.)*
 
 **Update (2026-12-11, Alex): `forge` is the parent of all things, with the other repos as submodules** ([forge#35](https://github.com/h3ckman/forge/issues/35)). Forge is managed as one product suite: one checkout holds every repo, and settings, docs, design, AI content and tooling live once, at the top.
 - **What changes:** `forge` becomes the superproject; `forge-ios`, `forge-android`, SlicerKit and ViewportKit become submodules inside it. One clone (`--recurse-submodules`) gives the whole suite; Claude Code starts in `forge` and sees everything, with one set of settings (sandbox, permissions, skills) instead of one per repo. Docs, design tokens, guides content and AI instruction sets stay in `forge` and are read in place by the apps' sync scripts instead of through `../forge`.

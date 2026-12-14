@@ -1,6 +1,6 @@
 # D-21 · SlicerKit as its own repo
 
-**Status:** Decided (rev 4, Alex) · **Updated:** 2026-12-09
+**Status:** Decided (rev 4, Alex) · **Updated:** 2026-12-14
 
 **Why.** Nothing in the slicing engine is Forge-specific, and it's by far the heaviest build in the project (Boost, TBB, CGAL, libslic3r: about an hour from scratch). As its own package it gets a clean, app-agnostic API, its own tests and releases, and other apps can use it. Forge consumes a prebuilt binary, so Forge builds (and Claude Code sessions in Forge) never touch the C++ toolchain.
 
@@ -17,7 +17,7 @@
 - **Order:** finish the change in the packages, tag them (engine binaries through their CI), then move Forge's versions and commit Forge.
 - **Engine binaries are the only heavy release step.** Swift-only changes never need one; engine changes (an upstream update, a patch, an ABI change) go through that engine's CI workflow, which builds the binary and drafts the release for Alex to publish. Each engine folder's `engine.lock.json` plus a CI check stop `main` from pointing at a binary that doesn't match its inputs.
 
-**Why not a submodule:** it pins a commit just like `Package.resolved` does, but adds Git friction (recursive clones, detached HEADs, pushing the submodule before the parent). SwiftPM and Xcode already handle pinning and local overrides. *(2026-12-11: SlicerKit becomes a submodule of `forge` for working in one checkout (D-35 update); the app still builds against published releases, so this paragraph's point about pinning stands.)*
+**Why not a submodule:** it pins a commit just like `Package.resolved` does, but adds Git friction (recursive clones, detached HEADs, pushing the submodule before the parent). SwiftPM and Xcode already handle pinning and local overrides. *(A 2026-12-11 update to D-35 made SlicerKit a submodule of `forge`; [D-62](D-62-one-repo-for-the-apps.md) reversed that on 2026-12-14, so no submodule.)*
 
 **Cost:** an occasional engine-binary publish. Worth it for the build isolation alone.
 
