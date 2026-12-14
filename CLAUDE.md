@@ -41,7 +41,7 @@ Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `d
 - **Boundaries (`docs/architecture.md`):** dependencies point down only. `ForgeCore`, `PrinterKit`, and `ProjectFormat` stay portable (Foundation only; CI builds them on Linux). Only the app target imports engine packages; everything else sees `any SlicingEngine`. No slicer setting names in Thingforge code: they come from the engine's schema or SlicerKit's common settings.
 - **Shared contracts (D-29):** file formats have JSON Schemas and examples in `spec/`; design values come from tokens in forge `design/tokens/`; domain icons from `design/icons/`; shared component specs in `design/components/` (D-35).
 - **Slicer changes happen in the SlicerKit repo.** Use `Forge-dev.xcworkspace` in `forge-ios` (the app + `../forge` + `../SlicerKit`) to build them together, and read SlicerKit's `CLAUDE.md` first. Finish and tag the package (engine binaries through their CI; library releases are routine, see Releases), then move forge-ios's pinned version and commit there. Thingforge-specific logic (profiles, provenance, printer upload) stays in the app repos.
-- **Several repos in one session:** start in the repo you're changing and add others with `--add-dir ../SlicerKit`; set `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their `CLAUDE.md` loads.
+- **Several repos:** one session per repo (D-02). A session reads a sibling repo by path (`../SlicerKit`, `../forge-ios`) when it needs the context and writes only in its own; a change across repos is one linked PR per repo, coordinated by the orchestrating session.
 - **Native for the frequent path, link out for the long tail:** Klipper config, updates, and logs open Fluidd in an in-app browser.
 - **Contract first:** hub API changes start in `api/openapi.yaml`; regenerate the Swift client; then implement.
 - **Ship early (D-43):** small public betas over a late 1.0; developers at G1, makers on TestFlight, then a free App Store release under a new name. Claude drafts posts and changelogs; Alex posts.
@@ -63,7 +63,7 @@ Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `d
 
 ## Tech conventions
 ### iOS app (`forge-ios` repo, D-35)
-- The app's conventions (Xcode, SwiftUI, projects, Apple-only packages, slicing, networking, tests) live in `forge-ios/CLAUDE.md`. Work on the app starts there, with `--add-dir ../forge`.
+- The app's conventions (Xcode, SwiftUI, projects, Apple-only packages, slicing, networking, tests) live in `forge-ios/CLAUDE.md`. Work on the app runs in a session started there.
 
 ### Hub (`services/hub`)
 - Python 3.12+, `uv`, FastAPI, Pydantic v2, SQLite job table. Ruff, mypy, pytest.
