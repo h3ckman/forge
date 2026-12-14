@@ -1,6 +1,6 @@
 # D-02 · Repos side by side under `~/Development`
 
-**Status:** Decided (rev 4; SlicerKit as one repo, D-28; `forge-ios` split out, D-35). **Partly superseded by [D-62](D-62-one-repo-for-the-apps.md)** (2026-12-14): forge-ios and forge-android move into `forge` as `apps/ios` and `apps/android`; the libraries stay side by side. · **Updated:** 2026-12-14
+**Status:** Decided (rev 4; SlicerKit as one repo, D-28; `forge-ios` split out, D-35). Confirmed by [D-62](D-62-repos-stay-side-by-side.md) (2026-12-14): no monorepo, no submodules. · **Updated:** 2026-12-14
 
 - **`~/Development/forge`** → public GitHub repo: `docs/` (the plan for every repo), `infra/pi`, and later `services/hub` (with `api/openapi.yaml`), `apps/mac-helper`, `profiles/` (Alex's tuned Ender 3 Pro profiles), `catalog/`, `third_party/` (small vendored assets such as BOSL2), `tools/`.
 - **`~/Development/forge-ios`** → public GitHub repo for the iPhone and iPad app: the Xcode project, extensions, every Swift package the app uses for now (portable ones included), `spec/` and `design/`, the String Catalog (D-35).
