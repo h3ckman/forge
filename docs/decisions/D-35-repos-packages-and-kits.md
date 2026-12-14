@@ -1,6 +1,6 @@
 # D-35 · Repos, packages, and the Kits
 
-**Status:** Decided (Alex, 2026-12-09; revised the same day; submodules decided 2026-12-11). **The repo layout and the 2026-12-11 parent-repo update are superseded by [D-62](D-62-one-repo-for-the-apps.md)** (2026-12-14): the apps move into `forge`, and the libraries stay their own repos without submodules. The rule for when something gets its own repo, the Kits and PrinterKit's plan stand. · **Updated:** 2026-12-14
+**Status:** Decided (Alex, 2026-12-09; revised the same day; submodules decided 2026-12-11). **The 2026-12-11 parent-repo update is withdrawn by [D-62](D-62-repos-stay-side-by-side.md)** (2026-12-14), never carried out: the repos stay side by side, with no monorepo and no submodules. The rest stands. · **Updated:** 2026-12-14
 
 **When something gets its own repo:** only when all three hold: people outside Forge would want it on its own, it changes on its own schedule, and it's heavy or licensed differently. Until then it's a product inside a package. Extract when a second user appears, not before.
 
@@ -20,7 +20,7 @@ Everything else is app-internal.
 
 **When Android starts** (spike S13) or another consumer appears, the shared packages and `spec/`/`design/` move to `forge` (or their own repos) with their history (`git subtree`/`git filter-repo`), and the apps pin tagged releases. A release then lists the versions it was built with.
 
-~~**No submodules** (D-21).~~ Overturned 2026-12-11: `forge` becomes the parent repo with the others as submodules (update below). Until the move lands, local work across repos is `Forge-dev.xcworkspace` in `forge-ios` with `../SlicerKit` as a local package.
+**No submodules** (D-21, D-62). Local work across repos is `Forge-dev.xcworkspace` in `forge-ios`, with `../SlicerKit` as a local package.
 
 Licenses: D-23.
 
@@ -30,7 +30,7 @@ Licenses: D-23.
 
 **Update (2026-12-11, Alex):** a fifth repo, **ViewportKit** (`h3ckman/ViewportKit`, MPL-2.0, `~/Development/ViewportKit`): the shared 3D viewport (D-52), a public library from the start. Dependencies point down: ViewportKit ← SlicerKit (G-code preview) ← forge-ios.
 
-*(Superseded 2026-12-14 by [D-62](D-62-one-repo-for-the-apps.md): the apps move into `forge`, and the libraries stay their own repos without submodules.)*
+*(Withdrawn 2026-12-14 by [D-62](D-62-repos-stay-side-by-side.md), never carried out: the repos stay side by side, with no monorepo and no submodules.)*
 
 **Update (2026-12-11, Alex): `forge` is the parent of all things, with the other repos as submodules** ([forge#35](https://github.com/h3ckman/forge/issues/35)). Forge is managed as one product suite: one checkout holds every repo, and settings, docs, design, AI content and tooling live once, at the top.
 - **What changes:** `forge` becomes the superproject; `forge-ios`, `forge-android`, SlicerKit and ViewportKit become submodules inside it. One clone (`--recurse-submodules`) gives the whole suite; Claude Code starts in `forge` and sees everything, with one set of settings (sandbox, permissions, skills) instead of one per repo. Docs, design tokens, guides content and AI instruction sets stay in `forge` and are read in place by the apps' sync scripts instead of through `../forge`.
