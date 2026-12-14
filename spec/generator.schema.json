@@ -132,7 +132,7 @@
         }
       }
     },
-    "guide": { "type": "string", "description": "Id of the help article (design/app-guides) that explains this generator, for example lithophane" }
+    "guide": { "type": "string", "description": "Id of the help page that explains this generator, in each app's help (forge-ios App/Resources/Help), for example lithophane" }
   },
   "$defs": {
     "expression": {

@@ -1,6 +1,6 @@
 # Tips
 
-_Status: built in forge-ios `ForgeUI` with TipKit (`GuideTip`, `GuideTipView`, `guidePopoverTip`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31)). Android later, as a Forge component built to this spec._
+_Status: built in forge-ios with TipKit: one `Tip` struct per tip beside its screen, shown with `TipView` or `.popoverTip`, in ForgeUI's `CompactTipViewStyle` ([forge-ios#223](https://github.com/h3ckman/forge-ios/issues/223)). Android later, as a Forge component built to this spec._
 
 **Purpose:** a one-line hint at the moment it helps, then gone (D-49). It never blocks a task.
 
@@ -12,15 +12,15 @@ _Status: built in forge-ios `ForgeUI` with TipKit (`GuideTip`, `GuideTipView`, `
 The screen chooses which; the content doesn't.
 
 **Behaviour:**
-- A tip is eligible when its rule holds (`../app-guides/README.md`). The app evaluates rules on the device from its own events and facts.
-- An eligible tip shows up to `maxDisplayCount` times (once by default). Closing it or using a button ends it.
-- **Doing what it says ends it too.** The app ends a tip as soon as the person does what the tip explains (orbiting or selecting on the plate ends the gestures tip; opening the preview or the export ends the first-slice tip), so a tip never stays up, or comes back, after it has been acted on. On iOS: `AppGuides.acted(on:)`, TipKit's `.actionPerformed`.
-- Buttons open a help page, start an assistant, or ask the app to act.
-- Settings › **Show tips** hides every tip. Assistants and help pages stay.
+- A tip is eligible when its rule holds. Rules live with the tip in the app's code (on iOS, TipKit parameters and events) and are evaluated on the device.
+- An eligible tip shows once, unless it says otherwise. Closing it or using a button ends it.
+- **Doing what it says ends it too.** The app ends a tip as soon as the person does what the tip explains (orbiting or selecting on the plate ends the gestures tip; opening the preview or the export ends the first-slice tip), so a tip never stays up, or comes back, after it has been acted on. On iOS: `invalidate(reason: .actionPerformed)`.
+- Buttons open a help page or do something in the app; the screen showing the tip handles them.
+- Settings › **Show tips** hides every tip; **Reset tips** shows them again from the start. Help pages stay.
 - On iOS, TipKit handles display, frequency, and persistence, and Forge sets the style (`CompactTipViewStyle`: the compact card above).
 
 **States:** hidden (its rule doesn't hold, or tips are off), shown, ended (closed, acted on, or shown enough times).
 
 **Accessibility:** read as one element with its buttons. Reduce Motion is respected (the system's own transitions). It works at every layout class and text size.
 
-**Used in:** the tour after the welcome (Discover, Library, Printer), the export-only Printer tab, the printer doctor's first finding, Create's modes, the Workspace's gestures and first slice. Create's mode carousel and AI control use the spotlight overlay (`app-guides-overlay.md`).
+**Used in:** the tour after the welcome (Discover, Printer), the printer doctor's first finding, Create's goals, the Workspace's gestures and first slice, and signing in to sites in Discover and Search.
