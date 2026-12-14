@@ -12,12 +12,12 @@
 - **Distribution:** each engine binary is attached to its package's GitHub release (SwiftPM `binaryTarget(url:checksum:)`). SemVer, 0.x until the API settles.
 
 **How Forge uses it (updated rev 7; no submodule):**
-- **Day to day:** open `Forge-dev.xcworkspace` (committed in `forge-ios`, D-35), which holds the app project plus the local `../SlicerKit` checkout. A local package with the same name overrides the GitHub dependency, so edits build together immediately. Claude Code: start in the repo you're changing and add the others with `--add-dir`, with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` (`guides/working-with-claude.md`).
+- **Day to day:** open `Forge-dev.xcworkspace` (committed in `forge-ios`, D-35), which holds the app project plus the local `../SlicerKit` checkout. A local package with the same name overrides the GitHub dependency, so edits build together immediately. Claude Code: one session per repo; a session reads the other repo by path and writes only in its own (D-02, `guides/working-with-claude.md`).
 - **What Forge commits:** **published versions** (`upToNextMinor` from 0.1.0) of SlicerKit and each engine package, never `main` (D-31); `Package.resolved` (committed) pins the exact versions; CI resolves strictly from it.
 - **Order:** finish the change in the packages, tag them (engine binaries through their CI), then move Forge's versions and commit Forge.
 - **Engine binaries are the only heavy release step.** Swift-only changes never need one; engine changes (an upstream update, a patch, an ABI change) go through that engine's CI workflow, which builds the binary and drafts the release for Alex to publish. Each engine folder's `engine.lock.json` plus a CI check stop `main` from pointing at a binary that doesn't match its inputs.
 
-**Why not a submodule:** it pins a commit just like `Package.resolved` does, but adds Git friction (recursive clones, detached HEADs, pushing the submodule before the parent). SwiftPM and Xcode already handle pinning and local overrides. *(A 2026-12-11 update to D-35 made SlicerKit a submodule of `forge`; [D-62](D-62-repos-stay-side-by-side.md) reversed that on 2026-12-14, so no submodule.)*
+**Why not a submodule:** it pins a commit just like `Package.resolved` does, but adds Git friction (recursive clones, detached HEADs, pushing the submodule before the parent). SwiftPM and Xcode already handle pinning and local overrides.
 
 **Cost:** an occasional engine-binary publish. Worth it for the build isolation alone.
 
