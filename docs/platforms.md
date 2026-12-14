@@ -37,7 +37,7 @@ Every app follows D-36: each feature works on its own and in any combination, so
 6. **Engine logic stays in the engines.** Settings schemas, profile resolution, and statistics come from the engine's C++ shim, so every platform shows the same settings with the same labels and limits.
 7. **Shared vocabulary has no platform names.** Specs and tokens say *sheet*, *inspector*, *canvas*, *progress surface*, never `UISheetPresentationController` or `ModalBottomSheet`.
 8. **Strings have one source.** The String Catalog (in `forge-ios` for now, D-35) is the source of truth; a script exports Android and web string files when those apps exist, and the catalog moves to `forge` then.
-9. **One repo per app; shared code moves out when it's shared (D-35).** `design/` (tokens, icons, component specs) already lives in `forge` (2026-12-11). The portable packages and `spec/` still live in `forge-ios` with the only app; when Android starts, they move to `forge` (or their own repos) and both apps pin tagged releases. No submodules.
+9. **One repo for the apps (D-62).** The apps live in `forge` (`apps/ios`, `apps/android`, later `apps/web`), beside the `design/`, `spec/`, catalogue and AI content they share and read in place. The libraries (SlicerKit, ViewportKit, OrcaCore) stay their own repos, and the apps pin their released versions. A package inside `forge` moves to its own repo only by D-35's rule. No submodules.
 
 ## Android, when it comes
 The app's own plan lives in `forge-android` (`docs/app-structure.md`, `docs/architecture.md`); this section stays the shared summary.
