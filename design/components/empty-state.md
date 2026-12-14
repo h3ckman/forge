@@ -11,7 +11,7 @@ _Status: built in forge-ios with the system's `ContentUnavailableView` and `acti
 
 **Behaviour:** the primary action is the most likely way out (Choose G-code… on Printer, Find a Model in Library, Add Model… on the plate). The others are alternatives (Set Up a Printer, Import a File, Learn More). A loading state may show a progress indicator in place of the symbol.
 
-**Sizes:** the same at every layout class: the primary button at the regular size (34 pt), set on the button so the empty-state view doesn't shrink it to small. Over a canvas (the empty plate) the empty state sits on a material panel so the bed's lines don't run through the text.
+**Sizes:** the same at every layout class: the primary button at the app's one button size (`buttons.md`), the platform's own size for an empty state's actions. Over a canvas (the empty plate) the empty state sits on a material panel so the bed's lines don't run through the text.
 
 **Accessibility:** the system's reading order: title, description, then the actions. At accessibility text sizes it scrolls rather than clips.
 
