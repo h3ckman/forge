@@ -94,9 +94,23 @@ These come cheap once the regions exist, and they're why the iPad version is wor
 - **Keyboard and pointer:** ⌘O import, ⌘R slice, ⌘P print, ⌘E export, ⌘1–5 modes, space toggles Prepare/Preview, arrows nudge the selection, ⌘Z undo. Commands appear in the iPad menu bar. Hover highlights, context menus, drag and drop from Files and between windows.
 - **Apple Pencil:** precise gizmo drags while fingers orbit the camera; double-tap or squeeze cycles move, rotate, and scale; hover preview on supported iPads; later, painting supports and seams, and sketching.
 
+## Words people read
+One word for each thing, on every screen, in help and in Shortcuts (forge-ios#227). Code and folder names may differ (`Workspace`, `ProjectsStore`); what people read doesn't.
+
+| Word | Means | Not |
+|---|---|---|
+| **Library** | The tab, and everything it holds: folders, projects and files | "Projects" as a place |
+| **Project** | A folder holding a model and what was made from it: prints, captures | |
+| **Model** | A 3D file you can print: STL, 3MF, OBJ | "part" (except Create's *Part* goal), "object" (except one item on the plate) |
+| **Print** | A sliced file ready for the printer (G-code), and printing it | "slice" as a noun |
+| **Capture** | What Create's camera kept: photos, sizes, a walk-around | "scan" for the files |
+| **The plate** | Where models are arranged, sliced, previewed and sent: *Open on the Plate*, *New Plate* | "Workspace" |
+
+Each kind keeps one symbol: a project `folder`, a model `cube`, a print and slicing `square.stack.3d.up`, a capture `camera`, a new plate `square.dashed`.
+
 ## Components
 The first four are built as specs every platform implements: forge `design/components/` (printer-state badge, slice summary, number entry, hold-to-confirm button).
-**Buttons, empty states and tips** follow one rule each, with the platform's own controls: a button's style and size come from its role (primary, secondary, text, all bordered buttons one size; `design/components/buttons.md`), an empty state has one primary button and text buttons (`empty-state.md`), and every tip has one style (`tips.md`).
+**Buttons, empty states and tips** follow one rule each, with the platform's own controls: a button's style comes from its role (primary, secondary, text) and its size from whether it fills its column (large) or sits at its own width (one small size; `design/components/buttons.md`), an empty state has one primary button and text buttons (`empty-state.md`), and every tip has one style (`tips.md`).
 Feature views know nothing about where they sit. Containers arrange them per class and mode.
 | Component | Used in | Notes | Android / web later |
 |---|---|---|---|

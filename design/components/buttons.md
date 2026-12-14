@@ -4,7 +4,7 @@ _Status: built in forge-ios `ForgeUI` (`actionButton(_:)`, [forge-ios#221](https
 
 **Purpose:** one size and style for each job a button does, so a button looks the same on every screen.
 
-**Rule:** buttons are the platform's own, styled only by role. No custom frames, padding, fills or capsules to change a button's size; the size comes from the platform's control sizes. A button may stretch to the width of its column (`frame(maxWidth: .infinity)` on its label); its height stays the role's.
+**Rule:** buttons are the platform's own, styled only by role and by whether they fill their column. No custom frames, padding, fills or capsules to change a button's size; the size comes from the platform's control sizes.
 
 | Role | What it's for | iOS |
 |---|---|---|
@@ -12,10 +12,13 @@ _Status: built in forge-ios `ForgeUI` (`actionButton(_:)`, [forge-ios#221](https
 | **Secondary** | Any other bordered button: beside a primary one, a card's actions when none leads, a button in a row (Print Again, a site's Sign In), choice chips. | `.actionButton(.secondary)`: `.bordered` |
 | **Text** | Other actions under a primary one in an empty state, and links in tips: Set Up a Printer, Learn More, Import a File. | A plain `Button` or `NavigationLink`, no style: the system draws it as text |
 
-**One size:** every bordered button is the size the platform gives a button in an empty state: on iOS `ContentUnavailableView`'s default, which is `.controlSize(.small)` (28 pt high on iPhone at the default text size). Alex chose it on 2026-12-13 ([forge#121](https://github.com/h3ckman/forge/issues/121)) over regular (34 pt) and large (50 pt), comparing the Printer and Library empty states. iOS sets the size on the button, not by inheriting it: `ContentUnavailableView` draws its actions small but pages draw them regular, so a button that took its container's size would differ between an empty state and a page.
+**Two sizes, by width** ([forge-ios#227](https://github.com/h3ckman/forge-ios/issues/227)):
+- **At its own width** (in a row, beside another, in an empty state), a bordered button is the one small size below.
+- **Filling its column** (a page's or sheet's lead actions on a phone: *Open on the Plate* and *Add to Library* on a model page, *Slice* and *Print…* on the plate, *Make It* in Create, the welcome's *Continue*), it's the platform's **large** size (50 pt on iPhone), as Apple's own full-width buttons are. A 28 pt bar across the screen reads as cramped. On iOS: `.actionButton(.primary, fillsWidth: true)`, which stretches the button (`buttonSizing(.flexible)`) and sets `.controlSize(.large)`. On a wide window the same actions sit at their own width and are small.
+
+**The small size:** every bordered button at its own width is the size the platform gives a button in an empty state: on iOS `ContentUnavailableView`'s default, which is `.controlSize(.small)` (28 pt high on iPhone at the default text size). Alex chose it on 2026-12-13 ([forge#121](https://github.com/h3ckman/forge/issues/121)) over regular (34 pt) and large (50 pt), comparing the Printer and Library empty states. iOS sets the size on the button, not by inheriting it: `ContentUnavailableView` draws its actions small but pages draw them regular, so a button that took its container's size would differ between an empty state and a page.
 
 **Exceptions, each the platform's own convention:**
-- **Walkthrough and welcome sheets** (`walkthrough-sheet.md`): the full-width buttons pinned under the content are large (50 pt), as in Apple's own welcome screens.
 - **Over the camera or the plate:** Liquid Glass buttons (`.glass`, `.glassProminent`), sized for the capture screen as Apple's camera does; Create's camera keeps its own.
 - **Toolbars** take the toolbar's size.
 - **Destructive actions that can't be undone** use the hold-to-confirm button (`hold-to-confirm-button.md`).
