@@ -1,6 +1,6 @@
 # Walkthrough sheet
 
-_Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31); choices, hero opening and step rules in [#45](https://github.com/h3ckman/forge-ios/issues/45); the hero with rows, as the one-screen welcome, in [#196](https://github.com/h3ckman/forge-ios/issues/196)). Android later, as a native sheet built to this spec._
+_Status: not built now. forge-ios had a `WalkthroughSheet` driven by shared content ([forge-ios#31](https://github.com/h3ckman/forge-ios/issues/31), [#45](https://github.com/h3ckman/forge-ios/issues/45)); it went with that content in [forge-ios#223](https://github.com/h3ckman/forge-ios/issues/223), and the welcome is its own SwiftUI screen. The printer setup walkthrough (D-48) will build to this spec in code. Android later, as a native sheet._
 
 **Purpose:** a short task in steps, for jobs with choices (D-49). Examples: printer setup (D-48), the first slice, the first scan, calibration prints.
 
@@ -24,7 +24,6 @@ _Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https:
 - **Hero opening:** a first step with `style: hero` is a welcome screen in the platform's own style: the app's icon (the walkthrough's `symbol` where there is none), a large title, the step's `rows` (symbol in the accent colour, a bold title and one secondary line each), the message under them in a smaller size with a **Learn more** link to the step's help, and one prominent button at the bottom (`next`, "Continue"), with a quiet way out under it only if the walkthrough has `finishEarly`. No progress, no Close. It doesn't count in "Step 1 of 4". A walkthrough whose only step is a hero ends when its button is pressed (no summary).
 - Steps and choices with a `when` rule appear only while it holds.
 - The end lists every step with its choice, done or skipped, under the walkthrough's `outro`, with its `footer` below.
-- Content comes from a walkthrough entry in `../app-guides/`.
 
 **Layout:** one readable column, up to 600 pt wide, at every layout class. The buttons are standard system buttons at the large size, one per row at the column's full width: the main action (prominent) first, then the others (bordered), then Skip (borderless). Footers, choice explanations and the progress line use footnote and subheadline sizes, never caption.
 
@@ -32,4 +31,4 @@ _Status: built in forge-ios `ForgeUI` (`WalkthroughSheet`, [forge-ios#31](https:
 
 **Presentation of a one-screen welcome:** a full-screen sheet at compact width, a form sheet at regular width (iPad, wide Split View), never chosen by device (D-25). It can't be swiped away; its button closes it. Reopened from Settings, the button reads **Done**.
 
-**Used in:** the first-launch welcome (one hero screen, `welcome` in `../app-guides/`). Next: the printer setup walkthrough (D-48).
+**Used in:** the first-launch welcome follows the hero opening and its presentation. Next: the printer setup walkthrough (D-48).

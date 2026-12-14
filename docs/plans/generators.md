@@ -122,7 +122,7 @@ No work planned until the simple generators have shipped and been printed (2026-
 - Dots: domed (spherical caps), base 1.5 mm, height 0.8 mm (inside ADA's 0.6–0.9), 2.4 mm apart in a cell, 6.6 mm cell to cell, 10 mm line to line (all mid-range of ADA 703.3.1). Printing upright (vertical) reads better than flat (CHI '24); the generator offers both, default upright with a stand.
 
 ## 6. Lithophanes
-**The guide** (an app guide, D-49: `design/app-guides/lithophane`, opened from the generator's ⓘ and from Search):
+**The guide** (a help page, D-49: `lithophane` in each app's help, forge-ios `App/Resources/Help/`, opened from the generator's ⓘ and from Search):
 > A lithophane is a photo made of plastic thickness. Where the picture is dark the panel is thick and blocks light; where it's light the panel is thin and glows. With nothing behind it, it looks like a plain white relief; hold it to a window or put a light behind it and the photo appears. They were carved in porcelain in the 1800s; a 3D printer makes them from any photo.
 > **For a good one:** a photo with clear contrast and a simple background; white or natural PLA (colours and silk scatter light); printed standing up, slowly, at 0.12 mm layers, solid (100% infill); a light 2–5 cm behind it. Try a small one first.
 
