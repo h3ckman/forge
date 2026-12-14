@@ -43,7 +43,7 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 **SlicerKit, second session:**
 > Run /kickoff. Plan M0 track B in plan mode: the package skeleton, `SKTestEngine`, JSON Schemas for the ABI documents, Linux and simulator CI. Say what you'd change in `abi/sk_engine.h` and why. Keep the core independent of `engines/`.
 
-**Forge, Phase 1** (start in `forge-ios`, with `--add-dir ../forge`):
+**Forge, Phase 1** (start in `forge-ios`; read `../forge` by path):
 > Run /kickoff. Plan Phase 1 in plan mode: the app skeleton and its packages in `forge-ios` (portable ones built on Linux, D-35), the Moonraker client (spike S4), the ProjectFormat / ProjectStore split, the adaptive shell (Discover · Create · Projects · Printer + Search, D-33) with the four layout classes, design tokens and `spec/`. Flag anything that conflicts with SlicerKit's docs.
 
 **Any later session:**
@@ -58,7 +58,7 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 
 ## Tools worth using
 - **Plan mode** for the interpretation; **subagents** for research that would flood the context (reading an upstream slicer's source tree).
-- **Several repos at once:** start in the repo you're changing and add the other with `--add-dir ../SlicerKit` (or `../forge`). Set `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so their `CLAUDE.md` files load too; by default they don't.
+- **Several repos at once:** one session per repo (D-02). A session reads the other repo by path (`../SlicerKit`, `../forge`) and writes only in its own; a change across repos is one linked PR per repo.
 - **The Claude agent in Xcode** (Xcode 26.3 and later) for SwiftUI work: it can capture Xcode Previews to check what it built. Claude Code in the terminal for scripts, builds, CI, and docs.
 - **The claude.ai Project** holds the same docs for chat sessions. After a large doc change in a repo, sync the Project (or ask a chat session to).
 
