@@ -90,7 +90,7 @@
 The kit should mostly keep working on new iOS releases, and only new things should need work. How (details at the end of [the Gallery spec](phase-0/gallery.md)):
 - **Compose Apple's parts:** controls, styles, colours, type and glass, so the kit picks up Apple's restyles.
 - **Copy none of Apple's sizes** into tokens, and use concentric shapes.
-- **The System theme** points every role at iOS's own colour.
+- **One accent, everything else iOS's own:** the app sets its AccentColor and nothing more, so iOS's colors keep up with Apple's restyles.
 - **One wrapper of ours** around each API likely to change.
 - **Nothing fragile,** and deprecations fail the build.
 - **Patterns describe intent,** so a native replacement can slot in behind the same API.
@@ -120,12 +120,13 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 - The PR merges.
 
 ## 0b · Themes, complexions, patterns and scenes
-1. **Themes:**
-   - System: iOS's own colours, nothing set;
-   - Thingforge: from forge's tokens.
+1. **Theming the native way** (Alex, 2026-12-15: "go native"). There's no theme engine in the app:
+   - Thingforge's ember is the app's AccentColor, in the asset catalog;
+   - iOS's own colors handle text, backgrounds and separators;
+   - product colors (printer and job states, the heat scale, chart colors) come straight from ForgeTokens as named colors.
 
-   The role names and theme classes start from #139's `roles.tokens.json`.
-2. **Complexions:** two or three candidates as token sets. Each sets colour, type (the Type lab's choices) and density (compact, regular or roomy spacing). Each is a switch in the Gallery, with a contact sheet per complexion showing every pattern.
+   The Gallery keeps System beside Thingforge as a preview, a tint on its stage.
+2. **Complexions:** two or three candidates, as previews in the Gallery only. Once Alex picks one, its values become plain tokens and the others are deleted. Each sets colour, type (the Type lab's choices) and density (compact, regular or roomy spacing). Each is a switch in the Gallery, with a contact sheet per complexion showing every pattern.
 3. **The twenty-two starter pattern families** in the spec, about 100 variants. The ones on the [catalog](phase-0/pattern-catalog.md)'s "needed soon" list come first.
 4. **The ten scenes,** with live sample data.
 5. **Symbols:**
@@ -511,7 +512,7 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
 | Section | Change |
 |---|---|
 | 01 Design system from code | **Replaced** by the kit and the Gallery (D-63). What's left goes to 0b: ForgeTokens' themes and theme classes |
-| 02 Themes and appearance | **Moves into 0b:** the System and Thingforge themes, and the complexion picked in the Gallery |
+| 02 Themes and appearance | **Moves into 0b:** the app's AccentColor and product colors from tokens, the native way, and the complexion picked in the Gallery, which becomes tokens |
 | 03 Type, icons, motion | Symbols, motion and haptics are in Phase 0, on the Gallery's Foundations page. Type is iOS's text styles |
 | 04 Words | Unchanged. The glossary also goes into the Gallery's sample text |
 | 05 Create | Its patterns (floating glass controls, overlays, the builder steps) start in 0b; its screens are built in Phase 2 |

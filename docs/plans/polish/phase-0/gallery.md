@@ -374,7 +374,7 @@ Twenty-two families with about 100 variants. Each was chosen because a Thingforg
       - status badges, the Live Activity and widgets use the color to tell printers apart;
       - the printer's page shows the hero under glass at the top;
       - nothing overrides the theme's controls or text colors;
-    - **optional:** a printer gets a color and art picked from its name, and people can ignore all of it. App-wide, people can also choose the theme: System, Thingforge, or Filament, where the accent follows the loaded filament's color (polish section 02);
+    - **optional:** a printer gets a color and art picked from its name, and people can ignore all of it. If we ever let people pick an app-wide accent (the Filament idea, where it follows the loaded filament's color; polish section 02), it's one tint at the root, not a theme engine;
     - **Used by:** printer setup and settings, the Printer tab with several printers, and Library's projects later.
 21. **Profile and account,** drawing on Alex's private Design references:
     - signed out, signing in, signed in with an avatar, syncing, and an error;
@@ -482,7 +482,7 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
 The kit should mostly keep working on new iOS releases, and only new things should need work. How:
 - **Compose, don't redraw.** Use Apple's controls, styles (`.glass`, `.borderedProminent`), semantic colours, text styles, materials and glass (`glassEffect`), and SF Symbols by name. When iOS restyles them, the kit inherits the change.
 - **No copied metrics.** Never put Apple's sizes (bar heights, insets, radii) in our tokens; let containers size themselves, and use concentric shapes. Our tokens are only for our own things: the brand, printer states, the heat scale, and the spacing inside our patterns.
-- **Our values as roles.** The System theme points every role at iOS's own colour, so it follows iOS. Themes set only their hooks.
+- **One accent, everything else iOS's own.** The app sets its AccentColor; text, backgrounds and controls use iOS's own colors, so they follow iOS. Our product colors are named colors in ForgeTokens.
 - **One wrapper per moving part.** APIs likely to change sit behind one small modifier of ours, with any `#available` branches inside it. A change in iOS is then a change in one place.
 - **Nothing fragile:** no reaching into UIKit's view hierarchy, no private API, no pixel assumptions.
 - **Deprecations fail the build** in ForgeUI and the Gallery, so a new SDK's deprecations show up at once.
