@@ -53,7 +53,8 @@ A child knows only its brief. Write it from facts checked now (git log, status, 
   - a self-review of its own diff (the `code-review` skill at medium), with what it finds fixed;
   - the repo's `./scripts/check.sh` passing (`check-before-stop` runs it too);
   - the report on its issue and the PR body;
-  - a short message to the coordinator that links to the work (commits, PR, issue comment) rather than pasting it.
+  - a short message to the coordinator that links to the work (commits, PR, issue comment) rather than pasting it;
+- whether the child has work left after its PR merges (part B of a rollout, a second PR). If it does, see "Auto-archive" below.
 
 - **Keep every brief** in `~/.claude/briefs/<family>/<short name>.md`. It's local and never committed, so a full refresh or a replacement session gets the same brief.
 
@@ -94,6 +95,12 @@ Run the `child-handback` skill every time a child's turn ends or it messages. In
   - archive the child, with Alex's OK or by auto-archive;
   - delete its merged branch, and put its worktree on the wave's clean-up list;
   - retarget anything stacked on it.
+
+## Auto-archive
+Alex keeps "auto-archive after PR merge" on: the app archives a session as soon as its PR merges, and messages to an archived session aren't delivered.
+- **A child with work after its merge** is told so in its brief. Before it merges, it sends the coordinator its report and what comes next, so nothing it knows is lost when it's archived.
+- **The coordinator unarchives it** (`unarchive_session`) when it has more to do, then sends the next step. A message that comes back "archived" means exactly this: unarchive, then send it again.
+- **A child that starts sessions of its own** tells them the same, since each one is archived when its own PR merges.
 
 ## Stuck, failing or drifting
 - **What counts:** a child ends on an error, repeats the same failure three times, or wanders outside its folders or scope.
