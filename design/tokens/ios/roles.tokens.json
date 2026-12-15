@@ -1,0 +1,735 @@
+{
+  "$description": "SPDX-License-Identifier: CC-BY-4.0. Thingforge's semantic roles for iOS (design/systems/ios/), each with its Theme Contract class in forge.contract (brand-hook: a theme sets it; app-surface: a theme may change it; platform-locked: follows iOS, never themed) and the SwiftUI it maps to in forge.sdk. Apple's values here come only from public sources, named in forge.source; roles that follow a system colour SwiftUI resolves at run time alias forge's own tokens. forge-ios's generator reads only the top-level files, so this file changes no Swift until Phase 3.",
+  "apple": {
+    "$type": "color",
+    "red": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          0.2196,
+          0.2353
+        ],
+        "alpha": 1,
+        "hex": "#ff383c"
+      },
+      "$description": "System red: SwiftUI `Color.red`, UIKit `UIColor.systemRed`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.2588,
+              0.2706
+            ],
+            "alpha": 1,
+            "hex": "#ff4245"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.9137,
+              0.0824,
+              0.1765
+            ],
+            "alpha": 1,
+            "hex": "#e9152d"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.3804,
+              0.3961
+            ],
+            "alpha": 1,
+            "hex": "#ff6165"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "orange": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          0.5529,
+          0.1569
+        ],
+        "alpha": 1,
+        "hex": "#ff8d28"
+      },
+      "$description": "System orange: SwiftUI `Color.orange`, UIKit `UIColor.systemOrange`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.5725,
+              0.1882
+            ],
+            "alpha": 1,
+            "hex": "#ff9230"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.7725,
+              0.3255,
+              0.0
+            ],
+            "alpha": 1,
+            "hex": "#c55300"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.6275,
+              0.3373
+            ],
+            "alpha": 1,
+            "hex": "#ffa056"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "yellow": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          0.8,
+          0.0
+        ],
+        "alpha": 1,
+        "hex": "#ffcc00"
+      },
+      "$description": "System yellow: SwiftUI `Color.yellow`, UIKit `UIColor.systemYellow`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.8392,
+              0.0
+            ],
+            "alpha": 1,
+            "hex": "#ffd600"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.6314,
+              0.4157,
+              0.0
+            ],
+            "alpha": 1,
+            "hex": "#a16a00"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.9961,
+              0.8745,
+              0.2627
+            ],
+            "alpha": 1,
+            "hex": "#fedf43"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "green": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.2039,
+          0.7804,
+          0.349
+        ],
+        "alpha": 1,
+        "hex": "#34c759"
+      },
+      "$description": "System green: SwiftUI `Color.green`, UIKit `UIColor.systemGreen`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.1882,
+              0.8196,
+              0.3451
+            ],
+            "alpha": 1,
+            "hex": "#30d158"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.5373,
+              0.1961
+            ],
+            "alpha": 1,
+            "hex": "#008932"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.2902,
+              0.851,
+              0.4078
+            ],
+            "alpha": 1,
+            "hex": "#4ad968"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "mint": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0,
+          0.7843,
+          0.702
+        ],
+        "alpha": 1,
+        "hex": "#00c8b3"
+      },
+      "$description": "System mint: SwiftUI `Color.mint`, UIKit `UIColor.systemMint`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.8549,
+              0.7647
+            ],
+            "alpha": 1,
+            "hex": "#00dac3"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.5216,
+              0.4588
+            ],
+            "alpha": 1,
+            "hex": "#008575"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.3294,
+              0.8745,
+              0.7961
+            ],
+            "alpha": 1,
+            "hex": "#54dfcb"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "teal": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0,
+          0.7647,
+          0.8157
+        ],
+        "alpha": 1,
+        "hex": "#00c3d0"
+      },
+      "$description": "System teal: SwiftUI `Color.teal`, UIKit `UIColor.systemTeal`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.8235,
+              0.8784
+            ],
+            "alpha": 1,
+            "hex": "#00d2e0"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.5059,
+              0.5961
+            ],
+            "alpha": 1,
+            "hex": "#008198"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.2314,
+              0.8667,
+              0.9255
+            ],
+            "alpha": 1,
+            "hex": "#3bddec"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "cyan": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0,
+          0.7529,
+          0.9098
+        ],
+        "alpha": 1,
+        "hex": "#00c0e8"
+      },
+      "$description": "System cyan: SwiftUI `Color.cyan`, UIKit `UIColor.systemCyan`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.2353,
+              0.8275,
+              0.9961
+            ],
+            "alpha": 1,
+            "hex": "#3cd3fe"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.4941,
+              0.6824
+            ],
+            "alpha": 1,
+            "hex": "#007eae"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.4275,
+              0.851,
+              1.0
+            ],
+            "alpha": 1,
+            "hex": "#6dd9ff"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "blue": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0,
+          0.5333,
+          1.0
+        ],
+        "alpha": 1,
+        "hex": "#0088ff"
+      },
+      "$description": "System blue: SwiftUI `Color.blue`, UIKit `UIColor.systemBlue`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0,
+              0.5686,
+              1.0
+            ],
+            "alpha": 1,
+            "hex": "#0091ff"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.1176,
+              0.4314,
+              0.9569
+            ],
+            "alpha": 1,
+            "hex": "#1e6ef4"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.3608,
+              0.7216,
+              1.0
+            ],
+            "alpha": 1,
+            "hex": "#5cb8ff"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "indigo": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3804,
+          0.3333,
+          0.9608
+        ],
+        "alpha": 1,
+        "hex": "#6155f5"
+      },
+      "$description": "System indigo: SwiftUI `Color.indigo`, UIKit `UIColor.systemIndigo`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.4275,
+              0.4863,
+              1.0
+            ],
+            "alpha": 1,
+            "hex": "#6d7cff"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.3373,
+              0.2902,
+              0.8706
+            ],
+            "alpha": 1,
+            "hex": "#564ade"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.6549,
+              0.6667,
+              1.0
+            ],
+            "alpha": 1,
+            "hex": "#a7aaff"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "purple": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.7961,
+          0.1882,
+          0.8784
+        ],
+        "alpha": 1,
+        "hex": "#cb30e0"
+      },
+      "$description": "System purple: SwiftUI `Color.purple`, UIKit `UIColor.systemPurple`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.8588,
+              0.2039,
+              0.949
+            ],
+            "alpha": 1,
+            "hex": "#db34f2"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.6902,
+              0.1843,
+              0.7608
+            ],
+            "alpha": 1,
+            "hex": "#b02fc2"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.9176,
+              0.5529,
+              1.0
+            ],
+            "alpha": 1,
+            "hex": "#ea8dff"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "pink": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          0.1765,
+          0.3333
+        ],
+        "alpha": 1,
+        "hex": "#ff2d55"
+      },
+      "$description": "System pink: SwiftUI `Color.pink`, UIKit `UIColor.systemPink`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.2157,
+              0.3725
+            ],
+            "alpha": 1,
+            "hex": "#ff375f"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.9059,
+              0.0706,
+              0.302
+            ],
+            "alpha": 1,
+            "hex": "#e7124d"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              0.5412,
+              0.7686
+            ],
+            "alpha": 1,
+            "hex": "#ff8ac4"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    },
+    "brown": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.6745,
+          0.498,
+          0.3686
+        ],
+        "alpha": 1,
+        "hex": "#ac7f5e"
+      },
+      "$description": "System brown: SwiftUI `Color.brown`, UIKit `UIColor.systemBrown`. The system resolves it at run time; these are the HIG's published values.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.7176,
+              0.5412,
+              0.4
+            ],
+            "alpha": 1,
+            "hex": "#b78a66"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.5843,
+              0.4275,
+              0.3176
+            ],
+            "alpha": 1,
+            "hex": "#956d51"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.8588,
+              0.651,
+              0.4745
+            ],
+            "alpha": 1,
+            "hex": "#dba679"
+          }
+        },
+        "forge.source": "Apple HIG, Color › System colors (developer.apple.com/design/human-interface-guidelines/color, read 2026-12-14)"
+      }
+    }
+  },
+  "role": {
+    "$type": "color",
+    "tint": {
+      "$value": "{apple.blue}",
+      "$description": "The accent: actions, selection, links, the confirm check. System blue in the Base; a theme sets its own (one accent per app, convention 7).",
+      "$extensions": {
+        "forge.contract": "brand-hook",
+        "forge.sdk": "SwiftUI `.tint(_:)` / `Color.accentColor`; UIKit `tintColor`",
+        "forge.reconciles": "color.accent",
+        "forge.migration": "forge's color.accent (ember) becomes the Thingforge theme's tint in Phase 2; ForgeTokens keeps its name until Phase 3 moves code to roles."
+      }
+    },
+    "tintText": {
+      "$value": "{apple.blue}",
+      "$description": "The accent as small text and links, where the tint itself is too light for 4.5:1. The same as the tint in the Base.",
+      "$extensions": {
+        "forge.contract": "brand-hook",
+        "forge.sdk": "SwiftUI `.foregroundStyle(.tint)`",
+        "forge.reconciles": "color.accentText",
+        "forge.migration": "forge's color.accentText becomes the theme's tintText."
+      }
+    },
+    "onTint": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$description": "Text and symbols on a tint fill (a prominent button): white in the Base, as SwiftUI draws `.borderedProminent` labels.",
+      "$extensions": {
+        "forge.contract": "brand-hook",
+        "forge.sdk": "SwiftUI `.borderedProminent` label colour",
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              1,
+              1
+            ],
+            "alpha": 1,
+            "hex": "#ffffff"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              1,
+              1
+            ],
+            "alpha": 1,
+            "hex": "#ffffff"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              1,
+              1
+            ],
+            "alpha": 1,
+            "hex": "#ffffff"
+          }
+        },
+        "forge.source": "iOS 27.2 SDK behaviour: `.borderedProminent` draws its label in white on the tint",
+        "forge.reconciles": "color.onAccent",
+        "forge.migration": "forge's color.onAccent (#1a0800 in Dark) becomes the theme's onTint."
+      }
+    },
+    "textPrimary": {
+      "$value": "{color.text.primary}",
+      "$description": "Main text. Follows the system's label colour.",
+      "$extensions": {
+        "forge.contract": "platform-locked",
+        "forge.sdk": "SwiftUI `.primary`; UIKit `.label`",
+        "forge.reconciles": "color.text.primary",
+        "forge.migration": "Same values as forge's token; Phase 3 points code at the role."
+      }
+    },
+    "textSecondary": {
+      "$value": "{color.text.secondary}",
+      "$description": "Supporting text: units, captions, metadata. Follows the system's secondary label.",
+      "$extensions": {
+        "forge.contract": "platform-locked",
+        "forge.sdk": "SwiftUI `.secondary`; UIKit `.secondaryLabel`",
+        "forge.reconciles": "color.text.secondary",
+        "forge.migration": "Conflict: the system's secondary label is translucent; forge's color.text.secondary is opaque #6c6c70 / #aeaeb2 for contrast (5.2:1). The baseline is the system colour: in SwiftUI write `.secondary`. Phase 2 decides whether a theme may keep forge's value (polish decision 3)."
+      }
+    },
+    "background": {
+      "$value": "{color.background}",
+      "$description": "Behind everything on a grouped screen.",
+      "$extensions": {
+        "forge.contract": "platform-locked",
+        "forge.sdk": "SwiftUI `Color(.systemGroupedBackground)`",
+        "forge.reconciles": "color.background",
+        "forge.migration": "Same values as the system colour."
+      }
+    },
+    "surface": {
+      "$value": "{color.surface}",
+      "$description": "Cards and grouped rows on the background. Solid, never glass (convention 14).",
+      "$extensions": {
+        "forge.contract": "app-surface",
+        "forge.sdk": "SwiftUI `Color(.secondarySystemGroupedBackground)`",
+        "forge.reconciles": "color.surface",
+        "forge.migration": "Same values as the system colour."
+      }
+    },
+    "surfaceSecondary": {
+      "$value": "{color.surfaceSecondary}",
+      "$description": "Wells and nested rows inside a surface.",
+      "$extensions": {
+        "forge.contract": "app-surface",
+        "forge.sdk": "SwiftUI `Color(.tertiarySystemGroupedBackground)`",
+        "forge.reconciles": "color.surfaceSecondary",
+        "forge.migration": "forge's Light value (#e9e9ee) is its own; the system's is lighter. A theme may keep it (app-surface)."
+      }
+    },
+    "outline": {
+      "$value": "{color.outline}",
+      "$description": "Opaque hairlines and outlines.",
+      "$extensions": {
+        "forge.contract": "platform-locked",
+        "forge.sdk": "UIKit `.opaqueSeparator`",
+        "forge.reconciles": "color.outline",
+        "forge.migration": "Same values as the system colour."
+      }
+    },
+    "destructive": {
+      "$value": "{apple.red}",
+      "$description": "Destructive actions only (convention 7): Delete, Remove, Stop.",
+      "$extensions": {
+        "forge.contract": "platform-locked",
+        "forge.sdk": "SwiftUI `Button(role: .destructive)`; UIKit `.destructive` style",
+        "forge.reconciles": "color.status.critical",
+        "forge.migration": "forge's color.status.critical stays a product token (status text); destructive buttons and menu items use the system red."
+      }
+    },
+    "toggleOn": {
+      "$value": "{apple.green}",
+      "$description": "A toggle's track when on: green in every theme (convention 7).",
+      "$extensions": {
+        "forge.contract": "platform-locked",
+        "forge.sdk": "SwiftUI `Toggle` (default style); UIKit `UISwitch`"
+      }
+    }
+  }
+}
