@@ -153,7 +153,7 @@ Tapping a card or a result opens its workbench.
   - our custom symbols.
 - **Motion:**
   - each motion token with a Play button, and its Reduce Motion version;
-  - **the printed reveal** ([research](../../../research/printed-icon.md)): any view drawn bead by bead behind a moving hot end. The Thingforge icon finishes with its spark.
+  - **the printed reveal** ([research](../../../research/printed-icon.md)): any view drawn bead by bead behind a moving hot end. For the Thingforge icon it uses the icon's own layers: the anvil is printed, the glow follows the nozzle, and the reflection and spark arrive with the strike, ending on the real icon.
     - It's a Pattern entry, with variants Icon · Wordmark · Symbol · Shape · Your Text, and states Playing · Done · Reduced.
     - Its controls are technique, order, progress, duration, layer height, line width, nozzle, perspective, easing, cooling, colours and finale.
 - **Haptics:** a button for each haptic we use (on a device).

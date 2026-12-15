@@ -133,11 +133,16 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 
 7. **The printed reveal** ([research](../../research/printed-icon.md)), about four days:
    - `.printedReveal(_:progress:)` in ForgeUI draws any view (the icon, a wordmark, a symbol, a shape, text) bead by bead behind a moving hot end;
-   - `PrintedMark` plays the icon from a small toolpath file that a build step in forge's `tools/icons/build.py` makes from the icon's layers;
+   - `PrintedMark` plays the icon from its own Icon Composer layers (`design/brand/icon/export/icon-composer/`, the same bytes as in `Thingforge.icon`):
+     - the anvil is printed;
+     - the glow follows the nozzle as the hot tip's light;
+     - the reflection and spark arrive with the strike.
+
+     A build step in forge's `tools/icons/build.py` exports the four layers and the toolpath file. A check confirms the last frame matches the real icon;
    - its Gallery entry has variants for each subject, and every setting as a control;
    - one `MotionPolicy` (speed, and reduced) in ForgeUI's environment sets how fast our animations play. The Gallery's Environment sheet changes it; in the app it's under Settings › Developer › Animation Speed, in debug builds only. Reduce Motion always wins.
 
-   The welcome adopts the reveal when the welcome is rebuilt.
+   The welcome adopts the reveal when it's rebuilt: the animated view only, with no 3D or G-code viewer for now (Alex, 2026-12-15).
 
 8. **Icon variants:** a variants table in forge's `tools/icons/build.py`, giving the Gallery's icon, the Light, Dark and Mono alternates for Settings › App Icon, and later the Camera app's icon.
 

@@ -21,5 +21,9 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# Archives and editor lock files dropped into the tree by hand (the brand kit's zip, Office's ~$ files)
+design/*.zip
+~$*
+
 # Claude Code: personal settings stay local; shared skills in .claude/skills are committed
 .claude/settings.local.json
