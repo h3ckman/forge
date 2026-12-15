@@ -26,6 +26,7 @@ Runs alongside the phases. Alex posts; Claude drafts.
 - [ ] The CLA: draft text in [`CLA.md`](../CLA.md) (2026-12-10); Alex fills in the owner, a lawyer reviews it once, add the employer version; then CLA Assistant Lite in `forge-ios`, `forge-android` and our engine's repo, on before the first outside PR can be merged (D-23)
 - [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
 - [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); a fallback build ready (hub slicing, later our own engine). ~~Alex confirms D-38's store engine~~ (2026-12-10: Orca now, our own engine next)
+- [ ] **Siri AI** ([plan](plans/siri-ai.md), [h3ckman/forge#143](https://github.com/h3ckman/forge/issues/143)): tool intents, app skills and Siri cards on iOS 27.3's developer preview, tested on Alex's devices, ready to show at the store release
 - [ ] **Store gate:** free App Store release; posts for r/ipad, r/iosapps, Product Hunt; reach out to YouTube makers who review apps
 - [x] Release notes written in every PR, milestones as versions, Gate and Product in the Project, daily metrics on forge's `metrics` branch (D-57, [plan](plans/release-notes.md), [h3ckman/forge#43](https://github.com/h3ckman/forge/issues/43))
 - [ ] Measures reviewed monthly in the log: testers, outside issues and PRs, stars, SlicerKit dependants, ratings
@@ -75,6 +76,7 @@ Goal: a daily-driver app for printer control on iPhone and iPad, with projects i
 - [ ] **OctoPrint connector** (tier 1, for the beta; PR #13, #10, untested against a real OctoPrint): AppKeys, push socket, upload and start, job control
 - [ ] Discovery: Bonjour/mDNS for Moonraker, OctoPrint and PrusaLink; manual entry; QR
 - [ ] Spike S4 → `MoonrakerHost`: identify, API key/JWT auth, `printer.objects.subscribe`, reconnect/backoff, LAN ↔ Tailscale fallback
+- [ ] **Cameras from anywhere** ([plan](plans/camera-monitoring.md), [h3ckman/forge#141](https://github.com/h3ckman/forge/issues/141)): cameras as their own sources, linked to any printer. First Apple Home (HomeKit), printer hosts and MJPEG or snapshot addresses; the camera tile and live view, kit first; any linked camera in D-17's preflight
 - [ ] Printer tab: status, temps, progress, webcam (`server.webcams.list`), pause/resume/cancel, `printer.emergency_stop` (guarded), presets, jog/home, tunes (speed/flow/fan/PA/Z-adjust), macros list, console
 - [ ] Files: list, upload with checksum, print with preflight (D-17), delete
 - [ ] `ProjectFormat` (folder layout, `forge.json`, G-code header parsing) + `ProjectStore` (root resolution: chosen folder → iCloud container → on device; file coordination; bookmarks; SwiftData index). Adopt Alex's 3d Printing folder in place (projects, groups, and Unsorted inferred; nothing moved; `forge.json` only where Forge saves); read Cura/Orca G-code headers; import STL/3MF/G-code
@@ -198,8 +200,8 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 ## Phase 6: Stretch (pick by appetite)
 - [ ] Image-to-3D for decorative parts (TRELLIS.2 on a GPU box, or Meshy/Tripo API) + repair
 - [ ] OpenSCAD on device (WebAssembly or native with Manifold) so free-form SCAD renders without the hub
-- [ ] Failure detection (Moonraker-Obico or similar) with a webcam
-- [ ] App Intents/Siri ("how's my print?", "preheat for PLA+"), widgets, Control Center pause, Apple Watch
+- [ ] Failure detection (Moonraker-Obico or similar) with a webcam: on the device and opt-in, for any camera that gives images we can keep ([camera plan](plans/camera-monitoring.md), "Later")
+- [ ] Widgets (large ones for iPad and HomeView), Control Center pause, Apple Watch. Siri moved to the Launch track ([siri-ai.md](plans/siri-ai.md))
 - [ ] AR 1:1 preview; iOS 27 object-tracking fit checks
 - [ ] Spoolman integration through Moonraker; maintenance reminders
 - [ ] Bigger-nozzle profiles + hardware snapshots

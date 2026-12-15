@@ -13,6 +13,7 @@ It's where a session looks before it builds, where Alex reviews the look, and wh
 This spec is detailed on purpose, because it sets the standard. Once the kit and its checks exist, later briefs can say "kit first" and little more.
 
 ## How the Gallery works
+- **First pass, then build-out.** Each checkpoint is a review, not "done". After it, a build-out pass adds more variants, states and entries where the Gallery is thin, until Alex calls the first pass done.
 - **It uses itself.** Its own screens are built only from the kit, so it's the first example of every rule. That includes:
   - the tab bar with Search in its own circle;
   - the horizontal menu;
@@ -115,7 +116,9 @@ Tapping a card or a result opens its workbench.
   - the symbol language: each meaning, its symbol, its rendering modes and its effect, playing;
   - the full-colour icon tiles;
   - our custom symbols.
-- **Motion:** each motion token with a Play button, and its Reduce Motion version.
+- **Motion:**
+  - each motion token with a Play button, and its Reduce Motion version;
+  - the printed-icon animation (the Thingforge icon drawn as if printed), with sliders for its settings; research in h3ckman/forge#144.
 - **Haptics:** a button for each haptic we use (on a device).
 - **Glass:** regular, clear, tinted and interactive glass over the five backdrops, and glass shapes merging in a container (`GlassEffectContainer`).
 
@@ -137,7 +140,7 @@ It opens from the environment bar. Everything in it applies live, to every page 
 | Direction | Left to right, Right to left |
 | Language (sample text only) | English; Long (German-length); Pseudo (accented and padded); Arabic (right to left) |
 | Width (iPad) | Full, Compact, Regular: narrows the stage to test layouts |
-| Motion (our patterns) | Normal; Slow (five times slower, to study a transition); Reduced |
+| Motion (our animations) | A speed slider, from a quarter speed to twice, with Slow (five times slower, to study a transition) as a preset; and Reduced. Our patterns read it; native motion follows the device |
 
 Reset to Device puts everything back. Reduce Transparency and Bold Text come from the device's Settings, because SwiftUI can't override them inside an app.
 
@@ -175,11 +178,11 @@ Every iOS 27 control we use, as Apple ships it, with its useful variants. A nati
 | Feedback & teaching | Tips (inline, popover, with actions); `ContentUnavailableView` (search, custom); placeholders (`redacted`); sensory feedback |
 | Glass & overlays | Glass button styles; `glassEffect` (regular, clear, tinted, interactive); glass containers and morphing (`glassEffectID`); background extension under bars |
 | Media & capture | Image and video placeholders; a camera placeholder for capture |
-| Glance | Live Activity (compact, minimal, expanded); widgets (small, medium, Lock Screen); a Control Center control, all shown as views with sample data |
+| Glance | Live Activity (compact, minimal, expanded); widgets (small, medium, large, and extra large for iPad and HomeView, which have to read from across a room; Lock Screen); a Control Center control, all shown as views with sample data |
 | iPad | Sidebar, inspector, popovers, keyboard shortcuts and the menu bar, pointer hover effects, window sizes |
 
 ## Starter patterns (0b)
-Sixteen families with about 60 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
+Eighteen families with about 70 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
 
 1. ★ **What's New and welcome sheets.**
    - **Variants:**
@@ -282,6 +285,28 @@ Sixteen families with about 60 variants. Each was chosen because a Thingforge pa
     - **Used by:** capture, the plate, model pages.
 16. **The bottom accessory and live view:** a status capsule in the tab bar's accessory that zooms open into a live page (print status into the live printer).
     - **Used by:** Thingforge's whole shell.
+17. **Live camera** (for [cameras from anywhere](../../camera-monitoring.md)):
+    - **a camera tile:** a live view or a refreshing snapshot, the camera's name and source, and a Live mark. It zooms open into the live view.
+    - **the live view:** full screen, with the print status on top using the overlay study's treatment (progress, layer, temperatures, time left). It has pinch to zoom, rotation and flip, Snapshot and Share, a camera switcher, and the print controls with their safety rules.
+    - **states:** connecting, live, snapshots only, offline, no permission, not available away from home.
+    - **the source picker:** cameras grouped as This Printer, Apple Home, On This Network and By Address.
+    - **a grid** of cameras, for several printers.
+    - **sample source:** a looping clip of a print, and still frames, all ours.
+    - **Used by:** Printer, the remote-start preflight, and monitor mode later.
+18. **Siri cards and the places around Siri** (for the [Siri AI plan](../../siri-ai.md)), every one in Light and Dark and at every text size:
+    - **print status:** printing (progress ring, layer, time left, temperatures), heating, paused, finished (with a done mark), failed (with the reason), idle and offline. Each comes with or without a camera still, for one printer or several;
+    - **confirmations:** pause; resume (it moves the printer); cancel (destructive); preheat (heats, at home only); and each one asking for Face ID away from home;
+    - **search results:** one result, three, none. Results are marked for fitting your printer and for their licence;
+    - **make a part:** the generator's result: a preview, its size, its settings, and Open on the Plate;
+    - **slice result:** time, grams and layers; with warnings; with several plates;
+    - **spools:** grams left, colour and material, and a low-stock warning;
+    - **camera:** a still marked "taken 3 s ago", or "open Thingforge for the live view" for a camera that can't give stills (HomeKit);
+    - **why it failed:** the likely cause, the evidence (a log line, a still), and what to try next;
+    - **errors:** printer unreachable; away from home without Tailscale; needs the app; not allowed while the phone is locked;
+    - **around Siri:** Spotlight rows for printers, models and projects; the print Live Activity in every state; App Shortcuts; the Control Center pause control.
+
+    Siri's own interface is never redrawn: the cards are shown as Siri would hold them.
+    - **Used by:** Siri, Spotlight, Shortcuts, Control Center.
 
 ## The scenes (0b)
 Demo screens built only from kit pieces, with Thingforge sample data, live and interactive. Each one is also a UI-test flow in 0c.
@@ -292,7 +317,7 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
    - metric chips: nozzle 215 °C, bed 60 °C, speed 100%, fan 80%;
    - a temperature chart that drifts live;
    - Pause, and Stop with hold to confirm;
-   - a camera tile;
+   - a camera tile, which zooms into the live camera view;
    - the bottom accessory shows the print on the other tabs.
 
    After a minute the print finishes, and its symbol effect and haptic play.
@@ -333,10 +358,18 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
    - the chosen overlay treatment and an instruction capsule;
    - a capture dial filling up.
 9. **First launch and What's New:**
-   - the welcome;
+   - the welcome, whose hero is the Thingforge icon drawn as if a print head were printing it (research in h3ckman/forge#144);
    - a permission primer;
    - the What's New variants;
    - tips appearing in order.
+10. **Ask Siri:** our Siri cards in the order a real conversation would show them:
+    1. "How's my print?" gives the status card;
+    2. "Pause it" gives the confirmation, then the paused card;
+    3. "Find a spool holder" gives results;
+    4. "Make a 40 mm hook" gives the generator's result;
+    5. "Why did it fail?" gives the explanation.
+
+    The cards sit on a plain stage; nothing of Siri's own interface is copied.
 
 **Sample data** covers printers, models, prints and filaments, made up and ours. Images are our own renders, or our own photos with no personal details: never Apple's assets, and never the reference screenshots.
 
