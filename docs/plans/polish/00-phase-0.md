@@ -1,6 +1,6 @@
 # 00 · Phase 0: the iOS 27 foundation
 
-**Status:** In progress: 0.0 done; re-planned 2026-12-14 around the Gallery (D-63); 0a next, in forge-ios · **Updated:** 2026-12-14 · **Part of:** [the polish pass](README.md); it runs before Wave 0, and everything after builds on it
+**Status:** In progress: 0.0 done; re-planned 2026-12-14 around the Gallery (D-63); 0a at its checkpoint and 0b under way, in forge-ios · **Updated:** 2026-12-15 · **Part of:** [the polish pass](README.md); it runs before Wave 0, and everything after builds on it
 
 **Goal:** one standard for every Thingforge screen, one you can see, touch and test.
 - **iOS is the base.** SwiftUI's own controls, as Apple ships them, are what everything is measured against.
@@ -152,6 +152,12 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 
 9. **Capture components:** the camera, LiDAR and AR, and their overlays. How the Gallery shows them, and whether it may depend on CaptureKit, is being worked out in `forge-ios/docs/plans/gallery-capture.md`.
 
+10. **A leaner snapshot matrix** (Alex, 2026-12-15; moved up from 0c, so the rest of Phase 0's runs are shorter; before it, 1,719 pictures and 390 MB):
+    - commit each entry's default look on iPhone in Light and in Dark, each other variant and state once, and the iPad picture only where the layout branches;
+    - `accessibility3` and Increased Contrast aren't committed: 0c draws them on demand and in the nightly run;
+    - a check fails on a reference that no case draws;
+    - local runs re-record and confirm only the entries a change touches (`GALLERY_SNAPSHOT_ONLY`); CI's ready run and the nightly run on `main` do the full committed matrix.
+
 **Checkpoint 0b:**
 - In the Gallery, Alex picks a complexion and approves the patterns and scenes.
 - The PR stays a draft for 0c.
@@ -168,10 +174,7 @@ The kit should mostly keep working on new iOS releases, and only new things shou
    - A fast Gallery job, which builds only ForgeUI and the Gallery, runs on pull requests that touch ForgeUI, ForgeTokens or the Gallery.
    - The kit is verified once there. So the app's own UI tests shrink to a few end-to-end flows, and screen snapshots stay only where a screen's layout branches.
    - Measure CI time before and after.
-4. **A leaner snapshot matrix** (Alex, 2026-12-15; after 0b it holds 1,525 pictures, about 340 MB):
-   - commit each entry's default look in fewer environments, and the iPad picture only where the layout branches;
-   - draw the full text-size and complexion sweeps on demand or in the nightly run, without committing them;
-   - local runs re-record and confirm only the entries a change touches (`GALLERY_SNAPSHOT_ONLY`, from 0b); CI's ready run and the nightly run on `main` do the full matrix.
+4. **Sweeps on demand** (Alex, 2026-12-15): draw the full text-size, complexion and Increased Contrast sweeps on demand or in the nightly run, without committing them. The committed matrix was trimmed in 0b (its item 10).
 5. **A `skip-snapshots` label** (Alex, 2026-12-15): on a pull request, the App workflow runs the `Unit` plan instead of the full one, and the nightly run still covers everything. Only Alex approves it: adding the label stops for his approval through forge's settings (`tools/claude/settings-fragment.json`, forge#128).
 6. **The yearly iOS pass,** written into `docs/gallery.md`, with an issue for June 2027.
 

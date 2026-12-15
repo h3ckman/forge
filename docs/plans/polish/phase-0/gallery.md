@@ -454,14 +454,12 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
 
 ## Checks generated from the registry
 0a starts these, and 0c completes them.
-- **Snapshots:** every entry, variant and state in a lean matrix:
-  - iPhone, Light, System theme;
-  - iPhone, Dark, Thingforge;
-  - iPad, Light, Thingforge;
-  - iPhone at `accessibility3` text;
-  - iPhone, Dark, Increased Contrast.
+- **Snapshots:** every entry, variant and state in a lean matrix (trimmed in 0b, [00-phase-0.md](../00-phase-0.md), 0b item 10):
+  - iPhone, Light, System theme: each entry's default look, and each other variant and state once;
+  - iPhone, Dark, Thingforge: each entry's default look;
+  - iPad, Light, Thingforge: only where the entry's layout branches at the regular width, and iPad-only entries.
 
-  The full text-size and complexion sweeps are rendered on demand and not committed.
+  `accessibility3`, Increased Contrast, and the full text-size and complexion sweeps are rendered on demand and not committed.
 - **Contact sheets** (on demand) are what the visual pass looks at:
   - one image per entry, with all its variants and states;
   - one per complexion, with every pattern;
