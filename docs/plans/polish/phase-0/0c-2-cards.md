@@ -3,7 +3,7 @@
 **Status:** Draft, 2026-12-15 · **Updated:** 2026-12-15 · **Part of:** [the 0c plan](conventions.md); how sessions work: [0c-sessions.md](0c-sessions.md)
 
 - **Session:** `forge-ios · feat/kit-cards · cards and collections, 0c · Medium`
-- **Branch:** `feat/kit-cards`, from forge-ios `feat/phase-0c` once 0a and 0b are in it; the PR targets `feat/phase-0c`. **Issue:** opened by the coordinator before you start.
+- **Branch:** `feat/kit-cards`, from forge-ios `feat/phase-0c` once 0a and 0b are in it; the PR targets `feat/phase-0c`. **Issue:** h3ckman/forge-ios#246.
 - **Builds:** yes. **Subagents:** allowed for steps 2 and 3, after step 1 is committed (see the end).
 
 **Goal:** every card in the kit and the Gallery is drawn one way, on Apple's two containers (decision C1); lists are `List`s; Browse keeps every feature it has today.

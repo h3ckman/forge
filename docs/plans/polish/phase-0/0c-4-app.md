@@ -3,7 +3,7 @@
 **Status:** Agreed, 2026-12-15 (Alex: C4, go now) · **Updated:** 2026-12-15 · **Part of:** [the 0c plan](conventions.md); how sessions work: [0c-sessions.md](0c-sessions.md)
 
 - **Session:** `forge-ios · feat/app-shell · the app's shell and stores, 0c · Medium`
-- **Branch:** `feat/app-shell`, from forge-ios `feat/phase-0c`; the PR targets `feat/phase-0c`. **Issue:** opened by the coordinator.
+- **Branch:** `feat/app-shell`, from forge-ios `feat/phase-0c`; the PR targets `feat/phase-0c`. **Issue:** h3ckman/forge-ios#244.
 - **Builds:** yes, beside session 0c-2 (it doesn't touch `App/`). **Subagents:** no; the steps build on each other.
 
 **Goal:**

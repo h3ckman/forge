@@ -3,7 +3,7 @@
 **Status:** Draft, 2026-12-15 · **Updated:** 2026-12-15 · **Part of:** [the 0c plan](conventions.md); how sessions work: [0c-sessions.md](0c-sessions.md)
 
 - **Session:** `forge-ios · feat/kit-controls · controls and sheets, 0c · Medium`
-- **Branch:** `feat/kit-controls`, from forge-ios `feat/phase-0c` once 0c-2 is merged into it; the PR targets `feat/phase-0c`. **Issue:** opened by the coordinator.
+- **Branch:** `feat/kit-controls`, from forge-ios `feat/phase-0c` once 0c-2 is merged into it; the PR targets `feat/phase-0c`. **Issue:** h3ckman/forge-ios#247.
 - **Builds:** yes. **Subagents:** no; it's small.
 
 **Goal:** the kit's custom controls are built on system controls and take the app's tint; the Gallery's sheets close as rule 16 says; the last old spellings go.

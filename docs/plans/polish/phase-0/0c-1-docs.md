@@ -3,7 +3,7 @@
 **Status:** Draft, 2026-12-15 · **Updated:** 2026-12-15 · **Part of:** [the 0c plan](conventions.md); how sessions work: [0c-sessions.md](0c-sessions.md)
 
 - **Session:** `forge-ios · docs/swiftui-conventions · conventions docs, 0c · Medium`
-- **Branch:** `docs/swiftui-conventions`, from forge-ios `feat/phase-0c` once 0a and 0b are in it; the PR targets `feat/phase-0c`. **Issue:** opened by the coordinator before you start.
+- **Branch:** `docs/swiftui-conventions`, from forge-ios `feat/phase-0c` once 0a and 0b are in it; the PR targets `feat/phase-0c`. **Issue:** h3ckman/forge-ios#245.
 - **PR:** docs only, so the coordinator merges it into `feat/phase-0c` at once.
 - **Builds:** none.
 
