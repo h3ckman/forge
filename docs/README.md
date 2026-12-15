@@ -59,6 +59,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 7. **Paths in backticks are relative to `docs/`** unless they start with a repo name (`forge-ios/docs/…`) or `infra/`.
 8. **Start from a template** (`templates/`) for a plan, decision, research doc, or report.
 9. **End every session with a docs pass** on what it touched: status lines, links, finished plans to `plans/done/`. No session log (D-46): learnings and cross-repo notes go in the issue's closing comment, version bumps in release notes, open questions in issues.
+10. **American English, everywhere people read** (Alex, 2026-12-15). This covers docs, UI text, comments and code identifiers in every Forge-family repo: color, behavior, center, gray, license (noun and verb), catalog, canceled, and -ize endings. Third-party names, quotes and license texts keep their own spelling.
 
 ## The layout in every repo (D-46)
 forge, forge-ios, forge-android, SlicerKit and ViewportKit share one layout and these rules. Each repo's `docs/README.md` maps its own docs and links here for the rules.

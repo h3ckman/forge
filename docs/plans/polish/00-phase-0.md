@@ -149,6 +149,8 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 
 8. **Icon variants:** a variants table in forge's `tools/icons/build.py`, giving the Gallery's icon, the Light, Dark and Mono alternates for Settings › App Icon, and later the Camera app's icon.
 
+9. **Capture components:** the camera, LiDAR and AR, and their overlays. How the Gallery shows them, and whether it may depend on CaptureKit, is being worked out in `forge-ios/docs/plans/gallery-capture.md`.
+
 **Checkpoint 0b:**
 - In the Gallery, Alex picks a complexion and approves the patterns and scenes.
 - The PR stays a draft for 0c.
