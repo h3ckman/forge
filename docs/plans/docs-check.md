@@ -18,7 +18,7 @@
 - A doc that still calls a decision "proposed" after the decision is Decided (wording drift like D-56's).
 
 ## Running it
-1. **Before commit:** `.githooks/pre-commit` runs the check (fail rules block, warnings print) and `gitleaks protect --staged` when gitleaks is installed. Each repo turns it on once with `git config core.hooksPath .githooks`; worktrees and session clones share that setting. Each repo's CLAUDE.md or AGENTS.md says so.
+1. **Before commit:** `.githooks/pre-commit` runs `scripts/check.sh --staged`, which runs the docs check (fail rules block, warnings print), gitleaks on the staged changes and the parse checks (D-64, [`guides/claude-config.md`](../guides/claude-config.md)). `core.hooksPath .githooks` turns it on; forge's `tools/claude/install.sh` and its SessionStart hook set it, and worktrees and session clones share that setting. Each repo's CLAUDE.md or AGENTS.md says so.
 2. **In CI:** the shared `docs-check.yml` runs the same check: fail rules fail the job, warnings become annotations.
 
 ## Steps

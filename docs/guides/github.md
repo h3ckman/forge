@@ -58,13 +58,17 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 
 **Commit message:** a first line under ~72 characters saying what changed (the Marlin repo keeps its gitmoji prefix); a body saying why; then the reference trailer: `Refs h3ckman/<repo>#N`, or `Fixes h3ckman/<repo>#N` on the commit that finishes it. No Claude attribution lines. In the OrcaSlicer fork: one topic per commit, in OrcaSlicer's own message style, guarded so desktop builds are untouched; those commits become a pull request to OrcaSlicer.
 
-**Branch name:** `<type>/<short-slug>`, with the type from Conventional Commits: `feat/` (a new capability), `fix/`, `docs/`, `chore/` (housekeeping, dependencies), `refactor/`, `test/`, `ci/`, `perf/`, `build/`. For example `feat/real-slicing`, `fix/g90-extrusion`, `docs/guidance-plan`. Push under that name whatever the local branch is called (Claude's worktrees get an app-chosen name): `git push -u origin HEAD:feat/real-slicing`, then open the PR from it. The OrcaSlicer fork keeps its own `core/<tag>` branches.
+**Branch name:** `<type>/<short-slug>`, with the type from Conventional Commits: `feat/` (a new capability), `fix/`, `docs/`, `chore/` (housekeeping, dependencies), `refactor/`, `test/`, `ci/`, `perf/`, `build/`. For example `feat/real-slicing`, `fix/g90-extrusion`, `docs/guidance-plan`. Push under that name whatever the local branch is called (Claude's worktrees get an app-chosen name): `git push -u origin HEAD:refs/heads/feat/real-slicing`, then open the PR from it. Claude's `guard-bash` hook denies a push from a worktree without that refspec, and a branch without a type ([`claude-config.md`](claude-config.md)). The OrcaSlicer fork keeps its own `core/<tag>` branches.
 
 **Push when it's ready for CI:** commit as often as you like, but run the tests locally and push a branch when it's ready to be checked, not after every commit. Every push to a PR starts its CI again (cancelling the last run), and macOS runs are slow and shared by forge-ios, SlicerKit, ViewportKit and OrcaCore (five at a time on the free plan). While a PR is still changing, open it as a draft (`gh pr create --draft`): in forge-ios the App tests don't run on drafts and its `App / required` gate fails until `gh pr ready N` (h3ckman/forge-ios#213). Then add auto-merge.
 
-**Merge commit:** the PR's title and number, never the branch: `gh pr merge N --merge --subject "<PR title> (#N)"`.
+**Merges are squash merges** (Alex, 2026-12-15): one commit on `main` titled "<PR title> (#N)", with the branch's commit messages as its body, so their `Fixes` lines still close issues. Every repo's settings allow squash only, take the title from the PR and delete merged branches:
+```bash
+gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>
+```
+`--match-head-commit` merges only if the branch is still at the commit that was reviewed. A docs-only PR (`.md` files and anything under `docs/`) skips CI with `gh pr merge N --admin --squash`; Claude's `guard-bash` hook denies `--merge`, `--rebase`, and `--admin` on anything else.
 
-**Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (`gh pr merge N --auto --merge --subject "<PR title> (#N)"`, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check: in forge-ios it waits for the App build whenever the PR touches the app. Not for drafts, and not for anything on the *Ask Alex before* list.
+**Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (as above, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check: in forge-ios it waits for the App build whenever the PR touches the app. Not for drafts, and not for anything on the *Ask Alex before* list.
 
 ## Templates (the single source)
 `tools/github/templates/` holds the issue forms (task, bug, feature, research, idea) and the PR template; every repo's `.github/` is a copy. Forms add new issues to the Forge Project automatically (`projects: ["h3ckman/1"]`). Change a template there, then copy it to the four repos in the same commit series.
@@ -120,7 +124,7 @@ Most of the suite is public (D-28). The apps' source has to stay public under th
   - they get no required reviewers, CODEOWNERS, wikis or Pages;
   - Actions there share the account's 2,000 included minutes a month, and macOS minutes cost about ten times Linux's.
 
-  Merge by hand with `gh pr merge --admin`. Issues, the Project and `track.py` work as usual.
+  With no required checks, merge with `gh pr merge N --squash`; `--admin` isn't needed. Issues, the Project and `track.py` work as usual.
 
 ## Who does what
 Alex asked (2026-12-09) for this to be followed for everything, automatically. Claude opens, starts, notes, and closes issues and keeps the Project fields current as routine bookkeeping on the h3ckman repos, using `track.py`. Alex can add comments, issues, or ideas any time; nothing else needs him. Posting outside these repos (OrcaSlicer upstream, other forks' authors) still needs Alex's OK.

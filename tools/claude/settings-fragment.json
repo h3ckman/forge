@@ -1,0 +1,79 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/session-start.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/guard-bash.sh\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/lint-workflows.sh\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/check-before-stop.sh\"",
+            "timeout": 900,
+            "statusMessage": "Running the repo's checks before finishing"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(./tools/claude/install.sh --check*)",
+      "Bash(./tools/claude/test.sh*)"
+    ],
+    "ask": [
+      "Edit(**/scripts/check.sh)",
+      "Edit(**/scripts/check.repo.sh)",
+      "Edit(**/.githooks/**)"
+    ],
+    "deny": [
+      "Edit(**/.claude/hooks/**)",
+      "Edit(~/.claude/hooks/**)"
+    ]
+  },
+  "sandbox": {
+    "filesystem": {
+      "denyWrite": [
+        "~/Development/**/.claude/hooks",
+        "~/Development/**/.githooks",
+        "~/Development/**/scripts/check.sh",
+        "~/Development/**/scripts/check.repo.sh"
+      ]
+    },
+    "excludedCommands": [
+      "git worktree *"
+    ]
+  }
+}

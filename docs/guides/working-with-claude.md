@@ -60,6 +60,7 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 - **Plan mode** for the interpretation; **subagents** for research that would flood the context (reading an upstream slicer's source tree).
 - **Several repos at once:** one session per repo (D-02). A session reads the other repo by path (`../SlicerKit`, `../forge`) and writes only in its own; a change across repos is one linked PR per repo.
 - **The Claude agent in Xcode** (Xcode 26.3 and later) for SwiftUI work: it can capture Xcode Previews to check what it built. Claude Code in the terminal for scripts, builds, CI, and docs.
+- **The repo check:** every repo's `scripts/check.sh` checks what a branch changed (docs, secrets, files that must parse, builds, and the repo's own layer). The pre-commit hook runs its fast mode and a Stop hook the whole of it before a session finishes; Claude Code's other hooks deny mistakes that have already happened, with the fix ([`claude-config.md`](claude-config.md)).
 - **The claude.ai Project** holds the same docs for chat sessions. After a large doc change in a repo, sync the Project (or ask a chat session to).
 
 ## Ask Alex first (every repo)
