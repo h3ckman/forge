@@ -1,12 +1,15 @@
 # The printed icon: drawing Thingforge's mark as if a printer were printing it
 
-**Status:** Finished research; recommends a Canvas toolpath playback over the icon's own layers, with a live G-code viewer as the alternative for Alex to pick. Nothing is built in forge-ios yet · **Updated:** 2026-12-14
+**Status:** Finished research; recommends one printed-reveal engine (a Canvas toolpath playback) for the icon and any other subject, tuned by Gallery controls and slowed by one animation-speed setting, with a live G-code viewer as the alternative for Alex to pick. Nothing is built in forge-ios yet · **Updated:** 2026-12-14
 
 _Researched 2026-12-14 ([h3ckman/forge#144](https://github.com/h3ckman/forge/issues/144)) on Xcode 27.2 and macOS 26.6, with prototypes rendered offscreen by SwiftUI's `ImageRenderer`; not yet measured on a device. Prices, versions and APIs change; re-check before relying on it. (unverified) marks single-source claims or things not prototyped._
 
 ## TL;DR
 - **The icon is raster, not vector.** `design/brand/icon/src/anvil.png` and `spark.png` are Gemini renders (1024 px PNGs with alpha), and `Thingforge.icon` stacks four PNG layers. So "the icon's own paths" don't exist yet: anything path-based starts from a traced or redrawn outline.
 - **Recommended: a Canvas toolpath playback over the real artwork** (technique c). A build-time script slices the anvil layer's alpha into layers (35 at 12 px, 1.7 KB of JSON); `Canvas` in a `TimelineView` reveals the real anvil bead by bead behind a moving hot end, the newest layers glowing ember and cooling to steel, then the spark bursts. It keeps the icon pixel-exact, reads clearly as printing, and the same JSON drives the web and Android. About **2.5 days**.
+- **One engine for any subject.** The same playback works on any view, not only the icon: we rendered the wordmark, an SF Symbol and a vector shape through it, computing their toolpaths at run time in 1.5–6 ms. Text reads best printed **by object** (letter by letter), as a slicer's sequential mode would print it.
+- **Tuned in the Gallery.** Every knob is one field of a `PrintKnobs` value, which maps one to one onto the entry page's Controls inspector: technique, order, progress, duration, layer height, line width, nozzle, perspective, easing, cooling, colours and the finale.
+- **One animation-speed setting** for our own motion: the Gallery's Environment sheet and a debug-only Developer menu both set it. It scales only our own animations, never turns motion back on under Reduce Motion, and is compiled out of release builds.
 - **Fallback: the same JSON drawn as vector beads** (c′), in token colours with no image: if the raster's size or look on the dark welcome is a problem, and for the web and Android first.
 - **Alex's alternative: a live G-code viewer in the welcome** (technique d as a real viewer). We sliced an extruded anvil with OrcaSlicer's CLI: 157 layers, 466 KB of G-code (81 KB gzipped). SlicerKit's `GCodePreview` already takes `layers` and `move` bindings, a tool marker and orbit, so playback is wiring. About **4–6 days**, and it loses the facets and the spark unless the model is coloured.
 - **Reduce Motion:** show the finished mark, with a 0.3 s cross-fade at most. VoiceOver reads one label ("Thingforge") and nothing while it plays.
@@ -130,8 +133,69 @@ Both are ruled out by "no new dependencies" and by D-63's "design happens in Swi
 | **Total** | **~2.5 d** | **~4–6 d** |
 | Plus the vector master (either path) | +1.5–2.5 d | +1.5–2.5 d (sharper horn; no change to the G-code) |
 
+## Any subject, not only the icon
+Alex asked to compare the techniques on vectors, text and other shapes. The engine takes any view: it renders the view once to an image, slices the image's alpha into layers, and plays the toolpath back over the image itself.
+
+![Subjects by technique, each at 60% printed, then done: the icon, the wordmark, an SF Symbol and a vector shape; columns trim, reveal, beads, perspective, done](images/printed-icon-subjects.png)
+
+_Rows: the icon, a wordmark set in SF Pro Rounded Heavy as a stand-in (Thingforge has no wordmark yet), the SF Symbol `cube.fill`, and a 12-point star of our own. Columns: b) trim, c) reveal, c′) beads, d) perspective, and the finished frame._
+
+| Subject | Run-time toolpath | Trim | Best technique | Notes |
+|---|---|---|---|---|
+| The icon | 35 layers, 5.6 ms | From the traced outline | Reveal, then the spark | Use the build-time JSON, so the web and Android match exactly |
+| Text (a wordmark, a title) | 14 layers at 12 px, 1.5 ms | Core Text glyph paths: reads as handwriting | Reveal or beads, **by object**, at a 6–8 px layer height | By layer, every letter grows from its feet at once and reads as a wipe; by object, the word is printed letter by letter |
+| An SF Symbol | 46 layers, 1.3 ms | None: SF Symbols don't expose their paths | Reveal | The engine needs only the rendered image, so any symbol or view works |
+| A vector shape of ours | 55 layers, 1.5 ms | Exact | Beads or perspective | Spiky shapes show the layer steps well |
+
+- **Order: by layer or by object.** "By object" splits the subject at empty columns into parts (letters, separate shapes) and prints each part bottom to top before the next. It's the same idea as a slicer's sequential printing. Only the part being printed is hot.
+- **Run-time cost:** the timings above are on this Mac, from a 1024 px render. A phone at 512 px should be faster, but that's unmeasured. The engine caches the toolpath per subject and size.
+- **Limits:**
+  - the subject must hold still while it prints, because it's a snapshot;
+  - the very thin strokes of light text weights vanish between layers below a 6 px layer height;
+  - very wide subjects make many short layers, so text wants a lower layer height than the icon.
+
+## Controls: the Gallery entry
+The entry is a Pattern, **Printed reveal**. Its parts map onto the entry page in `plans/polish/phase-0/gallery.md`:
+- **Variants** (the horizontal menu): Icon · Wordmark · Symbol · Shape · Your Text. Your Text adds a text field to the controls.
+- **States** (tabs): Playing · Done · Reduced.
+- **Toolbar:** Replay plays it again; Compare puts two techniques side by side.
+- **Controls:** the Controls inspector on iPad, the Controls sheet on iPhone. Each control is one field of `PrintKnobs`, so the inspector, the snapshot matrix and the call site share one value.
+
+![The wordmark at 55% printed under different knobs: default, layer height 6 and 24, line width 55%, no nozzle, perspective 0.6, other colours, by object at 12 and 6 px](images/printed-icon-knobs.png)
+
+| Control | SwiftUI control | Range | Default | What it does |
+|---|---|---|---|---|
+| Technique | Segmented `Picker` | Reveal · Beads · Perspective · Outline | Reveal | Reveal draws the subject through the beads; Beads draws filament only; Perspective adds the prism's top faces; Outline is `trim` |
+| Order | Segmented `Picker` | By Layer · By Object | By Layer (By Object for text) | As above |
+| Progress | `Slider`, which pauses playback while dragged | 0–100% | — | Scrubs to any frame; Share takes an image of it |
+| Duration | `Slider` with ticks | 1–5 s | 2.5 s | Time at 1× speed; a new token, `motion.duration.printedReveal` (2500 ms) |
+| Layer height | `Slider` with ticks | 4–32 (of 1024) | 12; 6 for text | Fewer, thicker layers read as printing at small sizes |
+| Line width | `Slider` | 50–100% | 85% | Bead height against the seam between beads |
+| Nozzle | `Toggle` | — | On | The hot end; off for small places such as rows and buttons |
+| Perspective | `Slider` | 0–1 | 0 | 0 is the front view; 1 is the oblique prism view |
+| Easing | `Picker` | Linear · Standard · Decelerate | Linear | Applies to the whole timeline. A printer moves at constant speed, so Linear looks most real; the motion tokens' curves are there to compare |
+| Cooling | `Slider` | 0–12 layers | 6 | How many layers stay hot behind the nozzle |
+| Hot colour, filament colour | `ColorPicker`, with Reset | — | Ember, steel (`design/brand/color-roles.md` tokens) | Colours for beads and heat; Reveal keeps the subject's own colours |
+| Finale | `Toggle` | — | On for the icon | The spark burst at the end |
+
+## Animation speed: one setting for our own motion
+The Gallery plan already gives the Environment sheet's Motion row a speed slider (¼× to 2×), a Slow preset (5× slower) and Reduced. This makes that one setting that works the same in the Gallery and in debug builds of the app.
+
+- **One value, in ForgeUI:** `MotionPolicy { speed: Double; reduced: Bool }` in the environment (`\.forgeMotion`), set once at the root.
+  - Our animations ask it for their timing: token durations divided by `speed`, and our `Animation` helpers wrapped in `.speed(speed)`, SwiftUI's own modifier.
+  - `PrintedReveal`'s timeline uses `duration / speed`.
+  - Native motion (sheets, navigation, symbol effects) follows the device and isn't touched.
+- **Reduce Motion always wins.** `reduced` is true when the device's Reduce Motion is on, or when the Gallery or Developer setting says Reduced. Speed can't make motion play under Reduce Motion; it only slows or speeds motion that's allowed. Patterns read `forgeMotion`, never `accessibilityReduceMotion` directly, so the override works everywhere. A lint rule in the kit's checks can enforce that.
+- **In the Gallery:** the Environment sheet's Motion row, as planned (Normal 1×, a ¼–2× slider, Slow 0.2×, Reduced). Replay respects it, and the environment bar shows a small "0.2×" badge while it's not 1×.
+- **In the app, debug builds only:** Settings › Developer › Animation Speed, with the same options and Simulate Reduce Motion.
+  - It's stored in `@AppStorage` and wrapped in `#if DEBUG`, so release and TestFlight builds always run at 1×.
+  - The Developer section itself shows in every build today (`DeveloperSettings.swift`), so this row needs its own `#if DEBUG`.
+- **For tests:** a launch argument, `-ForgeMotionSpeed 0`, finishes our animations at once for UI tests. Snapshot tests render a fixed progress and don't depend on it.
+- **Next to the Simulator's Slow Animations:** that menu slows everything in the Simulator, Core Animation included. Ours works on a device, slows only our patterns, and keeps native motion real, so the two complement each other.
+- **Effort:** about 0.5 d (the environment value, the token helpers, the Gallery row, the Developer row).
+
 ## Recommendation and pipeline
-**Use c, the printed mark,** as a ForgeUI view `PrintedMark` (AGPL, app code) with c′ as its fallback, from one data file.
+**Use c, the printed reveal,** as a ForgeUI modifier, `.printedReveal(_ knobs: PrintKnobs, progress:)`, on any view. `PrintedMark` uses it with the icon's build-time toolpath and the spark finale, and c′ (beads) is a technique of the same engine. All of it is AGPL app code. Effort: ~2.5 d for the icon, plus ~1 d for any subject, by-object order and the Gallery controls, plus ~0.5 d for the speed setting: **about 4 days in all.**
 
 | Step | Where | What |
 |---|---|---|
@@ -151,15 +215,16 @@ Both are ruled out by "no new dependencies" and by D-63's "design happens in Swi
 | Place | How |
 |---|---|
 | **The welcome** (Gallery scene 9; D-49's one screen) | Replaces `Image("AppMark")` in `WelcomeView`: plays once when the welcome appears (~2.5 s, then the spark), without the background. The rows and Continue are usable at once; nothing waits on it |
-| **The Gallery** | A Pattern entry, "Printed mark", with Replay (the entry page's Replay plays it again), controls for layer height and duration, the Slow and Reduced Motion settings, and both c and c′ |
+| **The Gallery** | The Pattern entry "Printed reveal" (see Controls above), with Replay, Compare and the Environment's speed and Reduced settings |
 | A print finishing | The spark alone bursting over the model's thumbnail, or a short replay of the mark in the "Print done" screen. Live Activities and widgets can't run a `TimelineView` playback: they use the still icon |
+| Titles and the wordmark | A screen title or the wordmark printed by object on first appearance, in a few marketing moments only, never on everyday screens |
 | An empty Library | A still frame, part-printed (t ≈ 0.6) with the hot end, as `ContentUnavailableView` art; it plays once when the action is taken. Not a loop |
 | The App Store preview video | Rendered offscreen from the same view, as the prototype did: `ImageRenderer` frames, then `ffmpeg` (H.264, 30 or 60 fps). Store submissions need Alex (CLAUDE.md) |
 | The website's hero | Canvas 2D or SVG with CSS masks from the same `toolpath.json` and the two layer images (~60 lines of JS), with `prefers-reduced-motion` showing the still. Or the MP4 or WebM for a first version |
 | Android, later | Compose `Canvas` from the same JSON (D-29) |
 
 ## Prototypes
-- **Kept out of git:** in this session's `build/printed-icon/`, and copied to the session group's shared notes folder (`printed-icon/`): `trace.swift`, `proto.swift`, `layers.metal`, `mkstl.py`, `gcode2json.py`, `gcodeproto.swift`, the Orca JSON, `toolpath.json`, the strips, the MP4 and the GIF.
+- **Kept out of git:** in this session's `build/printed-icon/`, and copied to the session group's shared notes folder (`printed-icon/`): `trace.swift`, `proto.swift`, `layers.metal`, `mkstl.py`, `gcode2json.py`, `gcodeproto.swift`, `proto2.swift` (any subject, the knobs, by-object order, easing), the Orca JSON, `toolpath.json`, the strips and grids, the MP4 and the GIF.
 - **Rebuilding the strips:** `swiftc -O trace.swift -o trace && ./trace <forge>/design/brand/icon/src/anvil.png . 12`, then `swiftc -O -parse-as-library proto.swift AnvilOutline.swift -o proto && ./proto <forge> frames seq`.
 
 ## Open questions for Alex
@@ -167,7 +232,9 @@ Both are ruled out by "no new dependencies" and by D-63's "design happens in Swi
 2. Start a vector master of the icon (option 3, ~2 d), to judge side by side with the Gemini PNGs?
 3. A printable Thingforge anvil model: the brand isn't licensed (D-23), so should it ship as a Thingforge Original under CC BY-NC-SA, or stay app-only?
 4. Should the finished mark keep faint layer lines, or end exactly on the clean icon? We recommend the clean icon.
+5. A Thingforge wordmark: none exists yet (the brand foundation is still to come). The prototypes set it in SF Pro Rounded, which only Apple platforms may use; the web and Android will need a wordmark of our own.
 
 ## What it means for us
-- Feeds the polish pass's Gallery plan (scene 9 and the starter pattern "What's New and welcome sheets", `plans/polish/phase-0/gallery.md`) and D-49's welcome.
+- Feeds the polish pass's Gallery plan (scene 9, the starter pattern "What's New and welcome sheets", the entry page's Controls and the Environment sheet's Motion row, `plans/polish/phase-0/gallery.md`) and D-49's welcome.
+- A new motion token, `motion.duration.printedReveal`, goes into `design/tokens/motion.tokens.json` when the pattern is built.
 - `design/brand/icon-direction.md`'s ideas for later (the spark as a motif, a simplified symbol) get a concrete pipeline here.
