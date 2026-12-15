@@ -1,6 +1,6 @@
 # The printed icon: drawing Thingforge's mark as if a printer were printing it
 
-**Status:** Finished research; recommends one printed-reveal engine (a Canvas toolpath playback) for the icon and any other subject, tuned by Gallery controls and slowed by one animation-speed setting, with a live G-code viewer as the alternative for Alex to pick. Nothing is built in forge-ios yet · **Updated:** 2026-12-14
+**Status:** Finished research; recommends one printed-reveal engine (a Canvas toolpath playback) for the icon and any other subject, tuned by Gallery controls and slowed by one animation-speed setting, an animated view only; no 3D viewer for now (Alex, 2026-12-15). Nothing is built in forge-ios yet · **Updated:** 2026-12-15
 
 _Researched 2026-12-14 ([h3ckman/forge#144](https://github.com/h3ckman/forge/issues/144)) on Xcode 27.2 and macOS 26.6, with prototypes rendered offscreen by SwiftUI's `ImageRenderer`; not yet measured on a device. Prices, versions and APIs change; re-check before relying on it. (unverified) marks single-source claims or things not prototyped._
 
@@ -11,7 +11,7 @@ _Researched 2026-12-14 ([h3ckman/forge#144](https://github.com/h3ckman/forge/iss
 - **Tuned in the Gallery.** Every knob is one field of a `PrintKnobs` value, which maps one to one onto the entry page's Controls inspector: technique, order, progress, duration, layer height, line width, nozzle, perspective, easing, cooling, colours and the finale.
 - **One animation-speed setting** for our own motion: the Gallery's Environment sheet and a debug-only Developer menu both set it. It scales only our own animations, never turns motion back on under Reduce Motion, and is compiled out of release builds.
 - **Fallback: the same JSON drawn as vector beads** (c′), in token colours with no image: if the raster's size or look on the dark welcome is a problem, and for the web and Android first.
-- **Alex's alternative: a live G-code viewer in the welcome** (technique d as a real viewer). We sliced an extruded anvil with OrcaSlicer's CLI: 157 layers, 466 KB of G-code (81 KB gzipped). SlicerKit's `GCodePreview` already takes `layers` and `move` bindings, a tool marker and orbit, so playback is wiring. About **4–6 days**, and it loses the facets and the spark unless the model is coloured.
+- **Not now: a live G-code viewer in the welcome** (technique d as a real viewer). Alex chose the animated view only (2026-12-15); the findings stay for later. We sliced an extruded anvil with OrcaSlicer's CLI: 157 layers, 466 KB of G-code (81 KB gzipped). SlicerKit's `GCodePreview` already takes `layers` and `move` bindings, a tool marker and orbit, so playback is wiring. About **4–6 days**, and it loses the facets and the spark unless the model is coloured.
 - **Reduce Motion:** show the finished mark, with a 0.3 s cross-fade at most. VoiceOver reads one label ("Thingforge") and nothing while it plays.
 
 ![Frame strips of the prototypes, one row each: b, c, c′, d (perspective), d (real G-code)](images/printed-icon-frames.png)
@@ -34,7 +34,7 @@ _Rows, top to bottom: b) `trim(from:to:)` on the traced outline; c) the recommen
 | **b) `Shape` + `trim(from:to:)`** | Silhouette only | Low: an outline being drawn, like handwriting | 3 KB of `Path` | 0.5 d | SVG `stroke-dashoffset`; `AnimatedVectorDrawable` `trimPathEnd` | Too plain |
 | **c) `Canvas` + `TimelineView`, over the real layers** | Exact: the PNG layers, unchanged | High: beads, a hot end, cooling colour, the spark at the end | 1.7 KB JSON + the two layers (~250 KB at 512 px; HEIC smaller) | 2.5 d | Canvas 2D and Compose `Canvas` from the same JSON | **Recommended** |
 | **c′) `Canvas`, vector beads only** | Silhouette and stepped layers, no facets | High | 1.7 KB | +0.5 d on c | Same JSON, same code shape | **Fallback** |
-| **d) Real toolpaths** | Silhouette; facets lost (one colour per path type) | Highest: real walls and infill | 466 KB G-code (81 KB gzipped); 144 KB as our polyline JSON (26 KB gzipped) | 1 d for the pipeline; more as a viewer (below) | Yes, data is data | As a live viewer, Alex's alternative |
+| **d) Real toolpaths** | Silhouette; facets lost (one colour per path type) | Highest: real walls and infill | 466 KB G-code (81 KB gzipped); 144 KB as our polyline JSON (26 KB gzipped) | 1 d for the pipeline; more as a viewer (below) | Yes, data is data | As a live viewer, later (not now) |
 | **e) Metal `layerEffect` / `colorEffect`** | Exact (it shades the artwork) | Medium: ridges and heat, but a straight reveal line, no nozzle path | A few KB of `.metallib` | 1 d | WebGL or CSS masks; AGSL `RuntimeShader` on Android 13+ | Polish on top of c, if Canvas shading isn't enough |
 | **f) Core Animation `strokeEnd`** | As b | As b | As b | 0.5 d plus a UIKit bridge | As b | Nothing over b in a SwiftUI app |
 | **g) Lottie, Rive** | Whatever is authored | Whatever is authored | A runtime of a few MB (unverified) plus the file | Authoring outside the repo | Yes, their main strength | Ruled out: new dependencies (below) |
@@ -104,6 +104,8 @@ Both are ruled out by "no new dependencies" and by D-63's "design happens in Swi
 **Recommended:** option 3. The animation doesn't need to wait for it, because c draws the PNG layers and takes its toolpath from their alpha. When an SVG master lands, `build.py` traces the SVG instead, and nothing downstream changes.
 
 ### A live 3D model or G-code viewer in the welcome sheet, with touch?
+**Decided (Alex, 2026-12-15): not for now; the welcome gets the animated view.** Kept for when a 3D viewer comes back.
+
 - **What already exists:**
   - SlicerKit's `GCodePreview` (GCodeKitUI, already linked by forge-ios's Preview mode) takes `layers: Binding<ClosedRange<Int>>` and `move: Binding<Int?>`, and draws a tool marker at the move;
   - orbit and zoom come from ViewportKit;
@@ -228,7 +230,7 @@ The Gallery plan already gives the Environment sheet's Motion row a speed slider
 - **Rebuilding the strips:** `swiftc -O trace.swift -o trace && ./trace <forge>/design/brand/icon/src/anvil.png . 12`, then `swiftc -O -parse-as-library proto.swift AnvilOutline.swift -o proto && ./proto <forge> frames seq`.
 
 ## Open questions for Alex
-1. The printed mark (c, ~2.5 d) or the live G-code viewer (~4–6 d) for the welcome? Our pick is c for the welcome, and the viewer for a printable "Thingforge anvil" in the first-slice tour.
+1. ~~The printed mark or the live G-code viewer?~~ Decided (Alex, 2026-12-15): the animated view; no 3D viewer for now.
 2. Start a vector master of the icon (option 3, ~2 d), to judge side by side with the Gemini PNGs?
 3. A printable Thingforge anvil model: the brand isn't licensed (D-23), so should it ship as a Thingforge Original under CC BY-NC-SA, or stay app-only?
 4. Should the finished mark keep faint layer lines, or end exactly on the clean icon? We recommend the clean icon.
