@@ -56,6 +56,10 @@ A child knows only its brief. Write it from facts checked now (git log, status, 
   - a short message to the coordinator that links to the work (commits, PR, issue comment) rather than pasting it;
 - whether the child has work left after its PR merges (part B of a rollout, a second PR). If it does, see "Auto-archive" below.
 
+**Snapshot tests** (Alex, 2026-12-15):
+- **A change re-records and confirms only the snapshots it touches.** The Gallery filters with `GALLERY_SNAPSHOT_ONLY`; the app's suites use `-only-testing`. The full matrix runs in CI once the PR is ready, and nightly on `main`. Never run it twice locally.
+- **Skipping snapshot runs needs Alex's explicit OK.** Ask him through the coordinator, naming the PR and why. With his OK, the PR gets the `skip-snapshots` label: adding it stops for his approval (the settings fragment), and CI then runs the `Unit` plan instead of the full one. The PR body says what was skipped.
+
 - **Keep every brief** in `~/.claude/briefs/<family>/<short name>.md`. It's local and never committed, so a full refresh or a replacement session gets the same brief.
 
 ## Refresh points: picking up new settings and rules

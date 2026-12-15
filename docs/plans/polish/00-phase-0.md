@@ -168,7 +168,12 @@ The kit should mostly keep working on new iOS releases, and only new things shou
    - A fast Gallery job, which builds only ForgeUI and the Gallery, runs on pull requests that touch ForgeUI, ForgeTokens or the Gallery.
    - The kit is verified once there. So the app's own UI tests shrink to a few end-to-end flows, and screen snapshots stay only where a screen's layout branches.
    - Measure CI time before and after.
-4. **The yearly iOS pass,** written into `docs/gallery.md`, with an issue for June 2027.
+4. **A leaner snapshot matrix** (Alex, 2026-12-15; after 0b it holds 1,525 pictures, about 340 MB):
+   - commit each entry's default look in fewer environments, and the iPad picture only where the layout branches;
+   - draw the full text-size and complexion sweeps on demand or in the nightly run, without committing them;
+   - local runs re-record and confirm only the entries a change touches (`GALLERY_SNAPSHOT_ONLY`, from 0b); CI's ready run and the nightly run on `main` do the full matrix.
+5. **A `skip-snapshots` label** (Alex, 2026-12-15): on a pull request, the App workflow runs the `Unit` plan instead of the full one, and the nightly run still covers everything. Only Alex approves it: adding the label stops for his approval through forge's settings (`tools/claude/settings-fragment.json`, forge#128).
+6. **The yearly iOS pass,** written into `docs/gallery.md`, with an issue for June 2027.
 
 **Checkpoint 0c:**
 - Green runs, and the CI change measured.
