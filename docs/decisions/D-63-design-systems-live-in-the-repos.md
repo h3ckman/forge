@@ -1,53 +1,48 @@
-# D-63 · Our design system is rules and patterns in the repos; iOS mock-ups use Apple's kit privately, in Sketch
+# D-63 · The design system is a kit in code, shown in a Gallery app
 
-**Status:** Decided (Alex, 2026-12-14; revised the same day for Apple's licence, then simplified; [h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132), research [h3ckman/forge#136](https://github.com/h3ckman/forge/issues/136)) · **Updated:** 2026-12-14
+**Status:** Decided (Alex, 2026-12-14; this replaces two earlier versions from the same day; [h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132), research [h3ckman/forge#136](https://github.com/h3ckman/forge/issues/136)) · **Updated:** 2026-12-14
 
 **Why:**
-- The polish pass needs one correct iOS 27 baseline that both design and code follow.
-- The first try was a base built inside a Claude Design chat (v0). It used estimated metrics and got 8 SwiftUI mappings wrong. Review: [`reports/2026-12-14-ios-base-v0-review.md`](../reports/2026-12-14-ios-base-v0-review.md).
-- The second plan recreated Apple's iOS 27 kit as web components in forge. Apple's licence for its design resources (LYL142, shipped in Apple's iOS 27 design downloads) rules that out:
-  - §2A allows the resources only for mock-ups of apps on Apple platforms;
-  - §2C forbids otherwise extracting, copying, modifying, distributing or repackaging their content;
-  - §2D forbids derivative works.
-- Sketch's MCP server lets Claude Code build and check mock-ups with the kit itself, which is the use the licence describes. Research: [`research/sketch-mcp.md`](../research/sketch-mcp.md).
-- Plan: [`plans/polish/00-phase-0.md`](../plans/polish/00-phase-0.md).
+- The polish pass needs one iOS 27 standard that design and code both follow, and that Alex can see.
+- On 2026-12-14 we tried three times to rebuild iOS by hand, and each try made the start heavier:
+  - a base inside a Claude Design chat (v0), with estimated metrics and 8 wrong SwiftUI mappings ([review](../reports/2026-12-14-ios-base-v0-review.md));
+  - web copies of Apple's iOS 27 kit, which Apple's licence for its design resources (LYL142) rules out: it allows them only for mock-ups of Apple-platform apps (§2A), and forbids extracting, copying and derivative works (§2C, §2D);
+  - Apple's kit in Sketch, driven through Sketch's MCP server ([research](../research/sketch-mcp.md)). It's fast, but it can't show real SF Symbols, the Search circle or live Dark, and it's a second copy to keep in step.
+- SwiftUI already draws iOS exactly, in every size, appearance and text size. So the standard should be code, made visible.
+- Plan: [`plans/polish/00-phase-0.md`](../plans/polish/00-phase-0.md); the app: [`plans/polish/phase-0/gallery.md`](../plans/polish/phase-0/gallery.md).
 
 **Decision:**
-- **Our design system is rules and patterns, and it lives in the repos.** In forge:
-  - one rules file per platform (`design/systems/ios/README.md`): the conventions, the checklist for a design, how a design round runs;
-  - a short guide for each component family, in our own words: when we use it, its SwiftUI (type-checked), motion, accessibility;
-  - one file per pattern, with its SwiftUI recipe;
-  - tokens: semantic roles, contract classes, brand values, and Apple's public values cited from the HIG or the SDK;
-  - the symbol language and our custom SF Symbols (`design/icons/`);
-  - one check script (`tools/design/`).
+- **iOS is the base.** SwiftUI's own controls, styles, colours, type and glass, as Apple ships them, are what everything is measured against. Nothing is copied from Apple's kit.
+- **The kit:** our components and patterns, in ForgeUI (forge-ios). They take plain values, not app data. Values come from ForgeTokens, generated from forge's `design/tokens/`.
+- **The Gallery:** a small app in forge-ios, built from the kit itself, that shows:
+  - every native control we use;
+  - every kit piece, with sample data and every state;
+  - scenes that combine them;
+  - the foundations.
 
-  In forge-ios, every design round's brief and review.
-- **Apple's kit is the private v0 baseline, used in Sketch.**
-  - The pinned kit (27.1.3) and the Sketch document stay on Alex's Mac and in his iCloud design folder.
-  - Nothing extracted or rendered from the kit is committed or uploaded elsewhere: no names, no values, no renders.
-  - The kit is never saved or modified.
-- **iOS mock-ups happen in one Sketch document, if the trial round says so.**
-  - Through Sketch's MCP, Claude Code builds our patterns as symbols from the kit's components, builds screens from a short brief, and checks every screen against the rules.
-  - Alex reviews and adjusts in Sketch.
-  - Nothing syncs between Sketch and git. What a round decides is written into the rules, guides or patterns, and the build reads the approved design through the MCP.
-  - Renders stay private unless Alex decides otherwise.
-  - Phase 0a's timed trial round decides whether this is fast enough. If not, v1 comes early.
-- **Kept simple (Alex, 2026-12-14):** plain Markdown, one thing per file, one home for each; one Sketch document; one check script. No kit inventories or maps, screen-spec formats, generated Sketch files or read-back scripts.
-- **The theme is our swatches and overrides** in the Sketch document, set from forge's tokens (by one small one-way script at most). It's never a modified copy of the kit.
-- **v1 will be our own iOS kit, drawn clean-room,** when something needs to be shared: Claude Design, docs, the website. It's drawn from the HIG, the SDK, the running iOS in the Simulator and our patterns, never traced, measured or copied from Apple's kit.
-- **Claude Design keeps the work with no Apple parts:** Android and the web, brand and marketing, platform-neutral wireframes, and later anything built on v1.
-- **The new baseline wins.** Existing designs, component specs, UI notes, mockups and screens are evidence, not rules. Conflicts are settled in the baseline's favour, and the old material is rewritten or retired.
+  It has switches for appearance, theme, complexion, text size, contrast and direction. Its registry is the one list: its pages, snapshots, accessibility audits and UI tests are generated from it.
+- **The rules:** one Markdown page in forge-ios, bundled into the Gallery.
+- **Kit first:** a screen that needs something new adds it to the kit and the Gallery first, checked against the rules in every theme, complexion, appearance and text size. Screens are built only from kit pieces. Phase 0 builds the native entries, a starter set of patterns and the scenes; everything else is built when a screen needs it.
+- **Design happens in SwiftUI,** reviewed in the Gallery, in the Simulator and on device. Sketch, with Apple's kit, kept private, and Claude Design are optional sketchpads; nothing depends on them. Claude Design keeps brand work, the website, the pitch, and Android and the web later.
+- **Built to last:**
+  - compose Apple's parts and copy none of its sizes;
+  - one wrapper of ours around each API likely to change;
+  - a yearly pass on each new iOS beta, using the Gallery's snapshots.
+- **Shared across platforms** stays in forge `design/`: tokens, icons, brand, and specs for behaviour every platform shares (D-29). Android will get its own kit and Gallery.
+- **The new baseline wins.** Existing designs, specs, UI notes, mockups and screens are evidence, not rules.
 
 **Alternatives:**
-- **Web copies of Apple's components, measured from the kit:** blocked by Apple's licence (§2C, §2D), even kept private.
-- **Claude Design as the source of truth** (v0's path): no git history, values typed in by hand, and the chat and the code drift apart.
-- **A separate design repo with a React package and `/design-sync`:** more machinery, and Apple's files in a repo.
-- **A modified copy of Apple's kit for the theme:** forbidden (§2D). It also doesn't work, because the kit has no tint swatch and 89 text layers carry raw blue.
-- **Figma:** writing to the canvas needs a paid seat, and it would be a third tool to keep in step.
-- **Screen specs in git, built into Sketch by script and read back from it** (the research's first route): exact and reviewable, but a sync to maintain. Dropped to keep it simple (Alex, 2026-12-14).
+- **Claude Design as the source of truth** (v0): no git history, values typed in by hand, and drift between the chat and the code.
+- **Web copies of Apple's components,** or third-party ones such as seunghan91/ios27-design-system (MIT, web only, measured from Apple's Figma kit 27.0.2): a second copy of iOS outside iOS, and kit-derived values in our repos.
+- **Apple's kit in Sketch as the design surface:** the 0a trial built a screen in about 2½ minutes, but with placeholder symbols, no Search circle, and Dark rebuilt by hand.
+- **Screen specs in git, built into Sketch and read back:** a sync to maintain.
+- **A drawn, clean-room iOS kit (v1):** unneeded. The Gallery's screenshots are ours to share.
+- **A Storybook-style library for SwiftUI:** a dependency for something a few hundred lines of our own code does.
+- **Figma:** writing to the canvas needs a paid seat.
 
 **Consequences:**
-- D-29's shared design files gain `design/systems/` (rules, guides and patterns per platform).
-- iOS design rounds keep a brief and a review in forge-ios; the designs stay in Sketch. forge-ios's HTML mockup tools (forge-ios#129) retire in the polish pass's clean-up.
-- The polish pass runs in phases: Foundation, Design rounds, Theme, Build, Docs; v1 comes later.
-- Android, macOS and the web get their own platform layers later, from their own platforms' resources under their own licences (check D-23 each time), sharing our semantic names and pattern specs.
+- forge-ios gains the Gallery app, its tests, `docs/gallery.md` and `docs/ui-rules.md`. Its `CLAUDE.md` gains the kit-first rule.
+- forge doesn't get a `design/systems/` folder.
+- The polish phases become Foundation (0a, 0b, 0c), the Printer pilot, Build area by area, and Docs.
+- forge-ios's HTML mockup tools (forge-ios#129) retire in the polish pass's clean-up.
+- D-33's tab bar, Search in its own circle or five equal tabs, is picked by looking at both in the Gallery at checkpoint 0a.

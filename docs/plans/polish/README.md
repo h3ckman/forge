@@ -66,7 +66,7 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 4. **Nothing half-built on screen.** If it doesn't work yet, it isn't shown (a feature flag). It isn't a disabled button with an excuse.
 5. **Show the thing:** real thumbnails, real photos of prints, and a 3D preview before anything is saved.
 6. **A matrix, not a happy path.** Every screen is checked in both themes, light and dark, compact and expanded, and with the largest accessibility text.
-7. **The design system is ours, and it lives in the repos** (D-29, D-63, [Phase 0](00-phase-0.md)). That covers the rules, guides, patterns and their recipes, tokens, symbols, and every round's brief and review, as plain Markdown that's simple to maintain. Apple's kit stays private, and iOS mock-ups use it in Sketch, built and checked by Claude Code. Figma or Penpot can mirror the system, but never own it.
+7. **The design system is a kit in code, shown in the Gallery app** (D-63, [Phase 0](00-phase-0.md)). iOS's own controls are the base; our components and patterns live in ForgeUI; one rules page; every new piece goes into the kit and the Gallery first. Apple's kit stays private, and iOS mock-ups use it in Sketch, built and checked by Claude Code. Figma or Penpot can mirror the system, but never own it.
 
 ## Ideas worth noticing (building on Alex's)
 - **Filament theme:** the accent follows the colour of the filament loaded in your printer ([02](02-themes-and-appearance.md)).
@@ -95,7 +95,7 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 ## Sub-plans
 | # | Sub-plan | In short | Size |
 |---|---|---|---|
-| 00 | [Phase 0: the iOS 27 foundation](00-phase-0.md) | Runs first. Apple's iOS 27 kit as the private v0 baseline, used in Sketch; our guides, tokens and patterns in forge; motion; symbols; a trial round that decides the design surface. It also sets the phases the rest follow | XL |
+| 00 | [Phase 0: the iOS 27 foundation](00-phase-0.md) | Runs first. The Gallery app ([its spec](phase-0/gallery.md)): every native control, the themes and complexions, sixteen starter patterns, nine scenes, symbols and motion, and checks generated from one registry. It also sets the phases the rest follow | XL |
 | 01 | [Design system from code](01-design-system.md) | Tokens with themes (the DTCG resolver), one ForgeUI component set, a live gallery and a generated design-system site; Figma optional | L |
 | 02 | [Themes, colour and appearance](02-themes-and-appearance.md) | Ember wired in, the System theme, the appearance setting, contrast, status colours, app icons | M |
 | 03 | [Type, icons, motion and feel](03-type-icons-motion.md) | Type roles everywhere, instrument numbers, our domain icons, the lock icon back, haptics and transitions | M |
@@ -132,10 +132,11 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
   - **Wave 2 sessions:** the folders of their area, named in each sub-plan.
 
 ### Phases come first
-The waves below are Phase 3 (Build) of [00 · Phase 0](00-phase-0.md), "The phases". Before them:
-- **Phase 0 · Foundation:** the iOS 27 base, the patterns, motion and symbols, in forge.
-- **Phase 1 · Design rounds:** in Sketch, with Apple's kit, built and checked by Claude Code, if 0a's trial round passes.
-- **Phase 2 · Theme.**
+The waves below are Phase 2 (Build, area by area) of [00 · Phase 0](00-phase-0.md), "The phases". Before them:
+- **Phase 0 · Foundation:** the Gallery (0a), themes, complexions, patterns and scenes (0b), and verification (0c), in forge-ios.
+- **Phase 1 · Pilot:** the Printer tab, rebuilt only from the kit.
+
+Every wave works kit first: a piece a screen needs that isn't in the Gallery goes into the kit and the Gallery before the screen uses it.
 
 S1's part of section 01 shrinks to ForgeUI's SwiftUI versions of the patterns, ForgeTokens with contract classes and themes, the gallery and the CI guard. Each Wave 2 session builds its area's approved designs.
 
@@ -230,9 +231,9 @@ Each has my recommendation first.
    - **Printables, MakerWorld, Cults and Thangs** have no public API. They get link-out cards plus importing through the share sheet.
    - This amends D-59. Emailing MyMiniFactory to confirm is yours to send.
 5. **Figma:** **settled by Phase 0 (Alex, 2026-12-14).**
-   - iOS design rounds happen in Sketch, with Apple's kit, built and checked by Claude Code through Sketch's MCP, if the trial round passes.
-   - Claude Design keeps the work with no Apple parts.
-   - Figma or Penpot can still mirror the system later, but nothing depends on them.
+   - Design happens in SwiftUI, reviewed in the Gallery app (D-63).
+   - Sketch, with Apple's kit, and Claude Design are optional sketchpads; Claude Design keeps brand work, the website and the pitch.
+   - Figma and Penpot aren't needed.
 6. **A local database:** **yes: SQLite through GRDB**, as a rebuildable index (the files stay the truth). This replaces the SwiftData index the docs planned.
 7. **The geometry core (D-61):** **start it now beside S1,** because Create's promise depends on it. D-61 had it waiting until after TestFlight.
 8. **Scan detail:**
