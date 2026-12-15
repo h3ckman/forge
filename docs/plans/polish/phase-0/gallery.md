@@ -175,11 +175,11 @@ Every iOS 27 control we use, as Apple ships it, with its useful variants. A nati
 | Feedback & teaching | Tips (inline, popover, with actions); `ContentUnavailableView` (search, custom); placeholders (`redacted`); sensory feedback |
 | Glass & overlays | Glass button styles; `glassEffect` (regular, clear, tinted, interactive); glass containers and morphing (`glassEffectID`); background extension under bars |
 | Media & capture | Image and video placeholders; a camera placeholder for capture |
-| Glance | Live Activity (compact, minimal, expanded); widgets (small, medium, Lock Screen); a Control Center control, all shown as views with sample data |
+| Glance | Live Activity (compact, minimal, expanded); widgets (small, medium, large, and extra large for iPad and HomeView, which have to read from across a room; Lock Screen); a Control Center control, all shown as views with sample data |
 | iPad | Sidebar, inspector, popovers, keyboard shortcuts and the menu bar, pointer hover effects, window sizes |
 
 ## Starter patterns (0b)
-Seventeen families with about 65 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
+Eighteen families with about 70 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
 
 1. ★ **What's New and welcome sheets.**
    - **Variants:**
@@ -290,6 +290,13 @@ Seventeen families with about 65 variants. Each was chosen because a Thingforge 
     - **a grid** of cameras, for several printers.
     - **sample source:** a looping clip of a print, and still frames, all ours.
     - **Used by:** Printer, the remote-start preflight, and monitor mode later.
+18. **Siri cards** (for the [Siri AI plan](../../siri-ai.md)):
+    - **print status:** progress, layer, time left and temperatures, with a camera still when there is one;
+    - **search results:** the top three models, each with Open;
+    - **slice result:** time, grams and any warnings;
+    - **a confirmation:** what will happen, and the button that does it;
+    - all with sample data, at the card sizes Siri uses.
+    - **Used by:** Siri, Spotlight and Shortcuts.
 
 ## The scenes (0b)
 Demo screens built only from kit pieces, with Thingforge sample data, live and interactive. Each one is also a UI-test flow in 0c.

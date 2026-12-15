@@ -54,7 +54,7 @@ The camera guide documents both recipes. `infra/pi` can offer go2rtc as an optio
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | **The Live camera pattern** in the kit: family 17 in [the Gallery spec](polish/phase-0/gallery.md), built in 0b with sample footage | h3ckman/forge-ios#234 | planned |
-| 2 | **CameraKit**, a new package beside PrinterKit. Its core is Foundation only and builds on Linux: the camera, source, capability and link models; MJPEG and snapshot sources; mapping from PrinterKit's `Webcam`. Apple-only parts go in `CameraKitApple`: the HomeKit source and the players (ours for MJPEG and snapshots, `HMCameraView` wrapped for HomeKit). No new dependencies | to open in forge-ios | not started |
+| 2 | **PrinterCameras**, a new package beside PrinterKit. It's named for the cameras that watch printers, not the phone's own camera. Its core is Foundation only and builds on Linux: the camera, source, capability and link models; MJPEG and snapshot sources; mapping from PrinterKit's `Webcam`. Apple-only parts go in `PrinterCamerasApple`: the HomeKit source and the players (ours for MJPEG and snapshots, `HMCameraView` wrapped for HomeKit). No new dependencies | to open in forge-ios | not started |
 | 3 | **Add a camera** in printer settings: the source picker, grouped as This Printer, Apple Home and By Address | to open | not started |
 | 4 | **The Printer tab** shows the camera tile, which opens the live view with the print status on top. It ships with Phase 1, the Printer pilot, kit first | to open | not started |
 | 5 | **D-17's preflight** uses any linked camera: a live HomeKit view, or the latest frame | to open | not started |
@@ -63,22 +63,46 @@ The camera guide documents both recipes. `infra/pi` can offer go2rtc as an optio
 
 Step 2 can be built beside the polish pass, because it's a new package. Steps 3 to 5 land with the Printer pilot.
 
-## Later: the fun part
+## Next: a spare iPhone as the printer camera
+This also reaches older hardware, and a bigger App Store audience (Alex, 2026-12-14).
+- **A small companion app,** "Thingforge Camera" (name to confirm), kept separate from Thingforge so it can support much older iOS versions than the main app's iOS 27. A phone from the drawer becomes a printer camera.
+- **It serves MJPEG and snapshots** on the local network, behind a pairing token. It announces itself over Bonjour, so Thingforge finds it with no typing.
+- **It can register with Moonraker as a webcam** (`server.webcams.post_item`). Then Fluidd, Mainsail and Mobileraker see it too, so it's useful to everyone, not only Thingforge users.
+- **It owns its pixels,** so it can do what HomeKit cameras can't:
+  - a timelapse at each layer change;
+  - snapshots for notifications, through forge-hub;
+  - later, failure detection on the phone itself.
+- **Cool and awake:**
+  - the screen dims to black while it stays plugged in;
+  - frame rate and resolution are capped;
+  - focus and exposure lock on the bed;
+  - it watches its thermal state.
+- **The pitch:** "Turn an old iPhone into a printer camera." The listing needs Alex's OK before it ships (Releases in `CLAUDE.md`).
+- **Its lowest iOS version** is set by what it needs (AVFoundation, Network.framework) and by which old iPhones we want to reach; pick it when the app is planned.
+
+## Monitor mode, and HomeView
+- **Monitor mode:** an old iPad or iPhone becomes a dedicated print monitor. It shows the live camera, status and alerts, always on, and it can run timelapses for cameras the hub can't reach.
+- **HomeView,** Apple's home hub with a screen: $299, on sale since 2026-11-13, not sold in the EU. As of 2026-12-14:
+  - **No native apps yet.** There's no App Store, SDK or simulator. The only third-party route Apple names is CarPlay audio and video apps, run from a paired iPhone, and a printer monitor fits neither.
+  - **Widgets appear to be allowed.** Apple's licence agreement and widget guidelines mention HomeView, according to developer reports. So Thingforge's printer widgets should come in large sizes that read from across a room.
+  - **Siri on HomeView** acts across apps through a paired iPhone. Whether it runs third-party intents isn't confirmed; if it does, the [Siri AI plan](siri-ai.md) carries over.
+  - **Cameras:** HomeView's Home Camera view already shows HomeKit cameras, so Alex's printer camera is on it today, through Apple Home.
+  - **Watch WWDC 2027** for a HomeView SDK. Until then, monitor mode on an iPad is the native route.
+
+## Later
 - **Timelapse from any camera that gives images we can keep.** Take a snapshot at each layer change (Moonraker sends the event) and assemble them on the device. forge-hub can keep capturing while the phone sleeps.
 - **Snapshots in notifications** when a print finishes, fails or pauses. forge-hub grabs one from a camera on the network and attaches it; opt-in.
-- **Monitor mode:** an old iPad or iPhone becomes a dedicated print monitor. It shows the live camera, status and alerts, always on. It can also run timelapses for cameras the hub can't reach.
 - **Failure detection on the device** (opt-in). A small Core ML model watches snapshots for spaghetti or a detached print and asks "Pause?". It never acts alone unless the person turns that on (D-17's spirit). The model's licence gets checked first (D-23).
-- **Be a camera:** a spare iPhone running Thingforge becomes the printer camera. It serves MJPEG and snapshots on the network, and can register with Moonraker as a webcam. No new hardware.
 - **More:**
   - several cameras per printer, and a grid of all printers;
   - Picture in Picture, for MJPEG and HLS;
-  - Shortcuts, such as "Show my printer";
+  - Siri and Shortcuts ([siri-ai.md](siri-ai.md));
   - a widget with the latest snapshot;
   - Google Nest as an opt-in source.
 
 ## Checks before building
 - **HomeKit away from home** through a hub, for a third-party app: test it with Alex's camera.
-- **App Store guideline 2.5.1** says the HomeKit framework "should provide home automation services". Describe the use plainly ("watch your printer with your Home camera") and keep it optional. App Review may still ask, which matters only for the App Store release (D-38, D-43).
+- **App Store guideline 2.5.1** says the HomeKit framework "should provide home automation services". A plain description of the use is enough (Alex, 2026-12-14): "watch your printer with your Home camera".
 - **Picture in Picture with `HMCameraView`:** assume it isn't possible.
 - **The OctoPrint 1.9+ webcam API and PrusaLink's camera endpoints:** verify them when those connectors are built.
 - **ONVIF discovery** needs Apple's multicast entitlement. Skip it while bridges are enough.

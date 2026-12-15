@@ -16,5 +16,6 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [generators.md](generators.md): models made on the device from a few settings: text, boxes, Gridfinity, lithophanes, image prints (D-61, forge#90), planned; building after the navigation checkpoint and TestFlight
 - [thingforge-brand-and-release.md](thingforge-brand-and-release.md): the Thingforge name, brand kit, icon, rename and App Store readiness (D-58, forge#60), in progress
 - [originals.md](originals.md): Originals worth printing, built from a script, sliced, pictured (forge#91), in progress
+- [siri-ai.md](siri-ai.md): Siri AI on iOS 27.3: tool intents, app skills and Siri cards over printers, prints and models, with our AI on the device (forge#143), proposed
 - [camera-monitoring.md](camera-monitoring.md): cameras from anywhere, linked to any printer: Apple Home, printer hosts, MJPEG and snapshot addresses first (forge#141), proposed
 - [pitch-kit.md](pitch-kit.md): an executive summary and a deck that tell the whole plan, built from Markdown, refreshed at milestones (forge#103), in progress

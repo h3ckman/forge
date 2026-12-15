@@ -26,6 +26,7 @@ Runs alongside the phases. Alex posts; Claude drafts.
 - [ ] The CLA: draft text in [`CLA.md`](../CLA.md) (2026-12-10); Alex fills in the owner, a lawyer reviews it once, add the employer version; then CLA Assistant Lite in `forge-ios`, `forge-android` and our engine's repo, on before the first outside PR can be merged (D-23)
 - [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
 - [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); a fallback build ready (hub slicing, later our own engine). ~~Alex confirms D-38's store engine~~ (2026-12-10: Orca now, our own engine next)
+- [ ] **Siri AI** ([plan](plans/siri-ai.md), [h3ckman/forge#143](https://github.com/h3ckman/forge/issues/143)): tool intents, app skills and Siri cards on iOS 27.3's developer preview, tested on Alex's devices, ready to show at the store release
 - [ ] **Store gate:** free App Store release; posts for r/ipad, r/iosapps, Product Hunt; reach out to YouTube makers who review apps
 - [x] Release notes written in every PR, milestones as versions, Gate and Product in the Project, daily metrics on forge's `metrics` branch (D-57, [plan](plans/release-notes.md), [h3ckman/forge#43](https://github.com/h3ckman/forge/issues/43))
 - [ ] Measures reviewed monthly in the log: testers, outside issues and PRs, stars, SlicerKit dependants, ratings
@@ -200,7 +201,7 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 - [ ] Image-to-3D for decorative parts (TRELLIS.2 on a GPU box, or Meshy/Tripo API) + repair
 - [ ] OpenSCAD on device (WebAssembly or native with Manifold) so free-form SCAD renders without the hub
 - [ ] Failure detection (Moonraker-Obico or similar) with a webcam: on the device and opt-in, for any camera that gives images we can keep ([camera plan](plans/camera-monitoring.md), "Later")
-- [ ] App Intents/Siri ("how's my print?", "preheat for PLA+"), widgets, Control Center pause, Apple Watch
+- [ ] Widgets (large ones for iPad and HomeView), Control Center pause, Apple Watch. Siri moved to the Launch track ([siri-ai.md](plans/siri-ai.md))
 - [ ] AR 1:1 preview; iOS 27 object-tracking fit checks
 - [ ] Spoolman integration through Moonraker; maintenance reminders
 - [ ] Bigger-nozzle profiles + hardware snapshots

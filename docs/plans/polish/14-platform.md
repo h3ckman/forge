@@ -13,7 +13,7 @@ Everything here works without our own server unless marked. The research is from
 | Foundation Models (26; images and OCR tools in 27) | Describe and Notes in Create ([05](05-create.md)), with `@Generable` template choices. Image input reads a photo of a broken part or a spool label |
 | Camera Control (18, iPhone 16+) | Already in Create. Add a LockedCameraCapture extension so it opens Measure from the Lock Screen |
 | Core Spotlight | Index models and projects with thumbnails ([08](08-sharing.md)). iOS 27's `SpotlightSearchTool` lets the on-device model answer "the hinge I printed in May" |
-| App Intents and Siri (27: App Schemas, `LongRunningIntent`) | "How long is left?", "Pause the print", "Open my hook project". Never start a print without the preflight (D-17) |
+| App Intents and Siri (27: App Schemas, `LongRunningIntent`; 27.3: Siri AI) | "How long is left?", "Pause the print", "Open my hook project". Never start a print without the preflight (D-17). The Siri AI work has its own plan: [siri-ai.md](../siri-ai.md) |
 | iPadOS windows and menu bar (26) | Projects side by side; menu commands (Slice ⌘R, Print ⌘P, Add Model ⌘O). `UIRequiresFullScreen` is deprecated: check we don't set it |
 | Zoom transitions (18) | Tiles into model pages ([03](03-type-icons-motion.md)) |
 | `TabRole.prominent` (27, to confirm) | A candidate for the Create tab, if it reads as native |
