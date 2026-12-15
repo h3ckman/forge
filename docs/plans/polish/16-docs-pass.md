@@ -70,7 +70,7 @@ Help pages may show pictures from the screens kit ([15](15-screens-kit.md)), in 
   - move the polish plan to `docs/plans/done/` with its outcome;
   - check every other plan (`navigation-rework`, `create-library-polish`, `wgpu-viewport`, `generators`, `thingforge-brand-and-release`…). Close it, move it, or update its status line.
 - **`docs/research/`:** mark each doc with its date, and link the 2026-12-14 research.
-- **The pitch kit:** offer to refresh it with the `pitch` skill once the screens are final. That's Alex's call.
+- **The pitch kit:** offer to refresh it with the `pitch` skill in the private forge-business repo once the screens are final. That's Alex's call.
 
 ## forge-ios
 - `CLAUDE.md`: themes and tokens only, the glossary, string tables per area, the index, ViewportKit's camera, the CI budget.

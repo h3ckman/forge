@@ -20,8 +20,8 @@
 - Reads only: logs over Moonraker's file API (`logs` root), the job history, and the live objects. It never changes the printer.
 - A corpus of real, anonymised logs with known causes becomes the test suite and, with consent, grows from users' reports (D-41).
 
-**Open:** which findings ship first (job end cause, heater glitches, MCU timing are the obvious three); whether the free tier gets the checks and the paid AI tier the conversation (D-45, D-38).
+**Open:** which findings ship first (job end cause, heater glitches, MCU timing are the obvious three); how the checks and an AI conversation about them are offered (D-45, D-38).
 
-**Update (2026-12-11, Alex):** the free core is the checks, a health status, job summaries and a log viewer. AI "deep analysis" of logs is a candidate paid feature, depending on how D-51's providers end up priced; undecided. Building: forge-ios#36.
+**Update (2026-12-11, Alex):** the free core is the checks, a health status, job summaries and a log viewer. AI "deep analysis" of logs runs on a larger model (D-51); how it's offered is undecided. Building: forge-ios#36.
 
 

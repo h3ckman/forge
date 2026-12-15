@@ -8,4 +8,4 @@ On device first, so creating a model is as private as slicing it (D-24):
 3. **Spike: OrcaSlicer 2.5's Design-tab kernel** (sketch-first parametric CAD on OCCT + SolveSpace, recipe stored in the 3MF) through SlicerKit, so parts designed in Forge stay editable in desktop Orca and the reverse.
 Details: `design-pipeline.md`.
 
-**Update (2026-12-10):** model creation is fused with capture: text, photos, LiDAR, measurements and AI combine, each dimension showing its source (D-45). Cloud AI stays opt-in and is the natural subscription (D-38).
+**Update (2026-12-10):** model creation is fused with capture: text, photos, LiDAR, measurements and AI combine, each dimension showing its source (D-45). Cloud AI stays opt-in, behind its own seam (D-38).

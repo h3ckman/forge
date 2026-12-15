@@ -22,6 +22,7 @@ APPLY = "--apply" in sys.argv
 OURS = ["h3ckman/forge", "h3ckman/forge-ios", "h3ckman/forge-android", "h3ckman/SlicerKit", "h3ckman/ViewportKit"]
 FORK = "h3ckman/OrcaCore"
 REPOS = OURS + [FORK]
+PRIVATE = ["h3ckman/forge-business"]  # labels and the Project only: GitHub Free gives private repos no rulesets
 manual = []
 
 
@@ -63,7 +64,7 @@ for r in REPOS:
                    "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}]}))
 
 # ---------------------------------------------------------------- labels
-for r in REPOS:
+for r in REPOS + PRIVATE:
     print(f"\n{r}: labels")
     for name, color, desc in labels:
         do(f"label {name}", gh, "label", "create", name, "--color", color, "--description", desc, "--force", "-R", r)
@@ -85,9 +86,9 @@ if proj is None:
     proj = project() if APPLY else None
 if proj:
     num = str(proj["number"])
-    do("public, with description and README", gh, "project", "edit", num, "--owner", OWNER, "--visibility", "PUBLIC",
+    do("private, with description and README", gh, "project", "edit", num, "--owner", OWNER, "--visibility", "PRIVATE",
        "--description", data["project_description"], "--readme", data["project_readme"])
-    for r in REPOS:
+    for r in REPOS + PRIVATE:
         do(f"link {r}", gh, "project", "link", num, "--owner", OWNER, "--repo", r)
 
     f = proj["fields"]

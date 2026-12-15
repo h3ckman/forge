@@ -17,4 +17,4 @@ None. The icon uses no fonts, stock images, icon sets or Apple SF Symbols.
 
 ## Licences
 - The **Thingforge** name and logo (the anvil and spark icon) are **not** covered by the project's open licences (D-23). All rights reserved.
-- Copyright protection for AI-generated artwork can be limited. The protection that matters for a logo is trademark, so consider registering the name and mark (classes 9 and 42) before the store launch. A first USPTO search found no THINGFORGE marks (D-58).
+- Copyright protection for AI-generated artwork can be limited. The protection that matters for a logo is trademark; that work is tracked in the private forge-business repo (D-58).

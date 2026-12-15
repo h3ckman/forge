@@ -19,7 +19,7 @@ were closed some other way (a merged PR) from GitHub's own opened and closed dat
 Initiatives (label `initiative`, the Roadmap's rows) take their Start date and Status from their
 sub-issues; every piece of work belongs to one (--parent).
 
-<repo> is forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore (owner h3ckman), or owner/name.
+<repo> is forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore, forge-business (owner h3ckman), or owner/name.
 <ref> is forge#8, h3ckman/forge#8, or an issue URL. Prints the issue URL.
 """
 import argparse, datetime, os, sys

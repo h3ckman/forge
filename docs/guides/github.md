@@ -70,7 +70,7 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 `tools/github/templates/` holds the issue forms (task, bug, feature, research, idea) and the PR template; every repo's `.github/` is a copy. Forms add new issues to the Forge Project automatically (`projects: ["h3ckman/1"]`). Change a template there, then copy it to the four repos in the same commit series.
 
 ## The Project: set up once by hand
-`tools/github/setup.py --apply` made the fields, statuses, README, and public visibility; D-57 added Gate, Product and the views through the GraphQL API. The API can set a view's name, layout, filter and table columns, but not its grouping, sorting, board columns, roadmap dates, charts, or workflows, so those are clicks (about 10 minutes).
+`tools/github/setup.py --apply` made the fields, statuses and README, and keeps the Project private (since 2026-12-15); D-57 added Gate, Product and the views through the GraphQL API. The API can set a view's name, layout, filter and table columns, but not its grouping, sorting, board columns, roadmap dates, charts, or workflows, so those are clicks (about 10 minutes).
 
 **Repo settings** (each repo › Settings), on in forge, forge-ios, forge-android, SlicerKit, ViewportKit and OrcaCore:
 - *Auto-close issues with merged linked pull requests* (General): merging a PR closes the issues it links.
@@ -112,7 +112,7 @@ Most of the suite is public (D-28). The apps' source has to stay public under th
 - **What can be private:**
   - tools that aren't part of the apps, such as `ui-kit-toolkit`;
   - a backup of the real printer configuration, with its serial ids and network details (`infra/pi` keeps the public templates);
-  - business and launch material: D-38's checklist with the lawyer's answers, pricing, tester lists, support mail, analytics exports, unannounced posts.
+  - business and launch material, in **forge-business** (docs rule 11): pricing and paid plans, partners, detailed rollout and launch timing, legal work, the pitch kit, business metrics, support notes and unannounced posts. Tester and customer names stay in App Store Connect or mail; summaries only.
 - **What has to stay public:** anything an app links or builds from, SlicerKit and the other packages, docs, specs and tokens.
 - **Never in any repo:** secrets. They stay in the Keychain, a password manager, or gitignored local files.
 - **On GitHub Free, private repos are free and unlimited, but:**

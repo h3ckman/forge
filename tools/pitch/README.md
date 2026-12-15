@@ -1,15 +1,15 @@
 # Pitch kit tools
 
-Build Thingforge's pitch kit, the deck and the two-page executive summary, from Markdown in `docs/pitch/`, and check it. The plan and the reasons: [`docs/plans/pitch-kit.md`](../../docs/plans/pitch-kit.md). Refreshing the kit at a milestone: the `pitch` skill, [`.claude/skills/pitch/SKILL.md`](../../.claude/skills/pitch/SKILL.md).
+Build Thingforge's pitch kit, the deck and the two-page executive summary, from Markdown, and check it. The kit's sources, its plan and the `pitch` skill that refreshes it live in the private forge-business repo (`docs/pitch/`), checked out beside this one; the tools stay here.
 
 ```bash
-uv run tools/pitch/build.py            # docs/pitch/*.md → Thingforge-deck.pptx, Thingforge-executive-summary.pdf, NOTICE.md; then check.py
+uv run tools/pitch/build.py            # ../forge-business/docs/pitch/*.md → Thingforge-deck.pptx, Thingforge-executive-summary.pdf, NOTICE.md; then check.py
 uv run tools/pitch/build.py --pull     # first fetch every image in images.json (always, at a refresh)
 uv run tools/pitch/check.py            # check the sources and the built files without building
 uv run tools/pitch/preview.py          # PNGs of the summary's pages and rough pictures of the slides, in $TMPDIR/pitch-preview
 uv run --with pytest pytest tools/pitch
 ```
-Options for `build.py`: `--source DIR` (default `docs/pitch`), `--out DIR` (default: the source), `--only deck|summary`, `--no-check`. In Claude's sandbox: `export UV_CACHE_DIR=$TMPDIR/uv` and allow `pypi.org` and `files.pythonhosted.org`.
+Options for `build.py`: `--source DIR` (default `../forge-business/docs/pitch`), `--out DIR` (default: the source), `--only deck|summary`, `--no-check`. In Claude's sandbox: `export UV_CACHE_DIR=$TMPDIR/uv` and allow `pypi.org` and `files.pythonhosted.org`.
 
 | File | What it does |
 |---|---|

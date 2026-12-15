@@ -16,20 +16,20 @@ Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-wee
 Runs alongside the phases. Alex posts; Claude drafts.
 - [x] **Name** (before any public post): **Thingforge**, "Thingforge: Make It Real" ([D-58](decisions/D-58-thingforge-name.md), 2026-12-12); domains, email, GitHub org and handles claimed. The brand kit, icon, app rename, brand tokens and every repo's README and docs followed (2026-12-12); next, App Store readiness ([plan](plans/thingforge-brand-and-release.md) step 6)
 - [ ] Apple Developer Program (paid) for TestFlight and the store (question 2)
-- [ ] Alex, with a lawyer, before any paid build: the owner's checklist in D-38 (employment terms, AI-assisted code, individual vs organization seller account or an LLC, trademark after the rename, the store build's ingredients)
-- [ ] **Developer launch at G1:** SlicerKit 0.1 + OrcaCore's first release with DocC, the sample app and the scoreboard (D-41); posts drafted for Swift Forums, r/swift, r/iOSProgramming, Show HN; listed on the Swift Package Index
+- [ ] Alex's legal checks before any paid build (private: forge-business)
+- [ ] **Developer launch at G1:** SlicerKit 0.1 + OrcaCore's first release with DocC, the sample app and the scoreboard (D-41); posts drafted for developer communities; listed on the Swift Package Index
 - [ ] **Upstream at G1** (Alex approves contacting maintainers): a GitHub Discussion on OrcaSlicer offering the core-only build per platform, linked from #8406; small PRs follow
 - [ ] Invite the other mobile Orca ports (OrcaPad, Orca Slicer Mobile, SliceBeam) to build on `sk_engine.h` or SlicerKit's packages (D-40)
-- [ ] **Launch kit:** landing page on [thingforge.app](https://thingforge.app) (GitHub Pages), 60–90 s demo video, iPhone and iPad screenshots, privacy policy ("collects nothing"), App Store privacy labels, an honest limits page, licences and a source link in the app
+- [ ] **Launch kit:** landing page on [thingforge.app](https://thingforge.app) (GitHub Pages), a short demo video, iPhone and iPad screenshots, privacy policy ("collects nothing"), App Store privacy labels, an honest limits page, licences and a source link in the app
 - [x] `CONTRIBUTING.md` in each repo with its terms (2026-12-10: forge and SlicerKit DCO, forge-android CLA; forge-ios's in [h3ckman/forge-ios#11](https://github.com/h3ckman/forge-ios/pull/11)); OrcaCore keeps OrcaSlicer's own
 - [ ] `good first issue` labels on real starter issues (connectors, profiles)
 - [ ] The CLA: draft text in [`CLA.md`](../CLA.md) (2026-12-10); Alex fills in the owner, a lawyer reviews it once, add the employer version; then CLA Assistant Lite in `forge-ios`, `forge-android` and our engine's repo, on before the first outside PR can be merged (D-23)
-- [ ] **Beta gate:** public TestFlight; posts drafted for r/klippers, r/ender3, r/OrcaSlicer, r/3Dprinting (each subreddit's self-promotion rules read first), Klipper's Discourse, a Printables article; a build every one or two weeks with a changelog
+- [ ] **Beta gate:** public TestFlight; posts drafted for maker communities; a build every one or two weeks with a changelog
 - [ ] App Store compliance note in `forge-ios` (`docs/app-store-compliance.md`); a fallback build ready (hub slicing, later our own engine). ~~Alex confirms D-38's store engine~~ (2026-12-10: Orca now, our own engine next)
 - [ ] **Siri AI** ([plan](plans/siri-ai.md), [h3ckman/forge#143](https://github.com/h3ckman/forge/issues/143)): tool intents, app skills and Siri cards on iOS 27.3's developer preview, tested on Alex's devices, ready to show at the store release
-- [ ] **Store gate:** free App Store release; posts for r/ipad, r/iosapps, Product Hunt; reach out to YouTube makers who review apps
+- [ ] **Store gate:** free App Store release; posts for app communities
 - [x] Release notes written in every PR, milestones as versions, Gate and Product in the Project, daily metrics on forge's `metrics` branch (D-57, [plan](plans/release-notes.md), [h3ckman/forge#43](https://github.com/h3ckman/forge/issues/43))
-- [ ] Measures reviewed monthly in the log: testers, outside issues and PRs, stars, SlicerKit dependants, ratings
+- [ ] Launch channels, timing and measures: private (forge-business, docs rule 11)
 
 ## Phase 0: Klipper on the Ender (S/M)
 Goal: print from a desktop slicer with no SD card, monitor and get notified on the phone from anywhere, and have the printer on the API the app will target.
@@ -161,7 +161,7 @@ Goal: Lock Screen progress and alerts with the app closed.
 - [x] Create opens to a live camera (AVFoundation + ARKit): describe overlay with suggestions, tap-to-measure, dimension prompts, capture tips and indicators (2026-12-11, forge-ios#37)
 - [ ] Fusion model: photos, LiDAR, measurements and AI into one model; each critical dimension shows its source and confidence
 - [x] Modes along the bottom (Measure, Scan, Describe, Hybrid, Custom), the AI control (Off · Help · Lead) and AI labels; Measure, Scan and Custom fully usable without AI (D-45 update) (2026-12-11, forge-ios#37)
-- [ ] Cloud AI (generation, gap-filling) behind an opt-in, ready to become the subscription (D-38)
+- [ ] Cloud AI (generation, gap-filling) behind an opt-in and its own seam (D-38)
 
 ## Phase 4: Scanning (M/L)
 Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.

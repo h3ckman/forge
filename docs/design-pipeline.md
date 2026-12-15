@@ -108,7 +108,7 @@ The app renders sliders, steppers, toggles, and pickers by group, for templates 
 4. Validate as usual; preview the scan ghosted inside the part.
 
 ## Image-to-3D (P4, later)
-- **Not now (Alex, 2026-12-11):** needs a GPU server or a paid API; opt-in and a paid-tier candidate when it comes (D-51).
+- **Not now (Alex, 2026-12-11):** needs a GPU server or a paid API; opt-in when it comes (D-51).
 - **TRELLIS.2** (MIT) needs a CUDA GPU (not the Pi): a desktop GPU or an Azure GPU VM on demand. Hosted: **Meshy** or **Tripo** APIs. **Hunyuan3D** has a regional license restriction (EU/UK/South Korea).
 - Post-process: watertight repair → scale to the requested height → flatten base → optional hollow + drain hole. Fine details may not survive a 0.4 mm nozzle at mini scale; flag it and suggest 0.12 mm layers.
 

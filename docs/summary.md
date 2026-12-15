@@ -2,7 +2,7 @@
 
 **Thingforge**: "Thingforge: Make It Real", [thingforge.app](https://thingforge.app) ([D-58](decisions/D-58-thingforge-name.md)).
 
-_The whole project for someone new to it: what it is, what it solves, how the pieces fit and why they're split this way, where it stands, who does what. Kept current; the detail lives in [`overview.md`](overview.md), [`roadmap.md`](roadmap.md) and the decisions. Explaining it to someone, with a deck and a two-page summary: [`pitch/`](pitch/README.md)._
+_The whole project for someone new to it: what it is, what it solves, how the pieces fit and why they're split this way, where it stands, who does what. Kept current; the detail lives in [`overview.md`](overview.md), [`roadmap.md`](roadmap.md) and the decisions. The pitch kit (a deck and a two-page summary) is kept in a private repo._
 
 ## The goal
 An all-in-one 3D-printing app for iPhone and iPad: get a model (import it, scan it, or describe it), **slice it on the phone**, send it to your own printer, and watch it print. No desktop slicer, no cloud, nothing leaves the device unless you send it to your printer. Android and the web come after 1.0, each a native app of its own in the same family.

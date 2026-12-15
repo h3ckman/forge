@@ -9,7 +9,6 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | Doc | For |
 |---|---|
 | [`summary.md`](summary.md) | The whole project in one page, to share: goal, principles, what it solves, layers and why they're split, status |
-| [`pitch/`](pitch/README.md) | The pitch kit: explaining it by audience, the deck and the two-page executive summary (Markdown sources, built files), and when to refresh them |
 | [`overview.md`](overview.md) | Vision, principles, scope ladder, glossary |
 | [`roadmap.md`](roadmap.md) | Gates, phases, tasks, spikes, the 1.0 bar |
 | [`architecture.md`](architecture.md) | Principles, components, package boundaries, printer connectors, the hub API and the slicer engine contract |
@@ -60,6 +59,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 8. **Start from a template** (`templates/`) for a plan, decision, research doc, or report.
 9. **End every session with a docs pass** on what it touched: status lines, links, finished plans to `plans/done/`. No session log (D-46): learnings and cross-repo notes go in the issue's closing comment, version bumps in release notes, open questions in issues.
 10. **American English, everywhere people read** (Alex, 2026-12-15). This covers docs, UI text, comments and code identifiers in every Forge-family repo: color, behavior, center, gray, license (noun and verb), catalog, canceled, and -ize endings. Third-party names, quotes and license texts keep their own spelling.
+11. **Business detail stays private** (Alex, 2026-12-15). Business ideas, pricing, paid plans, partners, detailed rollout and launch timing, and anything a competitor shouldn't read go in the private forge-business repo. A public doc may say a business matter exists and name the repo, but gives no detail. General rollout is fine.
 
 ## The layout in every repo (D-46)
 forge, forge-ios, forge-android, SlicerKit and ViewportKit share one layout and these rules. Each repo's `docs/README.md` maps its own docs and links here for the rules.

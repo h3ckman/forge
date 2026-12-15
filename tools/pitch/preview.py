@@ -15,7 +15,7 @@
 Renders OUT/Thingforge-executive-summary.pdf page by page (PDFium, exact) and draws a rough picture of each
 slide of OUT/Thingforge-deck.pptx (shapes, pictures, tables and wrapped text in Helvetica; nothing in the
 sandbox renders PPTX, so this only approximates Keynote: no italics, dashes or font fallback). A red frame
-marks a text box whose text runs past its bottom. OUT defaults to docs/pitch, TO to $TMPDIR/pitch-preview.
+marks a text box whose text runs past its bottom. OUT defaults to ../forge-business/docs/pitch, TO to $TMPDIR/pitch-preview.
 """
 from __future__ import annotations
 
@@ -162,7 +162,7 @@ def preview_summary(path: Path, to: Path) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", type=Path, default=build.REPO / "docs/pitch", help="where the built files are")
+    ap.add_argument("--out", type=Path, default=build.REPO.parent / "forge-business/docs/pitch", help="where the built files are")
     ap.add_argument("--to", type=Path, default=Path(os.environ.get("TMPDIR", "/tmp")) / "pitch-preview")
     a = ap.parse_args(argv)
     a.to.mkdir(parents=True, exist_ok=True)
