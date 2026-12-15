@@ -28,7 +28,7 @@
 |---|---|---|---|
 | **0.0 References** (done; repeat when new screenshots arrive, time-boxed to an hour or so) | forge, the orchestrator with helpers | The survey, the per-app folders, `INDEX.md`, and an addendum to the catalog | The catalog, for 0b |
 | **0a · The Gallery and native** | forge-ios, session **polish-0a** | The Gallery app: the shell, Browse, Search, the entry page, Foundations, Rules and the Environment sheet; the registry; every native entry; the rules page; the first snapshots; the kit-first rule | **Checkpoint 0a:** Alex runs it on iPhone and iPad, and picks the tab bar |
-| **0b · Themes, complexions, patterns and scenes** | forge-ios, plus forge for tokens; session **polish-0b** | The System and Thingforge themes and two or three complexions; the nineteen starter pattern families; the ten scenes; the symbol language and custom symbols; the overlay study | **Checkpoint 0b:** Alex picks a complexion and approves the patterns and scenes |
+| **0b · Themes, complexions, patterns and scenes** | forge-ios, plus forge for tokens; session **polish-0b** | The System and Thingforge themes and two or three complexions; the twenty-two starter pattern families; the ten scenes; the symbol language and custom symbols; the overlay study | **Checkpoint 0b:** Alex picks a complexion and approves the patterns and scenes |
 | **0c · Verification** | forge-ios; polish-0b continues | The generated checks, contact sheets, the CI change, and the yearly iOS pass written down | **Checkpoint 0c:** green runs, and the CI change measured |
 
 - **Pull requests:**
@@ -126,9 +126,12 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 
    The role names and theme classes start from #139's `roles.tokens.json`.
 2. **Complexions:** two or three candidates as token sets. Each sets colour, type (the Type lab's choices) and density (compact, regular or roomy spacing). Each is a switch in the Gallery, with a contact sheet per complexion showing every pattern.
-3. **The nineteen starter pattern families** in the spec, about 80 variants. The ones on the [catalog](phase-0/pattern-catalog.md)'s "needed soon" list come first.
+3. **The twenty-two starter pattern families** in the spec, about 100 variants. The ones on the [catalog](phase-0/pattern-catalog.md)'s "needed soon" list come first.
 4. **The ten scenes,** with live sample data.
-5. **Symbols:** the symbol language on the Foundations page, and our first custom symbols, which import cleanly into the SF Symbols app.
+5. **Symbols:**
+   - the symbol language on the Foundations page;
+   - our first custom symbols, which import cleanly into the SF Symbols app;
+   - a flat, one-color Thingforge glyph as a custom symbol, for places inside the app (the Settings header, About, What's New, empty states), so it can use symbol effects and the printed reveal.
 6. **The overlay study:** each overlay treatment over five backdrops. One treatment is chosen each for the camera, the plate and photos (see the pattern menu below).
 
 7. **The printed reveal** ([research](../../research/printed-icon.md)), about four days:
@@ -532,7 +535,7 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
   - the tab bar is decided.
 - **0b:**
   - a complexion is chosen and the themes are wired;
-  - the nineteen pattern families and the ten scenes are in;
+  - the twenty-two pattern families and the ten scenes are in;
   - the symbol language and the first custom symbols are in;
   - the overlay study has picked its treatments;
   - the printed reveal plays in the Gallery, for every subject.

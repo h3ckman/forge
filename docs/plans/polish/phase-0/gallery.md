@@ -158,6 +158,7 @@ Tapping a card or a result opens its workbench.
     - Its controls are technique, order, progress, duration, layer height, line width, nozzle, perspective, easing, cooling, colours and finale.
 - **Haptics:** a button for each haptic we use (on a device).
 - **Glass:** regular, clear, tinted and interactive glass over the five backdrops, and glass shapes merging in a container (`GlassEffectContainer`).
+- **Art:** the generated art sets for personal touches, by category, with seed and color controls.
 
 ## Rules
 - **One copy.** The rules page is read from the same Markdown file the repo keeps (forge-ios `docs/ui-rules.md`, bundled into the app).
@@ -219,7 +220,7 @@ Every iOS 27 control we use, as Apple ships it, with its useful variants. A nati
 | iPad | Sidebar, inspector, popovers, keyboard shortcuts and the menu bar, pointer hover effects, window sizes |
 
 ## Starter patterns (0b)
-Nineteen families with about 80 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
+Twenty-two families with about 100 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
 
 1. ★ **What's New and welcome sheets.**
    - **Variants:**
@@ -352,19 +353,45 @@ Nineteen families with about 80 variants. Each was chosen because a Thingforge p
       - a stat card;
       - an action card;
       - a media card with an overlay;
-      - a glass card over imagery;
+      - a glass card over imagery, with controls for the glass (regular, clear, tint) and the image behind it;
       - a card holding a few rows;
       - a summary card, such as a slice summary.
     - **sizes:** compact, regular, large, wide and full-bleed, in iPhone and iPad grids.
     - **states:** loading (placeholders), selected, disabled, error and offline, with long text.
     - **behaviour:** a context menu with a preview, zooming into a page, and pinning.
     - **Used by:** Discover, Library, Printer, Search, and the Gallery's own Browse.
+20. **Personal touches** (Alex, 2026-12-15). Things people name, printers first and projects later, can carry an identity, the way Apple's Home app does with homes and rooms:
+    - **a color** from a short curated set, and **a symbol** (SF Symbols and ours), picked from a grid like Reminders' list picker;
+    - **a hero image:** a photo of your own, or generated art from a category. All the art is our own and generated from a seed, so each printer keeps the same image. The categories:
+      - printing: infill patterns such as gyroid, honeycomb and lightning;
+      - printer hardware;
+      - 3D modeling: wireframes and meshes;
+      - fantasy tabletop: dice, map tiles and runes, our own art rather than anyone's brand;
+      - plain patterns with a color overlay;
+    - **presets:** a few complete looks to start from;
+    - **where it shows:**
+      - cards use the hero image;
+      - status badges, the Live Activity and widgets use the color to tell printers apart;
+      - the printer's page shows the hero under glass at the top;
+      - nothing overrides the theme's controls or text colors;
+    - **optional:** a printer gets a color and art picked from its name, and people can ignore all of it. App-wide, people can also choose the theme: System, Thingforge, or Filament, where the accent follows the loaded filament's color (polish section 02);
+    - **Used by:** printer setup and settings, the Printer tab with several printers, and Library's projects later.
+21. **Profile and account,** drawing on Alex's private Design references:
+    - signed out, signing in, signed in with an avatar, syncing, and an error;
+    - the catalog sites' sign-ins (D-59), and deleting the account;
+    - a mock account in the Gallery's Settings.
+22. **Guides and tutorials,** at four levels (D-49):
+    - **app:** onboarding with branching paths;
+    - **page:** an intro card at the top of a page;
+    - **overlay:** coach marks, with a dimmed spotlight cut out around a control;
+    - **tip:** TipKit's ordered tip groups.
+    - **Used by:** first launch, each tab's first run, and new features.
 
 ## The scenes (0b)
 Demo screens built only from kit pieces, with Thingforge sample data, live and interactive. Each one is also a UI-test flow in 0c.
 
 1. **Printer dashboard:**
-   - the title menu switches printers ("Ender 3 Pro · Printing");
+   - the title menu switches printers ("Ender 3 Pro · Printing"), and each printer wears its own color and hero image (personal touches);
    - the status hero: tower.3mf, 42%, 1 h 12 min left;
    - metric chips: nozzle 215 °C, bed 60 °C, speed 100%, fan 80%;
    - a temperature chart that drifts live;
