@@ -28,7 +28,7 @@
 |---|---|---|---|
 | **0.0 References** (done; repeat when new screenshots arrive, time-boxed to an hour or so) | forge, the orchestrator with helpers | The survey, the per-app folders, `INDEX.md`, and an addendum to the catalog | The catalog, for 0b |
 | **0a · The Gallery and native** | forge-ios, session **polish-0a** | The Gallery app: the shell, Browse, Search, the entry page, Foundations, Rules and the Environment sheet; the registry; every native entry; the rules page; the first snapshots; the kit-first rule | **Checkpoint 0a:** Alex runs it on iPhone and iPad, and picks the tab bar |
-| **0b · Themes, complexions, patterns and scenes** | forge-ios, plus forge for tokens; session **polish-0b** | The System and Thingforge themes and two or three complexions; the eighteen starter pattern families; the ten scenes; the symbol language and custom symbols; the overlay study | **Checkpoint 0b:** Alex picks a complexion and approves the patterns and scenes |
+| **0b · Themes, complexions, patterns and scenes** | forge-ios, plus forge for tokens; session **polish-0b** | The System and Thingforge themes and two or three complexions; the nineteen starter pattern families; the ten scenes; the symbol language and custom symbols; the overlay study | **Checkpoint 0b:** Alex picks a complexion and approves the patterns and scenes |
 | **0c · Verification** | forge-ios; polish-0b continues | The generated checks, contact sheets, the CI change, and the yearly iOS pass written down | **Checkpoint 0c:** green runs, and the CI change measured |
 
 - **Pull requests:**
@@ -104,9 +104,10 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 2. **Its screens,** as [the spec](phase-0/gallery.md) describes:
    - the shell and the environment bar;
    - Browse, Search and the entry page;
-   - Scenes (empty for now), Foundations and Rules;
+   - Scenes (empty for now), Foundations with the Type lab, and Rules;
+   - Settings: Appearance, App Icon, Developer and About;
    - the Environment sheet, What's New, and the first tip.
-3. **The registry,** with the pages, the snapshot matrix and the accessibility ids generated from it.
+3. **The registry,** with the pages, the snapshot matrix and the accessibility ids generated from it. Entries get size controls where size matters.
 4. **Every native entry** in the spec's table, untouched, with its variants and states. #139's guides are source material: their SwiftUI already compiles against iOS 27.2.
 5. **The rules page,** moved from #139 to forge-ios `docs/ui-rules.md`, numbered, and bundled into the Gallery.
 6. **Both tab bars side by side:** Search in its own circle, and D-33's five equal tabs. Alex picks one at the checkpoint, and D-33 and `docs/ui-design.md` are updated to match.
@@ -124,8 +125,8 @@ The kit should mostly keep working on new iOS releases, and only new things shou
    - Thingforge: from forge's tokens.
 
    The role names and theme classes start from #139's `roles.tokens.json`.
-2. **Complexions:** two or three candidates as token sets. Each is a switch in the Gallery, with a contact sheet per complexion showing every pattern.
-3. **The eighteen starter pattern families** in the spec, about 70 variants. The ones on the [catalog](phase-0/pattern-catalog.md)'s "needed soon" list come first.
+2. **Complexions:** two or three candidates as token sets. Each sets colour, type (the Type lab's choices) and density (compact, regular or roomy spacing). Each is a switch in the Gallery, with a contact sheet per complexion showing every pattern.
+3. **The nineteen starter pattern families** in the spec, about 80 variants. The ones on the [catalog](phase-0/pattern-catalog.md)'s "needed soon" list come first.
 4. **The ten scenes,** with live sample data.
 5. **Symbols:** the symbol language on the Foundations page, and our first custom symbols, which import cleanly into the SF Symbols app.
 6. **The overlay study:** each overlay treatment over five backdrops. One treatment is chosen each for the camera, the plate and photos (see the pattern menu below).
@@ -137,6 +138,8 @@ The kit should mostly keep working on new iOS releases, and only new things shou
    - one `MotionPolicy` (speed, and reduced) in ForgeUI's environment sets how fast our animations play. The Gallery's Environment sheet changes it; in the app it's under Settings › Developer › Animation Speed, in debug builds only. Reduce Motion always wins.
 
    The welcome adopts the reveal when the welcome is rebuilt.
+
+8. **Icon variants:** a variants table in forge's `tools/icons/build.py`, giving the Gallery's icon, the Light, Dark and Mono alternates for Settings › App Icon, and later the Camera app's icon.
 
 **Checkpoint 0b:**
 - In the Gallery, Alex picks a complexion and approves the patterns and scenes.
@@ -524,7 +527,7 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
   - the tab bar is decided.
 - **0b:**
   - a complexion is chosen and the themes are wired;
-  - the eighteen pattern families and the ten scenes are in;
+  - the nineteen pattern families and the ten scenes are in;
   - the symbol language and the first custom symbols are in;
   - the overlay study has picked its treatments;
   - the printed reveal plays in the Gallery, for every subject.

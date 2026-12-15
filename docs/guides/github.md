@@ -107,5 +107,20 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 ## Repo settings (done by setup.py)
 Secret scanning with push protection · Dependabot alerts and security updates · private vulnerability reporting · a ruleset on `main` (no deletion, no force-push) and a second, **Release note**, requiring `release-note / check` on pull requests (admins can bypass, so direct pushes still work; D-57) · wiki off · Issues on in the OrcaSlicer fork. Releases with generated notes, GitHub Pages for SlicerKit's DocC, and Discussions come when they're needed.
 
+## Private repos
+Most of the suite is public (D-28). The apps' source has to stay public under the AGPL, and so does everything they build from. A few things are better private: work that isn't for the public, or that holds personal data.
+- **What can be private:**
+  - tools that aren't part of the apps, such as `ui-kit-toolkit`;
+  - a backup of the real printer configuration, with its serial ids and network details (`infra/pi` keeps the public templates);
+  - business and launch material: D-38's checklist with the lawyer's answers, pricing, tester lists, support mail, analytics exports, unannounced posts.
+- **What has to stay public:** anything an app links or builds from, SlicerKit and the other packages, docs, specs and tokens.
+- **Never in any repo:** secrets. They stay in the Keychain, a password manager, or gitignored local files.
+- **On GitHub Free, private repos are free and unlimited, but:**
+  - they get no rulesets or branch protection, so the Release note check can't be required and auto-merge is off;
+  - they get no required reviewers, CODEOWNERS, wikis or Pages;
+  - Actions there share the account's 2,000 included minutes a month, and macOS minutes cost about ten times Linux's.
+
+  Merge by hand with `gh pr merge --admin`. Issues, the Project and `track.py` work as usual.
+
 ## Who does what
 Alex asked (2026-12-09) for this to be followed for everything, automatically. Claude opens, starts, notes, and closes issues and keeps the Project fields current as routine bookkeeping on the h3ckman repos, using `track.py`. Alex can add comments, issues, or ideas any time; nothing else needs him. Posting outside these repos (OrcaSlicer upstream, other forks' authors) still needs Alex's OK.
