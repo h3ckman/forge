@@ -1,0 +1,328 @@
+{
+  "$description": "SPDX-License-Identifier: CC-BY-4.0. Complexions: candidate looks inside the Thingforge theme (forge-ios Gallery, polish Phase 0b). Each sets the tint and its text color, a density for the spacing inside our patterns, and type choices per text role (a family as a CSS generic family: system-ui, ui-rounded, ui-serif or ui-monospace; a weight; a width as a percentage of normal). Roles and type a complexion leaves out stay iOS's own. Alex picks one at checkpoint 0b; the rest are then removed.",
+  "density": {
+    "$type": "number",
+    "$description": "How far our own spacing inside patterns scales; never Apple's insets.",
+    "compact": {
+      "$value": 0.75,
+      "$description": "Tighter: more on screen, for dashboards and long lists."
+    },
+    "regular": {
+      "$value": 1,
+      "$description": "As designed."
+    },
+    "roomy": {
+      "$value": 1.25,
+      "$description": "Looser: calmer pages, bigger touch areas."
+    }
+  },
+  "complexion": {
+    "ember": {
+      "$description": "Ember: the icon's own orange on iOS's type as designed, at regular density. The closest to the system.",
+      "accent": {
+        "$type": "color",
+        "$value": "{color.accent}",
+        "$description": "The tint."
+      },
+      "accentText": {
+        "$type": "color",
+        "$value": "{color.accentText}",
+        "$description": "The tint for text on the page's background."
+      },
+      "density": {
+        "$type": "number",
+        "$value": "{density.regular}"
+      }
+    },
+    "steel": {
+      "$description": "Steel: an instrument panel. Cool steel blue, wide semibold headings, monospaced numbers, compact rows.",
+      "accent": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1843,
+            0.4353,
+            0.6588
+          ],
+          "alpha": 1,
+          "hex": "#2f6fa8"
+        },
+        "$description": "The tint: steel blue, after the icon's steel.",
+        "$extensions": {
+          "forge.modes": {
+            "dark": {
+              "colorSpace": "srgb",
+              "components": [
+                0.3529,
+                0.6353,
+                0.902
+              ],
+              "alpha": 1,
+              "hex": "#5aa2e6"
+            },
+            "lightIncreasedContrast": {
+              "colorSpace": "srgb",
+              "components": [
+                0.1137,
+                0.3294,
+                0.5098
+              ],
+              "alpha": 1,
+              "hex": "#1d5482"
+            },
+            "darkIncreasedContrast": {
+              "colorSpace": "srgb",
+              "components": [
+                0.5255,
+                0.7412,
+                0.9412
+              ],
+              "alpha": 1,
+              "hex": "#86bdf0"
+            }
+          }
+        }
+      },
+      "accentText": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1451,
+            0.3686,
+            0.5765
+          ],
+          "alpha": 1,
+          "hex": "#255e93"
+        },
+        "$description": "The tint for text on the page's background.",
+        "$extensions": {
+          "forge.modes": {
+            "dark": {
+              "colorSpace": "srgb",
+              "components": [
+                0.4353,
+                0.6902,
+                0.9333
+              ],
+              "alpha": 1,
+              "hex": "#6fb0ee"
+            },
+            "lightIncreasedContrast": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0941,
+                0.2902,
+                0.4549
+              ],
+              "alpha": 1,
+              "hex": "#184a74"
+            },
+            "darkIncreasedContrast": {
+              "colorSpace": "srgb",
+              "components": [
+                0.6,
+                0.7843,
+                0.9529
+              ],
+              "alpha": 1,
+              "hex": "#99c8f3"
+            }
+          }
+        }
+      },
+      "density": {
+        "$type": "number",
+        "$value": "{density.compact}"
+      },
+      "text": {
+        "title": {
+          "weight": {
+            "$type": "fontWeight",
+            "$value": 600
+          },
+          "width": {
+            "$type": "number",
+            "$value": 125,
+            "$description": "Percent of normal width."
+          }
+        },
+        "header": {
+          "weight": {
+            "$type": "fontWeight",
+            "$value": 600
+          },
+          "width": {
+            "$type": "number",
+            "$value": 125,
+            "$description": "Percent of normal width."
+          }
+        },
+        "number": {
+          "family": {
+            "$type": "fontFamily",
+            "$value": "ui-monospace"
+          }
+        }
+      }
+    },
+    "bronze": {
+      "$description": "Bronze: a maker's bench. Warm bronze, rounded type throughout with heavy titles, roomy spacing.",
+      "accent": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6902,
+            0.3765,
+            0.1843
+          ],
+          "alpha": 1,
+          "hex": "#b0602f"
+        },
+        "$description": "The tint: the icon's bronze.",
+        "$extensions": {
+          "forge.modes": {
+            "dark": {
+              "colorSpace": "srgb",
+              "components": [
+                0.8784,
+                0.5686,
+                0.3608
+              ],
+              "alpha": 1,
+              "hex": "#e0915c"
+            },
+            "lightIncreasedContrast": {
+              "colorSpace": "srgb",
+              "components": [
+                0.5412,
+                0.2706,
+                0.1255
+              ],
+              "alpha": 1,
+              "hex": "#8a4520"
+            },
+            "darkIncreasedContrast": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9412,
+                0.6784,
+                0.502
+              ],
+              "alpha": 1,
+              "hex": "#f0ad80"
+            }
+          }
+        }
+      },
+      "accentText": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5922,
+            0.3137,
+            0.1216
+          ],
+          "alpha": 1,
+          "hex": "#97501f"
+        },
+        "$description": "The tint for text on the page's background.",
+        "$extensions": {
+          "forge.modes": {
+            "dark": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9216,
+                0.6235,
+                0.4196
+              ],
+              "alpha": 1,
+              "hex": "#eb9f6b"
+            },
+            "lightIncreasedContrast": {
+              "colorSpace": "srgb",
+              "components": [
+                0.4784,
+                0.2353,
+                0.098
+              ],
+              "alpha": 1,
+              "hex": "#7a3c19"
+            },
+            "darkIncreasedContrast": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9569,
+                0.7333,
+                0.5804
+              ],
+              "alpha": 1,
+              "hex": "#f4bb94"
+            }
+          }
+        }
+      },
+      "density": {
+        "$type": "number",
+        "$value": "{density.roomy}"
+      },
+      "text": {
+        "title": {
+          "family": {
+            "$type": "fontFamily",
+            "$value": "ui-rounded"
+          },
+          "weight": {
+            "$type": "fontWeight",
+            "$value": 800
+          }
+        },
+        "header": {
+          "family": {
+            "$type": "fontFamily",
+            "$value": "ui-rounded"
+          },
+          "weight": {
+            "$type": "fontWeight",
+            "$value": 700
+          }
+        },
+        "body": {
+          "family": {
+            "$type": "fontFamily",
+            "$value": "ui-rounded"
+          }
+        },
+        "caption": {
+          "family": {
+            "$type": "fontFamily",
+            "$value": "ui-rounded"
+          }
+        },
+        "button": {
+          "family": {
+            "$type": "fontFamily",
+            "$value": "ui-rounded"
+          },
+          "weight": {
+            "$type": "fontWeight",
+            "$value": 600
+          }
+        },
+        "number": {
+          "family": {
+            "$type": "fontFamily",
+            "$value": "ui-rounded"
+          },
+          "weight": {
+            "$type": "fontWeight",
+            "$value": 600
+          }
+        }
+      }
+    }
+  }
+}

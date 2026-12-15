@@ -8,7 +8,8 @@ DTCG-format JSON (`*.tokens.json`, [format 2025.10](https://www.designtokens.org
 | `spacing.tokens.json` | `spacing` | The 8-point spacing scale with half steps (2 … 48) |
 | `size.tokens.json` | `size` | Hit target, status dot, thumbnail, floating inspector width |
 | `radius.tokens.json` | `radius` | Corner radii |
-| `color.tokens.json` | `color` | Roles: accent and accent text, surfaces, text, status, printer states, canvas |
+| `color.tokens.json` | `color` | Roles: accent and accent text, surfaces, text, status, printer states, job states, data series, canvas |
+| `complexion.tokens.json` | `density`, `complexion` | The complexion candidates (Gallery, polish Phase 0b): each one's tint and tint text, density, and type choices per text role (`fontFamily` as a CSS generic family, `fontWeight`, width as a percentage) |
 | `brand.tokens.json` | `brand` | The icon's other colours, not used on any screen yet: bronze (secondary), steel (tertiary), the ember line and glow, the temperature scale |
 | `gcode.tokens.json` | `gcode` | G-code feature, travel, gradient, and tool colors (the same as SlicerKit's `GCodePreview` palette) |
 | `typography.tokens.json` | `typography` | Type roles mapped to system styles |
