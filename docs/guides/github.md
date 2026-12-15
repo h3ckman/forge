@@ -70,7 +70,7 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 `tools/github/templates/` holds the issue forms (task, bug, feature, research, idea) and the PR template; every repo's `.github/` is a copy. Forms add new issues to the Forge Project automatically (`projects: ["h3ckman/1"]`). Change a template there, then copy it to the four repos in the same commit series.
 
 ## The Project: set up once by hand
-`tools/github/setup.py --apply` made the fields, statuses, README, and public visibility; D-57 added Gate, Product and the views through the GraphQL API. The API can set a view's name, layout, filter and table columns, but not its grouping, sorting, board columns, roadmap dates, charts, or workflows, so those are clicks (about 10 minutes).
+`tools/github/setup.py --apply` made the fields, statuses and README, and keeps the Project private (since 2026-12-15); D-57 added Gate, Product and the views through the GraphQL API. The API can set a view's name, layout, filter and table columns, but not its grouping, sorting, board columns, roadmap dates, charts, or workflows, so those are clicks (about 10 minutes).
 
 **Repo settings** (each repo › Settings), on in forge, forge-ios, forge-android, SlicerKit, ViewportKit and OrcaCore:
 - *Auto-close issues with merged linked pull requests* (General): merging a PR closes the issues it links.
