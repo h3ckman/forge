@@ -550,16 +550,17 @@ def thingforge(w):
     s.cubic((27, 74), (33, 72), (34, 68)).line((34, 58))
     s.cubic((22, 55), (10, 49), (2, 42))
     anvil = [(s.close(), SOLID)]
-    c = (62, 19)
-    spikes = [25, 0, 19, 0, 13, 0, 7, 0, 5, 0, 7, 0, 13, 0, 19, 0]
-    inner = 3.6 + 0.16 * w
+    # The spark flies up from where the hammer strikes: long rays up, short ones down.
+    c = (61, 20)
+    spikes = [29, 0, 22, 0, 15, 0, 8, 0, 6, 0, 8, 0, 15, 0, 22, 0]
+    inner = 4.6 + 0.2 * w
     star = []
     for i, length in enumerate(spikes):
         a = -math.pi / 2 + i * math.pi / 8
         r = length if i % 2 == 0 else inner
         star.append((c[0] + r * math.cos(a), c[1] + r * math.sin(a)))
     return [Layer("anvil", anvil, "primary", "systemGrayColor"),
-            Layer("spark", polygon(star), "primary", "systemOrangeColor")]
+            Layer("spark", polygon(star), "secondary", "systemOrangeColor")]
 
 
 SYMBOLS = [

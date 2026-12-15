@@ -46,8 +46,17 @@ ANVIL_GAMMA = "1.0"
 CORNER = 0.2237          # iOS-like corner radius, previews only (iOS rounds the real icon itself)
 
 
+# ImageMagick writes the time into PNGs unless told not to; without it every build is byte for
+# byte the same, so CI can rebuild and diff.
+PNG_FLAGS = ("-define", "png:exclude-chunks=date,time")
+
+
 def magick(*args: str | Path) -> None:
-    subprocess.run(["magick", *map(str, args)], check=True)
+    """Runs ImageMagick; a PNG written last gets no time chunks."""
+    parts = list(map(str, args))
+    if parts and parts[-1].endswith(".png"):
+        parts[-1:-1] = PNG_FLAGS
+    subprocess.run(["magick", *parts], check=True)
 
 
 def radial(out: Path, tmp: Path, color: str, strength: float, diameter: int, x: int, y: int) -> None:
