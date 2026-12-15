@@ -118,7 +118,9 @@ Tapping a card or a result opens its workbench.
   - our custom symbols.
 - **Motion:**
   - each motion token with a Play button, and its Reduce Motion version;
-  - **the printed mark:** the Thingforge anvil drawn bead by bead behind a moving hot end, then the spark ([research](../../../research/printed-icon.md)). Its entry has Replay and sliders for speed, layer height, bead width and the hot end. Reduce Motion shows the finished mark with a short fade.
+  - **the printed reveal** ([research](../../../research/printed-icon.md)): any view drawn bead by bead behind a moving hot end. The Thingforge icon finishes with its spark.
+    - It's a Pattern entry, with variants Icon · Wordmark · Symbol · Shape · Your Text, and states Playing · Done · Reduced.
+    - Its controls are technique, order, progress, duration, layer height, line width, nozzle, perspective, easing, cooling, colours and finale.
 - **Haptics:** a button for each haptic we use (on a device).
 - **Glass:** regular, clear, tinted and interactive glass over the five backdrops, and glass shapes merging in a container (`GlassEffectContainer`).
 
@@ -140,7 +142,7 @@ It opens from the environment bar. Everything in it applies live, to every page 
 | Direction | Left to right, Right to left |
 | Language (sample text only) | English; Long (German-length); Pseudo (accented and padded); Arabic (right to left) |
 | Width (iPad) | Full, Compact, Regular: narrows the stage to test layouts |
-| Motion (our animations) | A speed slider, from a quarter speed to twice, with Slow (five times slower, to study a transition) as a preset; and Reduced. Our patterns read it; native motion follows the device |
+| Motion (our animations) | A speed slider, from a quarter speed to twice, with Slow (five times slower, to study a transition) as a preset; and Reduced. It's one `MotionPolicy` in ForgeUI's environment. Our patterns read it, native motion follows the device, and Reduce Motion always wins ([design](../../../research/printed-icon.md)) |
 
 Reset to Device puts everything back. Reduce Transparency and Bold Text come from the device's Settings, because SwiftUI can't override them inside an app.
 
@@ -358,7 +360,7 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
    - the chosen overlay treatment and an instruction capsule;
    - a capture dial filling up.
 9. **First launch and What's New:**
-   - the welcome, whose hero is the printed mark;
+   - the welcome, whose hero is the Thingforge icon in the printed reveal;
    - a permission primer;
    - the What's New variants;
    - tips appearing in order.
