@@ -81,7 +81,7 @@ Layout and rules: `docs/README.md`. In short: kept-current docs at the top of `d
 
 ## Commands
 _Fill these in as they become real._
-- The repo check (every repo): `scripts/check.sh` for the whole branch, `--staged` for what the pre-commit hook checks, `--all` for every file. The Stop hook runs it before a session finishes. Its source is `tools/claude/check.sh`; forge's own layer is `scripts/check.local.sh` ([`docs/guides/claude-config.md`](docs/guides/claude-config.md))
+- The repo check (every repo): `scripts/check.sh` for the whole branch, `--staged` for what the pre-commit hook checks, `--all` for every file. The Stop hook runs it before a session finishes. Its source is `tools/claude/check.sh`; forge's own layer is `scripts/check.repo.sh` ([`docs/guides/claude-config.md`](docs/guides/claude-config.md))
 - Claude Code's hooks: `./tools/claude/test.sh` tests them; `./tools/claude/install.sh --check` says whether `~/.claude` matches; Alex installs with `./tools/claude/install.sh`
 - iOS: see `forge-ios/CLAUDE.md`
 - SlicerKit and the engines: built, tested, and released from their own repos. Here, just resolve the packages: `xcodebuild -resolvePackageDependencies`.

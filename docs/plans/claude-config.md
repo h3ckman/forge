@@ -21,7 +21,7 @@ Each check sits in the layer that fits it, so sessions correct themselves instea
 | Repo settings and rulesets | GitHub | every PR | at merge | Merge method, required checks, push protection, deleting merged branches: configure, don't police |
 | CI | GitHub Actions | every author, every PR | push | The authority: required checks nobody can skip |
 | Git hooks | each repo's `.githooks/`, turned on by `core.hooksPath` | everyone who turns them on | commit | A thin shim that runs `scripts/check.sh --staged`: seconds, not minutes |
-| The repo check | each repo's `scripts/check.sh` (the forge base) and `scripts/check.local.sh` (that repo's layer) | people, git hooks, the Stop hook, later CI | on demand | What a change must pass: parse checks, secrets, docs, builds, the repo's quick tests |
+| The repo check | each repo's `scripts/check.sh` (the forge base) and `scripts/check.repo.sh` (that repo's layer) | people, git hooks, the Stop hook, later CI | on demand | What a change must pass: parse checks, secrets, docs, builds, the repo's quick tests |
 | Claude Code hooks | forge `tools/claude/hooks`, installed into `~/.claude/hooks` | Claude only | tool events | Command hygiene before a command runs (`guard-bash`), lint after an edit (`lint-workflows`), the repo check before finishing (`check-before-stop`), setup at session start (`session-start`) |
 | Settings | forge `tools/claude/settings-fragment.json`, merged into `~/.claude/settings.json` | Claude on this Mac | always | What can run at all: sandbox, permissions, the hooks' registration |
 | Rules files | forge `tools/claude/rules`, installed into `~/.claude/rules` | Claude | every session | Anything that needs judgment |
@@ -31,7 +31,7 @@ Each check sits in the layer that fits it, so sessions correct themselves instea
 ## Decisions (Alex, 2026-12-15)
 1. **One check per repo, named `scripts/check.sh`, with forge as the base.**
    - **The base** is the same in every repo, copied from forge's `tools/claude/check.sh` by `tools/claude/sync-check.sh`. It works out what applies from the files present: a repo with no `gradlew` never runs a Gradle step, so iOS never carries Android's.
-   - **Each repo's own layer, `scripts/check.local.sh`,** is optional. It sets variables (the Xcode destination, checks to skip) and can define `repo_checks()`, which the base runs last with its own helpers.
+   - **Each repo's own layer, `scripts/check.repo.sh`,** is optional. It sets variables (the Xcode destination, checks to skip) and can define `repo_checks()`, which the base runs last with its own helpers.
    - **First layers:**
      - forge: the Python tools' tests;
      - forge-ios: the Xcode destination;
@@ -78,7 +78,7 @@ Each check sits in the layer that fits it, so sessions correct themselves instea
    - **Every repo:**
      - set `core.hooksPath` to `.githooks` where it's missing;
      - fetch origin in the background;
-     - when `install.sh --check` finds drift, say "tell Alex to run the install";
+     - when `~/.claude` differs from forge's `tools/claude` on `origin/main`, say "tell Alex to run the install". The hook compares the files and settings itself, the way `install.sh --check` does; it never runs forge's code;
      - warn when the disk has under 25 GB free, ahead of guard-bash's 20 GB limit for builds.
    - **New worktrees:** copy the gitignored files listed in the repo's `.worktreeinclude` from the main checkout when they're missing. Claude Code reads the same file for the worktrees it creates. For forge-ios, those are `Config/Signing.local.xcconfig` and `Config/Catalog.local.xcconfig`.
    - **iOS** (a repo with a `.xcodeproj` at its root):

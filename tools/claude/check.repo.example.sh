@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 # shellcheck shell=bash disable=SC2034
-# An example layer for the repo check. Copy it to scripts/check.local.sh and keep only what the
+# An example layer for the repo check. Copy it to scripts/check.repo.sh and keep only what the
 # repo needs. scripts/check.sh sources it from the repo's root, so it sets variables and defines
 # functions; it doesn't run anything itself. See tools/claude/check.sh for every variable and
 # helper.

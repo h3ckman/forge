@@ -5,7 +5,7 @@
 #
 # Every Forge repo has a copy at scripts/check.sh. The source is forge's tools/claude/check.sh,
 # and tools/claude/sync-check.sh copies it out, so change the source, never a copy. A repo adds
-# its own layer in scripts/check.local.sh (see tools/claude/check.local.example.sh).
+# its own layer in scripts/check.repo.sh (see tools/claude/check.repo.example.sh).
 #
 # It checks the changed files with the tools that fit them. A check whose tool isn't installed
 # is skipped:
@@ -32,7 +32,7 @@
 #   --skip     leave out these checks, comma-separated
 # Exit status: 0 when every check passes, 1 when one fails, 2 on a usage error.
 #
-# The layer, scripts/check.local.sh, is sourced when it exists. It may set:
+# The layer, scripts/check.repo.sh, is sourced when it exists. It may set:
 #   CHECK_SKIP                checks to leave out, comma-separated, as with --skip
 #   CHECK_XCODE_DESTINATION   the -destination for xcodebuild (default: generic iOS Simulator)
 #   CHECK_XCODE_ARCHS         ARCHS for xcodebuild, such as arm64, to match the session's builds
@@ -81,9 +81,9 @@ CHECK_SKIP=""
 CHECK_XCODE_DESTINATION="generic/platform=iOS Simulator"
 CHECK_XCODE_ARCHS=""
 CHECK_XCODE_SCHEMES=""
-if [ -f scripts/check.local.sh ]; then
+if [ -f scripts/check.repo.sh ]; then
   # shellcheck source=/dev/null
-  . scripts/check.local.sh || { echo "check: scripts/check.local.sh failed to load" >&2; exit 2; }
+  . scripts/check.repo.sh || { echo "check: scripts/check.repo.sh failed to load" >&2; exit 2; }
 fi
 skip="$skip,$CHECK_SKIP"
 
@@ -388,7 +388,7 @@ if [ "$CHECK_MODE" != staged ]; then
     run gradle "assembleDebug" ./gradlew --quiet assembleDebug
   fi
 
-  # The repo's own checks, from scripts/check.local.sh.
+  # The repo's own checks, from scripts/check.repo.sh.
   if declare -F repo_checks >/dev/null; then
     repo_checks
   fi

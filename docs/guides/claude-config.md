@@ -10,7 +10,7 @@ Each check sits in the layer that fits it. CI is the authority; the local layers
 | Repo settings | GitHub | every PR | at merge | Squash merges only, titled with the PR title; merged branches deleted; auto-merge ([`github.md`](github.md)) |
 | CI | GitHub Actions | every author | push | Required checks nobody can skip |
 | Git hooks | each repo's `.githooks/`, on through `core.hooksPath` | everyone who commits | commit | `pre-commit` runs `scripts/check.sh --staged`: seconds, not minutes |
-| The repo check | each repo's `scripts/check.sh` and its layer, `scripts/check.local.sh` | people, the git hook, the Stop hook | on demand | What a change must pass: docs, secrets, parse checks, builds, the repo's quick tests |
+| The repo check | each repo's `scripts/check.sh` and its layer, `scripts/check.repo.sh` | people, the git hook, the Stop hook | on demand | What a change must pass: docs, secrets, parse checks, builds, the repo's quick tests |
 | Claude Code hooks | `tools/claude/hooks/`, installed in `~/.claude/hooks/` | Claude only | tool events | Command hygiene, workflow lint, the repo check before finishing, setup at session start |
 | Settings | `tools/claude/settings-fragment.json`, merged into `~/.claude/settings.json` | Claude on this Mac | always | What can run at all: the sandbox, permissions, the hooks' registration |
 | Rules | `tools/claude/rules/`, installed in `~/.claude/rules/` | Claude | every session | Anything that needs judgment |
@@ -32,7 +32,7 @@ scripts/check.sh --skip xcode     # leave some out
 
 **Builds reuse the session's build.** The `xcode` check builds where Xcode last built this checkout's project: the newest DerivedData folder whose `info.plist` names it, even one a session chose with `-derivedDataPath`. It falls back to Xcode's default folder. It builds only when files outside the repo's tooling folders changed.
 
-**The layer,** `scripts/check.local.sh`, is optional. The base sources it, so it sets variables and defines `repo_checks()`, which runs last except with `--staged`. [`check.local.example.sh`](../../tools/claude/check.local.example.sh) shows each variable and helper.
+**The layer,** `scripts/check.repo.sh`, is optional. The base sources it, so it sets variables and defines `repo_checks()`, which runs last except with `--staged`. [`check.repo.example.sh`](../../tools/claude/check.repo.example.sh) shows each variable and helper.
 
 | Repo | Its layer |
 |---|---|

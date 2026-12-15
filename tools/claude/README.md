@@ -5,7 +5,7 @@ The source of the safeguards around Claude Code sessions in the Forge repos (D-6
 | File | What |
 |---|---|
 | `check.sh` | The repo check's base. Every repo's `scripts/check.sh` is a copy of it |
-| `check.local.example.sh` | An example of a repo's layer, `scripts/check.local.sh` |
+| `check.repo.example.sh` | An example of a repo's layer, `scripts/check.repo.sh` |
 | `sync-check.sh` | Copies `check.sh` into forge and every Forge repo beside it (`--to <folder>` for one checkout); `--check` lists the copies that differ |
 | `hooks/guard-bash.sh` | PreToolUse on Bash: denies mistakes that have already happened, with the fix |
 | `hooks/lint-workflows.sh` | PostToolUse on Edit and Write: actionlint on edited GitHub workflows |

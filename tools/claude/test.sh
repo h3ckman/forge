@@ -324,7 +324,7 @@ check_case 0 "--staged passes a good staged file" --staged --only json
 echo '{"a": 3}' > "$tmp/chk/a.json"
 git -C "$tmp/chk" add a.json
 mkdir -p "$tmp/chk/scripts"
-cat > "$tmp/chk/scripts/check.local.sh" <<'EOF'
+cat > "$tmp/chk/scripts/check.repo.sh" <<'EOF'
 # shellcheck shell=bash
 CHECK_SKIP=secrets
 repo_checks() {

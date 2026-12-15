@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 # shellcheck shell=bash
-# forge's layer for scripts/check.sh (tools/claude/check.local.example.sh shows the rest): the
+# forge's layer for scripts/check.sh (tools/claude/check.repo.example.sh shows the rest): the
 # tests of the tools that changed, where they run in seconds. The pitch kit's tests need uv to
 # download their dependencies, so they stay with uv run --with pytest pytest tools/pitch.
 repo_checks() {

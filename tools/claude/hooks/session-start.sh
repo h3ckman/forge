@@ -14,7 +14,7 @@
 #   - in a new worktree, copies the gitignored files that .worktreeinclude lists from the main
 #     checkout when they're missing;
 #   - says when ~/.claude differs from forge's tools/claude (origin/main), so Alex reinstalls;
-#   - iOS (a .xcodeproj at the root): warns when the simulator named in scripts/check.local.sh
+#   - iOS (a .xcodeproj at the root): warns when the simulator named in scripts/check.repo.sh
 #     isn't there, or the Metal toolchain the repo's shaders need is missing;
 #   - Rust: warns when a rust-toolchain.toml's toolchain isn't installed;
 #   - Android (a gradlew at the root): warns when there's no JDK or Android SDK.
@@ -118,10 +118,10 @@ fi
 
 # iOS: the simulator the repo's layer builds for, and the Metal toolchain for its shaders.
 if ls -d ./*.xcodeproj >/dev/null 2>&1 && command -v xcrun >/dev/null 2>&1; then
-  if [ -f scripts/check.local.sh ]; then
-    sim=$(sed -nE 's/^[[:space:]]*CHECK_XCODE_DESTINATION=.*name=([^,"'"'"']+).*/\1/p' scripts/check.local.sh | head -1)
+  if [ -f scripts/check.repo.sh ]; then
+    sim=$(sed -nE 's/^[[:space:]]*CHECK_XCODE_DESTINATION=.*name=([^,"'"'"']+).*/\1/p' scripts/check.repo.sh | head -1)
     if [ -n "$sim" ] && ! xcrun simctl list devices available 2>/dev/null | grep -qF "    $sim ("; then
-      warn "iOS: the simulator \"$sim\" that scripts/check.local.sh builds for isn't installed. Create it with xcrun simctl create \"$sim\" \"$sim\", or tell Alex its runtime is missing."
+      warn "iOS: the simulator \"$sim\" that scripts/check.repo.sh builds for isn't installed. Create it with xcrun simctl create \"$sim\" \"$sim\", or tell Alex its runtime is missing."
     fi
   fi
   if [ -n "$(git ls-files -- '*.metal' | head -1)" ] && ! xcrun metal -v >/dev/null 2>&1; then
