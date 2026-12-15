@@ -190,20 +190,37 @@ nearest() {
   done | sort -u
 }
 
-# The DerivedData folder Xcode last used for this checkout's project, so a check reuses the
-# session's build instead of starting cold. Xcode records the project in each folder's
-# info.plist, also for folders a session named with -derivedDataPath.
+# The DerivedData folder Xcode last built this checkout's project in, so a check reuses the
+# session's build instead of starting cold. Each folder's info.plist names its project, also
+# for folders a session named with -derivedDataPath; info.plist changes only when the folder is
+# made, so the folders are ranked by the log manifest every build rewrites.
 derived_data_for() {
-  local project_path=$1 dir plist newest="" newest_time=0 t
+  local project_path=$1 dir plist folder newest="" newest_time=0 t
   for dir in ${CHECK_DERIVED_DATA_ROOTS:-"$HOME/Library/Developer/Xcode/DerivedData"}; do
     for plist in "$dir"/*/info.plist; do
       [ -f "$plist" ] || continue
       [ "$(/usr/libexec/PlistBuddy -c 'Print :WorkspacePath' "$plist" 2>/dev/null)" = "$project_path" ] || continue
-      t=$(stat -f %m "$plist" 2>/dev/null) || continue
-      if [ "$t" -gt "$newest_time" ]; then newest_time=$t; newest=${plist%/info.plist}; fi
+      folder=${plist%/info.plist}
+      t=$(stat -f %m "$folder/Logs/Build/LogStoreManifest.plist" 2>/dev/null) \
+        || t=$(stat -f %m "$plist" 2>/dev/null) || continue
+      if [ "$t" -gt "$newest_time" ]; then newest_time=$t; newest=$folder; fi
     done
   done
   printf '%s' "$newest"
+}
+
+# Is an xcodebuild already running for this checkout: started here, or naming its project or
+# DerivedData folder? A second build would wait on the locked build database and fail.
+xcode_busy() {
+  local project_path=$1 dd=$2 pid args cwd
+  for pid in $(pgrep -x xcodebuild 2>/dev/null); do
+    args=$(ps -o command= -p "$pid" 2>/dev/null)
+    case "$args" in *"$project_path"*) return 0 ;; esac
+    if [ -n "$dd" ]; then case "$args" in *"$dd"*) return 0 ;; esac; fi
+    cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+    [ "$cwd" = "$root" ] && return 0
+  done
+  return 1
 }
 
 # xcode_build <project> <scheme>: build one scheme, where and as the session built it.
@@ -212,6 +229,10 @@ xcode_build() {
   local -a args=(-quiet -project "$project" -scheme "$scheme" -destination "$CHECK_XCODE_DESTINATION")
   label="$project, $scheme"
   dd=$(derived_data_for "$root/$project")
+  if xcode_busy "$root/$project" "$dd"; then
+    note xcode "$label: an xcodebuild for this checkout is already running"
+    return 0
+  fi
   if [ -n "$dd" ]; then
     args+=(-derivedDataPath "$dd")
     label="$label, in DerivedData/${dd##*/}"

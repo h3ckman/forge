@@ -66,6 +66,9 @@ if [ "$root" != "$main" ] && [ -f .worktreeinclude ]; then
     pattern=${pattern%%#*}
     pattern=$(printf '%s' "$pattern" | sed -e 's/[[:space:]]*$//' -e 's/^[[:space:]]*//' -e 's#^/##')
     case "$pattern" in ""|!*|*..*|*'**'*) continue ;; esac
+    # The pattern's glob expands, but a space in it doesn't split it.
+    old_ifs=$IFS
+    IFS=$'\n'
     for src in "$main"/$pattern; do
       [ -f "$src" ] || continue
       rel=${src#"$main"/}
@@ -73,6 +76,7 @@ if [ "$root" != "$main" ] && [ -f .worktreeinclude ]; then
       git -C "$main" check-ignore -q -- "$rel" || continue
       mkdir -p "$(dirname "$rel")" && cp -p "$src" "$rel" && copied+=("$rel")
     done
+    IFS=$old_ifs
   done < .worktreeinclude
   [ ${#copied[@]} -gt 0 ] && warn "Copied from the main checkout (.worktreeinclude): ${copied[*]}."
 fi

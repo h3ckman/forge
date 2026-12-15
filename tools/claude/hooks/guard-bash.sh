@@ -15,7 +15,8 @@
 #      ./scripts/* allow rule doesn't cover, so it stops for the user's approval.
 #   6. gh pr merge --admin, which skips CI, on a PR that changes more than docs: .md files
 #      and anything under docs/ (h3ckman repos).
-# Tests: tools/claude/test.sh. GUARD_BASH_GH replaces gh there.
+# Tests: tools/claude/test.sh. GUARD_BASH_GH replaces gh there, and GUARD_BASH_GH_TIMEOUT
+# (seconds, default 10) limits it.
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
@@ -115,9 +116,12 @@ if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)
     i=$((i + 1))
   done
   view=(pr view ${pr[@]+"${pr[@]}"} ${repo_flag[@]+"${repo_flag[@]}"})
-  files=$("${GUARD_BASH_GH:-gh}" "${view[@]}" --json files --jq '.files[].path' 2>/dev/null)
+  # A slow GitHub mustn't let the hook time out, which would let the merge through: gh gets
+  # GUARD_BASH_GH_TIMEOUT seconds (perl's alarm, since macOS has no timeout command).
+  files=$(perl -e 'alarm shift; exec @ARGV or exit 127' "${GUARD_BASH_GH_TIMEOUT:-10}" \
+    "${GUARD_BASH_GH:-gh}" "${view[@]}" --json files --jq '.files[].path' 2>/dev/null)
   if [ -z "$files" ]; then
-    deny "Couldn't read the PR's changed files to check that it's docs-only (gh ${view[*]} --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
+    deny "Couldn't read the PR's changed files in time to check that it's docs-only (gh ${view[*]} --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
   fi
   code=$(grep -vE '\.md$|(^|/)docs/' <<<"$files" | head -3 | tr '\n' ' ')
   if [ -n "$code" ]; then

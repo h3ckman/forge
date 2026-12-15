@@ -30,8 +30,10 @@ check="$root/scripts/check.sh"
 [ -x "$check" ] || exit 0
 cd "$root" || exit 0
 
-# What this work changed: everything since the base branch, plus untracked files.
-base=$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD)
+# What this work changed: everything since the remote's default branch (OrcaCore's isn't
+# main), plus untracked files.
+base_ref=$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null) || base_ref=origin/main
+base=$(git merge-base HEAD "$base_ref" 2>/dev/null || git rev-parse HEAD)
 changed=$( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
 [ -z "$changed" ] && exit 0
 # Docs-only changes don't need the check.

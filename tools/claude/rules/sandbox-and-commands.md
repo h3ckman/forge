@@ -16,7 +16,7 @@
   - What the scripts produce, such as screenshots and logs, goes in `$TMPDIR`.
 - **The repo check, `scripts/check.sh`,** runs before a session finishes (`check-before-stop`) and, in its fast `--staged` mode, before each commit (`.githooks/pre-commit`).
   - Fix what it reports. If a failure has nothing to do with the change, say so plainly and stop.
-  - Never weaken the check to get past it. Edits to `scripts/check*.sh` and `.githooks/` ask Alex.
+  - Never weaken the check to get past it. Edits to `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` ask Alex.
 - **Builds need 20 GB free** (`guard-bash`). Below that, don't delete anything; tell the coordinator.
 - **Simulator tests and long runs** go in a Terminal tab (`run_in_terminal`, read with `read_terminal`). It runs outside the sandbox and Alex can watch it.
 - **`open` and `osascript`** fail in the sandbox (error -600). If a task needs them, ask Alex to add `open *` to the sandbox's excluded commands. Never turn on `allowAppleEvents`.

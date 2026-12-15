@@ -40,7 +40,7 @@ Each check sits in the layer that fits it, so sessions correct themselves instea
      - forge-android: none until it has code;
      - OrcaCore and forge-business: none.
    - **Modes:** `--staged` (what the git hook runs), the default (the whole branch, what the Stop hook runs), and `--all`.
-   - **Protection:** the settings fragment moves the ask and denyWrite patterns from `scripts/claude-check.sh` to `scripts/check*.sh`, and the Stop hook runs `scripts/check.sh`.
+   - **Protection:** the settings fragment moves the ask and denyWrite patterns from `scripts/claude-check.sh` to `scripts/check.sh` and `scripts/check.repo.sh` (a pattern would also catch OrcaCore's upstream `scripts/check_*.sh`), and the Stop hook runs `scripts/check.sh`.
 2. **`xcodebuild` stays in the base check.** Sessions use it constantly, and a broken build is the most common thing to catch. To keep it cheap:
    - **Build where the session built.** The check finds the newest DerivedData whose `WorkspacePath` is this worktree's project, even one a session named itself with `-derivedDataPath`, and builds there.
    - **Use the same destination as the session.** forge-ios's layer sets its test simulator and `ARCHS=arm64`.

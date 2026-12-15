@@ -30,7 +30,7 @@ scripts/check.sh --skip xcode     # leave some out
 
 **The checks:** `docs` (forge's docs check, in repos with `docs/README.md`), `secrets` (gitleaks), `json`, `shell` (`bash -n` and shellcheck's errors), `workflows` (actionlint), `python` (parse only), `swift` (`swift build` per changed package), `xcode` (each shared scheme named after the app it builds, in a project at the root), `rust` (`cargo check` per changed workspace) and `gradle`. A check whose tool isn't installed says so and is skipped. `--staged` runs only docs, secrets and the parse checks, on the staged copies of the files.
 
-**Builds reuse the session's build.** The `xcode` check builds where Xcode last built this checkout's project: the newest DerivedData folder whose `info.plist` names it, even one a session chose with `-derivedDataPath`. It falls back to Xcode's default folder. It builds only when files outside the repo's tooling folders changed.
+**Builds reuse the session's build.** The `xcode` check builds where Xcode last built this checkout's project: of the DerivedData folders whose `info.plist` names it (even one a session chose with `-derivedDataPath`), the one whose build log changed last. It falls back to Xcode's default folder. It builds only when files outside the repo's tooling folders changed, and it skips with a note while an `xcodebuild` for the same checkout is running, such as a session's test run, rather than wait on its locked build database.
 
 **The layer,** `scripts/check.repo.sh`, is optional. The base sources it, so it sets variables and defines `repo_checks()`, which runs last except with `--staged`. [`check.repo.example.sh`](../../tools/claude/check.repo.example.sh) shows each variable and helper.
 
@@ -58,7 +58,7 @@ scripts/check.sh --skip xcode     # leave some out
 
 **Answering a denial:** the reason is the rule, with the fix. Follow it. Never reword a command to get past a hook (`git -C`, `sh -c`, a variable, a split command, another tool). If a hook is wrong, stop, tell Alex the command and the reason, and propose the fix in a `tools/claude/` PR.
 
-**What a session can't change:** `scripts/check*.sh` and `.githooks/` are read-only in the sandbox, and editing them asks Alex, so a session can't loosen the checks it's held to. The hooks in `~/.claude/hooks/` can't be edited at all. Repo changes to `tools/claude/` do nothing until Alex installs them, and the install's diff is his review.
+**What a session can't change:** `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` are read-only in the sandbox, and editing them asks Alex, so a session can't loosen the checks it's held to. The hooks in `~/.claude/hooks/` can't be edited at all. Repo changes to `tools/claude/` do nothing until Alex installs them, and the install's diff is his review.
 
 ## Changing them
 1. **Edit the source** in `tools/claude/`: never `~/.claude` or a repo's `scripts/check.sh`.

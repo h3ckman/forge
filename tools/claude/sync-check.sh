@@ -10,7 +10,7 @@
 # Exit status: 0 when every copy matches (or was written), 1 when --check finds a difference,
 # 2 on a usage error.
 #
-# Claude Code's sandbox keeps scripts/check*.sh read-only, so the copies are written from a
+# Claude Code's sandbox keeps scripts/check.sh and check.repo.sh read-only, so the copies are written from a
 # terminal, by Alex or with his approval. Commit each copy in its own repo.
 
 set -u

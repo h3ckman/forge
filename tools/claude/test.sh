@@ -42,6 +42,7 @@ printf '%s\n' "$*" > "$(dirname "$0")/gh-args"
 case " $* " in
   *" 240 "*) printf 'docs/guides/a.md\nREADME.md\n' ;;
   *" 241 "*) printf 'docs/a.md\ntools/claude/check.sh\n' ;;
+  *" 242 "*) exec sleep 5 ;;
   *) exit 1 ;;
 esac
 EOF
@@ -108,6 +109,9 @@ echo "== guard-bash: --admin only for docs-only PRs"
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin --squash' 'This PR also changes tools/claude/check.sh'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 999 --admin --squash' "Couldn't read the PR's changed files"
+start_s=$SECONDS
+GUARD_BASH_GH_TIMEOUT=1 expect deny "$guard" "$tmp/repo" 'gh pr merge 242 --admin --squash' "in time"
+if [ $((SECONDS - start_s)) -lt 4 ]; then pass "case 6 stops waiting on a slow gh"; else fail "case 6 waited $((SECONDS - start_s)) s for gh"; fi
 expect allow "$guard" "$tmp/other" 'gh pr merge --admin --squash -R h3ckman/forge 240'
 if [ "$(cat "$tmp/bin/gh-args")" = "pr view 240 -R h3ckman/forge --json files --jq .files[].path" ]; then
   pass "case 6 asks gh about the PR and repo the command names"
@@ -185,6 +189,13 @@ stop_case none "a passing check" s2 "Done."
 echo 1 > "$tmp/check-rc"
 stop_case none "a tree that already passed" s3 "Done."
 if [ ! -f "$tmp/check-ran" ]; then pass "check-before-stop: it didn't run the check again"; else fail "check-before-stop: it ran the check on a tree that passed"; fi
+# A repo whose default branch isn't main, like OrcaCore's core/<tag>: a committed change counts.
+rm -f "$tmp/stop/NOTES.md" "$tmp/stop/code.txt"
+git -C "$tmp/stop" update-ref refs/remotes/origin/core/v1 HEAD
+git -C "$tmp/stop" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/core/v1
+echo "y" > "$tmp/stop/code2.txt"
+git -C "$tmp/stop" add -A && git -C "$tmp/stop" commit -q -m change
+stop_case block "the base is origin/HEAD, not only origin/main" s4 "Done."
 
 echo "== session-start"
 start="$hooks/session-start.sh"
@@ -199,16 +210,18 @@ git -C "$tmp/ios" remote add origin https://github.com/h3ckman/forge-ios.git
 mkdir -p "$tmp/ios/.githooks" "$tmp/ios/Config"
 printf '#!/bin/sh\n' > "$tmp/ios/.githooks/pre-commit"
 printf 'Config/*.local.xcconfig\n' > "$tmp/ios/.gitignore"
-printf '# Local settings\nConfig/Signing.local.xcconfig\n/Config/Catalog.local.xcconfig\n../escape\n' > "$tmp/ios/.worktreeinclude"
+printf '# Local settings\nConfig/Signing.local.xcconfig\n/Config/Catalog.local.xcconfig\nConfig/My Notes.local.xc*\n../escape\n' > "$tmp/ios/.worktreeinclude"
 git -C "$tmp/ios" add -A && git -C "$tmp/ios" commit -q -m init
 echo "TEAM = X" > "$tmp/ios/Config/Signing.local.xcconfig"
 echo "CATALOG = Y" > "$tmp/ios/Config/Catalog.local.xcconfig"
+echo "NOTES = Z" > "$tmp/ios/Config/My Notes.local.xcconfig"
 git -C "$tmp/ios" worktree add -q -b feat/y "$tmp/ios-wt"
 
 out=$(session_start "$tmp/ios-wt" CLAUDE_CONFIG_FORGE="$tmp/none")
 if [ "$(git -C "$tmp/ios" config core.hooksPath)" = .githooks ]; then pass "session-start: sets core.hooksPath"; else fail "session-start: core.hooksPath is '$(git -C "$tmp/ios" config core.hooksPath)'"; fi
 if cmp -s "$tmp/ios/Config/Signing.local.xcconfig" "$tmp/ios-wt/Config/Signing.local.xcconfig" \
-   && cmp -s "$tmp/ios/Config/Catalog.local.xcconfig" "$tmp/ios-wt/Config/Catalog.local.xcconfig"; then
+   && cmp -s "$tmp/ios/Config/Catalog.local.xcconfig" "$tmp/ios-wt/Config/Catalog.local.xcconfig" \
+   && cmp -s "$tmp/ios/Config/My Notes.local.xcconfig" "$tmp/ios-wt/Config/My Notes.local.xcconfig"; then
   pass "session-start: copies .worktreeinclude's files into a new worktree"
 else
   fail "session-start: .worktreeinclude's files weren't copied"
@@ -292,6 +305,15 @@ if [ "$(git -C "$tmp/repos/SlicerKit" config core.hooksPath)" = .githooks ]; the
 if out=$(env "${install_env[@]}" "$install" --check); then pass "install --check: matches after the install"; else fail "install --check: $out"; fi
 out=$(env "${install_env[@]}" "$install" --yes)
 if grep -q 'already matches' <<<"$out"; then pass "install: a second run changes nothing"; else fail "install: a second run changed something"; fi
+# A copy that fails halfway: rules/ is a file, so the hooks copied before it are taken out again.
+mkdir -p "$tmp/inst2" && echo 'not a folder' > "$tmp/inst2/rules"
+if CLAUDE_INSTALL_HOME="$tmp/inst2" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes >/dev/null 2>&1; then
+  fail "install: a failed copy reported success"
+elif [ ! -e "$tmp/inst2/hooks/guard-bash.sh" ] && [ ! -e "$tmp/inst2/settings.json" ]; then
+  pass "install: a failed install removes the files it created"
+else
+  fail "install: a failed install left $(cd "$tmp/inst2" && find . -type f | tr '\n' ' ')"
+fi
 mkdir -p "$tmp/repos/SlicerKit/scripts" && echo '# old' > "$tmp/repos/SlicerKit/scripts/check.sh"
 out=$(env "${install_env[@]}" "$install" --check)
 if grep -q 'SlicerKit/scripts/check.sh' <<<"$out"; then pass "install --check: names a repo whose check differs"; else fail "install --check: missed a stale check"; fi
@@ -341,6 +363,34 @@ fi
 check_case 0 "--only picks a layer's check by name" --only more
 check_case 0 "--staged leaves the layer out" --staged --only tests
 check_case 2 "an unknown option is a usage error" --nope
+
+# xcode: stand-ins for xcodebuild and the process tools, and two DerivedData folders for the
+# project, the older-looking one built last.
+stubs="$tmp/stubs"
+mkdir -p "$stubs" "$tmp/chk/App.xcodeproj/xcshareddata/xcschemes" "$tmp/chk/Sources"
+printf '<Scheme><BuildableReference BuildableName = "App.app"/></Scheme>\n' > "$tmp/chk/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme"
+echo 'let a = 1' > "$tmp/chk/Sources/a.swift"
+printf '#!/bin/bash\nprintf "%%s\\n" "$*" > "%s/xcodebuild-args"\n' "$tmp" > "$stubs/xcodebuild"
+printf '#!/bin/bash\n[ -f "%s/busy" ] && echo 4242\n[ -f "%s/busy" ]\n' "$tmp" "$tmp" > "$stubs/pgrep"
+printf '#!/bin/bash\necho "xcodebuild -project %s/chk/App.xcodeproj -scheme App test"\n' "$tmp" > "$stubs/ps"
+printf '#!/bin/bash\nexit 1\n' > "$stubs/lsof"
+chmod +x "$stubs"/*
+for dd in A B; do
+  mkdir -p "$tmp/dd/$dd/Logs/Build"
+  plutil -create xml1 "$tmp/dd/$dd/info.plist"
+  plutil -insert WorkspacePath -string "$tmp/chk/App.xcodeproj" "$tmp/dd/$dd/info.plist"
+done
+touch -t 202601010000 "$tmp/dd/A/Logs/Build/LogStoreManifest.plist"
+touch -t 202601020000 "$tmp/dd/B/Logs/Build/LogStoreManifest.plist" "$tmp/dd/A/info.plist"
+xcode_case() {  # xcode_case <name> <test on the output and xcodebuild's arguments>
+  rm -f "$tmp/xcodebuild-args"
+  (cd "$tmp/chk" && PATH="$stubs:$PATH" CHECK_DERIVED_DATA_ROOTS="$tmp/dd" SANDBOX_RUNTIME=0 "$check" --only xcode) > "$tmp/check-out" 2>&1
+  if eval "$2"; then pass "check.sh: $1"; else fail "check.sh: $1: $(cat "$tmp/check-out") $(cat "$tmp/xcodebuild-args" 2>/dev/null)"; fi
+}
+xcode_case "xcode builds in the DerivedData folder built last" 'grep -q -- "-derivedDataPath $tmp/dd/B " "$tmp/xcodebuild-args"'
+touch "$tmp/busy"
+xcode_case "xcode skips while a build for this checkout runs" '[ ! -f "$tmp/xcodebuild-args" ] && grep -q "skip  xcode" "$tmp/check-out"'
+rm -f "$tmp/busy"
 
 if [ "$failed" -ne 0 ]; then
   echo "test.sh: failed"

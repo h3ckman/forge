@@ -27,7 +27,7 @@ Alex runs several Claude Code sessions at once. One of them is the **coordinator
 - **Refusals carry over:** a child never does what was refused to the coordinator or Alex, and the coordinator never asks it to. Steps only Alex takes stay with Alex in every mode.
 - **A child's own helpers:**
   - It may split its work across subagents, one per set of disjoint files, at its own effort, and it owns their results.
-  - Its subagents follow `sandbox-and-commands.md` too: helper scripts in the worktree's `scripts/`, run as `./scripts/<name>.sh` (`guard-bash`), and throwaway ones deleted before committing. Say so in every subagent's brief as well.
+  - Its subagents follow `sandbox-and-commands.md` too: helper scripts in the worktree's `scripts/`, made executable with `chmod +x` when created, run as `./scripts/<name>.sh` (`guard-bash`), and throwaway ones deleted before committing. Say so in every subagent's brief as well.
   - It starts a session of its own only for an independent deliverable, named by these rules, and tells the coordinator.
 - **Instructions are Alex's.** Children never edit CLAUDE.md, AGENTS.md or these rules. They propose a change in their report; the coordinator vets it, and Alex approves anything user-level.
 
@@ -112,8 +112,9 @@ Hooks enforce the mechanical rules, those that went wrong once and that a script
 
 How to work with them:
 - **A denial is the rule speaking.** Follow its reason. Never reword a command to get past a hook (`git -C`, `sh -c`, variables, split commands, another tool). If a hook is wrong, stop, tell Alex the command and the reason, and propose the fix in a forge `tools/claude/` PR.
+- **Changing them:** rules, hooks and skills change in a forge `tools/claude/` PR and are then installed. Never edit them in `~/.claude`, which is an installed copy.
 - **Drift:** at kickoff the coordinator runs `./tools/claude/install.sh --check` in forge. If anything differs, it tells Alex to run the install.
-- **Edits that ask Alex:** `scripts/check*.sh` and `.githooks/` are read-only in the sandbox and ask before an edit, so a session can't loosen the checks it's held to. Batch those edits.
+- **Edits that ask Alex:** `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` are read-only in the sandbox and ask before an edit, so a session can't loosen the checks it's held to. Batch those edits.
 
 ## The coordinator's own context
 - **Keep it lean.** Delegate reading big diffs and logs to subagents or the child, and keep the plan and state in files and issues, not in the conversation.

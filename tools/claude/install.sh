@@ -171,16 +171,21 @@ else
     case "$answer" in y|Y|yes) ;; *) echo "install: nothing changed"; exit 1 ;; esac
   fi
 
+  # Back up what will be replaced, and note what will be new, so a failure can undo both.
   backup="$dest/backups/$(date +%Y-%m-%d-%H%M%S)"
   mkdir -p "$backup"
+  created=()
   for rel in "${changes[@]}"; do
     if [ -f "$dest/$rel" ]; then
       mkdir -p "$backup/$(dirname "$rel")" && cp -p "$dest/$rel" "$backup/$rel"
+    else
+      created+=("$rel")
     fi
   done
   restore() {
-    echo "install: $1; restoring $backup" >&2
+    echo "install: $1; restoring $backup and removing the new files" >&2
     (cd "$backup" && find . -type f) | while IFS= read -r f; do cp -p "$backup/$f" "$dest/$f"; done
+    for f in ${created[@]+"${created[@]}"}; do rm -f "$dest/$f"; done
     exit 1
   }
 

@@ -54,7 +54,8 @@
       "Bash(./tools/claude/test.sh*)"
     ],
     "ask": [
-      "Edit(**/scripts/check*.sh)",
+      "Edit(**/scripts/check.sh)",
+      "Edit(**/scripts/check.repo.sh)",
       "Edit(**/.githooks/**)"
     ],
     "deny": [
@@ -67,7 +68,8 @@
       "denyWrite": [
         "~/Development/**/.claude/hooks",
         "~/Development/**/.githooks",
-        "~/Development/**/scripts/check*.sh"
+        "~/Development/**/scripts/check.sh",
+        "~/Development/**/scripts/check.repo.sh"
       ]
     },
     "excludedCommands": [
