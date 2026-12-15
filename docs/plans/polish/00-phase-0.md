@@ -1,6 +1,6 @@
 # 00 · Phase 0: the iOS 27 foundation
 
-**Status:** In progress: 0.0 done; re-planned 2026-12-14 around the Gallery (D-63); 0a at its checkpoint and 0b under way, in forge-ios · **Updated:** 2026-12-15 · **Part of:** [the polish pass](README.md); it runs before Wave 0, and everything after builds on it
+**Status:** In progress: 0.0 done; re-planned 2026-12-14 around the Gallery (D-63); 0a and 0b at their checkpoints; 0c is now Apple's conventions and 0d verification (Alex, 2026-12-15), in forge-ios · **Updated:** 2026-12-15 · **Part of:** [the polish pass](README.md); it runs before Wave 0, and everything after builds on it
 
 **Goal:** one standard for every Thingforge screen, one you can see, touch and test.
 - **iOS is the base.** SwiftUI's own controls, as Apple ships them, are what everything is measured against.
@@ -29,13 +29,15 @@
 | **0.0 References** (done; repeat when new screenshots arrive, time-boxed to an hour or so) | forge, the orchestrator with helpers | The survey, the per-app folders, `INDEX.md`, and an addendum to the catalog | The catalog, for 0b |
 | **0a · The Gallery and native** | forge-ios, session **polish-0a** | The Gallery app: the shell, Browse, Search, the entry page, Foundations, Rules and the Environment sheet; the registry; every native entry; the rules page; the first snapshots; the kit-first rule | **Checkpoint 0a:** Alex runs it on iPhone and iPad, and picks the tab bar |
 | **0b · Themes, complexions, patterns and scenes** | forge-ios, plus forge for tokens; session **polish-0b** | The System and Thingforge themes and two or three complexions; the twenty-two starter pattern families; the ten scenes; the symbol language and custom symbols; the overlay study | **Checkpoint 0b:** Alex picks a complexion and approves the patterns and scenes |
-| **0c · Verification** | forge-ios; polish-0b continues | The generated checks, contact sheets, the CI change, and the yearly iOS pass written down | **Checkpoint 0c:** green runs, and the CI change measured |
+| **0c · Apple's conventions** | forge-ios, four sessions at Medium effort, each with a sub-plan ([phase-0/conventions.md](phase-0/conventions.md)) | The conventions docs; cards and collections; controls and sheets; the app's shell and stores | **Checkpoint 0c:** Alex looks at the card page, Browse and the app's tab bar |
+| **0d · Verification** | forge-ios, beside Phase 1 | The generated checks, contact sheets, the CI change, and the yearly iOS pass written down | **Checkpoint 0d:** green runs, and the CI change measured |
 
 - **Pull requests:**
   - **forge:** this plan, then 0b's token changes.
-  - **forge-ios:** two.
+  - **forge-ios:**
     - 0a merges at its checkpoint, so later work can use the Gallery at once.
-    - 0b and 0c share one. It's a draft at checkpoint 0b and merges after 0c.
+    - 0b merges at its checkpoint, without waiting for CI (Alex, 2026-12-15).
+    - 0c works on one integration branch, `feat/phase-0c`, in forge and in forge-ios: each session's PR merges into it, and the coordinator merges it into `feat/ui-overhaul` once 0c is done. The polish pass reaches `main` from `feat/ui-overhaul` when Alex calls it done (Alex, 2026-12-15). 0d has its own phase branch.
   - **h3ckman/forge#139** (the first try at 0a) closes unmerged. Its rules page moves to forge-ios, and its guides are source material for the native entries.
 - **Sessions use helpers, not more PRs.** A session may split its work across subagents for disjoint files, such as one per native group, at High effort, on its own branch.
 - **Every session knows the others:**
@@ -46,7 +48,7 @@
 - **At a checkpoint,** the session reports on its issue: what to run and look at, the checks, and what's not done. It messages the orchestrator and stops for Alex.
 - **Tracking:**
   - the umbrella is h3ckman/forge#132;
-  - 0a, 0b and 0c get forge-ios issues;
+  - 0a, 0b, each 0c session and 0d get forge-ios issues;
   - forge#133 and #134 close, pointing to them.
 
 ## Principles
@@ -152,17 +154,28 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 
 9. **Capture components:** the camera, LiDAR and AR, and their overlays. How the Gallery shows them, and whether it may depend on CaptureKit, is being worked out in `forge-ios/docs/plans/gallery-capture.md`.
 
-10. **A leaner snapshot matrix** (Alex, 2026-12-15; moved up from 0c, so the rest of Phase 0's runs are shorter; before it, 1,719 pictures and 390 MB):
+10. **A leaner snapshot matrix** (Alex, 2026-12-15; moved up from verification, so the rest of Phase 0's runs are shorter; before it, 1,719 pictures and 390 MB; 0a's side done in #236):
     - commit each entry's default look on iPhone in Light and in Dark, each other variant and state once, and the iPad picture only where the layout branches;
-    - `accessibility3` and Increased Contrast aren't committed: 0c draws them on demand and in the nightly run;
+    - `accessibility3` and Increased Contrast aren't committed: 0d draws them on demand and in the nightly run;
     - a check fails on a reference that no case draws;
     - local runs re-record and confirm only the entries a change touches (`GALLERY_SNAPSHOT_ONLY`); CI's ready run and the nightly run on `main` do the full committed matrix.
 
 **Checkpoint 0b:**
 - In the Gallery, Alex picks a complexion and approves the patterns and scenes.
-- The PR stays a draft for 0c.
+- The PR merges, without waiting for CI: Alex merges it (decision C3).
 
-## 0c · Verification
+## 0c · Apple's conventions
+Alex, 2026-12-15: bring the kit, the Gallery and the app's shell in line with the conventions Apple teaches, without losing any of the Gallery's functionality. The plan, decisions and sessions are in [phase-0/conventions.md](phase-0/conventions.md); the research behind it is [`docs/research/apple-tutorials.md`](../../research/apple-tutorials.md). In short:
+1. **The conventions docs** (session 0c-1): forge-ios `docs/swiftui-conventions.md` with Apple's links, new rules for cards and lists, and the tab bar in `docs/app-structure.md`.
+2. **Cards and collections** (0c-2): one card look on Apple's two containers, a card button style for links and the card group-box style for panels; lists that are `List`s; Browse with every feature it has; `PreviewCard` removed.
+3. **Controls and sheets** (0c-3): `NumberEntry` on `Stepper`; the kit takes the tint; the Gallery's sheets close as rule 16 says.
+4. **The app's shell and stores** (0c-4): the stores in the SwiftUI environment; the Gallery's tab bar in the app (Search in its own circle, the bar shrinking, the print bar inline).
+
+**Checkpoint 0c:**
+- Alex looks at the card page, Browse and the app's tab bar, in Light and Dark, compact and expanded, and at the largest text size.
+- The pull requests merge, and Phase 1 starts, with 0d beside it.
+
+## 0d · Verification
 1. **The generated checks** from the spec. UI tests launch with `-ForgeMotionSpeed 0`, so our animations finish at once:
    - accessibility audits;
    - contrast and stress;
@@ -178,7 +191,9 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 5. **A `skip-snapshots` label** (Alex, 2026-12-15): on a pull request, the App workflow runs the `Unit` plan instead of the full one, and the nightly run still covers everything. Only Alex approves it: adding the label stops for his approval through forge's settings (`tools/claude/settings-fragment.json`, forge#128).
 6. **The yearly iOS pass,** written into `docs/gallery.md`, with an issue for June 2027.
 
-**Checkpoint 0c:**
+7. **A lint for old spellings** (Alex, 2026-12-15): `foregroundColor`, `cornerRadius`, `Section(header:)` and the `navigationBar…` placements fail the no-literals lint.
+
+**Checkpoint 0d:**
 - Green runs, and the CI change measured.
 - The PR merges.
 
@@ -490,7 +505,7 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
 ## The phases
 | Phase | What | Gate for Alex |
 |---|---|---|
-| **0 · Foundation** (this plan) | 0a: the Gallery and native. 0b: themes, complexions, patterns and scenes. 0c: verification | The three checkpoints |
+| **0 · Foundation** (this plan) | 0a: the Gallery and native. 0b: themes, complexions, patterns and scenes. 0c: Apple's conventions. 0d: verification, beside Phase 1 | The checkpoints of 0a, 0b and 0c; 0d's runs on its own |
 | **1 · Pilot: the Printer tab** | Rebuilt only from the kit. What it teaches goes back into the rules and the kit | Its images, and a device pass |
 | **2 · Build, area by area** | The waves in the README, kit first | Each wave's before-and-after images |
 | **3 · Docs** | The docs pass and the in-app help (16) | A one-page summary |
@@ -551,6 +566,12 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
   - the overlay study has picked its treatments;
   - the printed reveal plays in the Gallery, for every subject.
 - **0c:**
+  - forge-ios `docs/swiftui-conventions.md` and the rules for cards and lists are in;
+  - every card uses the two card styles, and `PreviewCard` and `cardSurface()` are gone;
+  - Browse keeps every feature, and its list mode is a `List`;
+  - `NumberEntry` is built on `Stepper`, and the kit takes the tint;
+  - the app's stores come from the environment, and its tab bar is the Gallery's.
+- **0d:**
   - the generated checks are green;
   - contact sheets build on demand;
   - the CI change is in and measured;

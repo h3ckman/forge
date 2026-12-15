@@ -21,9 +21,9 @@ Alex runs several Claude Code sessions at once. One of them is the **coordinator
 - Set the title right after starting the session. Rename it when its branch, PR or scope changes.
 
 ## Effort, model and permissions
-- **Children start at High effort.** Max only when Alex asks. The coordinator runs at the effort Alex set.
+- **Effort is set per wave** (Alex, 2026-12-15): High by default; Medium for procedural work that has a detailed sub-plan; Max only when Alex asks. The coordinator runs at the effort Alex set.
 - **Read-only or mechanical work** (surveys, audits, link and docs checks) runs on a cheaper model (Sonnet or Haiku) at lower effort, sharing the checkout.
-- **Permission mode:** a child starts in the coordinator's mode or a lower one, never a higher one, and the coordinator never raises it. Use plan mode for a child whose approach Alex should approve before it builds.
+- **Permission mode:** a child runs in the coordinator's exact mode (Alex, 2026-12-15), and the coordinator never raises it. Sessions in different modes don't get each other's messages without Alex's approval: on 2026-12-15 none of the coordinator's messages reached the 0b sessions, which ran in another mode. If Alex moves a child to another mode, the coordinator tells him its messages will then wait for his approval. Plan mode is the one exception, for a child whose approach Alex should approve before it builds.
 - **Refusals carry over:** a child never does what was refused to the coordinator or Alex, and the coordinator never asks it to. Steps only Alex takes stay with Alex in every mode.
 - **A child's own helpers:**
   - It may split its work across subagents, one per set of disjoint files, at its own effort, and it owns their results.
@@ -39,15 +39,15 @@ Alex runs several Claude Code sessions at once. One of them is the **coordinator
 - **Check usage before a wave** (`get_usage`). Start nothing new when the 5-hour or weekly limit is close; tell Alex instead.
 
 ## The brief
-A child knows only its brief. Write it from facts checked now (git log, status, worktrees, CI), never from memory. **Its working folder is its own worktree** (`cwd` or its own worktree at start), so it never needs `cd` into another repo or worktree. **A brief never asks a child to work in a second worktree or repo.** That work gets its own session: Terminal-panel commands run outside the sandbox and ask Alex every time. The brief says:
+A child knows only its brief. Write it from facts checked now (git log, status, worktrees, CI), never from memory. **Its working folder is its own worktree** (`cwd` or its own worktree at start), so it never needs `cd` into another repo or worktree. **A brief never asks a child to work in a second worktree or repo.** That work gets its own session: Terminal-panel commands run outside the sandbox and ask Alex every time. **Every brief points at its sub-plan** in forge `docs/plans/` (Alex, 2026-12-15), where the steps, files and checks are written out, and the brief restates the wave's mantra and its don'ts. The brief says:
 - the goal, the acceptance criteria, and that done means every box is ticked or named as not done;
 - the interfaces and invariants it must keep, and what it must not change;
 - the repo, worktree path, branch, PR and tracking issue;
 - what's already written, and anything uncommitted or unpushed that the child inherits;
 - what to read first: the repo's CLAUDE.md, the plan, the decisions, the issue and the PR;
 - the steps in order, with the tests and how to run them in this environment:
-  - the Terminal tab for builds and tests the sandbox blocks;
-  - the Simulator and browser tools for UI;
+  - builds and tests as plain commands in the background (`sandbox-and-commands.md`); the Terminal tab only when one can't run that way;
+  - the snapshot pictures and the browser tools for UI; the Simulator panel tools only when the brief asks, since their first use asks Alex;
 - the folders the child owns, the CI budget, and what goes through the coordinator;
 - how to finish:
   - a self-review of its own diff (the `code-review` skill at medium), with what it finds fixed;

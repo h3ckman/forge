@@ -1,6 +1,6 @@
 # The printed icon: drawing Thingforge's mark as if a printer were printing it
 
-**Status:** Finished research; recommends one printed-reveal engine (a Canvas toolpath playback) for the icon and any other subject, tuned by Gallery controls and slowed by one animation-speed setting, an animated view only; no 3D viewer for now (Alex, 2026-12-15). Nothing is built in forge-ios yet · **Updated:** 2026-12-15
+**Status:** Finished research; recommends one printed-reveal engine (a Canvas toolpath playback) for the icon and any other subject, tuned by Gallery controls and slowed by one animation-speed setting, an animated view only; no 3D viewer for now (Alex, 2026-12-15). Built in ForgeUI on 0b (`PrintedReveal`, `PrintedMark` and their Gallery entry, h3ckman/forge-ios#239); still to do: `tools/icons/build.py`'s export of the printed mark, and the welcome adopting it · **Updated:** 2026-12-15
 
 _Researched 2026-12-14 ([h3ckman/forge#144](https://github.com/h3ckman/forge/issues/144)) on Xcode 27.2 and macOS 26.6, with prototypes rendered offscreen by SwiftUI's `ImageRenderer`; not yet measured on a device. Prices, versions and APIs change; re-check before relying on it. (unverified) marks single-source claims or things not prototyped._
 

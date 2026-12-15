@@ -114,6 +114,11 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 | 16 | [The docs pass](16-docs-pass.md) | A final pass over every repo's docs and the in-app help: old facts out, new docs in, details filled | M |
 
 ## How the work runs
+### Branches (Alex, 2026-12-15)
+- **One umbrella branch, `feat/ui-overhaul`,** in each repo the pass touches. The pass reaches `main` from it when Alex calls the pass done.
+- **Each phase or wave has its own integration branch** (`feat/phase-0c`, then Phase 1's and so on), cut from `feat/ui-overhaul`. Its sessions' pull requests merge into it, and it merges into `feat/ui-overhaul` through one pull request, which runs CI once.
+- 0a and 0b came before this and go to `main` directly (h3ckman/forge-ios#236, #239).
+
 ### Sessions
 - **This session orchestrates.** It starts the sessions, answers and unblocks them, merges, and archives them when they're done.
 - **Every session starts at High effort, not Max.** A session may start its own sub-sessions (also High) for independent pieces, under the same rules. It owns their results and reports them as its own.
@@ -133,7 +138,7 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 
 ### Phases come first
 The waves below are Phase 2 (Build, area by area) of [00 · Phase 0](00-phase-0.md), "The phases". Before them:
-- **Phase 0 · Foundation:** the Gallery (0a), themes, complexions, patterns and scenes (0b), and verification (0c), in forge-ios.
+- **Phase 0 · Foundation:** the Gallery (0a), themes, complexions, patterns and scenes (0b), Apple's conventions (0c), and verification (0d, beside Phase 1), in forge-ios.
 - **Phase 1 · Pilot:** the Printer tab, rebuilt only from the kit.
 
 Every wave works kit first: a piece a screen needs that isn't in the Gallery goes into the kit and the Gallery before the screen uses it.
