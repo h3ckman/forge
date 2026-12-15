@@ -9,7 +9,7 @@
 #   "pypdfium2>=4.20,<6",    # Apache-2.0 or BSD-3-Clause
 # ]
 # ///
-"""Check Thingforge's pitch kit: its sources in docs/pitch and the files built from them (tools/pitch/README.md).
+"""Check Thingforge's pitch kit: its sources in the private forge-business repo's docs/pitch and the files built from them (tools/pitch/README.md).
 
   uv run tools/pitch/check.py [--source DIR] [--out DIR] [--json]
 
@@ -220,7 +220,7 @@ def run(source: Path, out: Path | None = None, layout=None, only: str | None = N
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", type=Path, default=REPO / "docs/pitch")
+    ap.add_argument("--source", type=Path, default=REPO.parent / "forge-business/docs/pitch")
     ap.add_argument("--out", type=Path, help="where the built files are (default: --source)")
     ap.add_argument("--only", choices=["deck", "summary"])
     ap.add_argument("--json", action="store_true", help="print the findings and the slide and page counts as JSON")

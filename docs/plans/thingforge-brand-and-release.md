@@ -47,7 +47,7 @@ Version 0.1.0 with SlicerKit 0.1.2 (the wgpu G-code preview). Nothing below star
 
 **The one risk:** "Thing" echoes Thingiverse (UltiMaker).
 - "Thing" is an everyday word used by many brands (Thinger.io, Nordic's Thingy, PTC's ThingWorx), and the names differ overall.
-- Still, UltiMaker is the likeliest objector, so a lawyer's clearance search comes before any paid launch (D-38).
+- Trademark and clearance work is tracked in the private forge-business repo (docs rule 11).
 
 **Alex:**
 - [x] Domains: `thingforge.app`, `.net`, `.store`, `.ai` (Squarespace), with WHOIS privacy on for all four.
@@ -55,7 +55,6 @@ Version 0.1.0 with SlicerKit 0.1.2 (the wgpu G-code preview). Nothing below star
 - [x] Email at `thingforge.app` by **Squarespace email forwarding** (2026-12-12): `hello@` (public, social sign-ups), `support@` (the App Store listing) and `devs@` (GitHub, Apple developer accounts), all forwarding to Alex's inbox. All three verified. Replies come from his own address; a real inbox later (iCloud+ Custom Email Domain or Google Workspace) means removing the forwarding rules first, and the addresses stay the same.
 - [x] Social handles claimed (2026-12-12), signed up with `hello@thingforge.app`; YouTube in its own Google account on that address.
 - [ ] WIPO's Global Brand Database and the UK register, by hand.
-- [ ] Optionally, a US trademark application (class 9, downloadable software; class 42, SaaS) once the free release is near.
 
 Recorded as **[D-58](../decisions/D-58-thingforge-name.md)** (2026-12-12): the name, the IDs, "Forge" as the internal family. It fulfils D-43's "Name" item.
 
@@ -126,10 +125,10 @@ _Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; `git
 | Open-source obligations | Claude | The Orca engine is AGPL (D-38): the Licenses screen links the exact source for each release (OrcaCore tag, SlicerKit version), and every NOTICE is bundled |
 | Name, subtitle, description, keywords, What's New | Claude drafts, Alex approves | Name "Thingforge: Make It Real"; subtitle "Scan, design, slice and print". **Drafted 2026-12-12** in forge-ios `docs/store/listing.md` (description, promotional text, keywords, category, checked by `tools/store/check_listing.py`). What's New comes from `tools/release/notes.py --format appstore` |
 | Support URL, marketing page | Claude | On `thingforge.app` (GitHub Pages behind the domain), with the icon (`export/web/`); support email `support@thingforge.app`. **Planned 2026-12-12** in forge-ios `docs/store/listing.md`: `/support` and `/privacy` must be live before external TestFlight and submission; not built or published yet |
-| D-38 owner's checklist and a clearance search (before any paid build) | Alex, with a lawyer | Free release first, so not blocking TestFlight |
+| Legal checks before any paid build | Alex | Tracked in the private forge-business repo; not blocking TestFlight |
 
 ### 7. Docs and repos
-**Done 2026-12-12:** the READMEs of forge, forge-ios, forge-android, SlicerKit and ViewportKit, and forge's overview, summary, pitch, roadmap and `CLAUDE.md`, say Thingforge; the icon heads forge's and forge-ios's READMEs. Each repo's GitHub description names Thingforge, with `thingforge.app` as the homepage of forge and forge-ios.
+**Done 2026-12-12:** the READMEs of forge, forge-ios, forge-android, SlicerKit and ViewportKit, and forge's overview, summary, pitch kit (now private), roadmap and `CLAUDE.md`, say Thingforge; the icon heads forge's and forge-ios's READMEs. Each repo's GitHub description names Thingforge, with `thingforge.app` as the homepage of forge and forge-ios.
 - READMEs, the overview and summary docs name Thingforge, and nothing else (Alex, 2026-12-12: no "built on Forge", no dated status in READMEs).
 - **The social preview (Alex, by hand: GitHub has no API for it):** for **forge** and **forge-ios**, open the repo › **Settings** › General › **Social preview** › **Edit** › **Upload an image…**, and choose `design/brand/icon/export/github/social-preview-1280x640.png` from a forge checkout (1280×640, under GitHub's 1 MB). SlicerKit and ViewportKit are libraries and keep GitHub's default card.
 - The roadmap's launch track and the Project's "Store" gate link this plan. Repo names don't change.
@@ -150,7 +149,7 @@ Steps 3, 4 and 5 can run as three separate PRs in forge-ios at once; 6 needs 4 m
 ## Out of scope
 - Renaming repos, modules or targets.
 - Android's icon (ready in `export/android/`; with D-29).
-- Alternate app icons, including the D&D variant (later, possibly with the one-time unlock, D-38).
+- Alternate app icons, including the D&D variant (later).
 - Printer-state recolouring.
 - A custom anvil symbol.
 

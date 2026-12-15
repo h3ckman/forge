@@ -26,23 +26,7 @@ The redirect URI for both: `app.thingforge://oauth/myminifactory` and `app.thing
 6. Tell Claude "Thingiverse registered". Claude tests the implicit flow first: if it works, no broker is needed.
 
 ## 3. One email to MyMiniFactory (owner of both sites)
-MyMiniFactory owns Thingiverse since 2026-02, so one message covers both. Send it from the thingforge.app address to MMF's developer or partnership contact (the "Contact us" form on myminifactory.com, topic API or partnerships). Draft:
-
-> **Subject:** Thingforge: showing MyMiniFactory and Thingiverse models in an iOS app
->
-> Hello,
->
-> I'm building Thingforge (thingforge.app), a free, open-source 3D-printing app for iPhone and iPad: find a model, slice it on the device and print it. I'd like to list MyMiniFactory and Thingiverse models in its Discover tab through your official APIs. Each person signs in with their own account, every model links back to its page and creator, licences are shown and respected, files download straight from you, and nothing is scraped or re-hosted.
->
-> Three questions:
-> 1. **Logos:** may the app show the MyMiniFactory and Thingiverse logos (unaltered) on the section headers for your models, e.g. "From MyMiniFactory" with your logo? If yes, which files and rules should we use?
-> 2. **Mobile sign-in:** our app is registered with the client key `thingforge` and signs each person in with your implicit grant, which works. Your guide's `/v1/oauth/mobile/login` answers `null` for that key, so people have to sign in again every few minutes. Could you enable mobile login for `thingforge`, or tell us the flow you'd like a downloadable app to use (PKCE, perhaps)? Our API key stays off the app.
-> 3. **Thingiverse apps:** is app approval (beyond 10 users) still open, and does the API currently accept requests from apps? We'd request approval before our public beta.
->
-> The app is free today. If we ever offer a paid version, we'd ask you first before your content appears in it.
->
-> Thanks,
-> Alex Heck, Thingforge
+MyMiniFactory owns Thingiverse since 2026-02, so one message covers both: logos on the section headers, mobile sign-in for the client key `thingforge`, and Thingiverse app approval beyond 10 users. Send it from the thingforge.app address through the "Contact us" form on myminifactory.com (topic API). The draft is in the private forge-business repo (`docs/partners.md`).
 
 ## 4. Only if Thingiverse needs the token broker
 If Thingiverse's implicit flow no longer works, sign-in needs the token broker (D-59). Two ways:

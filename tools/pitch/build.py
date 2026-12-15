@@ -13,7 +13,7 @@
 
   uv run tools/pitch/build.py [--source DIR] [--out DIR] [--pull] [--only deck|summary] [--no-check]
 
-Reads DIR/deck.md, DIR/executive-summary.md and DIR/images.json (DIR defaults to docs/pitch) and writes
+Reads DIR/deck.md, DIR/executive-summary.md and DIR/images.json (DIR defaults to ../forge-business/docs/pitch) and writes
 OUT/Thingforge-deck.pptx (16:9, python-pptx), OUT/Thingforge-executive-summary.pdf (US Letter, ReportLab)
 and OUT/NOTICE.md (OUT defaults to DIR), then runs check.py. --pull first fetches every image listed in
 images.json into DIR/images/: `forge-ios:<path>` from forge-ios's origin/main, `forge:<path>` from this repo.
@@ -1336,7 +1336,7 @@ def build_summary(source: Path, out: Path | None) -> list[tuple[str, str]]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", type=Path, default=REPO / "docs/pitch")
+    ap.add_argument("--source", type=Path, default=REPO.parent / "forge-business/docs/pitch")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--pull", action="store_true", help="fetch the images in images.json first")
     ap.add_argument("--only", choices=["deck", "summary"])

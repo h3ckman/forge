@@ -28,6 +28,6 @@ _Status: v2, 2026-12-12 (the spark). Product name **Thingforge** (App Store: "Th
 
 ## Ideas for later
 - **The spark as a motif:** "it's done" and "making it" moments: print complete, slice finished, the Live Activity and widgets.
-- **Alternate icons** people can pick in the app: "Cold steel" (no spark), a light version, and a D&D variant with a d20 on the anvil. A few could come with the one-time unlock (D-38).
+- **Alternate icons** people can pick in the app: "Cold steel" (no spark), a light version, and a D&D variant with a d20 on the anvil. Later, not planned yet.
 - A simplified anvil-and-spark symbol (our own SVG, in SF Symbols style) for the welcome screen and empty states.
 - The icon printed layer by layer on the welcome, and a vector master of the layers: [research](../../docs/research/printed-icon.md).

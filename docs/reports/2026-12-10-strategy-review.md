@@ -50,13 +50,8 @@ Turn the conformance and golden tests into **published results** per engine and 
 ## P5 · The project format as an open standard (next)
 Put `forge.json`, `slice.json` and print records in `spec/` (D-29 already plans this), and **also write the provenance into the 3MF's metadata**, so a project opened in desktop Orca or Prusa keeps its history. Whether they preserve unknown metadata on re-save still has to be checked. Import Orca, Prusa and Bambu 3MF projects losslessly. Openness is the selling point: "your files, your history, in any slicer". It's the opposite of the vendor clouds.
 
-## P6 · How money could come in (keep D-38; add three routes)
-D-38 stands: the AGPL app stays free; services, support and the brand can be charged for. Additions:
-1. **Hosted conveniences**, ranked by how much users will pay for them: remote access without Tailscale (a relay), push without a hub, backup and sync of project records, heavy cloud slicing or repair for models too big for the phone, AI design credits. Each is optional behind a seam (D-38 already requires this).
-2. **Hardware kits:** a pre-flashed Pi image or kit, or a USB or Wi-Fi bridge for Marlin printers (tier 2–3 in P1). Selling GPL software on hardware is fine with the source offered. This is the one revenue line that also removes the setup overhead.
-3. **A store build on the native engine** (P4) as the paid or subscription app, while the open AGPL build with Orca stays free.
-
-**Protection, realistically:** AGPL stops closed clones of the app but not free rebuilds. The real moats are the **name and trademark** (an "ObjectForge" app is already on the App Store), the hosted services, and being the project others build on (P2, P3). Pick the name soon (D-23).
+## P6 · How money could come in
+_Moved to the private forge-business repo on 2026-12-15 (docs rule 11); accepted as a D-38 update._
 
 ## P7 · Contributors and developer users (next)
 - **Easy entry points:** printer connectors (P1, each with a mock and conformance tests), printer profiles and calibration data, translations, scoreboard fixtures.
@@ -89,7 +84,7 @@ G1 (first OrcaCore and SlicerKit releases, the app on published versions) stays 
 | P3 | Public scoreboard; opt-in shared print records | New decision (privacy wording, D-24) |
 | P4 | Native engine under MPL-2.0 rather than MIT or Apache | D-32 update |
 | P5 | Provenance inside 3MF as well as `forge.json` | D-12 or D-29 update after a spike |
-| P6 | Hardware kits and a native-engine store build as revenue routes | D-38 update |
+| P6 | (private: forge-business) | D-38 update |
 | P7 | Publish PrinterKit early | D-23 and D-35 update |
 | P8 | Android engine archive before the Android app | D-29 update |
 
