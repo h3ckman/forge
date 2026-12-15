@@ -66,7 +66,7 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 4. **Nothing half-built on screen.** If it doesn't work yet, it isn't shown (a feature flag). It isn't a disabled button with an excuse.
 5. **Show the thing:** real thumbnails, real photos of prints, and a 3D preview before anything is saved.
 6. **A matrix, not a happy path.** Every screen is checked in both themes, light and dark, compact and expanded, and with the largest accessibility text.
-7. **The design system is ours, and it lives in the repos** (D-29, D-63, [Phase 0](00-phase-0.md)). That covers the rules, guides, pattern specs and recipes, tokens, symbols, and every round's screen specs. Apple's kit stays private, and iOS mock-ups use it in Sketch, built and checked by Claude Code. Figma or Penpot can mirror the system, but never own it.
+7. **The design system is ours, and it lives in the repos** (D-29, D-63, [Phase 0](00-phase-0.md)). That covers the rules, guides, patterns and their recipes, tokens, symbols, and every round's brief and review, as plain Markdown that's simple to maintain. Apple's kit stays private, and iOS mock-ups use it in Sketch, built and checked by Claude Code. Figma or Penpot can mirror the system, but never own it.
 
 ## Ideas worth noticing (building on Alex's)
 - **Filament theme:** the accent follows the colour of the filament loaded in your printer ([02](02-themes-and-appearance.md)).
