@@ -1,15 +1,29 @@
 # Sketch's MCP server: does it fit Thingforge's design flow?
 
-**Status:** Finished research, for the orchestrator to fold into the polish plan and D-63 · **Updated:** 2026-12-14
+**Status:** Finished research, revised for Apple's design-resources licence; for the orchestrator to fold into the polish plan and D-63 · **Updated:** 2026-12-14
 
 _Researched 2026-12-14 ([h3ckman/forge#136](https://github.com/h3ckman/forge/issues/136)), tested against Apple's iOS 27 UI Kit 27.1.3 open in Sketch 2026.4.2 (JavaScript API 2.0.0). Prices, versions and APIs change; re-check before relying on it. Refresh in place and update this date. (unverified) marks single-source claims._
 
 ## TL;DR
-- **It works, and it's exact.** Through the MCP, Claude Code reads every symbol, override, colour variable (swatch) and text and layer style in the kit, places real kit symbols in its own document, sets their overrides, links them to our own colour variables, and renders exactly one layer at any scale. All of it was tested here, not just read in the docs.
-- **For 0a it's neutral.** The kit's JSON plus `sketchtool` already give exact values and renders, headless and repeatable. The MCP needs the app open, runs on Sketch's main thread, and shares one "current document" between sessions. Keep 0a as it is.
-- **For Phase 2 it simplifies the hardest check.** It can render real iOS components in Thingforge's colours, so the web copies' themed look can be checked against Apple's own drawing. Make those renders by **overrides in our own scratch document**, never by editing a copy of Apple's kit.
-- **For Phase 1 it would complicate things.** As a design surface beside or instead of Claude Design, it's exact but slow to drive. Its files can't go in git, it can't be used for Android or the web, and it would undo the D-63 flow Alex chose today.
-- **Recommendation: A, plus one narrow piece of B.** Use it for measurements and renders now. In Phase 2, add a themed reference board made by overrides. Not C. The one thing that could change this is the Apple licence question (see "Open questions").
+- **It works, and it's exact.** Through the MCP, Claude Code can:
+  - read every symbol, override, colour variable (swatch) and style in Apple's kit;
+  - place real kit symbols in a document of its own and set their overrides;
+  - link them to our own colour variables;
+  - build our own patterns as symbols made from kit parts;
+  - render exactly one layer.
+
+  A recognisable iOS 27 screen took six small calls. All of this was tested, not just read in the docs.
+- **Apple's licence changes the answer.** The licence (LYL142) allows the resources only for mock-ups of Apple-platform apps, with no derivative works and nothing extracted or repackaged. That puts 0a's web copies of Apple's components at risk. Designing with the kit itself in Sketch is the use the licence describes.
+- **Recommendation: C. iOS mock-ups move to Sketch,** built by Claude Code from Apple's real kit, with our patterns and theme as Sketch symbols and colour variables generated from forge.
+  - Forge keeps everything that's ours as text: pattern specs, tokens, the screen specs of each round, the scripts.
+  - The web copies of Apple's components aren't built.
+  - Claude Design keeps the work that doesn't stand on Apple's parts: Android, the web, and brand and marketing pages.
+- **What it costs:**
+  - Claude drives Sketch more slowly than Claude Design draws a canvas;
+  - a round's record in git becomes a spec plus a script, not a canvas;
+  - renders stay private unless Alex accepts the licence's "depictions of mock-ups" reading;
+  - one Sketch is shared by every session.
+- **Public facts:** Apple's HIG publishes the system colours and the full Dynamic Type tables, so cite those. Everything else comes from the iOS SDK (names in tokens, values read in the Simulator), never from the kit.
 
 ## What it can and can't do, as tested
 **Setup on this Mac:**
@@ -74,103 +88,180 @@ _Researched 2026-12-14 ([h3ckman/forge#136](https://github.com/h3ckman/forge/iss
 - **Cost:** about six small `run_code` calls and two screenshots; one call failed. Assigning `swatch.referencingColor` inside `updateOverrides` throws; setting `override.swatchValue` works.
 - **Clean-up:** close the scratch document without saving.
 
+## The screen and pattern test
+Done after the licence came up, to see whether Sketch can carry design rounds. It was built in the same scratch document.
+- **A screen, "Printers":** a 402 × 874 iPhone frame with these kit symbols:
+  - `Status Bars/iPhone 18 Pro/Light Background`;
+  - `Toolbars/Light/iPhone/Top - Standard/Large`, its title overridden to "Printers";
+  - `Lists/Light/Grouped Table View`;
+  - `Tab Bars/Light/iPhone/Default`.
+
+  It took six `run_code` calls. Sketch's own time was about 1.5 s in all; the rest is Claude's round trips. The render is Apple's iOS 27 drawing: Liquid Glass tab bar, glass bar buttons, large title, grouped list.
+- **What a finished screen needs:**
+  - Kit "examples" like the grouped table carry demo rows (swipe actions, coloured buttons). A real screen stacks single row symbols, sets each one's text, symbol glyph and visibility, and hides unused parts.
+  - That's dozens of calls per screen, roughly 10 to 20 minutes of Claude's time. Claude Design draws a screen in a minute or two.
+  - Symbol glyphs are SF Symbols characters in SF Pro, so the Mac needs Apple's fonts, which it has.
+- **A pattern of ours:** `Patterns/Printer Row`, a local symbol made from a frame holding the kit's `Lists/Light/Rows/Default`.
+  - Its 59 overrides pass straight through.
+  - An instance filled with "Ender 3 Pro" and "Printing · 42%" rendered correctly.
+  - The kit row's demo leading items (a delete control and a placeholder image) still show until hidden by overrides.
+- **Renders:** in the scratchpad, `/private/tmp/claude-501/s/090711733181/scratchpad/sketch-poc/Screen test: Printers@2x.png` and `Patterns/Printer Row@2x.png`. They're private and not committed.
+- The kit document stayed current throughout. Building inside an existing scratch document doesn't change focus; only creating a document does.
+
+## Values that are public anyway
+Checked in the HIG's own data (`developer.apple.com/tutorials/data/design/human-interface-guidelines/<page>.json`, 2026-12-14):
+
+| Values | Public in the HIG? | Where to take them from |
+|---|---|---|
+| System colours: red to brown, 12 of them | **Yes:** RGB for Light, Dark and both Increased Contrast variants. They match the kit (Blue Light 0,136,255 = `#0088ff`; Dark 0,145,255) | Cite the HIG (Color) |
+| System grays 1 to 6 | **Yes**, with the same four variants (24 values) | Cite the HIG |
+| Labels, fills, backgrounds, separators | **Names and uses only**, no values | The iOS SDK: name the dynamic colour in tokens (`label`, `secondarySystemFill`…); if a value is needed, read it from `UIColor.resolvedColor(with:)` in the Simulator |
+| Dynamic Type: every style's weight, size and leading at every size, xSmall to AX5 | **Yes**, full tables. The page also points to Apple Design Resources for downloadable tables; don't use those | Cite the HIG (Typography) |
+| Minimum text sizes (17 pt default, 11 pt minimum on iOS) | **Yes** | Cite the HIG |
+| Device sizes, safe areas, layout margins | Not found in the Layout data (its change log mentions device specifications; the table may live elsewhere) (unverified) | The Simulator: safe-area insets and size classes of the real devices |
+| Component metrics: bar heights, button heights and radii, row heights | **No** | The Simulator: render the real SwiftUI component and measure it. That's the SDK's output, not the design resources. Better still, don't record them: SwiftUI draws them |
+
+- **Rule:** a value in forge cites the HIG, or the SDK reading it came from. It's never measured from the kit.
+- In practice the app needs few of Apple's values at all. SwiftUI uses system colours and text styles by name, so tokens hold the names, our own brand values, and the semantic map between them.
+
 ## Answers
 ### 1. What it can and can't do
-See the table.
+See the table and the two tests.
 - **It can:**
   - read everything in the kit;
   - place and override real symbols in our own document;
+  - make our own symbols from kit parts;
   - theme them through our own colour variables;
   - render one layer exactly.
 - **It can't, or shouldn't:**
   - work without the app running;
   - write files other than exports;
   - run safely in parallel without explicit document IDs;
-  - do big jobs quickly, since one small script per change is the guide's rule.
+  - do big jobs quickly: one small script per change is the guide's rule.
 
 ### 2. 0a, the base
-**Neutral. Keep 0a on the kit's JSON and `sketchtool`.**
-- The JSON already holds every value the MCP returns: frames, stacks, swatch bindings, styles. `sketchtool` renders frames headless in seconds. Both are repeatable from a script, need no app state, and can't disturb another session.
-- **Where the MCP adds something:**
-  - an instance's resolved look after overrides and smart layout, which the JSON leaves to the reader;
-  - a quick readable outline (`get_layer_tree_summary`) when a session needs to understand a component before writing its script.
-
-  Both are conveniences for spot checks, not a reason to rebuild `apple_kit.py`.
-- **Small changes for 0a** (recommend only; not sent to polish-0a):
-  - record in the lock which kit file and which Sketch version produced the pack;
-  - note in the kit script's README that the accent is the Blue swatch, with no tint swatch, and that Light and Dark are separate swatches;
-  - if 0a uses the MCP at all, pass explicit document IDs.
+**0a changes shape. The Native layer is Apple's kit itself, used in Sketch, not our web copy of it.**
+- **Goes away:**
+  - recreating Apple's components as web code (`design/systems/ios/native/`);
+  - Apple's renders beside our copies;
+  - measuring component metrics from the kit;
+  - `ios-*` token values extracted from the kit.
+- **Stays, with a new job:**
+  - `apple_kit.py` becomes an **inventory**: the kit's symbol names and families, which symbols take the tint, which overrides carry text, glyphs and colour. It's run on the Mac, and its output stays private (`build/`).
+  - What's committed is our own mapping: kit family → SwiftUI API, and which override carries which role. Committing those names is a small residual question (see "Open questions").
+- **New:**
+  - `tools/design/sketch/`: small scripts sent through the MCP, or as a Sketch plugin, that set up a working document. It adds our colour variables and text styles from forge's tokens, and our pattern symbols from their specs.
+  - The rules: explicit document IDs, never save Apple's kit, Sketch working files only in the private iCloud design folder.
+- **The checks:**
+  - every SwiftUI mapping type-checks against the iOS 27.2 SDK (unchanged);
+  - token values cite the HIG or the SDK;
+  - no kit-derived values or renders in git.
+- `sketchtool` stays useful for headless exports, but the MCP becomes the main tool. Building and checking need the live document.
 
 ### 3. Phase 2, the theme
-**Yes, exact themed renders of real iOS components are possible, and repeatable by script. Make them by overrides in our own document, not by re-pointing a copy of the kit.**
-- **Why overrides:**
-  - **The licence.** Apple's licence allows the resources only for mock-ups of Apple-platform apps, and says they may not be modified or used to make derivative works. A private copy of the kit with its swatches re-pointed is a modified copy of the resources. A document of ours that places kit symbols and overrides their colours is what the kit is for: a mock-up.
-  - **It's cleaner anyway.** The kit has no tint swatch, so re-pointing `8 Blue` would turn every blue thing orange, including the colour pickers and the System Colors page. 89 text layers carry the blue as a raw colour that wouldn't follow the swatch. Overrides target exactly the controls that take the accent.
-- **How it would work:**
-  - A small script of ours (`tools/design/sketch_theme.js`, or a Python wrapper that sends it) reads forge's tokens.
-  - It creates a scratch document and adds our swatches (`Thingforge/<Light or Dark>/Accent`, on-accent, surfaces).
-  - It places one instance of each kit control that takes the tint, Light and Dark, and links its tinted fills and texts to our swatches.
-  - It exports @2x renders into `build/` (git-ignored).
-  - The list of which kit symbols take the tint and which override carries it is our code, kept in forge with the other kit scripts. It's held back with `native/` if the licence decision says so.
-- **What it's for:**
-  - the Phase 2 check "each component beside Apple's render", in Thingforge's colours;
-  - the accessibility board's contrast checks on real components.
-
-  The renders are private and go only into the published, owner-only system, like 0a's.
-- **With D-63:** this fits.
-  - Forge stays the only source of values.
-  - Sketch is a private, generated, throw-away surface, rebuilt from forge every time and never saved as a record.
-  - Nothing Apple-derived is committed.
+**Yes, and it becomes simple: the theme is our colour variables and overrides in Sketch, generated from forge's tokens.**
+- A script adds `Thingforge/<Light or Dark>/Accent`, on-accent, surfaces and the product colours (printer states, heat scale) as swatches.
+- It links the tinted fills and texts of every kit instance and pattern to them, tested with the button.
+- The output is exact: Apple's real components in Thingforge's colours, Light and Dark.
+- **Never re-point a copy of the kit.**
+  - That modifies the resources (§2D).
+  - The kit has no tint swatch, so changing `8 Blue` turns every blue thing orange.
+  - 89 text layers carry the blue as a raw colour.
+- **With D-63:** forge stays the only source of values; Sketch is a private surface built from them.
 
 ### 4. Phase 1, design rounds
-**Not as a design surface, beside or instead of Claude Design.** Sketch is better on one point and worse on most:
+**Sketch with Apple's kit, driven by Claude Code, becomes where iOS mock-ups happen.** Compared with Claude Design on our web copies:
 
-| | Sketch, driven through the MCP | Claude Design with our published system |
+| | Sketch with Apple's kit, through the MCP | Claude Design with our web copies |
 |---|---|---|
-| Exactness | Apple's own symbols: exact | Our web copies: as exact as 0a makes them, and checked against Apple's renders |
-| Speed for Alex | Slow when Claude drives it: one small script per change, with a screenshot loop. A screen takes dozens of calls. Fast only if Alex designs by hand | Conversational: Alex asks for a screen and gets one; prototypes play |
-| Claude Code's check | Strong: every layer is a kit instance or ours, every colour a swatch | Strong: every element is a mounted Native or Pattern component, every value a token (D-63) |
-| Storage | The document holds Apple's artwork, so it can't go in git. Only a generator script could, and a round becomes "rerun the script" | The canvas source is our markup and goes in git as the round's record |
-| Sharing | Needs a Workspace subscription | Owner-only in Claude; screenshots in the repo |
-| Cost | Alex has the app. Sharing would add $12 to $24 a month | Already in use |
-| Apple's licence | Exactly the allowed use: mock-ups for an Apple-platform app | Uses our own code; the public `native/` copies are the risk (polish-0a's note) |
-| Android and the web | No: Apple's licence forbids it, and the kit is iOS only | Patterns and specs carry over (D-29) |
+| Apple's licence | **The use it describes:** mock-ups of an Apple-platform app | The web copies look like derivative works (§2C, §2D). On hold |
+| Exactness | Apple's own drawing | Only as good as our copies |
+| Speed for Alex | Slower: about 10 to 20 minutes of Claude's time per finished screen. Alex can also drag things in Sketch himself | Fast and conversational; prototypes play |
+| Claude Code's check | Strong. Walk the document: every layer is a kit instance or one of our patterns, every colour one of our swatches, every text a kit text style | Strong (mounted components, token values) |
+| Record in git | Our screen spec (JSON: the frame, each element's kit symbol or pattern name, its text, colour roles and visibility) and the script that builds the Sketch document from it. A reader script turns Alex's hand edits back into the spec | The canvas source |
+| Renders and contact sheets | Private by default. §2A allows depictions of mock-ups, but a public repo is distribution, so committing them is Alex's call | In git |
+| Sharing | Alex alone needs nothing more; others need a Workspace ($12 to $24 a month) | Owner-only in Claude |
+| Prototypes | Sketch's prototyping (flows, hotspots) works through the MCP (untested) | Plays in Claude Design |
+| Android and the web | No. Apple's licence and the kit are iOS only | Yes |
 
-- **The one real advantage is the licence.** Designing with Apple's real symbols is the use Apple's licence allows. The web copies of Apple's components, if they must be public, are where the licence risk sits.
-- If Alex decides `native/` can't be public and doesn't want a private repo, Sketch becomes the stronger candidate for iOS mock-ups. That is a decision for Alex, not a reason to change the plan today.
+**What's left for Claude Design:**
+- Android and the web: Material's components are open source, so web copies there are fine (check D-23 then);
+- brand, marketing and pitch work;
+- quick platform-neutral explorations before a round (wireframes with no Apple parts).
+
+**What's left for our web components:** nothing for iOS. Patterns become:
+- platform-neutral specs in `design/components/` (ours, in git);
+- SwiftUI recipes (ours, in git);
+- Sketch symbols generated on the Mac (private).
 
 ### 5. What it means for the plan
-- **What gets simpler:**
-  - Phase 2's themed check gets Apple's real components in our colours, instead of judging the themed web copies by eye.
-  - Spot checks in 0a and 0b get a faster readout of a component's structure.
-- **What goes away:** nothing. The web copies are still needed while Claude Design is the design surface.
-- **What gets added:**
-  - one theme-render script in Phase 2;
-  - the Sketch MCP rules for every brief that might use it: explicit document IDs, never save Apple's kit, scratch documents only, renders private.
+- **Gets simpler or goes away:**
+  - `design/systems/ios/native/` and its web copies;
+  - Apple renders beside copies;
+  - the publish step to a Claude design system for iOS;
+  - the licence hold on 0a, since nothing kit-derived is committed;
+  - the themed-check problem, because themed renders are exact.
+- **Gets added:**
+  - `tools/design/sketch/` (set-up, build-from-spec, read-back and check scripts);
+  - the screen-spec format, with a JSON Schema in `spec/`, like our other file formats (D-29);
+  - the kit-family → SwiftUI mapping;
+  - Sketch rules in every design brief;
+  - an hour of Alex's time to try one round in Sketch before committing to it.
 - **Risks:**
-  - sessions colliding on Sketch's current document;
-  - main-thread stalls on big reads;
-  - a Sketch update changing the API (log `sketch.version` in every script);
-  - drifting into "designing in Sketch", which would split the record away from git.
+  - Claude's speed in Sketch: mitigate with a pattern library, so screens are a few big symbols, not dozens of rows.
+  - One Sketch shared by every session: one design session at a time, explicit document IDs.
+  - A Sketch update changing the API: log `sketch.version` in every script.
+  - The record splitting from git if Alex edits by hand: the read-back script and a check that the spec and the document agree.
+  - Apple changing the licence or the kit: the iOS 28 kit is a new library, and specs name symbols, so a rename shows up in the check.
 
 ## Recommendation
-**A, plus one narrow piece of B:**
-- **Now:** a tool for measurements, spot checks and renders, used beside `sketchtool` and the kit's JSON, not instead of them.
-- **Phase 2:** a themed reference board, generated from forge's tokens by overriding kit symbols in a throw-away document, for checking the themed system against Apple's drawing.
-- **Not C:** Claude Design stays the design surface. Revisit only if the licence decision closes the public web copies.
+**C: Sketch with Apple's real kit is where iOS mock-ups happen. Claude Code builds and checks them through the MCP, from specs kept in forge.**
+- **0a:**
+  - the inventory script;
+  - the kit-family → SwiftUI mapping;
+  - tokens citing the HIG or the SDK;
+  - the Sketch set-up script (our swatches, text styles, rules).
 
-**Edits for the orchestrator to make:**
+  There are no web copies of Apple's components.
+- **0b:**
+  - patterns as specs and SwiftUI recipes in forge;
+  - generated as Sketch symbols from kit parts on the Mac.
+- **Phase 1:** rounds are screen specs in forge-ios, built and checked in Sketch, with renders kept private unless Alex decides otherwise.
+- **Phase 2:** the theme as our swatches and overrides, generated from tokens.
+- **Claude Design:** Android, the web, brand and marketing, and neutral wireframes.
+
+**Try it first:** before the plan is rewritten, one small round in Sketch:
+- the Printers tab root and one sheet, Light and Dark, with two patterns;
+- timed;
+- Alex reviews the result in Sketch.
+
+If it's too slow or awkward, there's a fallback: a clean-room web kit, written from the HIG and the Simulator, never the kit, with Claude Design as before. That is still a licence judgement, but a much weaker case than copies measured from the kit.
+
+**Edits for the orchestrator:**
 - **`00-phase-0.md`:**
-  - *0a, step 1 (the kit pack):* add "The lock records the kit file and the Sketch version it was read with. The kit's accent is the `8 Blue` swatch (no tint swatch); Light and Dark are separate swatches."
-  - *0a, step 6 (checks):* add "Spot checks may use Sketch's MCP (read-only on the kit, explicit document IDs)."
-  - *The phases table, Phase 2:* add "Themed reference renders: `tools/design/` places kit symbols in a throw-away Sketch document, overrides their tint and surfaces with forge's tokens, and exports private renders for the check (research `sketch-mcp.md`)."
-  - *"Where everything lives":* add a row: "Sketch scratch documents (theme renders) | No | Generated on the Mac at check time, never saved."
+  - *Goal and "Where everything lives":* Native is Apple's kit in Sketch, used as it is.
+    - Drop the `design/systems/ios/native/` row.
+    - Add rows for `tools/design/sketch/` (in git), screen specs (in git, forge-ios `docs/mockups/`), Sketch working files (not in git; the iCloud design folder) and renders (not in git unless Alex decides).
+  - *"How Claude Design and Claude Code work in tandem":* becomes "How Claude Code designs in Sketch".
+    - Claude Code sets up the working document from forge, builds screens from specs, checks every layer, and copies the spec into forge-ios.
+    - Claude Design keeps Android, the web, brand and neutral wireframes.
+  - *0a steps 1, 3, 6 and 7:*
+    - the kit pack becomes an inventory, and the values come from the HIG or the SDK;
+    - Build becomes the Sketch set-up script plus the SwiftUI mapping;
+    - the checks drop "beside Apple's render" and add "no kit-derived values or renders in git";
+    - Publish becomes "set up the working document".
+  - *0b:* each pattern is a spec, a SwiftUI recipe and a generated Sketch symbol.
+  - *The phases table:* Phase 1 in Sketch; Phase 2 as swatches and overrides.
+  - Add a "try one round first" step before Phase 1.
 - **D-63:**
-  - *Alternatives:* add "Sketch as the design surface (its MCP drives Apple's real symbols): exact and within Apple's licence, but slow to drive, not storable in git, iOS only and a paid Workspace to share. Used instead as a private render tool (research `sketch-mcp.md`)."
-  - *Apple's files and artwork:* add "Sketch documents built from the kit are mock-ups: never saved as a record, never committed. Themed renders come from overrides in our own document, never from a modified copy of the kit."
+  - *Decision:* "Native is the platform's own kit, used in its own tool under its licence (Sketch for iOS), never copied into our code. Patterns, tokens, specs and screen specs are ours and live in the repos. Sketch documents are private working files built from them."
+  - *Alternatives:* add "web copies of Apple's components (blocked by the licence, §2C and §2D)" and "a clean-room web kit (the fallback)".
+  - *Consequences:* the mockup tools copy screen specs, not canvases. The design-system publish is for Android and the web only.
 
 ## Open questions for Alex
-1. **Keep one of the two Sketch connections?** The desktop extension and the plugin are the same server. The plugin brings the skills, so the extension can be turned off.
-2. **Which kit file is canonical:** the iCloud copy or the library download? They seem to match. Should 0a read the library copy, which Sketch keeps up to date, or keep a pinned file?
-3. **If the licence closes the public `native/` copies:** a private repo for them, or move iOS mock-ups to Sketch (option C)? Option C keeps everything within Apple's licence, but costs speed, the git record and the Android path.
-4. **Workspace:** is your Sketch a subscription or the Mac-only licence? This matters only if you'd want to share Sketch documents or use comments.
+1. **Try one round in Sketch first?** About an hour of your review: the Printers tab and one sheet, built and timed.
+2. **Contact sheets in git?** The licence allows depictions of mock-ups. A public repo is distribution, so keep them private (the default), or commit them with Apple's notice?
+3. **Kit symbol names in git:** the SwiftUI mapping and the screen specs name Apple's symbols (`Lists/Light/Rows/Default`). Names aren't artwork, but if you'd rather be strict, specs can name our roles and the mapping to symbol names stays private.
+4. **Keep one of the two Sketch connections?** The desktop extension and the plugin are the same server. The plugin brings the skills, so the extension can be turned off.
+5. **Which kit:** the library Sketch keeps up to date, or a pinned file? The library is simplest; the lock records its version.
+6. **Workspace:** do you want anyone else to see Sketch documents? Only then does Sketch's subscription matter. The MCP is free in every plan.
