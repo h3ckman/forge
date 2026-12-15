@@ -46,7 +46,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | Folder | For |
 |---|---|
 | [`reports/`](reports/) | Point-in-time reviews, e.g. the first reality check (2026-12-09), the [strategy review](reports/2026-12-10-strategy-review.md) (2026-12-10) |
-| [`research/`](research/) | Surveys of what exists (refreshed now and then, with a date): [`landscape.md`](research/landscape.md) (projects, APIs, licenses), [`ux-landscape.md`](research/ux-landscape.md) (how other apps design the same screens), [`catalogue-apis.md`](research/catalogue-apis.md) (model sites' official APIs), [`market-gaps.md`](research/market-gaps.md) (who serves each step, the gaps, and where Forge, SlicerKit and OrcaCore fit), [`sketch-mcp.md`](research/sketch-mcp.md) (Sketch's MCP server and Apple's kit in the design flow) |
+| [`research/`](research/) | Surveys of what exists (refreshed now and then, with a date): [`landscape.md`](research/landscape.md) (projects, APIs, licenses), [`ux-landscape.md`](research/ux-landscape.md) (how other apps design the same screens), [`catalogue-apis.md`](research/catalogue-apis.md) (model sites' official APIs), [`market-gaps.md`](research/market-gaps.md) (who serves each step, the gaps, and where Forge, SlicerKit and OrcaCore fit), [`sketch-mcp.md`](research/sketch-mcp.md) (Sketch's MCP server and Apple's kit in the design flow), [`printed-icon.md`](research/printed-icon.md) (drawing the icon as if it were being printed, for the welcome) |
 - [`research/apple-frameworks.md`](research/apple-frameworks.md): Apple frameworks to build on (Live Activities, widgets, Quick Look, share extension, AR, NFC, App Intents…) and their order
 
 ## Rules (to stay accurate without getting long)

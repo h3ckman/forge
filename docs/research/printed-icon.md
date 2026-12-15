@@ -1,0 +1,173 @@
+# The printed icon: drawing Thingforge's mark as if a printer were printing it
+
+**Status:** Finished research; recommends a Canvas toolpath playback over the icon's own layers, with a live G-code viewer as the alternative for Alex to pick. Nothing is built in forge-ios yet · **Updated:** 2026-12-14
+
+_Researched 2026-12-14 ([h3ckman/forge#144](https://github.com/h3ckman/forge/issues/144)) on Xcode 27.2 and macOS 26.6, with prototypes rendered offscreen by SwiftUI's `ImageRenderer`; not yet measured on a device. Prices, versions and APIs change; re-check before relying on it. (unverified) marks single-source claims or things not prototyped._
+
+## TL;DR
+- **The icon is raster, not vector.** `design/brand/icon/src/anvil.png` and `spark.png` are Gemini renders (1024 px PNGs with alpha), and `Thingforge.icon` stacks four PNG layers. So "the icon's own paths" don't exist yet: anything path-based starts from a traced or redrawn outline.
+- **Recommended: a Canvas toolpath playback over the real artwork** (technique c). A build-time script slices the anvil layer's alpha into layers (35 at 12 px, 1.7 KB of JSON); `Canvas` in a `TimelineView` reveals the real anvil bead by bead behind a moving hot end, the newest layers glowing ember and cooling to steel, then the spark bursts. It keeps the icon pixel-exact, reads clearly as printing, and the same JSON drives the web and Android. About **2.5 days**.
+- **Fallback: the same JSON drawn as vector beads** (c′), in token colours with no image: if the raster's size or look on the dark welcome is a problem, and for the web and Android first.
+- **Alex's alternative: a live G-code viewer in the welcome** (technique d as a real viewer). We sliced an extruded anvil with OrcaSlicer's CLI: 157 layers, 466 KB of G-code (81 KB gzipped). SlicerKit's `GCodePreview` already takes `layers` and `move` bindings, a tool marker and orbit, so playback is wiring. About **4–6 days**, and it loses the facets and the spark unless the model is coloured.
+- **Reduce Motion:** show the finished mark, with a 0.3 s cross-fade at most. VoiceOver reads one label ("Thingforge") and nothing while it plays.
+
+![Frame strips of the prototypes, one row each: b, c, c′, d (perspective), d (real G-code)](images/printed-icon-frames.png)
+
+_Rows, top to bottom: b) `trim(from:to:)` on the traced outline; c) the recommendation; c′) vector beads; d) the same layers in perspective with perimeters and infill; d) real G-code from OrcaSlicer. The frames show the Thingforge icon, which isn't licensed (D-23)._
+
+## What we start from
+| What | Facts |
+|---|---|
+| `src/anvil.png`, `src/spark.png` | 1024 px, aligned. Anvil bounds 786 × 412 at (119, 431); spark 367 × 335 at (472, 192) |
+| `Thingforge.icon` (forge and forge-ios `App/Resources/`) | Background gradient fill, then `glow`, `anvil`, `reflection`, `spark` PNG layers; glass off, neutral shadow. Not edited |
+| forge-ios welcome | `WelcomeView` shows `Image("AppMark")` (a 52 KB PNG of the whole icon, rounded) above the title |
+| Vector sources | Only v1's layered anvil (`references/layered-anvil/*.svg`), a different design |
+| Tracing (this research) | Moore-neighbour contour + Douglas–Peucker (ε 2 px) on the alpha: one contour, 56 points, 3 KB as Swift `Path` code, 0.5 KB as SVG. Straight segments; the horn wants curve fitting for large sizes |
+
+## The techniques
+| | Fidelity to the icon | Feels printed | Size in the app | Effort | Web · Android | Verdict |
+|---|---|---|---|---|---|---|
+| **a) SF Symbols Draw On/Off**, custom symbol | Low: one to three flat colours, no facets or glow | Some, with a trick (below) | A few KB | 1–2 d, GUI work in the SF Symbols app | No: the symbol is Apple-only; our paths could be reused | For small places (buttons, empty states), not the hero |
+| **b) `Shape` + `trim(from:to:)`** | Silhouette only | Low: an outline being drawn, like handwriting | 3 KB of `Path` | 0.5 d | SVG `stroke-dashoffset`; `AnimatedVectorDrawable` `trimPathEnd` | Too plain |
+| **c) `Canvas` + `TimelineView`, over the real layers** | Exact: the PNG layers, unchanged | High: beads, a hot end, cooling colour, the spark at the end | 1.7 KB JSON + the two layers (~250 KB at 512 px; HEIC smaller) | 2.5 d | Canvas 2D and Compose `Canvas` from the same JSON | **Recommended** |
+| **c′) `Canvas`, vector beads only** | Silhouette and stepped layers, no facets | High | 1.7 KB | +0.5 d on c | Same JSON, same code shape | **Fallback** |
+| **d) Real toolpaths** | Silhouette; facets lost (one colour per path type) | Highest: real walls and infill | 466 KB G-code (81 KB gzipped); 144 KB as our polyline JSON (26 KB gzipped) | 1 d for the pipeline; more as a viewer (below) | Yes, data is data | As a live viewer, Alex's alternative |
+| **e) Metal `layerEffect` / `colorEffect`** | Exact (it shades the artwork) | Medium: ridges and heat, but a straight reveal line, no nozzle path | A few KB of `.metallib` | 1 d | WebGL or CSS masks; AGSL `RuntimeShader` on Android 13+ | Polish on top of c, if Canvas shading isn't enough |
+| **f) Core Animation `strokeEnd`** | As b | As b | As b | 0.5 d plus a UIKit bridge | As b | Nothing over b in a SwiftUI app |
+| **g) Lottie, Rive** | Whatever is authored | Whatever is authored | A runtime of a few MB (unverified) plus the file | Authoring outside the repo | Yes, their main strength | Ruled out: new dependencies (below) |
+
+### a) SF Symbols Draw On and Draw Off
+- iOS 26 added Draw On, Draw Off and Variable Draw; a custom symbol supports them once each path gets guide points in the SF Symbols app. Draw follows a path from its start point to its end, so it suits stroke-like shapes, not filled solids.
+- **The trick that makes it feel printed** (unverified, not prototyped: authoring is GUI work): build the symbol from ~20 horizontal strokes, one per layer, each as wide as the anvil at that height, ordered bottom to top, and play Draw On "individually". The layers then draw left to right, one after another.
+- **Limits:** colour is monochrome, hierarchical (three levels), palette or multicolour, plus the system gradient; no faceted steel, no glow, no nozzle; timing is the system's.
+- **Reduce Motion:** symbol effects follow the system setting (unverified for Draw).
+- **Use:** a small "printed anvil" symbol for empty states, the Print button's success, and widgets, where a symbol fits better than a picture. It's also the "simplified anvil-and-spark symbol" listed under the ideas in `design/brand/icon-direction.md`.
+
+### b) `trim(from:to:)` and f) `strokeEnd`
+- Both worked first time from the traced `Path` (row 1).
+- An outline tracing itself reads as drawing, not printing, and the facets appear only when the fill fades in at the end.
+- `CAShapeLayer.strokeEnd` is the same idea with a UIKit bridge, so b wins between the two.
+
+### c) Canvas toolpath playback (recommended)
+- **Data:** `toolpath.json` holds the canvas size, the layer height, and per layer its top, bottom and segments `[x0, x1]`. Each layer is sampled at its middle row, as a slicer samples at mid-height, and the direction alternates (serpentine).
+- **Drawing each frame:**
+  - the nozzle's position comes from the distance travelled, so its speed is constant, as a printer's is;
+  - laid beads become a clip path (rounded rects), and the real `anvil` layer is drawn through it;
+  - each bead gets a 2.5 px highlight on top and a shadow below;
+  - the newest six layers are tinted ember, fading as they "cool";
+  - a plain hot end of our own (a rod, a heater block and a brass cone with a glowing tip) rides the current point;
+  - after the last layer, the spark layer scales in from 40% with its glow.
+- **Cost:** up to ~80 rects and one image draw a frame, so it's cheap at 120 Hz on ProMotion (not measured on a device). The view stops its `TimelineView` when done, then shows a plain `Image`.
+- **Prototype:** 180 frames at 60 fps (3 s) became a 38 KB MP4 and a 206 KB GIF.
+- **Tuning:**
+  - **Layer height:** 12 px gives 35 layers. At a 120 pt hero that's ~4 pt a layer, so the lines read. Thinner looks finer but blurs into a wipe.
+  - **Duration:** 2–2.5 s, then the spark over 0.3 s.
+  - **The end:** the finished icon should cross-fade from the layered look to the clean artwork in 0.2 s, so the icon at rest is exactly the brand. The prototype keeps the lines.
+  - **Glow and reflection:** add them with the spark, from `export/icon-composer/`. The prototype skips them.
+  - **The hot end:** keep it small and in neutral steel, so it never reads as part of the mark. The brand's rule "no nozzle in the icon" covers the artwork, not the animation around it.
+
+### d) Real toolpaths, sliced
+- **Model:** we extruded the traced outline 10 mm deep, 60 mm wide, standing upright (`mkstl.py`, ear-clipping caps).
+- **Slicing:** OrcaSlicer's CLI (the installed app, `--slice 0`) needed a minimal machine and process JSON. Orca refuses relative E without `G92 E0` in `layer_change_gcode`. Result: 157 layers at 0.2 mm, 10,599 extrusion moves, 42 min estimated.
+- **Playback:** a 60-line parser reduces the G-code to per-layer polylines tagged outer, inner and infill (`gcode2json.py`), and a `Canvas` plays them in an oblique view (row 5). It's the most convincing "printing", but the facets, the colours and the spark are gone.
+- **Licence:** OrcaSlicer is AGPL. Using it as a build tool doesn't make its output AGPL, and our own OrcaCore or SlicerKit engine could do the same slice. Neither needs to ship for c.
+
+### e) Metal shaders
+- `layers.metal` is a `[[stitchable]]` `layerEffect` with a bottom-up reveal, round-bead ridges (`0.82 + 0.28·sin`) and heat near the print line.
+- **Not compiled here:** Xcode 27.2 installs without the Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain`); forge-ios's CI has it for its other Metal code.
+- **Verdict:** a shader can't follow segments or draw the nozzle on its own, so it adds polish to c rather than replacing it.
+
+### g) Lottie and Rive, for comparison
+| | Licence | Notes |
+|---|---|---|
+| Lottie (`lottie-ios`, `lottie-android`, `lottie-web`) | Apache-2.0 for iOS and Android, MIT for the web (unverified) | Licences fit D-23. But it's a new dependency, authored in After Effects or a SaaS editor, and the toolpath can't come from our own source data |
+| Rive | Runtimes MIT; the editor is proprietary SaaS with a free tier (unverified) | Same objections, plus a hosted editor in the asset pipeline |
+
+Both are ruled out by "no new dependencies" and by D-63's "design happens in SwiftUI".
+
+## Alex's questions
+
+### Can the app icon have vector layers instead of PNGs?
+- **Yes.** Icon Composer takes SVG and PNG layers, and the welcome animation, the web and Android all want vectors.
+- **Auto-tracing isn't enough.** A 10-colour quantisation shows ~15–20 distinct facets, and the painterly gradients inside them don't survive tracing.
+- **The faceted design suits a redraw:** each facet becomes a polygon with a linear gradient, the horn gets two curves, the spark becomes a star polygon with a radial core, and the glow and reflection become radial gradients.
+
+| Option | What | Effort | Gives |
+|---|---|---|---|
+| 1. Keep the PNG layers; add a traced outline | `build.py` traces `anvil.png` (as here) | 0.5 d | Enough for c, c′, d and the SF Symbols layers. The icon is unchanged |
+| 2. **A vector master** of the same design: `src/anvil.svg` (facets) and `src/spark.svg` | Redrawn by hand over the master (Sketch, Figma or Affinity), or by Claude placing the facet polygons and gradients, then checked against `preview.png` at 29 pt | 1–2 d of drawing, 0.5 d of pipeline | SVG layers for `Thingforge.icon`, exact Swift `Path`s (horn curves included), web SVG and Android `VectorDrawable`, a crisp mark at any size. Risk: a little less painterly than Gemini's render; Alex judges side by side |
+| 3. Both | The PNGs stay the shipped icon until the vector master wins a side-by-side | as 2 | No risk to the shipped icon |
+
+**Recommended:** option 3. The animation doesn't need to wait for it, because c draws the PNG layers and takes its toolpath from their alpha. When an SVG master lands, `build.py` traces the SVG instead, and nothing downstream changes.
+
+### A live 3D model or G-code viewer in the welcome sheet, with touch?
+- **What already exists:**
+  - SlicerKit's `GCodePreview` (GCodeKitUI, already linked by forge-ios's Preview mode) takes `layers: Binding<ClosedRange<Int>>` and `move: Binding<Int?>`, and draws a tool marker at the move;
+  - orbit and zoom come from ViewportKit;
+  - `.gcodePreviewControls(.hidden)`, an environment value, hides its sliders.
+- **Playback:** a `TimelineView` advances `move` and `layers` with no new API. The person can drag to turn the anvil while it prints.
+- **What it needs:**
+  - **A 3D anvil:** the 10 mm extrusion above (0.5 d), or a real faceted 3D anvil (1–2 d of modelling). The real one is also a printable model;
+  - **G-code:** sliced at build time with a pinned profile, 0.2–0.3 mm layers, and bundled. That's ~300–470 KB, or ~80 KB compressed, and costs 0.5 d of pipeline;
+  - **The welcome:** a playback driver, a framed viewport with a fixed home camera, Reduce Motion (the finished model, still), VoiceOver (one label, the orbit as an adjustable action or hidden) and a Gallery entry: 1.5–2 d;
+  - **SlicerKit, likely:** a transparent background, a camera preset API, and maybe a "play" helper, in a SlicerKit release: 0.5–1 d.
+- **Risks:**
+  - Metal setup and G-code parsing on the very first screen, before anything else is warm;
+  - memory;
+  - a drag gesture inside a sheet (the welcome is full screen at compact width, so no swipe-to-dismiss conflict there; at regular width it's a form sheet);
+  - it doesn't look like the icon: one filament colour, no facets, no spark, unless we add per-feature colours and the spark as an overlay.
+- **Effort: 4–6 days in all,** against 2.5 for c.
+- **Where it shines instead:** as a real, printable "Thingforge anvil" in the first-slice tour or a Thingforge Original. There, touch and real G-code teach the app.
+
+### Effort, side by side
+| | Printed mark (c) | Live G-code viewer |
+|---|---|---|
+| Build-time pipeline | 0.5 d (trace, toolpath JSON, coverage check) | 0.5 d (model, Orca or OrcaCore slice, pinned profile) |
+| View and motion | 1.5 d (`PrintedMark` in ForgeUI, Reduce Motion, accessibility, snapshots) | 1.5–2 d (driver, framing, camera, accessibility) |
+| Other repos | none | 0.5–1 d in SlicerKit, and a release |
+| 3D model | none | 0.5 d extruded, 1–2 d real |
+| Welcome and Gallery | 0.5 d | 0.5 d |
+| **Total** | **~2.5 d** | **~4–6 d** |
+| Plus the vector master (either path) | +1.5–2.5 d | +1.5–2.5 d (sharper horn; no change to the G-code) |
+
+## Recommendation and pipeline
+**Use c, the printed mark,** as a ForgeUI view `PrintedMark` (AGPL, app code) with c′ as its fallback, from one data file.
+
+| Step | Where | What |
+|---|---|---|
+| Source | forge `design/brand/icon/src/` | `anvil.png` and `spark.png` today; `anvil.svg` and `spark.svg` once a vector master exists |
+| Generate | forge `tools/icons/build.py`, a new `motion` step (MPL-2.0 code) | `export/motion/toolpath.json`: canvas, layer height, layers with segments, spark origin; `export/motion/anvil-512.png` and `spark-512.png` (or HEIC), the layers without the background; optionally `anvil-outline.svg` and a generated `AnvilOutline.swift` for b and the SF Symbols work |
+| Check (forge) | the same step, in CI with the docs check | JSON decodes against a small schema in `spec/`; 20–60 layers; the beads cover ≥ 99% of the alpha above 50% and nothing outside it; the build is deterministic, so CI rebuilds and diffs |
+| Sync | forge-ios, like ForgeTokens | Copy into the app's asset catalog and `ForgeUI` resources with the forge commit; a CI check fails when the copies drift |
+| Check (forge-ios) | ForgeUI snapshot tests and the Gallery | Snapshots at t = 0, 0.5, 1 (layered), done (clean icon) and Reduce Motion, at the welcome's sizes in light and dark; a unit test that the toolpath decodes and the nozzle's speed is constant |
+| Licence | `design/brand/NOTICE.md` | The generated motion assets are brand, not licensed (D-23); the tools are MPL-2.0; no third-party code or assets |
+
+**Reduce Motion and accessibility:**
+- With Reduce Motion on, `PrintedMark` shows the finished icon, with an opacity fade of 0.3 s at most. It doesn't play when the Gallery's Motion switch says Reduced.
+- `accessibilityHidden` stays as today; the title next to it carries the meaning.
+- No haptics. The playback never loops on the welcome.
+
+## Where it fits
+| Place | How |
+|---|---|
+| **The welcome** (Gallery scene 9; D-49's one screen) | Replaces `Image("AppMark")` in `WelcomeView`: plays once when the welcome appears (~2.5 s, then the spark), without the background. The rows and Continue are usable at once; nothing waits on it |
+| **The Gallery** | A Pattern entry, "Printed mark", with Replay (the entry page's Replay plays it again), controls for layer height and duration, the Slow and Reduced Motion settings, and both c and c′ |
+| A print finishing | The spark alone bursting over the model's thumbnail, or a short replay of the mark in the "Print done" screen. Live Activities and widgets can't run a `TimelineView` playback: they use the still icon |
+| An empty Library | A still frame, part-printed (t ≈ 0.6) with the hot end, as `ContentUnavailableView` art; it plays once when the action is taken. Not a loop |
+| The App Store preview video | Rendered offscreen from the same view, as the prototype did: `ImageRenderer` frames, then `ffmpeg` (H.264, 30 or 60 fps). Store submissions need Alex (CLAUDE.md) |
+| The website's hero | Canvas 2D or SVG with CSS masks from the same `toolpath.json` and the two layer images (~60 lines of JS), with `prefers-reduced-motion` showing the still. Or the MP4 or WebM for a first version |
+| Android, later | Compose `Canvas` from the same JSON (D-29) |
+
+## Prototypes
+- **Kept out of git:** in this session's `build/printed-icon/`, and copied to the session group's shared notes folder (`printed-icon/`): `trace.swift`, `proto.swift`, `layers.metal`, `mkstl.py`, `gcode2json.py`, `gcodeproto.swift`, the Orca JSON, `toolpath.json`, the strips, the MP4 and the GIF.
+- **Rebuilding the strips:** `swiftc -O trace.swift -o trace && ./trace <forge>/design/brand/icon/src/anvil.png . 12`, then `swiftc -O -parse-as-library proto.swift AnvilOutline.swift -o proto && ./proto <forge> frames seq`.
+
+## Open questions for Alex
+1. The printed mark (c, ~2.5 d) or the live G-code viewer (~4–6 d) for the welcome? Our pick is c for the welcome, and the viewer for a printable "Thingforge anvil" in the first-slice tour.
+2. Start a vector master of the icon (option 3, ~2 d), to judge side by side with the Gemini PNGs?
+3. A printable Thingforge anvil model: the brand isn't licensed (D-23), so should it ship as a Thingforge Original under CC BY-NC-SA, or stay app-only?
+4. Should the finished mark keep faint layer lines, or end exactly on the clean icon? We recommend the clean icon.
+
+## What it means for us
+- Feeds the polish pass's Gallery plan (scene 9 and the starter pattern "What's New and welcome sheets", `plans/polish/phase-0/gallery.md`) and D-49's welcome.
+- `design/brand/icon-direction.md`'s ideas for later (the spark as a motif, a simplified symbol) get a concrete pipeline here.
