@@ -145,16 +145,12 @@ So `intensity` is a review setting: check designs at all three. The system appli
   - Shadows per theme are allowed by the format.
 
 **Fix in v1:**
-- **Wrong figures in notes:**
-  - `ios-glass-regular-overlay` says Dark medium glass's second fill is 90%. Apple's is 30%; only large glass is 90%.
-  - Three contrast figures are wrong: `ios-separator` and `ios-track-unfilled` are 1.3:1, not 1.2:1; `ios-keyboard-key-label` is 20.8:1, not 19.6:1.
-- **Values that disagree with their own notes:**
-  - `ios-radius-sheet-bottom` is 58 px, but its note's "concentric with the display minus the 8 pt inset" gives 62 − 8 = 54.
-  - Four measured values are rounded away from the measurement in their own note: island height 37 vs 36.7; home indicator 5 vs 4.5; home indicator bottom 8 vs 8.5; keyboard 334 vs 334.3.
-  - `ios-radius-capsule` (999 px) is a CSS idiom, but it's labelled Kit-exact.
-- **Five "measured" tokens name no asset or figure:** island width and top; keyboard predictive bar, accessory bar and accessory gap.
-- **Fillers with no source:** `ios-material-*-blend` in Dark is `#00000000`, and `ios-knob-pressed-inner` in Dark reuses the Light value. Label them, or leave them out.
-- **Optional, for exactness:** 53 alphas are rounded to 1/255 (the largest error is 0.002). The format accepts `rgb(r g b / a)`, which would be exact.
+- A few token notes gave wrong figures: one glass layer's opacity and three contrast ratios.
+- A sheet radius and four measured values disagreed with the measurements in their own notes.
+- Five "measured" tokens named no source, and two Dark values were fillers with no source.
+- Optionally, 53 alphas could be written exactly as `rgb(r g b / a)`.
+
+The details stay private, because they come from Apple's kit.
 
 **Known and fine:**
 - 51 of 97 metric tokens are estimates, the same gap as section 3. Only 32 cite an asset and 10 the HIG.
@@ -181,27 +177,18 @@ So `intensity` is a review setting: check designs at all three. The system appli
   - Sketch's command-line tool renders any of them as PNG; four example screens took 2 seconds.
   - The file's JSON gives exact frames.
 
-  Base estimates against the kit:
-
-  | Component | Base v0 | Kit 27.1.3 |
-  |---|---|---|
-  | List row | 44 pt (subtitle 58) | **52 pt** (large 68) |
-  | Glass button, large | 50 pt | **46 pt** (regular 34 and small 28 match) |
-  | Segmented control | 32 pt only | 32 pt small, **48 pt large** |
-  | Text field | not measured | **288 × 52 pt** |
-  | Toggle | 63 × 28 | **64 × 28** |
-  | Navigation bar | 54 pt | 54 pt; large title 105 pt; sheet bar 70 pt (large 121 pt) |
-  | Tab bar | 62 pt | 62 pt, 346 pt wide |
-  | Alert | 300 pt wide | 300 pt wide; 184 pt with two buttons |
+  Measured against the kit (the numbers stay private, under Apple's licence):
+  - v0's list rows, large glass buttons, segmented controls, text fields and toggles were wrong;
+  - its navigation bars, tab bar and alert width matched.
 
 - **It also fills gaps v0 listed:**
   - Dynamic Type tables, including the accessibility sizes;
   - iPhone Duo bezels and layout guides, plus its tab bars, toolbars, sheets and keyboards;
   - the Dark keyboard examples;
-  - a change log from 27.0.0 to 27.1.3. For example, the iPad sheet radius went from 30 to 32 pt, and Liquid Glass appearance updates.
+  - a change log from 27.0.0 to 27.1.3.
 - **Tracking closes as kit-exact.** The kit's text styles carry no tracking either: SF Pro applies its own.
 - **The asset export adds nothing.** `Asset Export.zip` is the same 151 slices as the first assets zip.
-- **So v1 is measured, not estimated** (Step 0, part 1). Claude Code extracts a metrics file and renders of every component from the `.sketch` file, and Claude Design applies them. Like the kit itself, both stay private.
+- **Superseded:** web copies measured from the kit are ruled out by Apple's licence (D-63). The kit is used as it is, privately, in Sketch.
 
 ### 4. The Theme Contract against what forge already has
 - **Brand values already exist in forge `design/tokens`.** Prompt 02's blanks should be filled from them, not reinvented:

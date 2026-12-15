@@ -38,7 +38,7 @@ _Researched 2026-12-14 ([h3ckman/forge#136](https://github.com/h3ckman/forge/iss
 
 | Question | Result | How it was checked |
 |---|---|---|
-| Read symbols | Yes: 1,919 symbol masters in the document, 1,158 importable from the library (the rest are nested parts). Names follow `Family/Appearance/Size/Style/Content/State`, e.g. `Buttons/Light/Large/Bordered Prominent/Text/1 - Idle` | `run_code` on `document.getSymbols()` and the library's references |
+| Read symbols | Yes: 1,919 symbol masters in the document, 1,158 importable from the library (the rest are nested parts). Names follow a family / appearance / size / style path.g. a large bordered-prominent button symbol | `run_code` on `document.getSymbols()` and the library's references |
 | Read colour variables | Yes, 107 swatches with exact values: System Colors, Labels, Fills, Grays, Backgrounds, Grouped Backgrounds, Separators, Vibrant and Liquid Glass labels. **Light and Dark are separate swatches** (no modes), and **there is no "tint" swatch**: the accent is `System Colors/<Light or Dark>/8 Blue` | `document.swatches` |
 | Read text and layer styles | Yes: 118 text styles and 42 layer styles. `get_design_assets` lists names only; values need `run_code` | `get_design_assets` (`textStyle`, "Body"), `run_code` |
 | Read a symbol's structure | Yes: frames, stack layout (direction, padding, gap), fills and the swatch each fill is bound to, text content. `get_layer_tree_summary` gives a readable outline of a page | Toggles page outline; the prominent button's tree |
@@ -79,7 +79,7 @@ _Researched 2026-12-14 ([h3ckman/forge#136](https://github.com/h3ckman/forge/iss
 
 ## The proof of concept
 - **What was made:** in a new, unsaved scratch document ("Sketch MCP research scratch (do not save)", still open in Sketch), Claude Code:
-  - imported `Buttons/Light/Large/Bordered Prominent/Text/1 - Idle` from the kit library;
+  - imported a large bordered-prominent button symbol from the kit library;
   - placed an untouched instance labelled "Play";
   - placed a second instance with two overrides: the label "Slice", and the fill linked to a new swatch `Thingforge/Light/Accent`, `#e0531b` from `design/tokens/color.tokens.json`;
   - resized the second one with smart layout.
@@ -92,16 +92,16 @@ _Researched 2026-12-14 ([h3ckman/forge#136](https://github.com/h3ckman/forge/iss
 Done after the licence came up, to see whether Sketch can carry design rounds. It was built in the same scratch document.
 - **A screen, "Printers":** a 402 × 874 iPhone frame with these kit symbols:
   - `Status Bars/iPhone 18 Pro/Light Background`;
-  - `Toolbars/Light/iPhone/Top - Standard/Large`, its title overridden to "Printers";
-  - `Lists/Light/Grouped Table View`;
-  - `Tab Bars/Light/iPhone/Default`.
+  - the large-title top bar symbol, its title overridden to "Printers";
+  - the grouped list symbol;
+  - the iPhone tab bar symbol.
 
   It took six `run_code` calls. Sketch's own time was about 1.5 s in all; the rest is Claude's round trips. The render is Apple's iOS 27 drawing: Liquid Glass tab bar, glass bar buttons, large title, grouped list.
 - **What a finished screen needs:**
   - Kit "examples" like the grouped table carry demo rows (swipe actions, coloured buttons). A real screen stacks single row symbols, sets each one's text, symbol glyph and visibility, and hides unused parts.
   - That's dozens of calls per screen, roughly 10 to 20 minutes of Claude's time. Claude Design draws a screen in a minute or two.
   - Symbol glyphs are SF Symbols characters in SF Pro, so the Mac needs Apple's fonts, which it has.
-- **A pattern of ours:** `Patterns/Printer Row`, a local symbol made from a frame holding the kit's `Lists/Light/Rows/Default`.
+- **A pattern of ours:** `Patterns/Printer Row`, a local symbol made from a frame holding the kit's default list row.
   - Its 59 overrides pass straight through.
   - An instance filled with "Ender 3 Pro" and "Printing · 42%" rendered correctly.
   - The kit row's demo leading items (a delete control and a placeholder image) still show until hidden by overrides.
@@ -165,7 +165,7 @@ See the table and the two tests.
 - The output is exact: Apple's real components in Thingforge's colours, Light and Dark.
 - **Never re-point a copy of the kit.**
   - That modifies the resources (§2D).
-  - The kit has no tint swatch, so changing `8 Blue` turns every blue thing orange.
+  - The kit has no tint swatch, so changing the system blue swatch turns every blue thing orange.
   - 89 text layers carry the blue as a raw colour.
 - **With D-63:** forge stays the only source of values; Sketch is a private surface built from them.
 
@@ -261,7 +261,7 @@ If it's too slow or awkward, there's a fallback: a clean-room web kit, written f
 ## Open questions for Alex
 1. **Try one round in Sketch first?** About an hour of your review: the Printers tab and one sheet, built and timed.
 2. **Contact sheets in git?** The licence allows depictions of mock-ups. A public repo is distribution, so keep them private (the default), or commit them with Apple's notice?
-3. **Kit symbol names in git:** the SwiftUI mapping and the screen specs name Apple's symbols (`Lists/Light/Rows/Default`). Names aren't artwork, but if you'd rather be strict, specs can name our roles and the mapping to symbol names stays private.
+3. **Kit symbol names in git:** the SwiftUI mapping and the screen specs name Apple's symbols. Names aren't artwork, but if you'd rather be strict, specs can name our roles and the mapping to symbol names stays private.
 4. **Keep one of the two Sketch connections?** The desktop extension and the plugin are the same server. The plugin brings the skills, so the extension can be turned off.
 5. **Which kit:** the library Sketch keeps up to date, or a pinned file? The library is simplest; the lock records its version.
 6. **Workspace:** do you want anyone else to see Sketch documents? Only then does Sketch's subscription matter. The MCP is free in every plan.
