@@ -118,7 +118,7 @@ Tapping a card or a result opens its workbench.
   - our custom symbols.
 - **Motion:**
   - each motion token with a Play button, and its Reduce Motion version;
-  - the printed-icon animation (the Thingforge icon drawn as if printed), with sliders for its settings; research in h3ckman/forge#144.
+  - **the printed mark:** the Thingforge anvil drawn bead by bead behind a moving hot end, then the spark ([research](../../../research/printed-icon.md)). Its entry has Replay and sliders for speed, layer height, bead width and the hot end. Reduce Motion shows the finished mark with a short fade.
 - **Haptics:** a button for each haptic we use (on a device).
 - **Glass:** regular, clear, tinted and interactive glass over the five backdrops, and glass shapes merging in a container (`GlassEffectContainer`).
 
@@ -358,7 +358,7 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
    - the chosen overlay treatment and an instruction capsule;
    - a capture dial filling up.
 9. **First launch and What's New:**
-   - the welcome, whose hero is the Thingforge icon drawn as if a print head were printing it (research in h3ckman/forge#144);
+   - the welcome, whose hero is the printed mark;
    - a permission primer;
    - the What's New variants;
    - tips appearing in order.
