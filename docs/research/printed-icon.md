@@ -72,7 +72,7 @@ _Rows, top to bottom: b) `trim(from:to:)` on the traced outline; c) the recommen
 
   - **Not a base for the animation:** each image is flattened, with the rounded mask, the glass rim and the group's shadow baked in. The layers stay the base.
   - **The system's picture of the icon:** Default matches `build.py`'s flattened icon within RMSE 4% in the centre; the difference is the system's shadow and light. It's the reference for the Gallery's Compare (the printed mark beside the icon as iOS draws it), and for a finale that settles into the app-icon tile, picking the Default or Dark render to match the appearance.
-  - **Dark isn't the same as light:** iOS 27 renders Dark on a neutral near-black fill (`#201F20` → `#100F10`), not the blue graphite (`#2A3342` → `#171E27`). `icon.json` sets one fill and no fill for Dark, so `icon/README.md`'s "one appearance" doesn't hold on the Home Screen. Open question 6.
+  - **Dark wasn't the same as light:** with no Dark fill in `icon.json`, iOS 27 rendered Dark on a neutral near-black fill (`#201F20` → `#100F10`), not the blue graphite (`#2A3342` → `#171E27`). Fixed 2026-12-15 with an explicit Dark fill (question 6).
   - **Clear and Tinted** keep the spark brightest, as the README asks. They're not needed for the welcome.
 - **Shaders, per layer:** each layer is its own view, so effects stay local:
   - `layerEffect` bead ridges on `anvil`;
@@ -267,7 +267,7 @@ The Gallery plan already gives the Environment sheet's Motion row a speed slider
 3. A printable Thingforge anvil model: the brand isn't licensed (D-23), so should it ship as a Thingforge Original under CC BY-NC-SA, or stay app-only?
 4. Should the finished mark keep faint layer lines, or end exactly on the clean icon? We recommend the clean icon.
 5. A Thingforge wordmark: none exists yet (the brand foundation is still to come). The prototypes set it in SF Pro Rounded, which only Apple platforms may use; the web and Android will need a wordmark of our own.
-6. The icon's Dark appearance: keep iOS's neutral near-black, or give `Thingforge.icon` an explicit Dark fill in Icon Composer so it matches light? The README and `icon-direction.md` say "the same in light and dark", which isn't true today. That's an Icon Composer change for Alex; this research doesn't touch the `.icon`.
+6. ~~The icon's Dark appearance?~~ Decided (Alex, 2026-12-15): match light. `Thingforge.icon` now has an explicit Dark fill, the same graphite, and `ictool` renders Dark pixel-identical to Default. Clear and Tinted are unchanged.
 
 ## What it means for us
 - Feeds the polish pass's Gallery plan (scene 9, the starter pattern "What's New and welcome sheets", the entry page's Controls and the Environment sheet's Motion row, `plans/polish/phase-0/gallery.md`) and D-49's welcome.

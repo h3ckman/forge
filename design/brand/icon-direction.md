@@ -5,7 +5,7 @@ _Status: v2, 2026-12-12 (the spark). Product name **Thingforge** (App Store: "Th
 ## What the icon says
 - **One-line idea:** a steel anvil at the moment of the strike: a spark bursts from its face. Something is being made right now.
 - **Mood:** a solid, well-made workshop tool with one burst of heat. Confident and energetic, not flashy.
-- **One appearance:** a dark icon, the same in light and dark mode. iOS makes the tinted and clear looks from the layers, with the spark as the brightest part.
+- **One appearance:** a dark icon, the same in light and dark mode. The `.icon` sets the graphite fill for Dark explicitly, because iOS 27 otherwise swaps in a neutral near-black. iOS makes the tinted and clear looks from the layers, with the spark as the brightest part.
 
 ## The design
 - **Anvil:** a classic blacksmith's anvil, horn to the left, faceted like machined steel: lighter top faces, darker sides. It spans about 77% of the width, centred, sitting a little below the middle so the spark has room above.
