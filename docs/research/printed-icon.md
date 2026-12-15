@@ -66,6 +66,14 @@ _Rows, top to bottom: b) `trim(from:to:)` on the traced outline; c) the recommen
 ![The layered playback: printing, the strike, at rest](images/printed-icon-layered.png)
 
 - **Exactness check:** the last frame over the icon's background differs from `AppIcon-1024.png` by RMSE 0.16%, which is gradient rounding. CI can assert this with a threshold of 0.5%, so the animation always lands on the real icon.
+- **Icon Composer's own export** (Alex, 2026-12-15) gives flattened renders per appearance: iOS Default, Dark, Clear and Tinted (each light and dark), and watchOS, 16–1024 px, about 10 MB.
+
+  ![Icon Composer's renders: Default, Dark, Clear Light, Clear Dark, Tinted Light, Tinted Dark](images/printed-icon-composer-export.png)
+
+  - **Not a base for the animation:** each image is flattened, with the rounded mask, the glass rim and the group's shadow baked in. The layers stay the base.
+  - **The system's picture of the icon:** Default matches `build.py`'s flattened icon within RMSE 4% in the centre; the difference is the system's shadow and light. It's the reference for the Gallery's Compare (the printed mark beside the icon as iOS draws it), and for a finale that settles into the app-icon tile, picking the Default or Dark render to match the appearance.
+  - **Dark isn't the same as light:** iOS 27 renders Dark on a neutral near-black fill (`#201F20` → `#100F10`), not the blue graphite (`#2A3342` → `#171E27`). `icon.json` sets one fill and no fill for Dark, so `icon/README.md`'s "one appearance" doesn't hold on the Home Screen. Open question 6.
+  - **Clear and Tinted** keep the spark brightest, as the README asks. They're not needed for the welcome.
 - **Shaders, per layer:** each layer is its own view, so effects stay local:
   - `layerEffect` bead ridges on `anvil`;
   - a `distortionEffect` heat shimmer over `glow` while printing;
@@ -201,6 +209,7 @@ The entry is a Pattern, **Printed reveal**. Its parts map onto the entry page in
 | Cooling | `Slider` | 0–12 layers | 6 | How many layers stay hot behind the nozzle |
 | Hot colour, filament colour | `ColorPicker`, with Reset | — | Ember, steel (`design/brand/color-roles.md` tokens) | Colours for beads and heat; Reveal keeps the subject's own colours |
 | Finale | `Toggle` | — | On for the icon | The spark burst at the end |
+| Ends as | Segmented `Picker` | Mark · Tile | Mark | Mark ends on the bare layers, as Alex asked for the welcome; Tile cross-fades into the app icon as iOS renders it (Icon Composer's Default or Dark), for the App Store video and the Gallery |
 
 ## Animation speed: one setting for our own motion
 The Gallery plan already gives the Environment sheet's Motion row a speed slider (¼× to 2×), a Slow preset (5× slower) and Reduced. This makes that one setting that works the same in the Gallery and in debug builds of the app.
@@ -258,6 +267,7 @@ The Gallery plan already gives the Environment sheet's Motion row a speed slider
 3. A printable Thingforge anvil model: the brand isn't licensed (D-23), so should it ship as a Thingforge Original under CC BY-NC-SA, or stay app-only?
 4. Should the finished mark keep faint layer lines, or end exactly on the clean icon? We recommend the clean icon.
 5. A Thingforge wordmark: none exists yet (the brand foundation is still to come). The prototypes set it in SF Pro Rounded, which only Apple platforms may use; the web and Android will need a wordmark of our own.
+6. The icon's Dark appearance: keep iOS's neutral near-black, or give `Thingforge.icon` an explicit Dark fill in Icon Composer so it matches light? The README and `icon-direction.md` say "the same in light and dark", which isn't true today. That's an Icon Composer change for Alex; this research doesn't touch the `.icon`.
 
 ## What it means for us
 - Feeds the polish pass's Gallery plan (scene 9, the starter pattern "What's New and welcome sheets", the entry page's Controls and the Environment sheet's Motion row, `plans/polish/phase-0/gallery.md`) and D-49's welcome.
