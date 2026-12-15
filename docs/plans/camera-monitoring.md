@@ -54,7 +54,7 @@ The camera guide documents both recipes. `infra/pi` can offer go2rtc as an optio
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | **The Live camera pattern** in the kit: family 17 in [the Gallery spec](polish/phase-0/gallery.md), built in 0b with sample footage | h3ckman/forge-ios#234 | planned |
-| 2 | **PrinterCameras**, a new package beside PrinterKit. It's named for the cameras that watch printers, not the phone's own camera. Its core is Foundation only and builds on Linux: the camera, source, capability and link models; MJPEG and snapshot sources; mapping from PrinterKit's `Webcam`. Apple-only parts go in `PrinterCamerasApple`: the HomeKit source and the players (ours for MJPEG and snapshots, `HMCameraView` wrapped for HomeKit). No new dependencies | to open in forge-ios | not started |
+| 2 | **WebcamKit**, a new package beside PrinterKit. It's named with the 3D-printing world's own word for a printer's camera (Moonraker's and OctoPrint's `webcams`), so nobody reads it as the phone's camera. Its core is Foundation only and builds on Linux: the camera, source, capability and link models; MJPEG and snapshot sources; mapping from PrinterKit's `Webcam`. Apple-only parts go in `WebcamKitApple`: the HomeKit source and the players (ours for MJPEG and snapshots, `HMCameraView` wrapped for HomeKit). No new dependencies | to open in forge-ios | not started |
 | 3 | **Add a camera** in printer settings: the source picker, grouped as This Printer, Apple Home and By Address | to open | not started |
 | 4 | **The Printer tab** shows the camera tile, which opens the live view with the print status on top. It ships with Phase 1, the Printer pilot, kit first | to open | not started |
 | 5 | **D-17's preflight** uses any linked camera: a live HomeKit view, or the latest frame | to open | not started |
@@ -79,6 +79,12 @@ This also reaches older hardware, and a bigger App Store audience (Alex, 2026-12
   - it watches its thermal state.
 - **The pitch:** "Turn an old iPhone into a printer camera." The listing needs Alex's OK before it ships (Releases in `CLAUDE.md`).
 - **Its lowest iOS version** is set by what it needs (AVFoundation, Network.framework) and by which old iPhones we want to reach; pick it when the app is planned.
+- **One listing or two?** Alex would rather not need a second App Store listing. There are three ways to do this:
+  - **An App Clip of Thingforge,** which shares its listing. This doesn't fit: Apple says App Clips support the same devices as the full app, can't use Bonjour, can't run in the background, and are removed after a while unused.
+  - **One app with a low minimum iOS version and a limited shell** on older devices. It's possible, but every package (SlicerKit, ViewportKit, ForgeUI and the rest) would have to drop to that minimum and gate its iOS 27 code, and old phones would download the whole app. Not worth it now.
+  - **A small separate app.** The simplest, and what this plan assumes.
+
+  One thing is cheap to do now: keep WebcamKit's serving side free of iOS 27-only APIs, so every route stays open until the camera app is planned.
 
 ## Monitor mode, and HomeView
 - **Monitor mode:** an old iPad or iPhone becomes a dedicated print monitor. It shows the live camera, status and alerts, always on, and it can run timelapses for cameras the hub can't reach.

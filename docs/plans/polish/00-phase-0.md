@@ -28,7 +28,7 @@
 |---|---|---|---|
 | **0.0 References** (done; repeat when new screenshots arrive, time-boxed to an hour or so) | forge, the orchestrator with helpers | The survey, the per-app folders, `INDEX.md`, and an addendum to the catalog | The catalog, for 0b |
 | **0a · The Gallery and native** | forge-ios, session **polish-0a** | The Gallery app: the shell, Browse, Search, the entry page, Foundations, Rules and the Environment sheet; the registry; every native entry; the rules page; the first snapshots; the kit-first rule | **Checkpoint 0a:** Alex runs it on iPhone and iPad, and picks the tab bar |
-| **0b · Themes, complexions, patterns and scenes** | forge-ios, plus forge for tokens; session **polish-0b** | The System and Thingforge themes and two or three complexions; the eighteen starter pattern families; the nine scenes; the symbol language and custom symbols; the overlay study | **Checkpoint 0b:** Alex picks a complexion and approves the patterns and scenes |
+| **0b · Themes, complexions, patterns and scenes** | forge-ios, plus forge for tokens; session **polish-0b** | The System and Thingforge themes and two or three complexions; the eighteen starter pattern families; the ten scenes; the symbol language and custom symbols; the overlay study | **Checkpoint 0b:** Alex picks a complexion and approves the patterns and scenes |
 | **0c · Verification** | forge-ios; polish-0b continues | The generated checks, contact sheets, the CI change, and the yearly iOS pass written down | **Checkpoint 0c:** green runs, and the CI change measured |
 
 - **Pull requests:**
@@ -42,6 +42,7 @@
   - Each brief lists the sessions running, their folders and their checkpoint.
   - A session touches only its own folders, and asks the orchestrator before changing anything shared.
   - Phase sessions use their own worktrees, never the main checkouts.
+- **Checkpoints are reviews, not "done"** (Alex, 2026-12-14). After each one, a build-out pass fills the gaps until Alex calls the first pass done.
 - **At a checkpoint,** the session reports on its issue: what to run and look at, the checks, and what's not done. It messages the orchestrator and stops for Alex.
 - **Tracking:**
   - the umbrella is h3ckman/forge#132;
@@ -125,7 +126,7 @@ The kit should mostly keep working on new iOS releases, and only new things shou
    The role names and theme classes start from #139's `roles.tokens.json`.
 2. **Complexions:** two or three candidates as token sets. Each is a switch in the Gallery, with a contact sheet per complexion showing every pattern.
 3. **The eighteen starter pattern families** in the spec, about 70 variants. The ones on the [catalog](phase-0/pattern-catalog.md)'s "needed soon" list come first.
-4. **The nine scenes,** with live sample data.
+4. **The ten scenes,** with live sample data.
 5. **Symbols:** the symbol language on the Foundations page, and our first custom symbols, which import cleanly into the SF Symbols app.
 6. **The overlay study:** each overlay treatment over five backdrops. One treatment is chosen each for the camera, the plate and photos (see the pattern menu below).
 
@@ -515,7 +516,7 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
   - the tab bar is decided.
 - **0b:**
   - a complexion is chosen and the themes are wired;
-  - the eighteen pattern families and the nine scenes are in;
+  - the eighteen pattern families and the ten scenes are in;
   - the symbol language and the first custom symbols are in;
   - the overlay study has picked its treatments.
 - **0c:**

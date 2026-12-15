@@ -80,7 +80,7 @@ Examples only. Each one is a tool intent over our entities, answered with a card
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Update to Xcode 27.3 and to iOS 27.3 on Alex's iPhone, and try the preview against today's intents | — | not started |
-| 2 | **Cards in the kit:** family 18 in the Gallery (0b) | h3ckman/forge-ios#234 | planned |
+| 2 | **Cards in the kit:** family 18 in the Gallery (0b), in all its variations, and scene 10, Ask Siri | h3ckman/forge-ios#234 | planned |
 | 3 | **Entities** with described properties, indexing and onscreen context. Print, Model, Catalogue model, Spool and Camera join Printer and Project | to open in forge-ios | not started |
 | 4 | **Tool intents:** status, pause, resume, cancel, preheat, search, slice, camera, share; their confirmations and authentication; a `SiriEvaluations` suite | to open | not started |
 | 5 | **The print's Live Activity in context,** so no app name is needed | with the Live Activity work (roadmap) | not started |
