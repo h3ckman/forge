@@ -3,8 +3,8 @@
 """Variants of the app icon: siblings and alternates built from the same layers as Thingforge's icon.
 
 Each row of VARIANTS names a variant and only what differs from Thingforge's icon: the background,
-the glow, which layers it has, a code-drawn badge or a code-drawn picture of its own, and a tint
-(one color, as iOS's tinted look draws it). Each built variant gets, under
+the glow, which layers it has (the anvil's, or code-drawn ones of its own: the Gallery's blocks, the
+nozzle dial), the blocks' colors, and a tint (one color, as iOS's tinted look draws it). Each built variant gets, under
 design/brand/icon/export/variants/<name>/:
   icon-composer/    its layers on the 1024 canvas, background first, for Icon Composer
   AppIcon-1024.png  the full icon, flattened
@@ -13,12 +13,11 @@ and export/variants/preview.png shows Thingforge's icon and every variant side b
 
 `--install <folder>` then writes each variant as a ready Icon Composer document, <document>.icon
 (the background as its fill, the layers in one group, as Thingforge.icon), into an app's sources,
-and with `--thumbnails <folder>` a 256 px IconPreview-<document>.png of each for its icon picker, plus
-IconMark.png (the first variant's picture on transparency, 512 px) for an icon maker:
+and with `--thumbnails <folder>` a 256 px IconPreview-<document>.png of each for its icon picker:
   python3 tools/icons/variants.py --install ../forge-ios/Gallery/Sources \
       --thumbnails ../forge-ios/Gallery/Sources/Settings/AppIcons
 
-Code-drawn layers (the swatch badge, the nozzle dial) are SVG written here in the brand colors
+Code-drawn layers (the blocks, the nozzle dial) are SVG written here in the brand colors
 (design/tokens/brand.tokens.json) and rendered with rsvg-convert, or ImageMagick when it's missing.
 
 Run with the rest: python3 tools/icons/build.py; or only these: python3 tools/icons/build.py --variants
@@ -39,17 +38,16 @@ import build as base
 SIZE = base.SIZE
 
 # Brand colors (design/tokens/brand.tokens.json and color.tokens.json, dark-mode values where the
-# ground is dark).
+# ground is dark): ember is color.accent, bronze brand.secondary, steel brand.tertiary.
 EMBER, EMBER_DARK = "#E0531B", "#FF6A2E"
 EMBER_GLOW, EMBER_LINE = "#FFD27A", "#FFF1C8"
 BRONZE, BRONZE_DARK, BRONZE_DEEP, BRONZE_LIGHT = "#B8693C", "#C9784A", "#9A532C", "#D89A74"
 STEEL, STEEL_DARK, STEEL_LIGHT = "#55657A", "#8FA2B8", "#A5B5C8"
 GRAY = "#8A8C92"
 
-# The layers a variant can list, back to front. These four come from Thingforge's icon; "shade" (a
-# soft shadow under the anvil, for lighter grounds) and the code-drawn ones are made here.
+# The layers a variant can list, back to front. These four come from Thingforge's icon; the
+# code-drawn ones (tiles, tile-glow, heat, dial, nozzle) are made here.
 ANVIL_LAYERS = ("glow", "anvil", "reflection", "spark")
-SHADED_LAYERS = ("glow", "shade", "anvil", "reflection", "spark")
 
 
 @dataclass(frozen=True)
@@ -61,34 +59,36 @@ class Variant:
     glow: dict = field(default_factory=dict)   # changes to build.GLOW
     anvil_level: str = base.ANVIL_LEVEL
     anvil_gamma: str = base.ANVIL_GAMMA
-    badge: str | None = None          # a code-drawn layer on top: "swatches"
-    swatch: str = "#F4F6F9"           # the badge's swatches; the last one is always ember
+    blocks: tuple[str, ...] = ()      # the tiles' colors, reading order: top left, top right, bottom left, bottom right
+    block_opacity: tuple[float, ...] = (1.0, 1.0, 1.0, 1.0)
     tint: str | None = None           # draw every layer in this one color
     built: bool = True
     about: str = ""
 
 
-# The table. Light, Dark and Mono are the Gallery's alternates (Settings › App Icon), so they keep its
-# swatch badge; a Thingforge set would be the same rows without it. `document` is the icon's name in
-# the app: the primary icon's, or the alternate's in ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES.
+# The table. The Gallery's icon and its Light, Dark and Mono alternates (Settings › App Icon) are the
+# kit's blocks: a 2x2 grid of rounded tiles, three quiet and one ember, as the Gallery's first icon
+# (Phase 0a) drew them in white and orange, here in Thingforge's colors. `document` is the icon's name
+# in the app: the primary icon's, or the alternate's in ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES.
 VARIANTS: list[Variant] = [
     Variant(
-        "gallery", "Gallery", ("#8396AD", "#43536A"), layers=SHADED_LAYERS,
-        glow=dict(strength=0.24), badge="swatches",
-        about="The Gallery app: Thingforge's anvil on a lighter steel ground, with a 2x2 swatch grid (the kit) "
-              "in the free corner, so the two never look alike on a Home Screen."),
+        "gallery", "Gallery", base.BACKGROUND, layers=("tiles",),
+        blocks=(STEEL_DARK, BRONZE_DARK, EMBER_LINE, EMBER_DARK),
+        about="The Gallery app: the kit's blocks on Thingforge's graphite ground. Steel and ember on one "
+              "diagonal, bronze and the ember line on the other; ember is the one that stands out."),
     Variant(
-        "light", "Gallery-Light", ("#F6F8FB", "#D5DCE5"), layers=SHADED_LAYERS,
-        glow=dict(strength=0.42), anvil_gamma="0.78", badge="swatches", swatch=STEEL,
-        about="A light ground; the steel a little darker so it holds its edge."),
+        "light", "Gallery-Light", ("#F6F8FB", "#D5DCE5"), layers=("tiles",),
+        blocks=(STEEL_DARK, BRONZE, base.BACKGROUND[0], EMBER),
+        about="A light ground, the light-mode bronze and ember; the graphite of the main icon's ground "
+              "takes the ember line's place as the strongest tile."),
     Variant(
-        "dark", "Gallery-Dark", ("#151A21", "#05070A"),
-        glow=dict(strength=0.36), badge="swatches",
-        about="A deeper graphite, near black, the glow a little stronger."),
+        "dark", "Gallery-Dark", ("#151A21", "#05070A"), layers=("tile-glow", "tiles"),
+        blocks=(STEEL_DARK, BRONZE_DARK, EMBER_LINE, EMBER_DARK),
+        about="A deeper graphite, near black, with the ember tile glowing."),
     Variant(
-        "mono", "Gallery-Mono", ("#202327", "#0A0B0D"), layers=("anvil", "spark"), badge="swatches",
-        tint="#E9EEF4",
-        about="One color, as iOS's tinted look draws it: the spark brightest, the steel mid gray."),
+        "mono", "Gallery-Mono", ("#202327", "#0A0B0D"), layers=("tiles",),
+        blocks=("#FFFFFF",) * 4, block_opacity=(0.55, 0.72, 0.88, 1.0), tint="#E9EEF4",
+        about="One color, as iOS's tinted look draws it: the tiles at rising strength, the ember one full."),
     Variant(
         "nozzle-dial", "Gallery-NozzleDial", base.BACKGROUND, layers=("heat", "dial", "nozzle"),
         about="A nozzle seen head-on inside a temperature dial, drawn here in ember, bronze and steel. "
@@ -113,21 +113,32 @@ def _svg(out: Path, body: str, defs: str = "") -> None:
     src.unlink()
 
 
-def _swatches(out: Path, swatch: str) -> None:
-    """A 2x2 grid of rounded swatches in the free top-left corner, the one nearest the spark ember."""
-    x0, y0, tile, gap, radius = 132, 138, 104, 24, 26
-    colors = (swatch, swatch, swatch, EMBER)
-    defs = ('<filter id="s" x="-30%" y="-30%" width="160%" height="160%">'
-            '<feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0B1018" flood-opacity="0.45"/></filter>'
-            '<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">'
-            '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>'
-            '<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>')
+# The blocks' grid, as the Gallery's 0a icon drew it (forge-ios e716dd4, Gallery.icon/Assets/tiles.png):
+# 300 px tiles, 56 px apart, 72 px corners, centered on the 1024 canvas.
+BLOCK, BLOCK_GAP, BLOCK_RADIUS = 300, 56, 72
+BLOCK_ORIGIN = (SIZE - 2 * BLOCK - BLOCK_GAP) // 2
+
+
+def _block_origin(index: int) -> tuple[int, int]:
+    return BLOCK_ORIGIN + (index % 2) * (BLOCK + BLOCK_GAP), BLOCK_ORIGIN + (index // 2) * (BLOCK + BLOCK_GAP)
+
+
+def _tiles(out: Path, variant: Variant) -> None:
+    """The four blocks, flat, in the variant's colors; Icon Composer adds the depth."""
     tiles = []
-    for i, color in enumerate(colors):
-        x, y = x0 + (i % 2) * (tile + gap), y0 + (i // 2) * (tile + gap)
-        tiles.append(f'<rect x="{x}" y="{y}" width="{tile}" height="{tile}" rx="{radius}" fill="{color}"/>'
-                     f'<rect x="{x}" y="{y}" width="{tile}" height="{tile / 2}" rx="{radius}" fill="url(#sheen)"/>')
-    _svg(out, f'<g filter="url(#s)">{"".join(tiles)}</g>', defs)
+    for i, (color, opacity) in enumerate(zip(variant.blocks, variant.block_opacity, strict=True)):
+        x, y = _block_origin(i)
+        tiles.append(f'<rect x="{x}" y="{y}" width="{BLOCK}" height="{BLOCK}" rx="{BLOCK_RADIUS}" fill="{color}" '
+                     f'fill-opacity="{opacity}"/>')
+    _svg(out, "".join(tiles))
+
+
+def _tile_glow(out: Path, variant: Variant) -> None:
+    """A soft glow in the last block's color (the ember one), under the blocks."""
+    x, y = _block_origin(3)
+    defs = '<filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40"/></filter>'
+    _svg(out, f'<rect x="{x}" y="{y}" width="{BLOCK}" height="{BLOCK}" rx="{BLOCK_RADIUS}" fill="{variant.blocks[3]}" '
+              f'fill-opacity="0.6" filter="url(#g)"/>', defs)
 
 
 CENTER, DIAL_RADIUS, DIAL_WIDTH = 512, 388, 46
@@ -251,14 +262,12 @@ def _layer(name: str, variant: Variant, out: Path, tmp: Path) -> None:
         anvil = tmp / f"{variant.name}-anvil-for-reflection.png"
         _layer("anvil", variant, anvil, tmp)
         base.magick(warm, anvil, "-compose", "DstIn", "-composite", out)
-    elif name == "shade":
-        base.magick(base.SRC / "anvil.png", "-fill", "#0B1018", "-colorize", "100", "-channel", "A",
-                    "-evaluate", "multiply", "0.55", "+channel", "-blur", "0x18", "-background", "none",
-                    "-gravity", "north-west", "-splice", "0x22", "-crop", f"{SIZE}x{SIZE}+0+0", "+repage", out)
     elif name == "spark":
         shutil.copy(base.SRC / "spark.png", out)
-    elif name == "swatches":
-        _swatches(out, variant.swatch)
+    elif name == "tiles":
+        _tiles(out, variant)
+    elif name == "tile-glow":
+        _tile_glow(out, variant)
     elif name == "dial":
         _dial(out)
     elif name == "nozzle":
@@ -271,10 +280,8 @@ def _layer(name: str, variant: Variant, out: Path, tmp: Path) -> None:
 
 # How each layer is drawn in one color: (gray levels, operator). The spark ends brightest.
 _MONO_LEVELS = {
-    "shade": ("+level", "0%,0%"),
     "anvil": ("+level", "8%,62%"),
     "spark": ("-level", "0%,60%"),
-    "swatches": ("+level", "30%,78%"),
 }
 
 
@@ -287,10 +294,6 @@ def _tint(path: Path, name: str, color: str) -> None:
 def _srgb(hex_color: str) -> str:
     r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
     return f"srgb:{r:.5f},{g:.5f},{b:.5f},1.00000"
-
-
-def _layer_names(variant: Variant) -> list[str]:
-    return list(variant.layers) + ([variant.badge] if variant.badge else [])
 
 
 def _document(variant: Variant, layers: list[tuple[str, Path]], out: Path) -> None:
@@ -359,7 +362,7 @@ def build_variant(variant: Variant, root: Path, tmp: Path) -> Path:
     base.magick("-size", f"{SIZE}x{SIZE}", f"gradient:{variant.background[0]}-{variant.background[1]}",
                 "-depth", "8", background)
     layers = []
-    for name in _layer_names(variant):
+    for name in variant.layers:
         path = ic / f"{name}.png"
         _layer(name, variant, path, tmp)
         if variant.tint:
@@ -399,20 +402,12 @@ def install(icons: Path, thumbnails: Path | None, root: Path) -> int:
         ic = root / variant.name / "icon-composer"
         if not ic.exists():
             raise SystemExit(f"Build the variants first: {ic} is missing")
-        _document(variant, [(name, ic / f"{name}.png") for name in _layer_names(variant)],
+        _document(variant, [(name, ic / f"{name}.png") for name in variant.layers],
                   icons / f"{variant.document}.icon")
         if thumbnails:
             thumbnails.mkdir(parents=True, exist_ok=True)
             base.magick(root / variant.name / "AppIcon-1024.png", "-resize", "256x256", "-depth", "8", "-strip",
                         thumbnails / f"IconPreview-{variant.document}.png")
-    if thumbnails:
-        # The first variant's picture without its ground or badge, for an icon maker to put on grounds of its own.
-        first = built[0]
-        ic = root / first.name / "icon-composer"
-        args: list[str | Path] = ["-size", f"{SIZE}x{SIZE}", "xc:none"]
-        for name in first.layers:
-            args += [ic / f"{name}.png", "-composite"]
-        base.magick(*args, "-resize", "512x512", "-depth", "8", "-strip", thumbnails / "IconMark.png")
     return len(built)
 
 
