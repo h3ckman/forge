@@ -48,9 +48,9 @@ Xcode → Open Developer Tool → Icon Composer. About five minutes.
    - `anvil.png`, then `reflection.png` on top of it
    - `spark.png`
 4. **Liquid Glass: off** for every layer. The artwork has its own shading, and glass on top doubles it. If you want a touch of system light, try specular on the spark only.
-5. **One appearance:** leave Dark the same as Light. For **tinted and clear**, check the mono preview: the spark should be brightest. If the anvil goes too bright, lower its opacity in mono (about 60%) and hide the glow and reflection there.
+5. **One appearance:** give Dark its own fill, the same graphite gradient (in the inspector, add a Dark specialisation of the fill; in `icon.json`, `fill-specializations` with `"appearance": "dark"`). Without it, iOS 27 draws Dark on a neutral near-black fill. Check it with `ictool Thingforge.icon --export-image --platform iOS --rendition Dark …` (in Icon Composer's `Contents/Executables/`): Dark should match Default. For **tinted and clear**, check the mono preview: the spark should be brightest. If the anvil goes too bright, lower its opacity in mono (about 60%) and hide the glow and reflection there.
 6. **Check** every size Icon Composer previews against `export/preview/preview.png`.
-7. **Save as `Thingforge.icon`** in this folder. **Done (Alex, 2026-12-12):** `Thingforge.icon` is here, one group, glass translucency off, neutral shadow; forge-ios copies it to `App/Resources/`. Claude adds it to the app target, sets it as the App Icon, and screenshots each look into the PR. The deployment target is iOS 27, so no asset-catalog fallback is needed.
+7. **Save as `Thingforge.icon`** in this folder. **Done (Alex, 2026-12-12):** `Thingforge.icon` is here, one group, glass translucency off, neutral shadow, and since 2026-12-15 an explicit Dark fill; forge-ios copies it to `App/Resources/`. Claude adds it to the app target, sets it as the App Icon, and screenshots each look into the PR. The deployment target is iOS 27, so no asset-catalog fallback is needed.
 
 ## Records
 - `references/` holds the exploration: the first layered-anvil artwork (`layered-anvil/`, the v1 source SVGs), its sketches and variants, and the Gemini rounds that led here: the flat anvil with a spark, the bigger burst, the faceted master (`09`) and the polished master (`10`) the layers match.
