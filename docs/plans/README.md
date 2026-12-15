@@ -18,3 +18,4 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [originals.md](originals.md): Originals worth printing, built from a script, sliced, pictured (forge#91), in progress
 - [siri-ai.md](siri-ai.md): Siri AI on iOS 27.3: tool intents, app skills and Siri cards over printers, prints and models, with our AI on the device (forge#143), proposed
 - [camera-monitoring.md](camera-monitoring.md): cameras from anywhere, linked to any printer: Apple Home, printer hosts, MJPEG and snapshot addresses first (forge#141), proposed
+- [claude-config.md](claude-config.md): forge as the source of Claude Code's hooks, rules and checks; one check per repo, layered on a forge base and shared with the git hooks (forge#128), in progress

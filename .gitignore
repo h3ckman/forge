@@ -11,6 +11,8 @@ build/
 !.env.example
 *.local.*
 !*.local.example*
+# The repo check's layer is committed (D-64)
+!scripts/check.local.sh
 project.local.yml
 *.p8
 

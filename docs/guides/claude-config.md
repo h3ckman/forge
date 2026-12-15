@@ -1,0 +1,80 @@
+# Claude Code's hooks, rules and the repo check
+
+How the safeguards around Claude Code sessions work in the Forge repos, how to change and install them, and how to answer a hook's denial. The rule for what goes where is [D-64](../decisions/D-64-checks-live-in-the-layer-that-fits.md); the files are in [`tools/claude/`](../../tools/claude/README.md).
+
+## The layers
+Each check sits in the layer that fits it. CI is the authority; the local layers give feedback sooner and save CI runs.
+
+| Layer | Where | Runs for | When | What belongs there |
+|---|---|---|---|---|
+| Repo settings | GitHub | every PR | at merge | Squash merges only, titled with the PR title; merged branches deleted; auto-merge ([`github.md`](github.md)) |
+| CI | GitHub Actions | every author | push | Required checks nobody can skip |
+| Git hooks | each repo's `.githooks/`, on through `core.hooksPath` | everyone who commits | commit | `pre-commit` runs `scripts/check.sh --staged`: seconds, not minutes |
+| The repo check | each repo's `scripts/check.sh` and its layer, `scripts/check.local.sh` | people, the git hook, the Stop hook | on demand | What a change must pass: docs, secrets, parse checks, builds, the repo's quick tests |
+| Claude Code hooks | `tools/claude/hooks/`, installed in `~/.claude/hooks/` | Claude only | tool events | Command hygiene, workflow lint, the repo check before finishing, setup at session start |
+| Settings | `tools/claude/settings-fragment.json`, merged into `~/.claude/settings.json` | Claude on this Mac | always | What can run at all: the sandbox, permissions, the hooks' registration |
+| Rules | `tools/claude/rules/`, installed in `~/.claude/rules/` | Claude | every session | Anything that needs judgment |
+
+Hooks are installed per user for now. A project-level `.claude/settings.json` waits until other people or cloud sessions work in the repos.
+
+## The repo check
+Every repo has `scripts/check.sh`, a copy of forge's `tools/claude/check.sh`. It works out what applies from the files present, so a repo with no `gradlew` never runs a Gradle step.
+
+```bash
+scripts/check.sh                  # the whole branch against origin's default branch: what the Stop hook runs
+scripts/check.sh --staged         # what's staged, fast checks only: what the pre-commit hook runs
+scripts/check.sh --all            # every file, for instance after changing the check
+scripts/check.sh --only docs,json # some checks, by name
+scripts/check.sh --skip xcode     # leave some out
+```
+
+**The checks:** `docs` (forge's docs check, in repos with `docs/README.md`), `secrets` (gitleaks), `json`, `shell` (`bash -n` and shellcheck's errors), `workflows` (actionlint), `python` (parse only), `swift` (`swift build` per changed package), `xcode` (each shared scheme named after the app it builds, in a project at the root), `rust` (`cargo check` per changed workspace) and `gradle`. A check whose tool isn't installed says so and is skipped. `--staged` runs only docs, secrets and the parse checks, on the staged copies of the files.
+
+**Builds reuse the session's build.** The `xcode` check builds where Xcode last built this checkout's project: the newest DerivedData folder whose `info.plist` names it, even one a session chose with `-derivedDataPath`. It falls back to Xcode's default folder. It builds only when files outside the repo's tooling folders changed.
+
+**The layer,** `scripts/check.local.sh`, is optional. The base sources it, so it sets variables and defines `repo_checks()`, which runs last except with `--staged`. [`check.local.example.sh`](../../tools/claude/check.local.example.sh) shows each variable and helper.
+
+| Repo | Its layer |
+|---|---|
+| forge | `tools/claude/test.sh` when `tools/claude/` changed; the release-notes tests; the spec check when `jsonschema` is installed |
+| forge-ios | the test simulator and `ARCHS=arm64`, so the check reuses the session's builds |
+| SlicerKit | `swift test` for the core; `cargo clippy` and `cargo test` for its own engine |
+| ViewportKit | `cargo clippy` and `cargo test` |
+| forge-android, OrcaCore, forge-business | none |
+
+**How long it takes** (measured when each repo got its check; cold means no build to reuse):
+
+| Repo | Cold | Warm |
+|---|---|---|
+| forge | n/a (no builds) | about 10 s with `tools/claude/` changed |
+
+## The hooks
+| Hook | Event | What it does |
+|---|---|---|
+| `guard-bash` | before each shell command | Denies: scripts run from caches or temp folders, or through `bash` by an absolute or `~/` path; builds with under 20 GB free; in h3ckman repos, a worktree push without `HEAD:refs/heads/<branch>`, a branch without a Conventional Commits type, `gh pr merge --merge` or `--rebase`, and `--admin` on a PR that changes more than `.md` files and `docs/` |
+| `lint-workflows` | after an Edit or Write | actionlint on an edited GitHub workflow, its errors sent back to Claude |
+| `check-before-stop` | before a session finishes | `scripts/check.sh`, when something other than docs changed and that tree hasn't passed; sends the session back up to three times |
+| `session-start` | when a session starts | Sets `core.hooksPath`; fetches origin in the background with git hooks off; copies `.worktreeinclude`'s gitignored files into a new worktree; warns about a low disk (under 25 GB), drift between `~/.claude` and forge's `origin/main`, and a missing simulator, Metal toolchain, Rust toolchain, JDK or Android SDK. It only reads the repo, so nothing from a repo runs when a session starts |
+
+**Answering a denial:** the reason is the rule, with the fix. Follow it. Never reword a command to get past a hook (`git -C`, `sh -c`, a variable, a split command, another tool). If a hook is wrong, stop, tell Alex the command and the reason, and propose the fix in a `tools/claude/` PR.
+
+**What a session can't change:** `scripts/check*.sh` and `.githooks/` are read-only in the sandbox, and editing them asks Alex, so a session can't loosen the checks it's held to. The hooks in `~/.claude/hooks/` can't be edited at all. Repo changes to `tools/claude/` do nothing until Alex installs them, and the install's diff is his review.
+
+## Changing them
+1. **Edit the source** in `tools/claude/`: never `~/.claude` or a repo's `scripts/check.sh`.
+2. **Test:** `./tools/claude/test.sh` runs every hook, the install and the check's modes against throwaway repos. Add a case for what you changed. For the check, also run `scripts/check.sh --all` in the repos it affects.
+3. **Open a PR** in forge, like any other.
+4. **After it merges, Alex installs:**
+   ```bash
+   cd ~/Development/forge && git pull && ./tools/claude/install.sh
+   ```
+   It shows a diff of every file that changes and asks; backs up what it replaces to `~/.claude/backups/<time>/`; copies the hooks, rules and skills; merges the settings fragment, keeping every entry of his own (arrays become a union, and the fragment owns only the hook events it defines); restores the backup if the result doesn't parse; and turns on `core.hooksPath` in every Forge repo beside forge. Then `/hooks` in Claude Code lists the four hooks.
+5. **Copy the check out** when `check.sh` changed: `./tools/claude/sync-check.sh` writes every repo's `scripts/check.sh` (`--to <folder>` for one checkout or worktree), from a terminal. Commit each copy in its own repo.
+
+**Drift:** `./tools/claude/install.sh --check` changes nothing. It names any installed file that differs, any fragment entry missing from the settings, any repo without `core.hooksPath`, and any repo whose `scripts/check.sh` differs from the source, and exits 1. The coordinator runs it at kickoff, and `session-start` warns about the same drift in every session.
+
+## Personal and machine-specific parts
+forge is public, so the settings fragment holds only the hook-related entries; Alex's full `settings.json` (certificates, cloud config, temp folders) stays on his Mac. Some of what's here is specific to his setup:
+- **The rules** speak of Alex, the coordinator and its children, and the Claude desktop app's tools (Terminal tabs, side sessions, the Simulator). Session briefs stay in `~/.claude/briefs/`, never in a repo.
+- **The paths** assume the repos sit side by side in `~/Development`, with forge among them.
+- **The thresholds:** 20 GB free for builds and 25 GB for the warning fit his disk.
