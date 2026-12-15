@@ -4,10 +4,10 @@
 
 **Goal:**
 - **0a, the v0 baseline:** Apple's iOS 27 kit, used privately in Sketch as Apple's licence allows. Around it, our own guides, tokens and Sketch set-up.
-- **0b:** a large, growing set of our own patterns, written as specs and SwiftUI recipes in forge, and built as Sketch symbols on the Mac.
+- **0b:** a large, growing set of our own patterns: one Markdown file each in forge with a SwiftUI recipe, and a symbol each in the Sketch document.
 - **Symbols:** a symbol language, including our own custom symbols.
 
-Everything that's ours lives in the repos. Claude Code builds iOS mock-ups in Sketch from specs in forge, and checks them. Later comes **v1**, an iOS kit of our own, drawn clean-room.
+Everything that's ours lives in the repos. Claude Code builds iOS mock-ups in Sketch, following the rules and patterns in forge, and checks them. Later comes **v1**, an iOS kit of our own, drawn clean-room.
 
 **Why Sketch, not web copies.** Apple's licence for its design resources (LYL142, in the iOS 27 design downloads) allows them only for mock-ups of apps on Apple platforms:
 - §2A: that is the only permitted use;
@@ -20,14 +20,14 @@ Web copies of Apple's components measured from the kit would be derivative works
 | Step | Who | What | Ends with |
 |---|---|---|---|
 | **0.0 References** (time-boxed: an hour or so, never blocking) | The orchestrator, with helper agents | New screenshots get the same survey every time: helpers describe each one, the files are sorted into per-app folders, `INDEX.md` is rebuilt, and the catalog gets an addendum. It runs beside 0a. The first run was on 2026-12-14: 147 screenshots, catalog §9 | The addendum, for 0b |
-| **0a · The v0 baseline** | Session **polish-0a** | The private kit inventory and kit-to-SwiftUI map; tokens from public sources; our guides; `tools/design/sketch/` and the private Sketch working document; a timed trial round | **Checkpoint 0a:** Alex reviews the trial round in Sketch, plus the guides and tokens |
-| **0b · Patterns** | Session **polish-0b**, which starts after checkpoint 0a on the same branch | Pattern specs and SwiftUI recipes; their Sketch symbols; the Motion and Overlays groups; our custom symbols and the symbol language; the studies; the overlay complexions board | **Checkpoint 0b:** Alex reviews the patterns and studies in Sketch, and the custom symbols in the SF Symbols app |
+| **0a · The v0 baseline** | Session **polish-0a** | Our rules and guides; tokens from public sources; the Sketch document; a timed trial round; the check | **Checkpoint 0a:** Alex reviews the trial round in Sketch, plus the guides and tokens |
+| **0b · Patterns** | Session **polish-0b**, which starts after checkpoint 0a on the same branch | Patterns and their SwiftUI recipes; their Sketch symbols; the Motion and Overlays groups; our custom symbols and the symbol language; the studies; the overlay complexions board | **Checkpoint 0b:** Alex reviews the patterns and studies in Sketch, and the custom symbols in the SF Symbols app |
 
 - **Pull requests:** Phase 0 is one forge PR, opened as a draft by polish-0a on `feat/design-foundation`.
   - polish-0b continues on the same branch.
   - The PR is marked ready and merged after checkpoint 0b.
   - Its release note is `Under the hood:`.
-- **Later phases:** Phase 1 is one forge-ios PR (the screen specs, the reviews and the `CLAUDE.md` lines), and Phase 2 is one forge PR. Only Phase 3 (Build) has several, per the waves in the README.
+- **Later phases:** Phase 1 is one forge-ios PR (the briefs, the reviews and the `CLAUDE.md` lines), and Phase 2 is one forge PR. Only Phase 3 (Build) has several, per the waves in the README.
 - **Sessions use helpers, not more PRs.** A session may split its work across subagents, or sub-sessions at High effort, for disjoint files in its own worktree, all on its branch.
 - **One Sketch, one writer.** Only one session writes to Sketch at a time. Every call names its document by ID, because creating a document makes it Sketch's current one.
 - **Every session knows the others.**
@@ -42,17 +42,16 @@ Web copies of Apple's components measured from the kit would be derivative works
 
 ## Principles
 1. **Our design system is rules and patterns, and it lives in the repos.** In git:
-   - the conventions;
+   - the rules;
    - the guides;
-   - the pattern specs and their SwiftUI recipes;
+   - the patterns and their SwiftUI recipes;
    - tokens;
    - the symbol language and our custom symbols;
-   - screen specs;
-   - the scripts.
+   - each design round's brief and review.
 2. **Apple's kit is the private v0 baseline.** It's used in Sketch, as Apple's licence allows: mock-ups of an Apple-platform app.
    - The kit itself is never committed.
    - So is everything extracted or rendered from it: symbol names, values, renders.
-   - So are the Sketch working files.
+   - So is the Sketch document.
    - The kit is pinned (27.1.3) and never saved or modified.
 3. **v1 will be ours, drawn clean-room.** When we want a kit we can share (for Claude Design, docs, the website, other tools), we draw our own iOS kit from:
    - Apple's public HIG;
@@ -70,45 +69,45 @@ Web copies of Apple's components measured from the kit would be derivative works
      - earlier plan sections.
    - Where any of it conflicts with the baseline, the baseline wins, and the old material is rewritten or retired.
 5. **Native first.** Where iOS 27 has the thing, we use it and write down how. A pattern is a recipe of native parts, never a redrawing of one.
-6. **Design and code in tandem.** Claude Code builds the mock-ups in Sketch from specs in forge, and checks them. Alex reviews and adjusts them in Sketch. Claude Code then builds the approved design in SwiftUI.
+6. **Design and code in tandem.** Claude Code builds the mock-ups in Sketch, following the rules and patterns in forge, and checks them. Alex reviews and adjusts them in Sketch. Claude Code then builds the approved design in SwiftUI.
+7. **Simple to maintain** (Alex, 2026-12-14).
+   - Rules, guides and patterns are plain Markdown, one thing per file, each in one home.
+   - Sketch holds one document, and nothing syncs between it and git.
+   - There's one check script.
+   - Not built: kit inventories or maps, a screen-spec format, generated Sketch files, read-back scripts. Anything more needs a reason written here first. If Phase 2's swatches drift from the tokens, one small one-way script (tokens to swatches) is the most it gets.
 
 ## Where everything lives
-| Part | In git? | Where |
+Simple on purpose: three kinds of Markdown file in git, each with one home, and one document in Sketch.
+
+| Part | Where | In git? |
 |---|---|---|
-| Conventions and the README rules | Yes | forge `design/systems/ios/README.md` |
-| Guides, one per iOS component family, in our words with our role names: when to use it, its SwiftUI and UIKit mapping (type-checked), how it appears and leaves, accessibility | Yes | forge `design/systems/ios/guides/` |
-| Pattern specs (platform-neutral) and their SwiftUI recipes | Yes | forge `design/components/` and `design/systems/ios/patterns/` |
-| Tokens: semantic roles, contract classes, brand values; Apple's public values cited from the HIG or the SDK | Yes | forge `design/tokens/` |
-| Symbol names, the symbol language, our custom SF Symbols with SVG masters | Yes | forge `design/systems/ios/symbols/`, `design/icons/` |
-| Scripts: inventory, Sketch set-up, build-from-spec, read-back, checks; the lock (kit and Sketch versions, date) | Yes | forge `tools/design/`, `design/systems/README.md` |
-| Screen specs (JSON: frame, elements by our role names, text, colour roles), with a JSON Schema | Yes | forge-ios `docs/mockups/<effort>/round-<n>/`; schema in forge `spec/` |
-| Apple's kit (`.sketch`, pinned 27.1.3) and the SF Symbols app | No | Alex's Mac and iCloud design folder |
-| The kit inventory, and the private map from kit symbols to our role names and SwiftUI | No | `Design/Apple iOS 27/kit-pack/` in iCloud |
-| The Sketch working document, "Thingforge iOS — Working": our swatches, text styles, pattern symbols, screens | No | The iCloud design folder |
-| Renders and contact sheets of design rounds | No, unless Alex decides otherwise | Private |
+| **The rules:** the conventions every screen follows; layout, motion, icons and accessibility; the checklist for a design; how a design round runs | forge `design/systems/ios/README.md`, one file | Yes |
+| **Guides:** one short file per iOS component family we use, saying when we use it, its SwiftUI, and our rules. They link to Apple's HIG rather than restating it | forge `design/systems/ios/guides/` | Yes |
+| **Patterns:** one file per pattern, saying what it's for, its native parts, a SwiftUI recipe and the references. A pattern every platform needs the same way becomes a shared component in `design/components/` | forge `design/systems/ios/patterns/` | Yes |
+| Tokens; the symbol language; our custom SF Symbols | forge `design/tokens/`, `design/systems/ios/symbols.md`, `design/icons/` | Yes |
+| The check script, and the lock (the kit and Sketch versions, the date) | forge `tools/design/`, `design/systems/README.md` | Yes |
+| Each design round's brief and review | forge-ios `docs/plans/`, `docs/reports/` | Yes |
+| **The Sketch document, "Thingforge iOS":** a Patterns page with our symbols, a page per design round, and later a Theme page. Apple's kit (pinned, 27.1.3) is its library | Alex's iCloud design folder | No |
+| Renders of design rounds | Private, unless Alex decides otherwise | No |
 
-**How it builds:**
-- `tools/design/sketch/` turns forge's tokens, pattern specs and screen specs into the working document, through Sketch's MCP server.
-- A read-back script turns Alex's hand edits into the specs again.
-- A check confirms that the specs and the document agree.
-- No new repo, no npm, no `/design-sync`.
+**Nothing syncs between Sketch and git:**
+- Claude Code builds and changes the Sketch document through the MCP, following the rules and patterns.
+- What a round decides is written into the rules, guides or patterns, in the same session.
+- To build a screen, Claude Code reads the approved design through the MCP.
 
-## How Claude Code designs in Sketch
-1. **Set up.** Claude Code builds the working document from forge: our swatches and text styles from the tokens, and our pattern symbols from their specs, made from the kit's own components.
-2. **Build a round.** Claude Code writes the screen specs, then builds the screens in Sketch through the MCP. Each screen is a few big pattern symbols, not dozens of rows. Expect 10 to 20 minutes of Claude's time per finished screen.
-3. **Alex reviews and adjusts in Sketch.** The read-back script carries hand edits back into the specs.
-4. **Claude Code checks every screen:**
+## A design round
+1. **Brief.** A short brief in forge-ios: the screens, their states, the patterns to use.
+2. **Build.** Claude Code builds the screens in the Sketch document through the MCP, mostly from our pattern symbols, so a screen is a few big pieces rather than dozens of rows. Expect 10 to 20 minutes of Claude's time per finished screen.
+3. **Check.** Claude Code runs the rules' checklist on every screen, through the MCP:
    - every layer is a kit component or one of our patterns;
-   - every colour is one of our swatches;
-   - every text uses a kit text style;
+   - colours come from swatches (the kit's or ours), and text from the kit's text styles;
    - glass sits only on the control layer;
    - both Light and Dark exist;
    - text passes contrast;
-   - every element has a native mapping.
-
-   Anything new becomes a pattern proposal (added in forge) or a contract proposal.
-5. **Record.** At the end of a round, the specs, the review and the decisions go into forge-ios. Renders stay private.
-6. **Build.** Claude Code builds the approved design in SwiftUI, from the guides' native mappings and ForgeTokens.
+   - every element has a native SwiftUI equivalent.
+4. **Review.** Alex reviews and adjusts in Sketch.
+5. **Record.** The review goes into forge-ios: the decisions, what changed in the rules, guides or patterns (changed in forge in the same session), and the follow-ups.
+6. **Build in SwiftUI.** Claude Code reads the approved screens through the MCP and builds them from the guides and patterns, with ForgeTokens.
 
 **Claude Design keeps the work that has no Apple parts:**
 - Android and the web, since Material's components are open source (check D-23 when they start);
@@ -118,13 +117,8 @@ Web copies of Apple's components measured from the kit would be derivative works
 
 ## Symbols: Apple's, and ours
 - **Apple's symbols in mock-ups:** Sketch sets SF Symbols as text in SF Pro, the way Apple's kit does, so mock-ups show the real symbols, and none of their shapes are exported.
-  - Committed: the list of names we use, about 1,000:
-    - the 113 the app uses today;
-    - Apple's everyday set;
-    - a making-and-printing set;
-    - the reference apps' symbols.
-  - Also committed: the symbol language guide.
-  - Any other symbol is a one-line add later.
+  - Any symbol can be used by name, so there's no list of them to keep.
+  - What's committed is the symbol language (below), in `design/systems/ios/symbols.md`, and our custom symbols.
 - **Two icon styles, mixed the way Apple's apps mix them:**
   - **Full-colour** marks things with an identity:
     - coloured icon tiles in settings-style rows;
@@ -221,38 +215,24 @@ Web copies of Apple's components measured from the kit would be derivative works
 - Phase 1: prototypes of the key journeys;
 - Phase 3: built natively, with a motion check (Reduce Motion on and off) in every review.
 
-## 0a · The v0 baseline: Apple's kit, used privately, with our guides around it
-1. **The private kit inventory.** `tools/design/` reads the kit (the `.sketch` file, or the MCP) and lists:
-   - its symbols and families;
-   - which ones take the tint;
-   - which overrides carry text, glyphs and colour.
-
-   The private map from kit symbols to our role names and to SwiftUI is built from it. Both stay in `Design/Apple iOS 27/kit-pack/`, never in git. The iOS 28 kit gets the same inventory, and the diff shows what changed.
-2. **Tokens from public sources.** In forge `design/tokens/`:
-   - the system colours, grays and Dynamic Type tables, cited from Apple's HIG;
-   - label, fill, separator and background names from the SDK, with values read in the Simulator where needed;
-   - the semantic roles and their contract classes.
-
-   No component metrics: SwiftUI draws those. Nothing may break forge-ios's `forge-tokens` generator.
-3. **Our guides,** one per iOS component family, in our words with our role names, in `design/systems/ios/guides/`. Each covers:
-   - what it is and when to use it;
-   - its SwiftUI and UIKit mapping, type-checked against the iOS 27.2 SDK;
+## 0a · The v0 baseline: Apple's kit in Sketch, our rules in forge
+1. **The rules,** in `design/systems/ios/README.md`: the catalog's 19 conventions, the design checklist, and how a design round runs.
+2. **The guides,** one short file per iOS component family, in our words with our role names. They link to the HIG rather than restating it. Each says:
+   - when we use it;
+   - its SwiftUI (UIKit only where SwiftUI has nothing), type-checked against the iOS 27.2 SDK;
    - how it appears and leaves;
    - accessibility.
 
-   The README carries the catalog's 19 conventions and the rules. The iOS 27 additions are covered: the prominent tab; toolbar minimizing and overflow; capsule-bordered fields; `.pickerStyle(.tabs)`, rendered in the Simulator; sheet placement; confirmation before dismissing; the glass slider, as a review setting.
-4. **Sketch set-up,** in `tools/design/sketch/`: scripts that build the private working document through the MCP:
-   - our swatches and text styles from forge's tokens;
-   - the kit linked as a library: the pinned local file, never Sketch's hosted copy, never saved;
-   - explicit document IDs on every call;
-   - the Sketch version logged.
-5. **A trial round, which decides the design surface.** The Printers tab root and one sheet, Light and Dark, using two patterns, built in the working document and timed.
-   - **Go:** the round is built within about 20 minutes of Claude's time per screen, and Alex finds reviewing and adjusting it in Sketch workable. Then Sketch is where iOS rounds happen.
-   - **No-go:** we fall back to drawing v1 early, clean-room from the HIG and the Simulator, for Claude Design.
-6. **Checks:**
-   - every SwiftUI snippet type-checks against the iOS 27.2 SDK;
-   - token values cite the HIG or the SDK;
-   - nothing kit-derived (names, values, renders) is in git.
+   The iOS 27 additions are covered: the prominent tab; toolbar minimizing and overflow; capsule-bordered fields; `.pickerStyle(.tabs)`; sheet placement; confirmation before dismissing; the glass slider, as a review setting.
+3. **Tokens:** only what the guides and patterns need. Apple's values come from public sources (the HIG, the SDK, the Simulator), and each says which. Nothing may break forge-ios's `forge-tokens` generator.
+4. **The Sketch document,** set up by hand through the MCP, with no scripts: "Thingforge iOS" in the iCloud design folder, Apple's pinned kit as its library, and its pages. Every MCP call names the document by ID.
+5. **A trial round, which decides the design surface.** The Printers tab root and one sheet, Light and Dark, using two patterns, built in the document and timed.
+   - **Go:** about 20 minutes or less of Claude's time per screen, and Alex finds reviewing and adjusting it in Sketch workable. Then Sketch is where iOS rounds happen.
+   - **No-go:** v1 comes early, drawn clean-room from the HIG and the Simulator, for Claude Design.
+6. **One check script** in `tools/design/`:
+   - the guides' and patterns' SwiftUI type-checks;
+   - token values name their sources;
+   - nothing from Apple's kit (names, values, renders) is in git.
 7. **The lock** in `design/systems/README.md`: the kit version, the Sketch version, the date.
 
 ## 0b · Patterns: a big, common base
@@ -288,8 +268,8 @@ It became the catalog, [phase-0/pattern-catalog.md](phase-0/pattern-catalog.md).
 | Glance | none captured; built from our own list below | — |
 
 **How each pattern is built:**
-- It's written in forge as a platform-neutral spec and a SwiftUI recipe that type-checks, from the screenshots it cites.
-- Then it's built on the Mac as a private Sketch symbol, made from the kit's own components.
+- It's written in forge as one file: what it's for, its native parts, and a SwiftUI recipe that type-checks, from the screenshots it cites.
+- Then Claude Code builds it as a symbol in the Sketch document, from the kit's own components.
 - It gets theme hooks, a Motion section, and Light and Dark versions in Sketch.
 - Patterns are built in batches by group, the ones needed soon first.
 - Reference screenshots stay private.
@@ -469,9 +449,9 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
 ## The phases
 | Phase | Who | What | Gate for Alex |
 |---|---|---|---|
-| **0 · Foundation** (this plan) | Claude Code, in forge, with Sketch on the Mac | 0a, the v0 baseline and the trial round; 0b, patterns, Motion, Overlays; symbols; the scripts and checks | The trial round's go or no-go; the patterns and studies |
-| **1 · Design rounds** | Claude Code builds and checks in Sketch from screen specs; Alex reviews in Sketch | Un-themed screens for every area; the flows; the key journeys as Sketch prototypes; the three complexions as swatch sets (prompts 01b and 02 Part A, adapted) | Layouts and a complexion picked |
-| **2 · Theme** | Claude Code | "Thingforge iOS" swatches and overrides generated from forge's tokens and the chosen complexion: tint and on-accent; secondary text; surfaces; product tokens (printer states, heat scale); custom symbols at every weight | The themed screens: Light and Dark, the accessibility board |
+| **0 · Foundation** (this plan) | Claude Code, in forge, with Sketch on the Mac | 0a, the v0 baseline and the trial round; 0b, patterns, Motion, Overlays; symbols; the check | The trial round's go or no-go; the patterns and studies |
+| **1 · Design rounds** | Claude Code builds and checks in Sketch from a short brief; Alex reviews in Sketch | Un-themed screens for every area; the flows; the key journeys as Sketch prototypes; the three complexions as swatch sets (prompts 01b and 02 Part A, adapted) | Layouts and a complexion picked |
+| **2 · Theme** | Claude Code | Our swatches and overrides in the Sketch document, set from forge's tokens and the chosen complexion: tint and on-accent; secondary text; surfaces; product tokens (printer states, heat scale); custom symbols at every weight | The themed screens: Light and Dark, the accessibility board |
 | **3 · Build** | The polish sessions, rebased (README, "How the work runs") | SwiftUI from the approved designs and the guides' native mappings | Before and after kits; a device pass |
 | **4 · Docs** | The docs pass (16) | Every repo's docs and the in-app help, on the new baseline | A one-page summary |
 | **v1 · Our own kit** (later, when something needs to be shared) | A session working only from the HIG, the SDK and the Simulator | An iOS kit of our own, clean-room, usable in Claude Design, docs and the website | A clean-room review: nothing traced or copied from Apple's kit |
@@ -496,7 +476,7 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
 | Section | Change |
 |---|---|
 | 01 Design system from code | **Mostly replaced:** the system lives in forge `design/systems/`. What's left moves to Phase 3 S1: ForgeUI's SwiftUI versions of the patterns, ForgeTokens with contract classes and themes, the in-app gallery, the CI guard. The generated site is dropped; the guides in forge and the Sketch working document are what you browse |
-| 02 Themes and appearance | Becomes Phase 2. The System theme is Apple's defaults; Ember is our swatches and overrides, generated from forge's tokens |
+| 02 Themes and appearance | Becomes Phase 2. The System theme is Apple's defaults; Ember is our swatches and overrides, set from forge's tokens |
 | 03 Type, icons, motion | Symbols and motion move into Phase 0. Type is the base's text styles. Haptics and feedback are built in Phase 3 with the Motion patterns |
 | 04 Words | Unchanged. The glossary also goes into Phase 1's briefs |
 | 05 Create | Designed in Phase 1 (capture overlays, the builder steps, Measure), built in Phase 3 |
@@ -506,31 +486,29 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
 | 09 Printers | Uses the device-picker capsule rows, the metric chip row, the stat card, the setup-flow template, and the accessory opening into the live view |
 | 10 Data | Unchanged |
 | 11 Demo | Unchanged. Its data feeds Phase 1's studies |
-| 12 Clean-up | Adds: retire the export-unpacking mockup tools and the stale design specs (principle 3) |
+| 12 Clean-up | Adds: retire the export-unpacking mockup tools and the stale design specs (principle 4) |
 | 13 Viewport | Uses the full-screen canvas with floating glass controls (as on Weather's map), the tool strip and ruler (as in Photos), transform handles, and the overlay complexions |
 | 14 Platform | Builds the Glance patterns: Live Activity, widgets, controls |
-| 15 Screens kit | Design rounds are screen specs in forge-ios, built in Sketch; their renders stay private. The snapshot kit stays, for code |
+| 15 Screens kit | Design rounds are a brief and a review in forge-ios; the designs stay in Sketch, private. The snapshot kit stays, for code |
 | 16 Docs pass | Adds Phase 0's docs (D-63, `design/systems/`) and retires the old design specs |
 
 ## Done when
 - **0a:**
-  - the private inventory and kit map exist;
-  - the tokens cite public sources;
-  - the guides are in, with type-checked mappings;
-  - `tools/design/sketch/` builds the working document;
+  - the rules and guides are in, with type-checked SwiftUI;
+  - the tokens name their sources;
+  - the Sketch document is set up;
   - the trial round is built, timed and decided;
-  - the checks pass;
+  - the check passes;
   - the lock is recorded.
 - **Symbols:**
   - the name list and the language guide are in;
   - the custom starter set imports cleanly into the SF Symbols app.
 - **0b:**
   - the catalog is written (done: [phase-0/pattern-catalog.md](phase-0/pattern-catalog.md));
-  - the patterns needed soon are in as specs and recipes, with their Sketch symbols;
+  - the patterns needed soon are in, with their recipes and Sketch symbols;
   - the overlay complexions board and the four studies are built in Sketch.
 - **Docs:**
   - D-63, as revised;
   - `design/README.md` and `design/systems/README.md`;
-  - forge-ios `CLAUDE.md` (screen specs, the Sketch rules, building from guides);
-  - the screen-spec schema in `spec/`;
+  - forge-ios `CLAUDE.md` (how a round runs in Sketch; building from the guides and patterns);
   - this plan's README (bar 7, decision 5).

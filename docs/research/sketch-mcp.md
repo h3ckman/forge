@@ -1,6 +1,6 @@
 # Sketch's MCP server: does it fit Thingforge's design flow?
 
-**Status:** Finished research, revised for Apple's design-resources licence; for the orchestrator to fold into the polish plan and D-63 · **Updated:** 2026-12-14
+**Status:** Finished research, revised for Apple's design-resources licence. Folded into D-63 and the polish plan's Phase 0, which keep the Sketch route but drop its screen specs and read-back to stay simple · **Updated:** 2026-12-14
 
 _Researched 2026-12-14 ([h3ckman/forge#136](https://github.com/h3ckman/forge/issues/136)), tested against Apple's iOS 27 UI Kit 27.1.3 open in Sketch 2026.4.2 (JavaScript API 2.0.0). Prices, versions and APIs change; re-check before relying on it. Refresh in place and update this date. (unverified) marks single-source claims._
 
