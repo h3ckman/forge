@@ -130,6 +130,13 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 5. **Symbols:** the symbol language on the Foundations page, and our first custom symbols, which import cleanly into the SF Symbols app.
 6. **The overlay study:** each overlay treatment over five backdrops. One treatment is chosen each for the camera, the plate and photos (see the pattern menu below).
 
+7. **The printed mark** ([research](../../research/printed-icon.md)):
+   - a build step in forge's `tools/icons/build.py` turns the icon's layers into a small toolpath file;
+   - `PrintedMark` in ForgeUI plays it;
+   - its Gallery entry has Replay and sliders.
+
+   The welcome adopts it when the welcome is rebuilt.
+
 **Checkpoint 0b:**
 - In the Gallery, Alex picks a complexion and approves the patterns and scenes.
 - The PR stays a draft for 0c.
@@ -518,7 +525,8 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
   - a complexion is chosen and the themes are wired;
   - the eighteen pattern families and the ten scenes are in;
   - the symbol language and the first custom symbols are in;
-  - the overlay study has picked its treatments.
+  - the overlay study has picked its treatments;
+  - the printed mark plays in the Gallery.
 - **0c:**
   - the generated checks are green;
   - contact sheets build on demand;
