@@ -6,6 +6,7 @@ _Researched 2026-12-14 ([h3ckman/forge#144](https://github.com/h3ckman/forge/iss
 
 ## TL;DR
 - **The icon is raster, not vector.** `design/brand/icon/src/anvil.png` and `spark.png` are Gemini renders (1024 px PNGs with alpha), and `Thingforge.icon` stacks four PNG layers. So "the icon's own paths" don't exist yet: anything path-based starts from a traced or redrawn outline.
+- **Build it from the icon's own layers.** `build.py` exports `glow`, `anvil`, `reflection` and `spark` to `export/icon-composer/`, byte for byte the layers inside `Thingforge.icon`. Each gets its own job: the anvil is printed, the glow is the hot tip's light, and the reflection and spark arrive with the strike. The last frame then matches the app icon without its background (RMSE 0.16%).
 - **Recommended: a Canvas toolpath playback over the real artwork** (technique c). A build-time script slices the anvil layer's alpha into layers (35 at 12 px, 1.7 KB of JSON); `Canvas` in a `TimelineView` reveals the real anvil bead by bead behind a moving hot end, the newest layers glowing ember and cooling to steel, then the spark bursts. It keeps the icon pixel-exact, reads clearly as printing, and the same JSON drives the web and Android. About **2.5 days**.
 - **One engine for any subject.** The same playback works on any view, not only the icon: we rendered the wordmark, an SF Symbol and a vector shape through it, computing their toolpaths at run time in 1.5–6 ms. Text reads best printed **by object** (letter by letter), as a slicer's sequential mode would print it.
 - **Tuned in the Gallery.** Every knob is one field of a `PrintKnobs` value, which maps one to one onto the entry page's Controls inspector: technique, order, progress, duration, layer height, line width, nozzle, perspective, easing, cooling, colours and the finale.
@@ -24,7 +25,8 @@ _Rows, top to bottom: b) `trim(from:to:)` on the traced outline; c) the recommen
 | `src/anvil.png`, `src/spark.png` | 1024 px, aligned. Anvil bounds 786 × 412 at (119, 431); spark 367 × 335 at (472, 192) |
 | `Thingforge.icon` (forge and forge-ios `App/Resources/`) | Background gradient fill, then `glow`, `anvil`, `reflection`, `spark` PNG layers; glass off, neutral shadow. Not edited |
 | forge-ios welcome | `WelcomeView` shows `Image("AppMark")` (a 52 KB PNG of the whole icon, rounded) above the title |
-| Vector sources | Only v1's layered anvil (`references/layered-anvil/*.svg`), a different design |
+| `export/icon-composer/` | `glow`, `anvil` (`src/anvil.png` after `build.py`), `reflection`, `spark` (and `background`): the same bytes as `Thingforge.icon/Assets/`. Composited over `background`, they equal `AppIcon-1024.png` exactly |
+| Vector sources | Only the old v1 icon's layers (`references/layered-anvil/*.svg`: four bands cooling from ember to steel and a hot line), dropped on 2026-12-11. Their shapes don't match v2, but their file structure is the model for a v2 vector master |
 | Tracing (this research) | Moore-neighbour contour + Douglas–Peucker (ε 2 px) on the alpha: one contour, 56 points, 3 KB as Swift `Path` code, 0.5 KB as SVG. Straight segments; the horn wants curve fitting for large sizes |
 
 ## The techniques
@@ -52,6 +54,26 @@ _Rows, top to bottom: b) `trim(from:to:)` on the traced outline; c) the recommen
 - `CAShapeLayer.strokeEnd` is the same idea with a UIKit bridge, so b wins between the two.
 
 ### c) Canvas toolpath playback (recommended)
+**Built from the icon's layers.** The playback stacks the four Icon Composer layers in the icon's order, and each has a job:
+
+| Layer | While printing (0–2.5 s) | At the strike (2.5–2.8 s) | At rest |
+|---|---|---|---|
+| `glow` | The hot tip's light: drawn at 35% scale and 55% opacity, centred on the nozzle | Grows and slides back to its place behind the strike point | As in the icon |
+| `anvil` | Revealed bead by bead, with bead crests, seams and ember heat on the newest layers | Seams close, and the layer lines fade into the clean artwork | As in the icon |
+| `reflection` | Hidden | Fades in: the spark's warm light falls on the steel | As in the icon |
+| `spark` | Hidden | Bursts from the strike point, scaling 0.2 → 1.15 → 1 | As in the icon |
+
+![The layered playback: printing, the strike, at rest](images/printed-icon-layered.png)
+
+- **Exactness check:** the last frame over the icon's background differs from `AppIcon-1024.png` by RMSE 0.16%, which is gradient rounding. CI can assert this with a threshold of 0.5%, so the animation always lands on the real icon.
+- **Shaders, per layer:** each layer is its own view, so effects stay local:
+  - `layerEffect` bead ridges on `anvil`;
+  - a `distortionEffect` heat shimmer over `glow` while printing;
+  - a `colorEffect` flicker on `spark`'s rays for a moment after the burst.
+
+  They're optional polish; the Canvas version needs none. The Icon Composer group's neutral shadow could come back as a soft shadow under the anvil.
+
+The rest of this section is the first prototype, which used `src/anvil.png` and `spark.png` only:
 - **Data:** `toolpath.json` holds the canvas size, the layer height, and per layer its top, bottom and segments `[x0, x1]`. Each layer is sampled at its middle row, as a slicer samples at mid-height, and the direction alternates (serpentine).
 - **Drawing each frame:**
   - the nozzle's position comes from the distance travelled, so its speed is constant, as a printer's is;
@@ -201,9 +223,9 @@ The Gallery plan already gives the Environment sheet's Motion row a speed slider
 
 | Step | Where | What |
 |---|---|---|
-| Source | forge `design/brand/icon/src/` | `anvil.png` and `spark.png` today; `anvil.svg` and `spark.svg` once a vector master exists |
-| Generate | forge `tools/icons/build.py`, a new `motion` step (MPL-2.0 code) | `export/motion/toolpath.json`: canvas, layer height, layers with segments, spark origin; `export/motion/anvil-512.png` and `spark-512.png` (or HEIC), the layers without the background; optionally `anvil-outline.svg` and a generated `AnvilOutline.swift` for b and the SF Symbols work |
-| Check (forge) | the same step, in CI with the docs check | JSON decodes against a small schema in `spec/`; 20–60 layers; the beads cover ≥ 99% of the alpha above 50% and nothing outside it; the build is deterministic, so CI rebuilds and diffs |
+| Source | forge `design/brand/icon/export/icon-composer/` (from `src/` through `build.py`) | `glow`, `anvil`, `reflection`, `spark`: the same layers as `Thingforge.icon`. SVG layers instead once a v2 vector master exists |
+| Generate | forge `tools/icons/build.py`, a new `motion` step (MPL-2.0 code) | `export/motion/toolpath.json`: canvas, layer height, layers with segments, spark origin; `export/motion/{glow,anvil,reflection,spark}-512.png` (or HEIC), the four layers without the background; optionally `anvil-outline.svg` and a generated `AnvilOutline.swift` for b and the SF Symbols work |
+| Check (forge) | the same step, in CI with the docs check | JSON decodes against a small schema in `spec/`; 20–60 layers; the beads cover ≥ 99% of the alpha above 50% and nothing outside it; the build is deterministic, so CI rebuilds and diffs; the last frame, composited over `background`, matches `AppIcon-1024.png` within RMSE 0.5% |
 | Sync | forge-ios, like ForgeTokens | Copy into the app's asset catalog and `ForgeUI` resources with the forge commit; a CI check fails when the copies drift |
 | Check (forge-ios) | ForgeUI snapshot tests and the Gallery | Snapshots at t = 0, 0.5, 1 (layered), done (clean icon) and Reduce Motion, at the welcome's sizes in light and dark; a unit test that the toolpath decodes and the nozzle's speed is constant |
 | Licence | `design/brand/NOTICE.md` | The generated motion assets are brand, not licensed (D-23); the tools are MPL-2.0; no third-party code or assets |
@@ -226,7 +248,8 @@ The Gallery plan already gives the Environment sheet's Motion row a speed slider
 | Android, later | Compose `Canvas` from the same JSON (D-29) |
 
 ## Prototypes
-- **Kept out of git:** in this session's `build/printed-icon/`, and copied to the session group's shared notes folder (`printed-icon/`): `trace.swift`, `proto.swift`, `layers.metal`, `mkstl.py`, `gcode2json.py`, `gcodeproto.swift`, `proto2.swift` (any subject, the knobs, by-object order, easing), the Orca JSON, `toolpath.json`, the strips and grids, the MP4 and the GIF.
+- **Kept out of git:** in this session's `build/printed-icon/`, and copied to the session group's shared notes folder (`printed-icon/`): `trace.swift`, `proto.swift`, `layers.metal`, `mkstl.py`, `gcode2json.py`, `gcodeproto.swift`, `proto2.swift` (any subject, the knobs, by-object order, easing), `proto3.swift` (the four Icon Composer layers, with the exactness check), the Orca JSON, `toolpath.json`, the strips and grids, the MP4 and the GIF.
+- **Recording:** `printed-icon-layered.mp4` (3.2 s, 51 KB) is the layered version.
 - **Rebuilding the strips:** `swiftc -O trace.swift -o trace && ./trace <forge>/design/brand/icon/src/anvil.png . 12`, then `swiftc -O -parse-as-library proto.swift AnvilOutline.swift -o proto && ./proto <forge> frames seq`.
 
 ## Open questions for Alex
