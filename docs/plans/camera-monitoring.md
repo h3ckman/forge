@@ -65,7 +65,7 @@ Step 2 can be built beside the polish pass, because it's a new package. Steps 3 
 
 ## Next: a spare iPhone as the printer camera
 This also reaches older hardware, and a bigger App Store audience (Alex, 2026-12-14).
-- **A small companion app,** "Thingforge Camera" (name to confirm), kept separate from Thingforge so it can support much older iOS versions than the main app's iOS 27. A phone from the drawer becomes a printer camera.
+- **A small separate app, Thingforge Camera,** with its own App Store listing (Alex, 2026-12-14: a simple separate app is fine). It's kept apart from Thingforge so it can support much older iOS versions than the main app's iOS 27. A phone from the drawer becomes a printer camera.
 - **It serves MJPEG and snapshots** on the local network, behind a pairing token. It announces itself over Bonjour, so Thingforge finds it with no typing.
 - **It can register with Moonraker as a webcam** (`server.webcams.post_item`). Then Fluidd, Mainsail and Mobileraker see it too, so it's useful to everyone, not only Thingforge users.
 - **It owns its pixels,** so it can do what HomeKit cameras can't:
@@ -79,12 +79,12 @@ This also reaches older hardware, and a bigger App Store audience (Alex, 2026-12
   - it watches its thermal state.
 - **The pitch:** "Turn an old iPhone into a printer camera." The listing needs Alex's OK before it ships (Releases in `CLAUDE.md`).
 - **Its lowest iOS version** is set by what it needs (AVFoundation, Network.framework) and by which old iPhones we want to reach; pick it when the app is planned.
-- **One listing or two?** Alex would rather not need a second App Store listing. There are three ways to do this:
-  - **An App Clip of Thingforge,** which shares its listing. This doesn't fit: Apple says App Clips support the same devices as the full app, can't use Bonjour, can't run in the background, and are removed after a while unused.
-  - **One app with a low minimum iOS version and a limited shell** on older devices. It's possible, but every package (SlicerKit, ViewportKit, ForgeUI and the rest) would have to drop to that minimum and gate its iOS 27 code, and old phones would download the whole app. Not worth it now.
-  - **A small separate app.** The simplest, and what this plan assumes.
-
-  One thing is cheap to do now: keep WebcamKit's serving side free of iOS 27-only APIs, so every route stays open until the camera app is planned.
+- **Its icon is a variant of Thingforge's:** the anvil and spark, a small camera-lens mark over them, and a background tint of its own.
+  - `tools/icons/build.py` gets a variants table, so every icon is built from the same source layers plus a few settings: an overlay drawn by the script, colours, and the glow. There's no new art, and nothing is hand-edited.
+  - Each variant gets every output the main icon has: Icon Composer layers, light, dark and tinted (mono), the App Store icon, and the Android, web and GitHub icons.
+  - The same table makes the Gallery's own icon, and the alternate icons people can pick in an app's Settings (Light, Dark, Mono).
+- **Not an App Clip.** Apple says App Clips support the same devices as the full app, can't use Bonjour, can't run in the background, and are removed after a while unused. A low-minimum version of Thingforge itself would mean lowering every package and gating all its iOS 27 code.
+- **Cheap to do now:** keep WebcamKit's serving side free of iOS 27-only APIs, so the camera app can reuse it.
 
 ## Monitor mode, and HomeView
 - **Monitor mode:** an old iPad or iPhone becomes a dedicated print monitor. It shows the live camera, status and alerts, always on, and it can run timelapses for cameras the hub can't reach.

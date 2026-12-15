@@ -33,6 +33,8 @@ This spec is detailed on purpose, because it sets the standard. Once the kit and
 - **Tabs:** Browse · Scenes · Foundations · Rules, and Search in its own circle at the trailing end (`Tab(role: .search)`). It's the same shape as Thingforge's own tab bar, so the Gallery shows the shell in use.
 - **On iPad,** `.sidebarAdaptable` puts the tabs in a bar at the top that turns into a sidebar. In the sidebar, Browse lists its groups as sections (`TabSection`), so "Menus & pickers" is one tap away.
 - **On iPhone,** the bar minimizes as you scroll (`.tabBarMinimizeBehavior(.onScrollDown)`).
+- **Settings** opens from a gear in the toolbar, and from the bottom of the sidebar on iPad, as in Thingforge (D-33).
+- **Its icon** is a variant of the Thingforge icon, built by forge's `tools/icons/build.py` from the same layers, with Light, Dark and Mono alternates.
 - **The environment bar** sits in the tab bar's bottom accessory (`tabViewBottomAccessory`).
   - It's a compact capsule showing the current settings, for example "Dark · Thingforge · Ember · AX2".
   - It moves inline beside the minimized bar, and tapping it opens the Environment sheet.
@@ -69,6 +71,19 @@ This spec is detailed on purpose, because it sets the standard. Once the kit and
 - **Long-press a card** for a context menu with a larger live preview. It offers Pin, Copy Code, Open a Scene That Uses It, and Show Rules.
 - **When filters leave nothing,** the empty state says which filters are on and offers Clear Filters.
 
+## Settings
+A real Settings screen, built with the settings-form pattern, so it's also that pattern's best example.
+- **Appearance:** the Environment sheet's switches. Both read and write the same environment, so they never disagree.
+- **App Icon:** a grid of the Gallery's icons, with a check on the current one: Default, Light, Dark and Mono, plus any fun variants. It uses `setAlternateIconName`, and the icons come from forge's icon tool. Thingforge gets the same picker later.
+- **Developer,** duplicating the environment where that's handy:
+  - animation speed, and Slow;
+  - overlays: layout bounds, tap targets under 44 pt, safe areas;
+  - right to left, and pseudo-language;
+  - Reset Tips and Reset What's New;
+  - registry ids on cards;
+  - Export Contact Sheets.
+- **About:** the version; the registry's counts of entries, variants and states; the rules' version; and the licences.
+
 ## Search
 - On iPhone, the field sits at the bottom, where iOS 27 puts it for a search tab.
 - **Scopes:** All · Native · Kit · Scenes · Rules (`searchScopes`).
@@ -87,6 +102,11 @@ Tapping a card or a result opens its workbench.
   - On iPad, an inspector on the trailing side (`.inspector`).
   - On iPhone, a Controls sheet at a medium detent. You can keep touching the stage behind it (`presentationBackgroundInteraction`).
   - Each entry has its own controls, such as text length (Short, Long, Stress), item count, Show Image, Show Badge, and its own options.
+  - **Size controls,** on every entry where size matters:
+    - control size, from mini to extra large;
+    - width and height sliders whose range deliberately goes past sensible, to show how the piece breaks;
+    - padding and spacing;
+    - a Stress preset that breaks it on purpose, and Reset.
 - **Toolbar:**
   - Pin.
   - Compare: splits the stage into System beside Thingforge, or Light beside Dark.
@@ -110,7 +130,22 @@ Tapping a card or a result opens its workbench.
 
 ## Foundations
 - **Colour:** every colour role as a swatch in the current theme, appearance and contrast, with its contrast ratio against its usual background. Tap a swatch to see its value in every theme, appearance and contrast.
-- **Type:** the text styles at the current size, with a slider to scrub through all twelve sizes.
+- **Type:** the text styles at the current size, with a slider to scrub through all twelve sizes, and the **Type lab**:
+  - **What changes:**
+    - text style;
+    - point size, beyond Dynamic Type's steps;
+    - weight;
+    - width, from condensed to expanded;
+    - design: default, rounded, serif or monospaced;
+    - leading and tracking;
+    - case: upper or small caps;
+    - line limit and truncation;
+    - alignment;
+    - monospaced digits;
+    - font family: Apple's system families, and any font we license and bundle.
+  - **Where it applies:** everything, or only navigation and page titles, headers, body, captions, buttons or numbers.
+  - **Behaviours:** Dynamic Type limits, minimum scale, wrap or truncate, and a Bold Text preview.
+  - **Live everywhere:** overrides apply at once to every entry and scene, and a set of them can be saved into a complexion.
 - **Spacing and shapes:** our spacing steps. Corners are shown concentric with their containers (`ConcentricRectangle`), never as fixed radii.
 - **Symbols:**
   - the symbol language: each meaning, its symbol, its rendering modes and its effect, playing;
@@ -184,7 +219,7 @@ Every iOS 27 control we use, as Apple ships it, with its useful variants. A nati
 | iPad | Sidebar, inspector, popovers, keyboard shortcuts and the menu bar, pointer hover effects, window sizes |
 
 ## Starter patterns (0b)
-Eighteen families with about 70 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
+Nineteen families with about 80 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
 
 1. ★ **What's New and welcome sheets.**
    - **Variants:**
@@ -309,6 +344,21 @@ Eighteen families with about 70 variants. Each was chosen because a Thingforge p
 
     Siri's own interface is never redrawn: the cards are shown as Siri would hold them.
     - **Used by:** Siri, Spotlight, Shortcuts, Control Center.
+19. **Cards:**
+    - **kinds:**
+      - a model card: thumbnail, name, source, a fits-your-printer mark;
+      - a printer card: state, progress, a camera thumbnail;
+      - an editorial card: a big image and headline, which zooms into its page;
+      - a stat card;
+      - an action card;
+      - a media card with an overlay;
+      - a glass card over imagery;
+      - a card holding a few rows;
+      - a summary card, such as a slice summary.
+    - **sizes:** compact, regular, large, wide and full-bleed, in iPhone and iPad grids.
+    - **states:** loading (placeholders), selected, disabled, error and offline, with long text.
+    - **behaviour:** a context menu with a preview, zooming into a page, and pinning.
+    - **Used by:** Discover, Library, Printer, Search, and the Gallery's own Browse.
 
 ## The scenes (0b)
 Demo screens built only from kit pieces, with Thingforge sample data, live and interactive. Each one is also a UI-test flow in 0c.
