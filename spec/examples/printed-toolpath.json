@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "canvas": 64,
+  "layerHeight": 8,
+  "layers": [
+    { "top": 48, "bottom": 56, "segments": [[8, 56]] },
+    { "top": 40, "bottom": 48, "segments": [[52, 34], [30, 12]] },
+    { "top": 32, "bottom": 40, "segments": [[16, 28], [36, 48]] },
+    { "top": 24, "bottom": 32, "segments": [[44, 20]] }
+  ]
+}
