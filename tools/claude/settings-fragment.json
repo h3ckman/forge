@@ -56,7 +56,11 @@
     "ask": [
       "Edit(**/scripts/check.sh)",
       "Edit(**/scripts/check.repo.sh)",
-      "Edit(**/.githooks/**)"
+      "Edit(**/.githooks/**)",
+      "Bash(gh pr edit *skip-snapshots*)",
+      "Bash(gh pr create *skip-snapshots*)",
+      "Bash(gh issue edit *skip-snapshots*)",
+      "Bash(gh api *skip-snapshots*)"
     ],
     "deny": [
       "Edit(**/.claude/hooks/**)",
