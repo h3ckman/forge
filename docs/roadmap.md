@@ -75,6 +75,7 @@ Goal: a daily-driver app for printer control on iPhone and iPad, with projects i
 - [ ] **OctoPrint connector** (tier 1, for the beta; PR #13, #10, untested against a real OctoPrint): AppKeys, push socket, upload and start, job control
 - [ ] Discovery: Bonjour/mDNS for Moonraker, OctoPrint and PrusaLink; manual entry; QR
 - [ ] Spike S4 → `MoonrakerHost`: identify, API key/JWT auth, `printer.objects.subscribe`, reconnect/backoff, LAN ↔ Tailscale fallback
+- [ ] **Cameras from anywhere** ([plan](plans/camera-monitoring.md), [h3ckman/forge#141](https://github.com/h3ckman/forge/issues/141)): cameras as their own sources, linked to any printer. First Apple Home (HomeKit), printer hosts and MJPEG or snapshot addresses; the camera tile and live view, kit first; any linked camera in D-17's preflight
 - [ ] Printer tab: status, temps, progress, webcam (`server.webcams.list`), pause/resume/cancel, `printer.emergency_stop` (guarded), presets, jog/home, tunes (speed/flow/fan/PA/Z-adjust), macros list, console
 - [ ] Files: list, upload with checksum, print with preflight (D-17), delete
 - [ ] `ProjectFormat` (folder layout, `forge.json`, G-code header parsing) + `ProjectStore` (root resolution: chosen folder → iCloud container → on device; file coordination; bookmarks; SwiftData index). Adopt Alex's 3d Printing folder in place (projects, groups, and Unsorted inferred; nothing moved; `forge.json` only where Forge saves); read Cura/Orca G-code headers; import STL/3MF/G-code
@@ -198,7 +199,7 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 ## Phase 6: Stretch (pick by appetite)
 - [ ] Image-to-3D for decorative parts (TRELLIS.2 on a GPU box, or Meshy/Tripo API) + repair
 - [ ] OpenSCAD on device (WebAssembly or native with Manifold) so free-form SCAD renders without the hub
-- [ ] Failure detection (Moonraker-Obico or similar) with a webcam
+- [ ] Failure detection (Moonraker-Obico or similar) with a webcam: on the device and opt-in, for any camera that gives images we can keep ([camera plan](plans/camera-monitoring.md), "Later")
 - [ ] App Intents/Siri ("how's my print?", "preheat for PLA+"), widgets, Control Center pause, Apple Watch
 - [ ] AR 1:1 preview; iOS 27 object-tracking fit checks
 - [ ] Spoolman integration through Moonraker; maintenance reminders

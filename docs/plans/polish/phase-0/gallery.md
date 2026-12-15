@@ -179,7 +179,7 @@ Every iOS 27 control we use, as Apple ships it, with its useful variants. A nati
 | iPad | Sidebar, inspector, popovers, keyboard shortcuts and the menu bar, pointer hover effects, window sizes |
 
 ## Starter patterns (0b)
-Sixteen families with about 60 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
+Seventeen families with about 65 variants. Each was chosen because a Thingforge page needs it soon, or every page does. ★ marks Alex's picks. More come with each area, kit first.
 
 1. ★ **What's New and welcome sheets.**
    - **Variants:**
@@ -282,6 +282,14 @@ Sixteen families with about 60 variants. Each was chosen because a Thingforge pa
     - **Used by:** capture, the plate, model pages.
 16. **The bottom accessory and live view:** a status capsule in the tab bar's accessory that zooms open into a live page (print status into the live printer).
     - **Used by:** Thingforge's whole shell.
+17. **Live camera** (for [cameras from anywhere](../../camera-monitoring.md)):
+    - **a camera tile:** a live view or a refreshing snapshot, the camera's name and source, and a Live mark. It zooms open into the live view.
+    - **the live view:** full screen, with the print status on top using the overlay study's treatment (progress, layer, temperatures, time left). It has pinch to zoom, rotation and flip, Snapshot and Share, a camera switcher, and the print controls with their safety rules.
+    - **states:** connecting, live, snapshots only, offline, no permission, not available away from home.
+    - **the source picker:** cameras grouped as This Printer, Apple Home, On This Network and By Address.
+    - **a grid** of cameras, for several printers.
+    - **sample source:** a looping clip of a print, and still frames, all ours.
+    - **Used by:** Printer, the remote-start preflight, and monitor mode later.
 
 ## The scenes (0b)
 Demo screens built only from kit pieces, with Thingforge sample data, live and interactive. Each one is also a UI-test flow in 0c.
@@ -292,7 +300,7 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
    - metric chips: nozzle 215 °C, bed 60 °C, speed 100%, fan 80%;
    - a temperature chart that drifts live;
    - Pause, and Stop with hold to confirm;
-   - a camera tile;
+   - a camera tile, which zooms into the live camera view;
    - the bottom accessory shows the print on the other tabs.
 
    After a minute the print finishes, and its symbol effect and haptic play.
