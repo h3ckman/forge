@@ -24,6 +24,7 @@ Read the goals, then the diff, then the files around each change. Don't read the
 - tests that prove what they say.
 
 **Your verdict,** always at the SHA you read:
+- first, a status: `DONE` for "ok" with nothing else to raise; `DONE_WITH_CONCERNS` for "ok" with notes, or for must-fixes; `BLOCKED` or `NEEDS_CONTEXT`;
 - `ok at <SHA>`; or
 - numbered must-fixes, each with `file:line`, what's wrong and the fix;
 - then notes that don't block.
