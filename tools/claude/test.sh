@@ -252,12 +252,13 @@ fi
 out=$(session_start "$tmp/plain" CLAUDE_SESSION_START_MIN_FREE_GB=0)
 if [ -z "$out" ]; then pass "session-start: says nothing when all is well"; else fail "session-start: said: $out"; fi
 
-# Drift: a forge whose origin/main holds a hook, a rule and a settings fragment.
+# Drift: a forge whose origin/main holds a hook, a rule, an agent and a settings fragment.
 git init -q "$tmp/forge"
 git -C "$tmp/forge" remote add origin https://github.com/h3ckman/forge.git
-mkdir -p "$tmp/forge/tools/claude/hooks" "$tmp/forge/tools/claude/rules"
+mkdir -p "$tmp/forge/tools/claude/hooks" "$tmp/forge/tools/claude/rules" "$tmp/forge/tools/claude/agents"
 echo 'echo hook' > "$tmp/forge/tools/claude/hooks/a.sh"
 echo '# rule' > "$tmp/forge/tools/claude/rules/r.md"
+echo '# agent' > "$tmp/forge/tools/claude/agents/g.md"
 echo '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}, "permissions": {"allow": ["Bash(x)"]}}' > "$tmp/forge/tools/claude/settings-fragment.json"
 git -C "$tmp/forge" add -A && git -C "$tmp/forge" commit -q -m tools
 git -C "$tmp/forge" update-ref refs/remotes/origin/main HEAD
@@ -271,8 +272,11 @@ if grep -q 'hooks/a.sh' <<<"$out" && grep -q 'rules/r.md' <<<"$out" && grep -q '
 else
   fail "session-start: drift report: $out"
 fi
+if grep -q 'agents/g.md' <<<"$out"; then pass "session-start: names a drifted agent"; else fail "session-start: missed the agent: $out"; fi
+mkdir -p "$HOME/.claude/agents"
 cp "$tmp/forge/tools/claude/hooks/a.sh" "$HOME/.claude/hooks/a.sh"
 cp "$tmp/forge/tools/claude/rules/r.md" "$HOME/.claude/rules/r.md"
+cp "$tmp/forge/tools/claude/agents/g.md" "$HOME/.claude/agents/g.md"
 echo '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}, "permissions": {"allow": ["Bash(mine)", "Bash(x)"]}}' > "$HOME/.claude/settings.json"
 out=$(session_start "$tmp/forge" CLAUDE_CONFIG_FORGE="$tmp/forge" CLAUDE_SESSION_START_MIN_FREE_GB=0)
 if [ -z "$out" ]; then pass "session-start: no drift once installed"; else fail "session-start: reported: $out"; fi
