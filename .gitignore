@@ -25,5 +25,6 @@ __pycache__/
 design/*.zip
 ~$*
 
-# Claude Code: personal settings stay local; shared skills in .claude/skills are committed
+# Claude Code: personal settings and worktrees stay local; .claude/'s rules, agents, hooks and skills are committed
 .claude/settings.local.json
+.claude/worktrees/
