@@ -28,7 +28,7 @@ Every session has one role; it's how the session judges what's in its lane.
 Any role may split work whose pieces are truly separate (Alex, 2026-12-16): a **subagent** for a bounded piece that comes back this turn; a **sub-session** for a deliverable that outlives it.
 - Each piece gets its own files, its own brief and a way to check it; never split what is built or tested together.
 - The parent checks its helpers' results before reporting up.
-- Helpers inherit these rules and the parent's limits, `sandbox-and-commands.md` included.
+- Helpers inherit these rules and the parent's limits. A sub-session is titled by the naming rule; helper scripts follow `sandbox-and-commands.md` (in the worktree's `scripts/`, run as `./scripts/<name>.sh`, throwaway ones deleted before committing).
 - A sub-session starts only on a turn the user began; otherwise propose a card.
 
 ## Limits
