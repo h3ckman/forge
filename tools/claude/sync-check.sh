@@ -11,9 +11,11 @@
 # files in those folders are left alone and not listed. A repo is found by its GitHub remote,
 # whatever its folder is called.
 #
-# Usage: tools/claude/sync-check.sh [--check] [--to <folder>]
-#   --check        change nothing; list each copy as same, differs or missing
-#   --to <folder>  only this checkout or worktree, such as a worktree a session is working in
+# Usage: tools/claude/sync-check.sh [--check] [--no-check-script] [--to <folder>]
+#   --check            change nothing; list each copy as same, differs or missing
+#   --no-check-script  only the .claude/ copies: scripts/check.sh is neither written nor listed,
+#                      for a repo that doesn't use the repo check yet
+#   --to <folder>      only this checkout or worktree, such as a worktree a session is working in
 # Exit status: 0 when every copy matches (or was written), 1 when --check finds a difference,
 # 2 on a usage error.
 #
@@ -23,13 +25,15 @@
 
 set -u
 check=0
+check_script=1
 targets=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) check=1 ;;
-    --to) [ $# -ge 2 ] || { echo "usage: $0 [--check] [--to <folder>]" >&2; exit 2; }; targets+=("$2"); shift ;;
-    -h|--help) sed -n '3,18s/^# \{0,1\}//p' "$0"; exit 0 ;;
-    *) echo "usage: $0 [--check] [--to <folder>]" >&2; exit 2 ;;
+    --no-check-script) check_script=0 ;;
+    --to) [ $# -ge 2 ] || { echo "usage: $0 [--check] [--no-check-script] [--to <folder>]" >&2; exit 2; }; targets+=("$2"); shift ;;
+    -h|--help) sed -n '3,20s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    *) echo "usage: $0 [--check] [--no-check-script] [--to <folder>]" >&2; exit 2 ;;
   esac
   shift
 done
@@ -48,7 +52,7 @@ fi
 
 # Pairs of "<source under tools/claude>|<copy under the repo>", one per line.
 kit_files() {
-  echo "check.sh|scripts/check.sh"
+  [ "$check_script" = 1 ] && echo "check.sh|scripts/check.sh"
   [ "$1" = forge ] && return
   (
     cd "$kit" || exit

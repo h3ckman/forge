@@ -573,6 +573,25 @@ else
   fail "sync-check: forge gets no .claude/ copies (exit $got): $(cat "$tmp/sync-forge")"
 fi
 
+# --no-check-script: a repo without the repo check gets the kit, and no scripts/check.sh.
+git init -q "$tmp/sk"
+git -C "$tmp/sk" remote add origin https://github.com/h3ckman/SlicerKit.git
+"$sync" --no-check-script --to "$tmp/sk" > "$tmp/sync-sk" 2>&1
+got=$?
+if [ "$got" = 0 ] && [ -f "$tmp/sk/.claude/rules/coordinating-sessions.md" ] && [ -x "$tmp/sk/.claude/hooks/guard-bash.sh" ] \
+   && [ ! -e "$tmp/sk/scripts/check.sh" ] && ! grep -q 'scripts/check.sh' "$tmp/sync-sk"; then
+  pass "sync-check: --no-check-script writes the kit and no scripts/check.sh"
+else
+  fail "sync-check: --no-check-script writes the kit and no scripts/check.sh (exit $got): $(cat "$tmp/sync-sk")"
+fi
+"$sync" --check --no-check-script --to "$tmp/sk" > "$tmp/sync-sk" 2>&1
+got=$?
+if [ "$got" = 0 ] && ! grep -q 'scripts/check.sh' "$tmp/sync-sk" && ! grep -qv '^same ' "$tmp/sync-sk"; then
+  pass "sync-check: --check --no-check-script ignores a missing scripts/check.sh"
+else
+  fail "sync-check: --check --no-check-script ignores a missing scripts/check.sh (exit $got): $(cat "$tmp/sync-sk")"
+fi
+
 if [ "$failed" -ne 0 ]; then
   echo "test.sh: failed"
   exit 1
