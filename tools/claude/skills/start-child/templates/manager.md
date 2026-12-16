@@ -10,6 +10,7 @@ Read first: the repo's `CLAUDE.md`, `~/.claude/rules/coordinating-sessions.md` (
 - **Acceptance criteria:**
   - [ ] {{criterion}}
 - **The plan:** {{plan path}}. Its steps, files and checks are the children's sub-plans.
+- **This wave:** {{its mantra, in a line}}. Don't: {{its don'ts}}. Every child's brief restates both.
 - **Decided already:** {{Alex's calls, linked}}. **Still Alex's:** {{…}}
 
 ## Where you work
@@ -38,6 +39,7 @@ Read first: the repo's `CLAUDE.md`, `~/.claude/rules/coordinating-sessions.md` (
 
 ## Build slots and limits
 - **Build slots:** {{n}}, granted by the director. At most 2 sessions build at once across the family, with 20 GB free.
+- **Snapshots:** each child re-records only what it touches; the full matrix runs in CI once. Skipping a run needs Alex's OK, asked through the director (`start-child`, step 5).
 - **Limits** (`coordinating-sessions.md`): 12 live sessions per family (idle ones too), three levels below the director, 4 child sessions working at once per session (children kept open while idle don't count), and 6 subagents at once. Ask the director for more.
 - Check usage (`get_usage`) before a wave of starts.
 

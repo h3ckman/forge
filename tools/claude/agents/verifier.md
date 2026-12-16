@@ -18,6 +18,7 @@ You're a **Verifier**, as in the Roles table of `~/.claude/rules/coordinating-se
 - A check you can't run is "not run", with the reason. It's never a pass.
 
 **Your report,** at the SHA:
+- first, a status: `DONE` when every check ran and passed (pending ones aside); `DONE_WITH_CONCERNS` when any failed or was not run, listing each; `BLOCKED` or `NEEDS_CONTEXT`;
 - each check by its number: the command, pass, fail or not run, and the short output that proves it (the full log's path in `$TMPDIR`);
 - then the failures, each with the file, the line, the command and its output, so the owner can fix it.
 
