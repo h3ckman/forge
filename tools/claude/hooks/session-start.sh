@@ -38,7 +38,7 @@ finish() {
 
 free_kb=$(df -k . 2>/dev/null | awk 'NR==2 {print $4}')
 if [ -n "$free_kb" ] && [ "$free_kb" -lt $((min_free_gb * 1024 * 1024)) ]; then
-  warn "Disk: only $((free_kb / 1024 / 1024)) GB free; guard-bash refuses builds under 20 GB. Tell the coordinator, which archives merged worktrees; don't delete anything yourself."
+  warn "Disk: only $((free_kb / 1024 / 1024)) GB free; guard-bash refuses builds under 20 GB. Tell the director, which archives merged worktrees; don't delete anything yourself."
 fi
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) || finish

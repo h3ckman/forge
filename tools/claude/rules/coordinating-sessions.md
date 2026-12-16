@@ -31,6 +31,7 @@ It has no brief, because Alex directs it.
 - **It delegates tasks, not judgment.** Architecture, scope and the plan stay with the director and Alex. A child that finds the plan wrong stops and asks; it doesn't redesign on its own.
 - **It decides small things itself:** anything reversible and covered by the docs and decisions, noted where it's decided. Real decisions go to Alex in one short list, each with a recommendation: design picks, and the Ask Alex items in each repo's CLAUDE.md.
 - **It never builds features or does a child's work.** It waits for children instead.
+- **It keeps every child open,** finished ones included, until it says it's OK to archive, and archives only then (Alex, 2026-12-16); auto-archive still applies to a session whose own PR merges.
 - **It doesn't poll or hover.** It starts children with `wake_when_done`, does other coordination meanwhile, and acts when a child's turn ends or it sends a message.
 - **Its sessions start on Alex's turns only.** On any other turn it proposes a card.
 
@@ -149,12 +150,12 @@ Run the `child-handback` skill every time a child's turn ends or it messages. In
 - **After the merge:**
   - close the issue with its outcome;
   - tick the plan and roadmap;
-  - archive the child, with Alex's OK or by auto-archive;
+  - keep every child open, finished ones included, until the director says it's OK to archive, and archive only then (Alex, 2026-12-16); auto-archive still applies to a session whose own PR merges;
   - delete its merged branch, and put its worktree on the wave's clean-up list;
   - retarget anything stacked on it.
 
 ## Auto-archive
-Alex keeps "auto-archive after PR merge" on: the app archives a session as soon as its PR merges, and messages to an archived session aren't delivered. Otherwise, every child stays open until the director says it's OK to archive it (Alex, 2026-12-16).
+Alex keeps "auto-archive after PR merge" on: the app archives a session as soon as its PR merges, and messages to an archived session aren't delivered. Otherwise a child stays open until the director says it's OK to archive it ("The director").
 - **A child with work after its merge** is told so in its brief. Before it merges, it sends its parent its report and what comes next, so nothing it knows is lost when it's archived.
 - **The parent unarchives it** (`unarchive_session`) when it has more to do, then sends the next step. A message that comes back "archived" means exactly this: unarchive, then send it again.
 - **A child that starts sessions of its own** tells them the same, since each one is archived when its own PR merges.
