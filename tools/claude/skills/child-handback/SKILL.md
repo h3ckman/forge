@@ -9,12 +9,17 @@ A child's report is a claim. This checks it, by what the child's role hands back
 
 ## 1. Read what came back
 - Read the note or message, then the child's last turns: `list_events` with its session id, about 20 messages.
-- Sort it into one of:
-  - **done**
-  - **checkpoint**
-  - **question**
-  - **blocked**
-  - **failed or drifting**
+- Sort it by the status word it starts with (`start-child`, "How children report"):
+
+  | Status | Sort it as |
+  |---|---|
+  | `DONE` | done, or a checkpoint if its brief names one there |
+  | `DONE_WITH_CONCERNS` | done, but read the concerns first: each is a question, a fix or a follow-up |
+  | `NEEDS_CONTEXT` | a question |
+  | `BLOCKED` | blocked |
+  | none, an error, or work outside its brief | failed or drifting |
+
+  A report with no status word, or over 15 lines with nothing linked, goes back for one. It doesn't count as a fix round.
 - **Question or blocked:** answer it from the docs and decisions with `SendMessage` to its `local_…` id, or add it to Alex's list. Stop here.
 - **Failed or drifting:** go to step 6.
 - **Done or checkpoint:** find the child's role in its title, and check that it handed back what its role owes:
@@ -23,7 +28,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
   |---|---|---|
   | Engineer | a pushed diff with tests | the SHA from `git ls-remote --heads origin <branch>` matches the report; the tests it names exist and ran (step 2) |
   | Reviewer | a verdict at a SHA | "ok at <SHA>", or numbered must-fixes with `file:line`; the SHA is the branch's head, or the commits since are reviewed too |
-  | Verifier | evidence for each check | every check in its brief has its number, command, result (pass, fail, not run or pending) and output; it fixed nothing |
+  | Verifier | evidence for each check | every check in its brief has its number, command, result (pass, fail, not run or pending) and output; each ran in that turn, at the SHA you'll merge, or it doesn't count; it fixed nothing |
   | Researcher | a report path with sources | the report is at that path; each fact has a source (a URL, or a path with a line); the gaps are named |
   | Manager | the integration state | the integration branch's SHA, what merged in, each check's result at that SHA, the reviewer's and verifier's verdicts, what's open |
 
@@ -48,6 +53,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - **UI:** look at the screenshots or snapshots yourself, in the PR's images or with the Simulator tools. Check light and dark, compact and expanded, and large text where the screen changes.
 - **Docs:** the repo's docs check passes on the branch, and the plan, roadmap and status lines are updated.
 - **Tracking:** the issue has the report or a progress note.
+- **Rulings:** every `Ruling: what — why — cost if wrong` line the child wrote on the issue is listed again in its report. Read each one: accept it, or make it a fix. One that changes the goal, the plan or another session's files goes to your own parent.
 
 ## 3. Review the code
 - Run the `code-review` skill on the PR at medium. Use high for risky areas: concurrency, file writes, printer control, anything security-related.
@@ -56,7 +62,8 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - Distrust tests the child wrote for its own code. Check that they cover the cases that matter.
 
 ## 4. Decide
-- **Fixes needed:** send them back to the same child with `SendMessage`, numbered and specific. Wait for its next hand-back and run this skill again.
+- **Fixes needed:** send them back to the same child with `SendMessage`, numbered and specific, and say which round it is. Wait for its next hand-back and run this skill again.
+- **At most 3 fix rounds** to one child. After the third, send no fourth. Either rule on what's left yourself (a Ruling line on the issue), take it to your own parent (the director takes it to Alex), or, if the child is stuck, go to step 6.
 - **A checkpoint, or a change people will see:** tell Alex in a few lines:
   - what changed;
   - what to run or look at;

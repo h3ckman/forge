@@ -43,10 +43,19 @@ Every child has one before it starts. In Forge repos, use the `track-work` skill
 ## 5. Write the brief
 - Copy the role's template and fill in every `{{…}}` from steps 2–4 and the plan. Leave out a line that doesn't apply rather than writing "n/a".
 - Check that no `{{` is left.
+- Keep the template's report rules (below, "How children report"): the status word, Ruling lines and the fix-round cap, and for a verifier the evidence rule.
 - The brief follows "The brief" in `coordinating-sessions.md`, opens with **Your role**, and points at its sub-plan.
 - **Save it with the Write tool, never the shell,** to `~/.claude/briefs/<family>/<role>-<keyword>.md`. The sandbox refuses shell writes in `~/.claude` on purpose.
 
-## 6. Pick the model and effort
+## 6. Check it as the child would
+The child can't ask what a brief meant, so test that it doesn't need to. Give a subagent (the `researcher` agent) only the brief's path, and ask it to read the brief as the child, unable to ask anything, and to list:
+- each step it couldn't start without asking;
+- each path, branch, SHA, session id or command it can't find or run as written;
+- anything that contradicts itself, the plan or the rules.
+
+Fix the brief and save it again. Repeat until the list is empty, or put what's left in the brief as an open question.
+
+## 7. Pick the model and effort
 From the defaults in `coordinating-sessions.md`:
 
 | Role | `model` | `effort` |
@@ -58,12 +67,12 @@ From the defaults in `coordinating-sessions.md`:
 
 Max only when Alex asks. The child runs in your permission mode; never raise it.
 
-## 7. Start it, or propose a card
+## 8. Start it, or propose a card
 **Only on a turn Alex began** (his own message, not a side-sessions event or another session's message), start it with `start_session`:
 - `initiation`: `"user_asked"`; `context`: `"fresh"`; `title`: the title; `name`: a short slug of it;
 - `prompt`: "Your brief is `~/.claude/briefs/<family>/<file>`. Read it first with the Read tool, then do what it says.", plus the start SHA and anything that changed since you wrote it;
 - `background`: the effort in two sentences, the parent's name and id, and the issue;
-- `model` and `effort` from step 6;
+- `model` and `effort` from step 7;
 - `use_worktree`: `true` for a manager, an engineer and a verifier; a reviewer gets its own too when it must check out a branch; a researcher shares the checkout (`false`);
 - `wake_when_done`: `true`.
 
@@ -71,13 +80,13 @@ Then check the title with `get_session` and fix it with `set_session_title` if i
 
 **On any other turn the app refuses a start.** Propose it instead with `start_session` and `initiation: "own_initiative"`, with the same prompt, background, model and effort. Say plainly that a card is waiting for Alex to start it, and tell your parent.
 
-## 8. Tell the director
+## 9. Tell the director
 - A manager tells the director with `SendMessage`: the title, the session id, the brief's path and the issue.
 - Note the start on the issue (`track.py note`), and keep the effort's issue current.
 - Then do other work. The app wakes you when the child's turn ends; run `child-handback` then.
 
 ## Dry run
-`/start-child --dry-run <role> <keyword>` does steps 1, 3, 5 and 6 and starts nothing:
+`/start-child --dry-run <role> <keyword>` does steps 1, 3, 5, 6 and 7 and starts nothing:
 - the brief goes to `$TMPDIR/start-child/<role>-<keyword>.md` (Write tool), with made-up facts marked as samples;
 - it prints the title, model, effort and the `start_session` call it would make;
 - it opens no issue and sends no message.
@@ -86,3 +95,18 @@ To test the limits, a dry run may take pretend counts in place of the live ones:
 - stops with `--sessions 12`, or with `--level 3`, and names the limit;
 - stops with `--children 4 --idle 0`: 4 children working;
 - goes on with `--children 4 --idle 2`: only 2 are working.
+
+## How children report
+Every template asks for these, and `child-handback` checks them.
+- **A status word first,** in a message under 15 lines that links the full report (on the issue, the PR or a notes file):
+
+  | Status | Means |
+  |---|---|
+  | `DONE` | Every box is ticked, and the checks pass |
+  | `DONE_WITH_CONCERNS` | Done, with doubts the parent should read first, listed right after the status |
+  | `BLOCKED` | Can't go on: what blocks it, and what would unblock it |
+  | `NEEDS_CONTEXT` | A question the brief doesn't answer, with the child's best guess |
+
+- **Ruling lines:** when a child decides something its brief left open, it writes `Ruling: what — why — cost if wrong` on the issue, and lists every Ruling again in its final report. A parent writes its own the same way.
+- **At most 3 fix rounds** from a parent to one child. After the third, the parent rules on what's left (a Ruling line), takes it to its own parent, or replaces the child (`child-handback`, step 6).
+- **A verifier's evidence** counts only from a run it did itself, at the SHA it reports, in the same turn. An earlier run, another session's output or a report is no evidence.

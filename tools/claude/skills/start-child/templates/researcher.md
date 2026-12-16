@@ -25,7 +25,8 @@ You may hand a bounded sub-question to a `researcher` subagent. You own its answ
 ## The report
 - **Where it goes:** {{"`<notes folder>/<name>.md`, written with the Write tool" or "the message to your parent"}}.
 - **What's in it:** the answer first, as a short list of facts; a source for each (a URL, or a path with a line); what you couldn't confirm, and how sure you are. At most {{length}}.
-- Then tell your parent with `SendMessage` (`to` = `{{parent id}}`): the answer in a few lines, and the report's path.
+- Then tell your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines: first a status (`DONE`, `DONE_WITH_CONCERNS` when an answer rests on weak sources, `BLOCKED` or `NEEDS_CONTEXT`), then the answer in a few lines, and the report's path.
+- Where you had to narrow or read the question, say so as a Ruling line: `Ruling: what — why — cost if wrong`.
 
 ---
 This brief is `~/.claude/briefs/{{family}}/{{file}}`. If you edit it, use the Write or Edit tool, never the shell: the sandbox refuses shell writes in `~/.claude` on purpose.

@@ -33,6 +33,7 @@ Done means every box is ticked, or named in your report as not done.
 
 - **Builds and tests** run as plain one-line commands, long ones in the background (`sandbox-and-commands.md`). Build slot: {{granted by your parent, or "none: don't build"}}. CI budget: {{…}}.
 - **Refresh points:** after each push. Check for a message from your parent before you start the next step.
+- **Rulings:** when you decide something this brief leaves open, write `Ruling: what — why — cost if wrong` on {{issue}}. If it changes the goal or another session's files, ask instead (`NEEDS_CONTEXT`).
 
 ## Helpers
 You may split your work when the pieces are truly separate (`coordinating-sessions.md`, "Splitting the work"):
@@ -46,12 +47,16 @@ One writer per file. You own your helpers' results and check them before you rep
 2. `./scripts/check.sh` passes, and so does the docs check.
 3. A docs pass over what you touched: status lines, links, related docs.
 4. Your report on {{issue}}{{and the PR body}}.
-5. Report to your parent with `SendMessage` (`to` = `{{parent id}}`), linking rather than pasting:
+5. Report to your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines that link the full report rather than paste it:
+   - first, a status: `DONE`, `DONE_WITH_CONCERNS` (your doubts come next), `BLOCKED` (what blocks you, and what would unblock it) or `NEEDS_CONTEXT` (your question, and your best guess);
    - the branch and its pushed SHA, from `ls-remote`;
    - what changed, by file or folder;
    - each check, with its command and result;
+   - every Ruling line, again;
    - what's not done, and why;
    - anything for another session or for Alex.
+
+Fixes come back to you as numbered lists, at most 3 rounds. Report each round the same way.
 
 After the merge: {{"nothing more; your session may be archived" or "work left: send your report and the next step before it merges"}}.
 
