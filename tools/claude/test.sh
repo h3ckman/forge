@@ -449,10 +449,12 @@ chmod -x "$tmp/ios/.claude/hooks/guard-bash.sh"
 sync_case "--check sees a hook without its executable bit" 1 'grep -q "^differs  forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out"' --check
 echo changed >> "$tmp/ios/.claude/rules/plan-and-docs-passes.md"
 sync_case "--check sees a changed rule" 1 'grep -q "^differs  forge-ios  .claude/rules/plan-and-docs-passes.md" "$tmp/sync-out"' --check
-if "$sync" --check --to "$here/../.." | grep -q '\.claude/'; then
-  fail "sync-check: forge gets no .claude/ copies (it links to tools/claude/)"
-else
+"$sync" --check --to "$here/../.." > "$tmp/sync-forge" 2>&1
+got=$?
+if [ "$got" = 0 ] && grep -q '^same     forge  scripts/check.sh$' "$tmp/sync-forge" && ! grep -q '\.claude/' "$tmp/sync-forge"; then
   pass "sync-check: forge gets no .claude/ copies (it links to tools/claude/)"
+else
+  fail "sync-check: forge gets no .claude/ copies (exit $got): $(cat "$tmp/sync-forge")"
 fi
 
 if [ "$failed" -ne 0 ]; then
