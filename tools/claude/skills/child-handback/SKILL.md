@@ -1,6 +1,6 @@
 ---
 name: child-handback
-description: Check a child session's work when it comes back to its parent (the director or a manager), before telling Alex anything or merging. Use in the parent session every time a child's turn ends (a side-sessions event or note) or a child sends a message saying it's done, at a checkpoint, blocked or failing.
+description: Check a child session's work when it comes back to its parent (the director or a manager), before telling Alex anything or merging. Use in the parent session every time a child's turn ends (a side-sessions event or note) or a child sends a message saying it's done, at a checkpoint, blocked or failing; and when a child is stuck or drifting, or a message to one comes back archived.
 ---
 
 # Child hand-back
@@ -62,7 +62,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - Distrust tests the child wrote for its own code. Check that they cover the cases that matter.
 
 ## 4. Decide
-- **Fixes needed:** send them back to the same child with `SendMessage`, numbered and specific, and say which round it is. Wait for its next hand-back and run this skill again.
+- **Fixes needed:** send them back to the same child with `SendMessage`, numbered and specific, and say which round it is. It has the context: don't fix them yourself or start a new session for them. Wait for its next hand-back and run this skill again.
 - **At most 3 fix rounds** to one child. After the third, send no fourth. Either rule on what's left yourself (a Ruling line on the issue), take it to your own parent (the director takes it to Alex), or, if the child is stuck, go to step 6.
 - **A checkpoint, or a change people will see:** tell Alex in a few lines:
   - what changed;
@@ -83,7 +83,14 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - Check the next nightly or full run on `main`.
 
 ## 6. Stuck, failing or drifting
-- Read its transcript and what it left behind: commits, worktree state, the PR.
+- **What counts:** a child ends on an error, repeats the same failure three times, wanders outside its folders or scope, or still has must-fixes after 3 rounds.
+- **First, read it:** its transcript (`list_events`) and what it left behind: commits, worktree state, the PR.
 - **One clear cause:** steer it with one specific message.
-- **Otherwise:** stop it (`stop_session`) and start a fresh session. Its brief says what was tried, what failed and what's left in the worktree.
-- Never run the same work in two sessions.
+- **Otherwise:** stop it (`stop_session`) and start a fresh session (`start-child`). Its brief says what was tried, what failed and what's left in the worktree.
+- **Never run the same work in two sessions.**
+
+## Auto-archive
+Alex keeps "auto-archive after PR merge" on: the app archives a session as soon as its PR merges, and messages to an archived session aren't delivered. Otherwise a child stays open until the director says it's OK to archive it (step 5).
+- **A child with work after its merge** is told so in its brief. Before it merges, it sends its parent its report and what comes next, so nothing it knows is lost when it's archived.
+- **The parent unarchives it** (`unarchive_session`) when it has more to do, then sends the next step. A message that comes back "archived" means exactly this: unarchive, then send it again.
+- **A child that starts sessions of its own** tells them the same, since each one is archived when its own PR merges.
