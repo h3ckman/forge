@@ -1,6 +1,6 @@
 ---
 name: start-child
-description: Use in the director or a manager whenever it hands a deliverable to a new child session (a manager, engineer, reviewer, verifier or researcher), and for a parent's standing rules - the director's job, writing a brief, who owns what, refresh points and tracking. --dry-run writes a sample brief to $TMPDIR and starts nothing.
+description: Use in the director or a manager whenever it hands a deliverable to a new child session (a manager, engineer, architect, reviewer, verifier or researcher), and for a parent's standing rules - the director's job, writing a brief, who owns what, refresh points and tracking. --dry-run writes a sample brief to $TMPDIR and starts nothing.
 argument-hint: "[--dry-run] <role> <keyword> [keyword]"
 ---
 
@@ -8,9 +8,13 @@ argument-hint: "[--dry-run] <role> <keyword> [keyword]"
 
 Starts one child session the way the roles in `~/.claude/rules/coordinating-sessions.md` need: a role-first title, a brief from the role's template, the role's model and effort, and the limits checked first. Do the steps in order, and stop where a step says so. After the steps come the rules a parent keeps while its children work.
 
-**Roles:** `manager`, `engineer`, `reviewer`, `verifier` and `researcher`, one template each in [`templates/`](templates/). There's no director template: the director has no brief, because Alex directs it (below, "The director and managers").
+**Roles:** `manager`, `engineer`, `architect`, `reviewer`, `verifier` and `researcher`, one template each in [`templates/`](templates/). There's no director template: the director has no brief, because Alex directs it (below, "The director and managers").
 
-For a bounded piece whose result comes back in the same turn, use a subagent instead (the `reviewer`, `researcher` and `verifier` agents, or the general-purpose one for an engineer's disjoint files). This skill is for a deliverable of its own that outlives your turn.
+For a bounded piece whose result comes back in the same turn, use a subagent instead: the `engineer`, `architect`, `reviewer`, `verifier` and `researcher` agents. Each but the researcher runs in a worktree of its own, behind `hooks/agent-guard.sh`, and needs one line in its dispatch, on a line of its own, or it stops and asks:
+- `Base: origin/<branch>` for an engineer or architect, which branch from it, commit, and return the branch: you merge it, or push it with `git push origin <branch>:refs/heads/<type>/<name>` and open the PR;
+- `At: <full sha>` for a reviewer or verifier, which check that SHA out and report on it.
+
+This skill is for a deliverable of its own that outlives your turn.
 
 ## 1. Check the limits
 Before you start or propose anything:
@@ -24,18 +28,19 @@ Before you start or propose anything:
   | 4 child sessions working at once per session | this session already has 4 children whose `state` is `working` or `needs_input`; children kept open after their turn (`idle` or `unread`) don't count |
   | 2 sessions building at once, with 20 GB free | the child builds, and 2 others build or `df -h ~` shows under 20 GB |
 
+- The fifth limit, 6 subagents at once per session, is about subagents, not sessions; step 6 uses one, so count it.
 - **If a start breaks a limit, stop.** Say which limit, with the count, and ask your parent (the director asks Alex). Start nothing and propose nothing.
 - **Check usage** (`get_usage`). When the 5-hour or weekly limit is close, start nothing and tell Alex.
 
 ## 2. Check the facts today
 A child knows only its brief, so the brief is written from facts checked now, never from memory:
-- `git fetch origin`, then the base's head: `git log -1 --oneline origin/<base>`;
+- `git fetch origin`, then the base's head: `git log -1 --oneline origin/<base>`. An architect's or engineer's brief names its base on a `Base: origin/<branch>` line, and a reviewer's or verifier's names its SHA on an `At: <full sha>` line; check that branch or SHA exists like any other;
 - `git worktree list`, and `git -C <worktree> status -sb` for any worktree the child continues: uncommitted or unpushed work, and how far behind its base it is;
 - the PR and its CI, if there is one: `gh pr view <N>` and `gh pr checks <N>`;
 - the free disk, for a child that builds.
 
 ## 3. Title it
-`<Role> · <keyword>`, with the role from the fixed list (Director, Manager, Engineer, Reviewer, Verifier, Researcher) and a keyword or two: `Engineer · Moves`, `Reviewer · Conventions`. No issue number, effort letter or branch. The title must not match a live session in the family.
+`<Role> · <keyword>`, with the child's role (Manager, Engineer, Architect, Reviewer, Verifier or Researcher; Director is the root's alone) and a keyword or two: `Engineer · Moves`, `Reviewer · Conventions`. No issue number, effort letter or branch. The title must not match a live session in the family.
 
 ## 4. Find or open the tracking issue
 Every child has one, opened or found before it starts. In Forge repos, use the `track-work` skill and `~/Development/forge/tools/github/track.py` (with the sandbox off, since it calls `gh`). A child that works under its parent's issue says so in its brief.
@@ -52,7 +57,7 @@ Every child has one, opened or found before it starts. In Forge repos, use the `
   - **points at its sub-plan** in forge `docs/plans/` (Alex, 2026-12-15), where the steps, files and checks are written out, and restates the wave's mantra and its don'ts;
   - lists the steps in order, with the tests and how to run them here: builds and tests as plain commands in the background (`sandbox-and-commands.md`), the Terminal tab only when one can't run that way; the snapshot pictures and the browser tools for UI, and the Simulator panel tools only when the brief asks, since their first use asks Alex;
   - names the folders the child owns, the CI budget, and what goes through its parent;
-  - says how to finish: a self-review of its diff (the `code-review` skill at medium) with what it finds fixed; the repo's `./scripts/check.sh` passing (`check-before-stop` runs it too); the report on its issue and the PR body; and a short message to its parent ("How children report", below);
+  - says how to finish: a self-review of its diff (the `code-review` skill at medium) with what it finds fixed; the repo's `./scripts/check.sh` passing (`check-before-stop` runs it too); the report on its issue and the PR body; and a short message to its parent ("How children report", below). A reviewer, verifier or researcher changes no files, so its brief skips the self-review, `check.sh` and the PR body, and keeps the report;
   - says whether the child has work left after its PR merges (part B of a rollout, a second PR). If it does, see `child-handback`, "Auto-archive".
 - **Its working folder is its own worktree** (`cwd`, or its own worktree at start), so it never needs `cd` into another repo or worktree. **A brief never asks a child to work in a second worktree or repo.** That work gets its own session: Terminal-panel commands run outside the sandbox and ask Alex every time.
 - **Snapshot tests** (Alex, 2026-12-15):
@@ -73,13 +78,14 @@ The defaults per role (Alex, 2026-12-16):
 
 | Role | `model` | `effort` |
 |---|---|---|
-| Manager | leave it out (the parent's own) | as Alex set for the wave |
+| Manager | leave it out (the parent's own) | as Alex set for the wave, in his words or the director's plan; if neither says, leave it out (the parent's own) |
 | Engineer | leave it out when you run on the default (Opus); otherwise the Opus id | `medium`; `high` for risky work: concurrency, file writes, printer control, security |
 | Reviewer | as for an engineer | `medium`; `high` for a gate or a release |
+| Architect | leave it out when you run on the default (Opus); otherwise the Opus id | `high` |
 | Verifier, Researcher | the Sonnet id from the app's model picker | `medium` |
 
 - Max only when Alex asks. To change a running child's model or effort, use `set_session_model` and `set_session_effort`.
-- **Read-only or mechanical work** (surveys, audits, link and docs checks) shares the checkout.
+- **Read-only or mechanical work** (surveys, audits, link and docs checks) shares the checkout. Two exceptions get their own worktree (step 8): a verifier, which builds and checks out branches, and an architect, which writes its plan on a branch of its own.
 - **Permission mode:** a child runs in its parent's exact mode (Alex, 2026-12-15); never raise it. Sessions in different modes don't get each other's messages without Alex's approval (on 2026-12-15 none of the director's messages reached sessions in another mode). If Alex moves a child to another mode, tell him its messages will then wait for his approval. Plan mode is the one exception, for a child whose approach Alex should approve before it builds.
 - **Refusals carry over:** never ask a child to do what was refused to you or Alex. Steps only Alex takes stay with Alex in every mode.
 
@@ -89,12 +95,12 @@ The defaults per role (Alex, 2026-12-16):
 - `prompt`: "Your brief is `~/.claude/briefs/<family>/<file>`. Read it first with the Read tool, then do what it says.", plus the start SHA and anything that changed since you wrote it;
 - `background`: the effort in two sentences, the parent's name and id, and the issue;
 - `model` and `effort` from step 7;
-- `use_worktree`: `true` for a manager, an engineer and a verifier; a reviewer gets its own too when it must check out a branch; a researcher shares the checkout (`false`);
+- `use_worktree`: `true` for a manager, an engineer, an architect and a verifier; a reviewer and a researcher share the checkout (`false`), and a reviewer reads at its SHA there without switching;
 - `wake_when_done`: `true`.
 
 Then check the title with `get_session` and fix it with `set_session_title` if it differs. Rename it when its task changes.
 
-**On any other turn the app refuses a start.** Propose it instead with `start_session` and `initiation: "own_initiative"`, with the same prompt, background, model and effort. Say plainly that a card is waiting for Alex to start it, and tell your parent.
+**On any other turn the app refuses a start.** Propose it instead with `start_session` and `initiation: "own_initiative"`, with the same title, name, prompt, background, model, effort and `use_worktree`, and without `wake_when_done`, which a card doesn't take. Say plainly that a card is waiting for Alex to start it, and tell your parent.
 
 ## 9. Tell the director
 - A manager tells the director with `SendMessage`: the title, the session id, the brief's path and the issue.
@@ -143,7 +149,7 @@ Every template asks for these, and `child-handback` checks them.
   | Status | Means |
   |---|---|
   | `DONE` | Every box is ticked, and the checks pass |
-  | `DONE_WITH_CONCERNS` | Done, with doubts the parent should read first, listed right after the status |
+  | `DONE_WITH_CONCERNS` | Done, with doubts the parent should read first, listed right after the status. From a reviewer, notes or must-fixes; from a verifier, checks that failed or weren't run |
   | `BLOCKED` | Can't go on: what blocks it, and what would unblock it |
   | `NEEDS_CONTEXT` | A question the brief doesn't answer, with the child's best guess |
 
@@ -152,9 +158,10 @@ Every template asks for these, and `child-handback` checks them.
 - **A verifier's evidence** counts only from a run it did itself, at the SHA it reports, in the same turn. An earlier run, another session's output or a report is no evidence.
 
 ## Dry run
-`/start-child --dry-run <role> <keyword>` does steps 1, 3, 5, 6 and 7 and starts nothing:
+`/start-child --dry-run <role> <keyword>` does steps 1, 3, 5 and 7 and starts nothing:
+- it skips `get_usage` in step 1 and the subagent in step 6, since nothing will run;
 - the brief goes to `$TMPDIR/start-child/<role>-<keyword>.md` (Write tool), with made-up facts marked as samples;
-- it prints the title, model, effort and the `start_session` call it would make;
+- it prints the title, model, effort and the `start_session` call it would make; where the model picker isn't at hand, it prints the alias (`sonnet`) in place of the Sonnet id;
 - it opens no issue and sends no message.
 
 To test the limits, a dry run may take pretend counts in place of the live ones: `--sessions <n>` (live in the family), `--level <n>` (this session's levels below the director), `--children <n>` (this session's live children) and `--idle <n>` (how many of them are idle or unread). Step 1 then:

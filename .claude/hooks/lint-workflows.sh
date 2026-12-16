@@ -1,0 +1,1 @@
+../../tools/claude/hooks/lint-workflows.sh

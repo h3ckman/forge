@@ -1,0 +1,1 @@
+../../tools/claude/rules/plan-and-docs-passes.md

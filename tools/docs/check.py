@@ -17,6 +17,11 @@ Warn (exit 0 unless --strict):
   drift       a doc calls a decision "proposed" after the decision itself says otherwise
   readme      the README has a status line (a README says what the thing is and how to use it; progress
               goes in the roadmap, issues and release notes)
+  path-space  a tracked file or folder has a space in its name
+  import-space  an @ import in an instruction file reads as a path with a space Claude Code won't resolve
+  import-quoted an @ import is in quotes ("@path", @"path"), which Claude Code doesn't import
+  rule-size   an instruction file (CLAUDE.md, AGENTS.md, .claude/rules/, and what they import) is over
+              40,000 characters
 With --staged (the pre-commit hook) or --since REF (a pull request), also:
   related     a doc in docs/ or the README mentions a changed file (its path, folder, package or file name) but wasn't changed
 
@@ -56,7 +61,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from checks import core, frozen, layout, naming, paths, rulebooks  # noqa: E402
+from checks import claude, core, frozen, layout, naming, paths, rulebooks  # noqa: E402
 from checks.common import changed_files, markdown_files  # noqa: E402
 from checks.config import Context, all_files, load_layout  # noqa: E402
 
@@ -97,6 +102,7 @@ def collect(args: argparse.Namespace) -> tuple[list[Finding], set[str]]:
     statuses = core.check_indexes(root, texts, report)
     core.check_drift(root, texts, statuses, report)
     core.check_readme(root, texts, report)
+    claude.run(root, report)
     changed = changed_files(root, args.staged, args.since)
     if changed:
         core.check_changes(root, texts, changed, report)

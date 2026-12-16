@@ -13,8 +13,8 @@ A child's report is a claim. This checks it, by what the child's role hands back
 
   | Status | Sort it as |
   |---|---|
-  | `DONE` | done, or a checkpoint if its brief names one there |
-  | `DONE_WITH_CONCERNS` | done, but read the concerns first: each is a question, a fix or a follow-up |
+  | `DONE` | done, or a checkpoint if its brief names one there. From a verifier, every check passed; from a reviewer, "ok" with nothing to raise |
+  | `DONE_WITH_CONCERNS` | done, but read the concerns first: each is a question, a fix or a follow-up. A verifier's failures and "not run" checks are fixes for their owners; a reviewer's must-fixes go back to the author |
   | `NEEDS_CONTEXT` | a question |
   | `BLOCKED` | blocked |
   | none, an error, or work outside its brief | failed or drifting |
@@ -27,9 +27,10 @@ A child's report is a claim. This checks it, by what the child's role hands back
   | Role | Hands back | Check |
   |---|---|---|
   | Engineer | a pushed diff with tests | the SHA from `git ls-remote --heads origin <branch>` matches the report; the tests it names exist and ran (step 2) |
+  | Architect | a PR with the plan or draft decision; the `architect` subagent returns a committed branch instead, which you push from your own checkout (`git push origin <branch>:refs/heads/docs/<name>`) and open as a docs-only draft PR | every option has its cost and the decisions it touches; the recommendation follows from them; nothing in it is decided. Then take the choice to Alex, or make it yourself if it's small and reversible, as a Ruling line |
   | Reviewer | a verdict at a SHA | "ok at <SHA>", or numbered must-fixes with `file:line`; the SHA is the branch's head, or the commits since are reviewed too |
   | Verifier | evidence for each check | every check in its brief has its number, command, result (pass, fail, not run or pending) and output; each ran in that turn, at the SHA you'll merge, or it doesn't count; it fixed nothing |
-  | Researcher | a report path with sources | the report is at that path; each fact has a source (a URL, or a path with a line); the gaps are named |
+  | Researcher | a report with sources | the report is at the path it gives, or in the message when its brief said so; each fact has a source (a URL, or a path with a line); the gaps are named |
   | Manager | the integration state | the integration branch's SHA, what merged in, each check's result at that SHA, the reviewer's and verifier's verdicts, what's open |
 
   Anything missing goes back to the child (step 4) before you check the rest. A reviewer, verifier or researcher has no diff of its own: skip step 3 for it, and the parts of steps 2 and 5 that don't apply.

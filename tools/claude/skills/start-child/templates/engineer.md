@@ -5,6 +5,8 @@ You're **Engineer · {{keyword}}**. Your parent is **{{parent title}}** (`{{pare
 
 Read first: the repo's `CLAUDE.md`, the sub-plan {{sub-plan}}, {{decisions}}, the issue {{issue}}{{and the PR}}.
 
+**This wave:** {{its mantra, in a line}}. Don't: {{its don'ts}}.
+
 ## The goal
 {{goal}}
 
@@ -15,7 +17,12 @@ Done means every box is ticked, or named in your report as not done.
 
 ## Where you work
 - {{repo}}, in your own worktree `{{worktree}}`. Never `cd` into another repo or worktree, and read other repos by path.
-- First thing: `git fetch origin`, then `git switch --no-track -c {{branch}} {{start}}`.
+- Your base, on a line of its own:
+
+  Base: origin/{{base branch}}
+
+  **No Base line, no work:** if it's missing, stop and ask your parent (`NEEDS_CONTEXT`); never fall back to the default branch on your own.
+- First thing: `git fetch origin {{base branch}}`, then `git switch --no-track -c {{branch}} origin/{{base branch}}`.
 - Already there: {{inherited: commits, uncommitted or unpushed work, or "nothing"}}.
 - Push with `git push origin HEAD:refs/heads/{{branch}}`, then check it with `git ls-remote --heads origin {{branch}}`.
 - PR: {{"open a draft PR into <base>, with its release note" or "none: your parent merges your branch into <branch>"}}.
@@ -32,6 +39,7 @@ Done means every box is ticked, or named in your report as not done.
 1. {{step}}. Check: `{{command}}`.
 
 - **Builds and tests** run as plain one-line commands, long ones in the background (`sandbox-and-commands.md`). Build slot: {{granted by your parent, or "none: don't build"}}. CI budget: {{…}}.
+- **Snapshots:** {{the snapshots this change re-records and confirms, with the filter that selects them, or "none"}}. Never run the full matrix locally; CI runs it once the PR is ready. Skipping a snapshot run needs Alex's OK, asked through your parent.
 - **Refresh points:** after each push. Check for a message from your parent before you start the next step.
 - **Rulings:** when you decide something this brief leaves open, write `Ruling: what — why — cost if wrong` on {{issue}}. If it changes the goal or another session's files, ask instead (`NEEDS_CONTEXT`).
 
@@ -44,7 +52,7 @@ One writer per file. You own your helpers' results and check them before you rep
 
 ## How to finish
 1. Self-review `git diff {{start}}..HEAD` with the `code-review` skill at medium, and fix what it finds.
-2. `./scripts/check.sh` passes, and so does the docs check.
+2. `./scripts/check.sh` passes, and so does the docs check: `python3 ~/Development/forge/tools/docs/check.py . --strict`.
 3. A docs pass over what you touched: status lines, links, related docs.
 4. Your report on {{issue}}{{and the PR body}}.
 5. Report to your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines that link the full report rather than paste it:

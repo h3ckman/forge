@@ -49,7 +49,7 @@ Write `CONVENTIONS.md` at the root from forge's `conventions.md` template (DOC-1
 ### 7. Write the front door: `AGENTS.md` and `CLAUDE.md`
 `AGENTS.md`, from forge's `agents-md.md` template (DOC-14): what the repo is, where the plan lives (forge), "Start here" in order, the hard rules as one line each that cites its owner, a "Where things live" table, and how to build and test. It's for any agent and for people too, so nothing in it is Claude's alone.
 
-`CLAUDE.md`, from forge's `claude-md.md` template: starts with `@AGENTS.md`, then only what's Claude Code's: `/kickoff`, where the session rules come from (forge's `tools/claude/rules/`), sandbox notes, skills.
+`CLAUDE.md`, from forge's `claude-md.md` template: starts with `@AGENTS.md`, then only what's Claude Code's: `/kickoff`, where the session rules come from (copies in `.claude/rules/`, synced from forge's `tools/claude/rules/` by `sync-check.sh`), sandbox notes, skills.
 
 Move everything else the old `CLAUDE.md` held into `AGENTS.md`, a rulebook or a doc. Alex approves the content of both before merge.
 **Done when:** `front-door` and `cap` report nothing (`AGENTS.md` at most 80 lines, `CLAUDE.md` at most 30), and Alex has approved them in the PR.

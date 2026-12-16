@@ -1,0 +1,1 @@
+../../tools/claude/hooks/check-before-stop.sh

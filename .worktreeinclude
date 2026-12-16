@@ -1,0 +1,6 @@
+# Ignored local files that Claude Code copies from the main checkout into each new worktree.
+# Only files a .gitignore covers are copied, so templates such as *.local.example stay in git.
+.env
+.env.*
+infra/pi/local.env
+*.local.*

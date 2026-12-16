@@ -9,6 +9,8 @@ You're **Researcher · {{keyword}}**. Your parent is **{{parent title}}** (`{{pa
 - **In scope:** {{…}}
 - **Out of scope:** {{…}}
 - **Why it's asked:** {{the decision or brief it feeds}}
+- **The sub-plan:** {{sub-plan}}
+- **This wave:** {{its mantra, in a line}}. Don't: {{its don'ts}}.
 
 ## Sources
 - Prefer: {{the repos by path, the official docs, the decision files, named sites}}.
