@@ -42,7 +42,7 @@ So, for every piece you touch:
 
 ## Finishing
 1. Review your own diff with the `code-review` skill at medium, and fix what it finds.
-2. `./scripts/check.sh` passes.
+2. `./scripts/check.sh` passes. If its only failure is the Gallery build saying the Metal Toolchain is missing, that's the sandbox: the toolchain is installed, in a system mount the sandboxed check can't reach. Your plain background `xcodebuild` runs are the Gallery's check then; say so in the PR.
 3. Push once: `git push origin HEAD:refs/heads/<your branch>`, and check the PR's head SHA matches `git rev-parse HEAD`.
 4. Open the PR against `feat/phase-0c`, ready (not a draft), with:
    - the release note;
