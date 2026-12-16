@@ -55,7 +55,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 3. **One decision per file, about a page.** Change its status and date when it changes; when it's replaced, mark it Superseded and link the new one. Never delete one.
 4. **Plans finish in `plans/done/`.** Write one in `plans/` (from the template) when work spans sessions, with a status line; when it lands, move anything lasting into a decision or a kept-current doc, add an outcome line, and move it to `plans/done/`. Never delete one.
 5. **Reports are frozen.** Fold their corrections into the kept-current docs once; the report stays as history.
-6. **About 300 lines per doc, at most.** Past that, split it or move history out. Generated docs are exempt.
+6. **About 1000 lines per doc, at most; the docs check warns past 700.** Past that, split it or move history out. Generated docs are exempt.
 7. **Paths in backticks are relative to `docs/`** unless they start with a repo name (`forge-ios/docs/…`) or `infra/`.
 8. **Start from a template** (`templates/`) for a plan, decision, research doc, or report.
 9. **End every session with a docs pass** on what it touched: status lines, links, finished plans to `plans/done/`. No session log (D-46): learnings and cross-repo notes go in the issue's closing comment, version bumps in release notes, open questions in issues.
@@ -75,4 +75,4 @@ forge, forge-ios, forge-android, SlicerKit and ViewportKit share one layout and 
 | `docs/plans/`, `docs/plans/done/` | Plans with a status line; finished ones with an outcome line |
 | `docs/research/`, `docs/reports/` | Dated surveys; frozen reviews |
 
-**Checked automatically:** `tools/docs/check.py` (in forge) finds broken relative links, docs over 300 lines, plans and decisions without a status line, and finished plans still in `plans/`. It runs in each repo's CI through forge's reusable workflow `.github/workflows/docs-check.yml`; warnings for now, failures once the repos are clean. Run it locally with `python3 ~/Development/forge/tools/docs/check.py <repo>`.
+**Checked automatically:** `tools/docs/check.py` (in forge) finds broken relative links, docs over 700 lines (the rule's limit is 1000), plans and decisions without a status line, and finished plans still in `plans/`. It runs in each repo's CI through forge's reusable workflow `.github/workflows/docs-check.yml`; warnings for now, failures once the repos are clean. Run it locally with `python3 ~/Development/forge/tools/docs/check.py <repo>`.

@@ -1,6 +1,6 @@
 # D-46 · Docs and plans: one layout in every repo, checked automatically
 
-**Status:** Decided (Alex, 2026-12-10–11: consolidate now, standardise, check automatically; no scheduled pass; 2026-12-13: no session log) · **Updated:** 2026-12-13
+**Status:** Decided (Alex, 2026-12-10–11: consolidate now, standardise, check automatically; no scheduled pass; 2026-12-13: no session log) · **Updated:** 2026-12-16
 
 **Why:** each repo grew its own habits. forge logs by month and keeps one decision per file; SlicerKit keeps one long `session-log.md` and all decisions in `decisions.md`; forge-ios has no roadmap or log and keeps plans on PR branches. Some kept-current docs are over the 300-line rule (forge `architecture.md` 386, SlicerKit `design.md` 352). Alex wants it consistent, concise, and kept that way without anyone remembering to.
 
@@ -15,7 +15,7 @@
 | `docs/plans/<topic>.md` | Plans for work spanning sessions, with a status line | **Moved to `docs/plans/done/` with an outcome line when finished**; kept, not deleted (Alex, 2026-12-10) |
 | `docs/research/`, `docs/reports/` | Dated surveys; frozen reviews | Refreshed with a date / frozen |
 
-**Rules (from forge's `docs/README.md`, now for every repo):** one fact in one place; about 300 lines per doc at most; kept-current docs carry no history; plans and decisions hold history, with git, issues and release notes; comments in code say how it is and why, or nothing (agent files). **Templates** for a plan, a decision, a research doc and a report live in forge `docs/templates/`.
+**Rules (from forge's `docs/README.md`, now for every repo):** one fact in one place; about 1000 lines per doc at most, with the docs check warning past 700; kept-current docs carry no history; plans and decisions hold history, with git, issues and release notes; comments in code say how it is and why, or nothing (agent files). **Templates** for a plan, a decision, a research doc and a report live in forge `docs/templates/`.
 
 **Automatic, three layers**
 1. **A docs check in CI in every repo** (a small script in forge `tools/docs/`, called by each repo's workflow): broken links, doc length over the limit, missing status lines in plans and decisions, plans in `docs/plans/` marked done but not moved. Warnings first, then failures once the repos are clean.
@@ -27,3 +27,5 @@
 **Update (2026-12-11, Alex): no scheduled pass.** Clean up now while things are volatile; they'll calm. Keep the CI docs check and the per-session pass.
 
 **Update (2026-12-13, Alex): no session log.** "Drop it. Remove the rules. Delete the files." `docs/log/` is gone from every repo, with its rule, template, union-merge lines and the docs check's log warning ([h3ckman/forge#115](https://github.com/h3ckman/forge/issues/115)). Issues, PR descriptions with their release notes, commits and plan status lines already tell the story; the log repeated them and caused most merge conflicts. What it carried goes elsewhere: learnings and cross-repo notes in the issue's closing comment (`track.py close`), version bumps in release notes (D-57), open questions in issues. Git history keeps the old logs.
+
+**Update (2026-12-16, Alex): raised from about 300 to 1000 lines; the check warns at 700.** "Raise the global limit in rules to 1000 and warn in the check at 700." The 300-line limit split plans into companion files that were harder to follow than one longer plan ([h3ckman/forge#177](https://github.com/h3ckman/forge/issues/177)). `tools/docs/check.py` defaults to `--max-lines 700`, still a warning; the exemptions are unchanged.

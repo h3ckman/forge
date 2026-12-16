@@ -2,13 +2,14 @@
 # SPDX-License-Identifier: MPL-2.0
 """Check a repo's docs against the Forge layout (D-46, forge docs/README.md, docs/plans/docs-check.md).
 
-  check.py [REPO_ROOT] [--staged | --since REF] [--strict] [--max-lines 300] [--exempt GLOB ...]
+  check.py [REPO_ROOT] [--staged | --since REF] [--strict] [--max-lines 700] [--exempt GLOB ...]
 
 Fail (exit 1):
   link        a relative Markdown link points at a file that isn't there
   conflict    a doc still has merge markers (<<<<<<< or >>>>>>>)
 Warn (exit 0 unless --strict):
-  length      a doc under docs/ is over --max-lines (LICENSE, templates and generated docs exempt)
+  length      a doc under docs/ is over --max-lines, 700 by default (the rule's limit is about 1000 lines;
+              LICENSE, templates and generated docs exempt)
   status      a plan or decision has no status line
   plan-done   a plan's status says it's finished, but it isn't in docs/plans/done/
   outcome     a plan in docs/plans/done/ has no outcome line
@@ -166,7 +167,7 @@ def check_file(root: Path, path: Path, lines: list[str], args, report) -> None:
         return
     if (len(lines) > args.max_lines and not any(fnmatch.fnmatch(rel, g) for g in args.exempt)
             and not any(GENERATED.search(line) for line in lines[:6])):
-        report("length", path, 1, f"{len(lines)} lines, over {args.max_lines}: split it or move history out")
+        report("length", path, 1, f"{len(lines)} lines, over {args.max_lines} (the rule's limit is about 1000): split it or move history out")
 
     parts = rel.split("/")
     is_plan = len(parts) >= 3 and parts[1] == "plans" and path.name not in INDEX_FILES
@@ -270,7 +271,7 @@ def main() -> int:
     parser.add_argument("--staged", action="store_true", help="also check against the staged changes (pre-commit)")
     parser.add_argument("--since", metavar="REF", help="also check against the changes since REF (a pull request's base)")
     parser.add_argument("--strict", action="store_true", help="exit 1 on warnings too")
-    parser.add_argument("--max-lines", type=int, default=300)
+    parser.add_argument("--max-lines", type=int, default=700)
     parser.add_argument("--exempt", action="append", default=[], metavar="GLOB",
                         help="docs exempt from the length check, relative to the root (repeatable)")
     args = parser.parse_args()
