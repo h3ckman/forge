@@ -1,6 +1,6 @@
 # The printed icon: drawing Thingforge's mark as if a printer were printing it
 
-**Status:** Finished research; recommends one printed-reveal engine (a Canvas toolpath playback) for the icon and any other subject, tuned by Gallery controls and slowed by one animation-speed setting, an animated view only; no 3D viewer for now (Alex, 2026-12-15). Built in ForgeUI on 0b (`PrintedReveal`, `PrintedMark` and their Gallery entry, h3ckman/forge-ios#239); still to do: `tools/icons/build.py`'s export of the printed mark, and the welcome adopting it · **Updated:** 2026-12-15
+**Status:** Finished research; recommends one printed-reveal engine (a Canvas toolpath playback) for the icon and any other subject, tuned by Gallery controls and slowed by one animation-speed setting, an animated view only; no 3D viewer for now (Alex, 2026-12-15). Built in ForgeUI in Baseline: themes and patterns (`PrintedReveal`, `PrintedMark` and their Gallery entry, h3ckman/forge-ios#239), and the printed mark's export is `tools/icons/motion.py` (h3ckman/forge#166); still to do: the welcome adopting it · **Updated:** 2026-12-16
 
 _Researched 2026-12-14 ([h3ckman/forge#144](https://github.com/h3ckman/forge/issues/144)) on Xcode 27.2 and macOS 26.6, with prototypes rendered offscreen by SwiftUI's `ImageRenderer`; not yet measured on a device. Prices, versions and APIs change; re-check before relying on it. (unverified) marks single-source claims or things not prototyped._
 
@@ -187,7 +187,7 @@ _Rows: the icon, a wordmark set in SF Pro Rounded Heavy as a stand-in (Thingforg
   - very wide subjects make many short layers, so text wants a lower layer height than the icon.
 
 ## Controls: the Gallery entry
-The entry is a Pattern, **Printed reveal**. Its parts map onto the entry page in `plans/polish/phase-0/gallery.md`:
+The entry is a Pattern, **Printed reveal**. Its parts map onto the entry page in `plans/ui-overhaul/phase-0/gallery.md`:
 - **Variants** (the horizontal menu): Icon · Wordmark · Symbol · Shape · Your Text. Your Text adds a text field to the controls.
 - **States** (tabs): Playing · Done · Reduced.
 - **Toolbar:** Replay plays it again; Compare puts two techniques side by side.
@@ -270,6 +270,6 @@ The Gallery plan already gives the Environment sheet's Motion row a speed slider
 6. ~~The icon's Dark appearance?~~ Decided (Alex, 2026-12-15): match light. `Thingforge.icon` now has an explicit Dark fill, the same graphite, and `ictool` renders Dark pixel-identical to Default. Clear and Tinted are unchanged.
 
 ## What it means for us
-- Feeds the polish pass's Gallery plan (scene 9, the starter pattern "What's New and welcome sheets", the entry page's Controls and the Environment sheet's Motion row, `plans/polish/phase-0/gallery.md`) and D-49's welcome.
+- Feeds the UI overhaul's Gallery plan (scene 9, the starter pattern "What's New and welcome sheets", the entry page's Controls and the Environment sheet's Motion row, `plans/ui-overhaul/phase-0/gallery.md`) and D-49's welcome.
 - A new motion token, `motion.duration.printedReveal`, goes into `design/tokens/motion.tokens.json` when the pattern is built.
 - `design/brand/icon-direction.md`'s ideas for later (the spark as a motif, a simplified symbol) get a concrete pipeline here.

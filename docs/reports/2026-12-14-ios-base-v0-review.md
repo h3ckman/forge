@@ -1,6 +1,6 @@
 # Review: Thingforge · iOS · Base v0 (Claude Design, Phase 1)
 
-> **Superseded as a plan (Alex, 2026-12-14).** The base is now built in Claude Code, from Apple's Sketch kit ([00-phase-0.md](../plans/polish/00-phase-0.md)). This review stays as the list of v0's traps that the new base must avoid. Where it says "Step 0", read Phase 0.
+> **Superseded as a plan (Alex, 2026-12-14).** The base is now built in Claude Code, from Apple's Sketch kit ([00-phase-0.md](../plans/ui-overhaul/00-phase-0.md)). This review stays as the list of v0's traps that the new base must avoid. Where it says "Step 0", read Phase 0.
 
 **Date:** 2026-12-14 · **Reviewed:**
 - `v0-baseline/02.zip`: HANDOFF.md and the pack `thingforge-design/` (367 files);

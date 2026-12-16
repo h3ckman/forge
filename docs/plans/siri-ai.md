@@ -66,7 +66,7 @@ Examples only. Each one is a tool intent over our entities, answered with a card
   - print something: find or make a model, check the fit, slice, open the preflight;
   - make a part;
   - restock filament.
-- **Cards** from the kit: print status, search results, slice result, and a confirmation. They're family 18 in the Gallery (0b), shown with sample data.
+- **Cards** from the kit: print status, search results, slice result, and a confirmation. They're family 18 in the Gallery (Baseline: themes and patterns), shown with sample data.
 - **Checks:**
   - a `SiriEvaluations` suite of phrases and the intents they should reach, run like our other tests;
   - Siri Integration Advisor before each release.
@@ -80,7 +80,7 @@ Examples only. Each one is a tool intent over our entities, answered with a card
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Update to Xcode 27.3 and to iOS 27.3 on Alex's iPhone, and try the preview against today's intents | — | not started |
-| 2 | **Cards in the kit:** family 18 in the Gallery (0b), in all its variations, and scene 10, Ask Siri | h3ckman/forge-ios#234 | planned |
+| 2 | **Cards in the kit:** family 18 in the Gallery (Baseline: themes and patterns), in all its variations, and scene 10, Ask Siri | h3ckman/forge-ios#234 | planned |
 | 3 | **Entities** with described properties, indexing and onscreen context. Print, Model, Catalogue model, Spool and Camera join Printer and Project | to open in forge-ios | not started |
 | 4 | **Tool intents:** status, pause, resume, cancel, preheat, search, slice, camera, share; their confirmations and authentication; a `SiriEvaluations` suite | to open | not started |
 | 5 | **The print's Live Activity in context,** so no app name is needed | with the Live Activity work (roadmap) | not started |
@@ -88,7 +88,7 @@ Examples only. Each one is a tool intent over our entities, answered with a card
 | 7 | **App skills:** check on my printer, print something, restock filament | to open | not started |
 | 8 | **Ready for featuring:** App Store text and screenshots that show Siri, once Apple releases the API and Thingforge is in the store | — | waits on D-38 and D-43 |
 
-Steps 3, 4 and 7 can start beside the polish pass: they touch `App/Sources/Intents`, not the screens. Step 2 belongs to the Gallery.
+Steps 3, 4 and 7 can start beside the UI overhaul: they touch `App/Sources/Intents`, not the screens. Step 2 belongs to the Gallery.
 
 ## How we'll know it's done
 - **On Alex's iPhone with iOS 27.3,** these all work: "How's my print?", "pause it" during a print, "find a spool holder" and "make a hook". No app name is needed while a print's Live Activity is up.

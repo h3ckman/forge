@@ -3,13 +3,13 @@
 **Status:** Decided (Alex, 2026-12-14; this replaces two earlier versions from the same day; [h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132), research [h3ckman/forge#136](https://github.com/h3ckman/forge/issues/136)) · **Updated:** 2026-12-14
 
 **Why:**
-- The polish pass needs one iOS 27 standard that design and code both follow, and that Alex can see.
+- The UI overhaul needs one iOS 27 standard that design and code both follow, and that Alex can see.
 - On 2026-12-14 we tried three times to rebuild iOS by hand, and each try made the start heavier:
   - a base inside a Claude Design chat (v0), with estimated metrics and 8 wrong SwiftUI mappings ([review](../reports/2026-12-14-ios-base-v0-review.md));
   - web copies of Apple's iOS 27 kit, which Apple's licence for its design resources (LYL142) rules out: it allows them only for mock-ups of Apple-platform apps (§2A), and forbids extracting, copying and derivative works (§2C, §2D);
   - Apple's kit in Sketch, driven through Sketch's MCP server ([research](../research/sketch-mcp.md)). It's fast, but it can't show real SF Symbols, the Search circle or live Dark, and it's a second copy to keep in step.
 - SwiftUI already draws iOS exactly, in every size, appearance and text size. So the standard should be code, made visible.
-- Plan: [`plans/polish/00-phase-0.md`](../plans/polish/00-phase-0.md); the app: [`plans/polish/phase-0/gallery.md`](../plans/polish/phase-0/gallery.md).
+- Plan: [`plans/ui-overhaul/00-phase-0.md`](../plans/ui-overhaul/00-phase-0.md); the app: [`plans/ui-overhaul/phase-0/gallery.md`](../plans/ui-overhaul/phase-0/gallery.md).
 
 **Decision:**
 - **iOS is the base.** SwiftUI's own controls, styles, colours, type and glass, as Apple ships them, are what everything is measured against. Nothing is copied from Apple's kit.
@@ -34,7 +34,7 @@
 **Alternatives:**
 - **Claude Design as the source of truth** (v0): no git history, values typed in by hand, and drift between the chat and the code.
 - **Web copies of Apple's components,** or third-party ones such as seunghan91/ios27-design-system (MIT, web only, measured from Apple's Figma kit 27.0.2): a second copy of iOS outside iOS, and kit-derived values in our repos.
-- **Apple's kit in Sketch as the design surface:** the 0a trial built a screen in about 2½ minutes, but with placeholder symbols, no Search circle, and Dark rebuilt by hand.
+- **Apple's kit in Sketch as the design surface:** the trial for Baseline: Gallery built a screen in about 2½ minutes, but with placeholder symbols, no Search circle, and Dark rebuilt by hand.
 - **Screen specs in git, built into Sketch and read back:** a sync to maintain.
 - **A drawn, clean-room iOS kit (v1):** unneeded. The Gallery's screenshots are ours to share.
 - **A Storybook-style library for SwiftUI:** a dependency for something a few hundred lines of our own code does.
@@ -43,6 +43,6 @@
 **Consequences:**
 - forge-ios gains the Gallery app, its tests, `docs/gallery.md` and `docs/ui-rules.md`. Its `CLAUDE.md` gains the kit-first rule.
 - forge doesn't get a `design/systems/` folder.
-- The polish phases become Foundation (0a, 0b, 0c), the Printer pilot, Build area by area, and Docs.
-- forge-ios's HTML mockup tools (forge-ios#129) retire in the polish pass's clean-up.
-- D-33's tab bar, Search in its own circle or five equal tabs, is picked by looking at both in the Gallery at checkpoint 0a.
+- The UI overhaul's phases become 0 · Baseline (Gallery, themes and patterns, conventions, checks), 1 · Pilot (the Printer tab), 2 · Build, area by area, and 3 · Docs, then Ship.
+- forge-ios's HTML mockup tools (forge-ios#129) retire in the UI overhaul's clean-up.
+- D-33's tab bar, Search in its own circle or five equal tabs, is picked by looking at both in the Gallery at the Gallery review.
