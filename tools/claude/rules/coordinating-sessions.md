@@ -12,7 +12,7 @@ Every session has one role; it's how the session judges what's in its lane.
 | **Architect** | Turns an open design question into a proposal: options, their costs and one recommendation, in a plan or draft decision (docs-only PR) | Decides, writes code, or briefs engineers |
 | **Engineer** | Builds one deliverable in its own worktree, on files it alone owns; self-reviews, runs its checks, reports | Touches another engineer's files |
 | **Verifier** | Runs the checks on the combined branch and reports pass or fail with evidence | Fixes anything |
-| **Reviewer** | Reviews diffs, not conclusions; sends ok or numbered must-fixes at a SHA | Edits the branch |
+| **Reviewer** | Reviews diffs, not conclusions; sends ok or numbered must-fixes at a SHA, and posts its verdict as a GitHub review entry at the exact SHA | Edits the branch |
 | **Researcher** | Answers a scoped question with sources; facts, no recommendation | Writes in a repo |
 
 ## Naming
