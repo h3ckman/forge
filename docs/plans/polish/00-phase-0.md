@@ -1,6 +1,6 @@
 # 00 · Phase 0: the iOS 27 foundation
 
-**Status:** In progress. 0.0 is done; Phase 0 was re-planned 2026-12-14 around the Gallery (D-63). 0a and 0b are on forge-ios `main`. 0c (Apple's conventions) is under way on `feat/phase-0c`: 0c-1 and 0c-4 have merged, 0c-2 resumes, and 0c-3 follows. 0d (verification) comes after it · **Updated:** 2026-12-16 · **Part of:** [the polish pass](README.md); it runs before Wave 0, and everything after builds on it
+**Status:** In progress. 0.0 is done; Phase 0 was re-planned 2026-12-14 around the Gallery (D-63). 0a and 0b are on forge-ios `main`. 0c (Apple's conventions) is under way on `feat/phase-0c`: 0c-1, 0c-4 and 0c-2 have merged; 0c-3, 0d's quick checks and a read-only conventions audit run in parallel · **Updated:** 2026-12-16 · **Part of:** [the polish pass](README.md); it runs before Wave 0, and everything after builds on it
 
 **This is the main plan for Phase 0** (Alex, 2026-12-16). The files under "Plan files and references" below fill in its parts; when they disagree, this page and the newest decision win.
 
@@ -34,7 +34,7 @@
 | **0a · The Gallery and native** | forge-ios, session **polish-0a** | The Gallery app: the shell, Browse, Search, the entry page, Foundations, Rules and the Environment sheet; the registry; every native entry; the rules page; the first snapshots; the kit-first rule | **Checkpoint 0a:** Alex runs it on iPhone and iPad, and picks the tab bar |
 | **0b · Themes, complexions, patterns and scenes** | forge-ios, plus forge for tokens; session **polish-0b** | The System and Thingforge themes and two or three complexions; the twenty-two starter pattern families; the ten scenes; the symbol language and custom symbols; the overlay study | **Checkpoint 0b:** Alex picks a complexion and approves the patterns and scenes |
 | **0c · Apple's conventions** | forge-ios, four sessions at Medium effort, each with a sub-plan ([phase-0/conventions.md](phase-0/conventions.md)) | The conventions docs; cards and collections; controls and sheets; the app's shell and stores (done) | **Checkpoint 0c:** Alex looks at the card page, Browse, and the controls and sheets in the Gallery |
-| **0d · Verification** | forge-ios, after checkpoint 0c and before Phase 1 (C8) | The checks that run in seconds: the old-spellings and no-literals lints and the registry checks. The snapshot-based checks, contact sheets and the CI change move to the final gate (C9) | **Checkpoint 0d:** green checks; Alex calls the baseline done |
+| **0d · Verification** | forge-ios, beside 0c-3 and merging after it, before Phase 1 (C8); [phase-0/0d-checks.md](phase-0/0d-checks.md) | The checks that run in seconds: the old-spellings and no-literals lints and the registry checks. The snapshot-based checks, contact sheets and the CI change move to the final gate (C9) | **Checkpoint 0d:** green checks; Alex calls the baseline done |
 
 - **Pull requests:**
   - **forge:** this plan, then 0b's token changes.
@@ -64,9 +64,11 @@
 - [0c-sessions.md](phase-0/0c-sessions.md): how every 0c session works (the mantra, builds and tests, finishing, the don'ts).
 - The session sub-plans:
   - [0b-finish.md](phase-0/0b-finish.md) and [0c-1-docs.md](phase-0/0c-1-docs.md), done;
-  - [0c-2-cards.md](phase-0/0c-2-cards.md), resuming;
-  - [0c-3-controls.md](phase-0/0c-3-controls.md), next;
-  - [0c-4-app.md](phase-0/0c-4-app.md), done.
+  - [0c-2-cards.md](phase-0/0c-2-cards.md) and [0c-4-app.md](phase-0/0c-4-app.md), done;
+  - in parallel now:
+    - [0c-3-controls.md](phase-0/0c-3-controls.md);
+    - [0d-checks.md](phase-0/0d-checks.md), 0d's quick checks;
+    - [0c-audit.md](phase-0/0c-audit.md), a read-only audit for checkpoint 0c.
 
 **Apple's design, as we've written it down:**
 - forge [docs/research/apple-tutorials.md](../../research/apple-tutorials.md): what Apple's tutorials and samples teach (Develop in Swift, App Dev Training, the sample apps), topic by topic, with links and a verdict on our code. It's the basis of 0c.
@@ -195,12 +197,12 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 ## 0c · Apple's conventions
 Alex, 2026-12-15: bring the kit and the Gallery in line with the conventions Apple teaches, without losing any of the Gallery's functionality. The plan, decisions and sessions are in [phase-0/conventions.md](phase-0/conventions.md); the research behind it is [`docs/research/apple-tutorials.md`](../../research/apple-tutorials.md). In short:
 1. **The conventions docs** (session 0c-1, merged): forge-ios `docs/swiftui-conventions.md` with Apple's links, rules 50 (cards) and 51 (lists), and the tab bar in `docs/app-structure.md`.
-2. **Cards and collections** (0c-2, resuming):
+2. **Cards and collections** (0c-2, merged, h3ckman/forge-ios#254):
    - one card look on Apple's two containers: a card button style for links and the card group-box style for panels;
    - lists that are `List`s;
    - Browse with every feature it has;
    - `PreviewCard` removed.
-3. **Controls and sheets** (0c-3, next):
+3. **Controls and sheets** (0c-3, running):
    - `NumberEntry` on `Stepper`, and the kit takes the tint;
    - the Gallery's sheets close as rule 16 says;
    - only the Ember complexion is left;
@@ -213,12 +215,12 @@ Alex, 2026-12-15: bring the kit and the Gallery in line with the conventions App
 - The coordinator merges `feat/phase-0c` into `feat/ui-overhaul` without waiting on CI (C9). Then 0d.
 
 ## 0d · Verification
-**Cut to what runs in seconds** (C9), after checkpoint 0c and before Phase 1 (C8):
+**Cut to what runs in seconds** (C9), beside 0c-3 (Alex, 2026-12-16: more in parallel), merging after it, and before Phase 1 (C8):
 - the registry checks;
 - the no-literals lint, with the old spellings (item 7);
 - the yearly iOS pass, written down (item 6).
 
-Its sub-plan is written at checkpoint 0c. Everything else below needs a simulator or snapshots, so it moves to the final gate, before `feat/ui-overhaul` goes to `main`: the audits, contrast and stress, the interaction tests, the contact sheets, the CI change, the sweeps and the label.
+Its sub-plan is [phase-0/0d-checks.md](phase-0/0d-checks.md), and its PR targets `feat/phase-0c`. Everything else below needs a simulator or snapshots, so it moves to the final gate, before `feat/ui-overhaul` goes to `main`: the audits, contrast and stress, the interaction tests, the contact sheets, the CI change, the sweeps and the label.
 
 1. **The generated checks** from the spec. UI tests launch with `-ForgeMotionSpeed 0`, so our animations finish at once:
    - accessibility audits;
