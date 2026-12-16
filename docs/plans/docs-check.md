@@ -29,6 +29,7 @@ The rules the docs already state, enforced so a regroup can't drift back (Alex, 
 | `rule`, `rules-index` | every rule in a rulebook is `### N. Title`, unique, under a `## ` topic, ending with a `**Check:**` line, as the Gallery's `RulesDocument` reads it; `CONVENTIONS.md` lists every rulebook and nothing else | `checks/rulebooks.py` |
 | `cap`, `front-door`, `length` | `AGENTS.md` ≤ 80 lines, `CLAUDE.md` ≤ 30 and starting with `@AGENTS.md`, `CONVENTIONS.md` ≤ 150, rulebooks ≤ 400, other docs warn past 700; only a first-line marker or a `generated` frontmatter key makes a doc generated | `checks/rulebooks.py` |
 | `frozen` | with `--staged` or `--since`, a change to `reports/` or `plans/done/` beyond link targets | `checks/frozen.py` |
+| `path-space`, `import-space`, `import-quoted`, `rule-size` | in every repo, with or without a layout file: no tracked path with a space; `@` imports in `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` and what they import neither split by an unescaped space nor quoted; none of those files over 40,000 characters (Claude Code's memory docs) | `checks/claude.py` |
 
 `check.py` stays the entry point with the same command line; today's checks live in `checks/core.py`. The tests are `python3 -m unittest discover tools/docs/tests`, with a passing and a failing fixture per check, run on Linux by `.github/workflows/docs-check-tests.yml`.
 

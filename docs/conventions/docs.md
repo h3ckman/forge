@@ -94,6 +94,7 @@ Each repo's `docs/README.md` maps its own docs and links here for the rules. A r
 In every repo:
 - **Fail:** a relative link to a missing file (`link`); merge markers (`conflict`).
 - **Warn:** a plan or decision with no status line (`status`); a finished plan outside `plans/done/` (`plan-done`) or without an outcome line (`outcome`); an index that misses a plan or decision or disagrees on its status (`index`); a doc calling a settled decision proposed (`drift`); a status line in the README (`readme`); a doc that mentions a changed file but wasn't changed (`related`); a doc over 700 lines (`length`).
+- **Warn, for Claude Code** (its [memory docs](https://code.claude.com/docs/en/memory)): a tracked file or folder with a space in its name (`path-space`); an `@` import in `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` or a file they import that reads as a path with an unescaped space (`import-space`) or sits in quotes (`import-quoted`); such a file over 40,000 characters (`rule-size`).
 
 In a repo with `docs/layout.toml` (format: `tools/docs/checks/config.py`; forge's own `docs/layout.toml` is the example), also these, each a warning unless the file's `fail` list names it:
 - `loose`: only the listed docs, by default `README.md` and `roadmap.md`, sit directly in `docs/`.
