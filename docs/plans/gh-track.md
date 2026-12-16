@@ -4,6 +4,8 @@
 
 **Goal:** tracking commands run as `gh track open|start|note|close`, so they match the sandbox's `gh *` exclusion and run without a prompt. Today `python3 tools/github/track.py` needs its own exclusions, because `gh` can't read its config inside the sandbox.
 
+**Who runs it:** the parent session, as with tracking today. `agent-guard.sh` denies `gh` to the engineer and verifier agents, and so `gh track` too.
+
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
