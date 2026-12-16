@@ -6,7 +6,7 @@ The source of the safeguards around Claude Code sessions in the Forge repos (D-6
 |---|---|
 | `check.sh` | The repo check's base. Every repo's `scripts/check.sh` is a copy of it |
 | `check.repo.example.sh` | An example of a repo's layer, `scripts/check.repo.sh` |
-| `sync-check.sh` | Copies `check.sh` into every Forge repo's `scripts/`, and the rules, agents, hooks and kit skills into its `.claude/` (`--to <folder>` for one checkout); `--check` lists each copy as same, differs or missing |
+| `sync-check.sh` | Copies `check.sh` into every Forge repo's `scripts/`, and the rules, agents, hooks and kit skills into its `.claude/` (`--to <folder>` for one checkout); `--check` lists each copy as same, differs or missing; `--no-check-script` leaves `scripts/check.sh` out, for a repo without the repo check |
 | `hooks/guard-bash.sh` | PreToolUse on Bash: denies mistakes that have already happened, with the fix |
 | `hooks/lint-workflows.sh` | PostToolUse on Edit and Write: actionlint on edited GitHub workflows |
 | `hooks/check-before-stop.sh` | Stop: runs `scripts/check.sh` and sends a failing session back, up to three times |
