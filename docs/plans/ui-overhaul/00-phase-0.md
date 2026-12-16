@@ -1,6 +1,6 @@
 # 00 · Phase 0 · Baseline
 
-**Status:** In progress. References are done; Phase 0 was re-planned 2026-12-14 around the Gallery (D-63). Baseline: Gallery and Baseline: themes and patterns are on forge-ios `main`. Baseline: conventions is nearly done on `feat/phase-0c`: every session has merged (h3ckman/forge-ios#248, #249, #254, #256), the checks (#259), the follow-ups (#261), and the review against Apple's guidelines (#260) with its docs fixes (#266), rule 52 (#269) and two of its three fix packages (#267, #270). The third, P3, is open (#268) · **Updated:** 2026-12-16 · **Part of:** [the UI overhaul](README.md); it runs before Wave 0, and everything after builds on it
+**Status:** In progress. References are done; Phase 0 was re-planned 2026-12-14 around the Gallery (D-63). Baseline: Gallery and Baseline: themes and patterns are on forge-ios `main`. Baseline: conventions is nearly done on `feat/phase-0c`: every session has merged (h3ckman/forge-ios#248, #249, #254, #256), the checks (#259), the follow-ups (#261), and the review against Apple's guidelines (#260) with its docs fixes (#266), rule 52 (#269) and its three fix packages (#267, #270, #268). Still to do: the Picker-shaped pieces (UO-16), and the conventions review · **Updated:** 2026-12-16 · **Part of:** [the UI overhaul](README.md); it runs before Wave 0, and everything after builds on it
 
 **This is the main plan for Phase 0** (Alex, 2026-12-16). The files under "Plan files and references" below fill in its parts; when they disagree, this page and the newest decision win.
 
@@ -43,11 +43,11 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
 | UO-8 | **Baseline first:** Phase 0 finishes the kit and the Gallery before any Thingforge screen is rebuilt. Phase 1 starts when Alex calls the baseline done | Alex, 2026-12-16 |
 | UO-9 | **Speed until Ship:** sessions do no snapshot or screenshot work; each builds, runs `Unit` and pushes once; nothing waits on CI. The one gate is Ship: a snapshot pass (h3ckman/forge-ios#251), full CI and Alex's review | Alex, 2026-12-16 |
 | UO-10 | **What the code calls a card:** the styles are named `.card` (`.groupBoxStyle(.card)`, `.buttonStyle(.card)`), with no typealias | As recommended; Alex accepted the plan, 2026-12-15 |
-| UO-11 | **The close X follows the title style,** as Apple's current apps do: X trailing beside a large title; X leading with an inline title and on task sheets. A sheet resting at a detent with a grabber may leave it out. This replaced the review's first call, X leading on every browse sheet | Alex, 2026-12-16; forge-ios rule 16 (h3ckman/forge-ios#269) |
-| UO-12 | **`GlassCard` takes Apple's `Glass` value:** the group-box style is `.groupBoxStyle(.glass(.regular.tint(c)))`, with no enum of our own | Alex, 2026-12-16; h3ckman/forge-ios#268 (open), `docs/components.md` (#266) |
-| UO-13 | **Glass chips show "on" with the glass's own tint** (`.regular.tint(…).interactive()`), not a wash painted inside | Alex, 2026-12-16; h3ckman/forge-ios#268 (open) |
+| UO-11 | **The close X follows the title style,** as Apple's current apps do: X trailing beside a large title; X leading with an inline title and on task sheets; on a page pushed inside a sheet, the back circle leading and X trailing. The placement is written out, and the X is a way out, not a requirement: a sheet resting at a detent with a grabber may leave it out. This superseded, the same day, the review's first call (no placement, so X leading), once Apple's own apps showed otherwise | Alex, 2026-12-16; forge-ios rule 16 (h3ckman/forge-ios#269) |
+| UO-12 | **`GlassCard` takes Apple's `Glass` value:** the group-box style is `.groupBoxStyle(.glass(.regular.tint(c)))`, with no enum of our own | Alex, 2026-12-16; h3ckman/forge-ios#268, `docs/components.md` (#266) |
+| UO-13 | **Glass chips show "on" with the glass's own tint** (`.regular.tint(…).interactive()`), not a wash painted inside | Alex, 2026-12-16; h3ckman/forge-ios#268 |
 | UO-14 | **Editors open as full-screen covers** that zoom from their source and close with an X; the tab bar hides only under a modal | Alex, 2026-12-16; forge-ios rule 7 (#266), built in #267 |
-| UO-15 | **With Reduce Motion, a move lands at once or fades,** and decorative loops stop; information keeps updating | Alex, 2026-12-16; forge-ios rule 39 (#266), built in #268 (open) |
+| UO-15 | **With Reduce Motion, a move lands at once or fades,** and decorative loops stop; information keeps updating | Alex, 2026-12-16; forge-ios rule 39 (#266), built in #268 |
 | UO-16 | **The Picker-shaped kit pieces take content** (`HorizontalMenu`, `ChoiceList`, the mode switch, the tool palette), read with Apple's container API. Still to do, in a package of its own | Alex, 2026-12-16; h3ckman/forge-ios#260 |
 | UO-17 | **"Layout classes"** for our four breakpoints, which decide density inside a column; Apple's size class decides structure | Alex, 2026-12-16; forge-ios rule 3 (#266), `docs/ui-design.md` |
 | UO-18 | **Follow Apple in spirit:** exact where Apple is exact (how a thing is built, documented behavior, accessibility, nothing lost); within Apple's range where it's loose, naming the example followed | Alex, 2026-12-16; forge-ios rule 52 (h3ckman/forge-ios#269) |
@@ -116,7 +116,7 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
   - [conventions-audit.md](../done/ui-overhaul/conventions-audit.md), the read-only audit, done: its findings are on h3ckman/forge-ios#255;
   - [checks.md](../done/ui-overhaul/checks.md), Baseline: checks, done;
   - [conventions-follow-ups.md](../done/ui-overhaul/conventions-follow-ups.md), the audit's quick fixes, done (h3ckman/forge-ios#261);
-  - [conventions-review.md](../done/ui-overhaul/conventions-review.md), Conventions: review, the baseline and our docs against Apple's own guidelines, done: its findings and work packages are on h3ckman/forge-ios#260. Conventions: review fixes, its three code packages, had no sub-plan of their own: P1 and P2 merged (#267, #270), P3 is open (#268). The docs fixes merged in forge-ios (#266) and here (h3ckman/forge#173).
+  - [conventions-review.md](../done/ui-overhaul/conventions-review.md), Conventions: review, the baseline and our docs against Apple's own guidelines, done: its findings and work packages are on h3ckman/forge-ios#260. Conventions: review fixes, its three code packages, had no sub-plan of their own: P1, P2 and P3 merged (#267, #270, #268). The docs fixes merged in forge-ios (#266) and here (h3ckman/forge#173).
 
 **Apple's design, as we've written it down:**
 - forge [docs/research/apple-tutorials.md](../../research/apple-tutorials.md): what Apple's tutorials and samples teach (Develop in Swift, App Dev Training, the sample apps), topic by topic, with links and a verdict on our code. It's the basis of Baseline: conventions.
@@ -130,7 +130,7 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
 **Other research:** [ux-landscape.md](../../research/ux-landscape.md) (how other apps handle each screen) and [printed-icon.md](../../research/printed-icon.md) (the printed reveal). Alex keeps the reference screenshots, Apple's iOS 27 kit and the Sketch file in his private Design folder; nothing depends on them.
 
 ## Principles
-1. **iOS is the base.** Use SwiftUI's controls, styles, colours, type and glass as they come. Never redraw them, and never copy Apple's values.
+1. **iOS is the base.** Use SwiftUI's controls, styles, colours, type and glass as they come. Never redraw them, and never copy Apple's values. Read Apple in spirit: exact where Apple is exact, within Apple's range where it's loose (forge-ios rule 52, UO-18).
 2. **One source of truth: the kit's code.** The Gallery shows exactly what ships.
 3. **Kit first, as we go.** Phase 0 sets the standard and a starter set; everything else is added when a screen needs it.
 4. **Native first.** A pattern is a recipe of native parts, never a redrawing of one.
@@ -260,7 +260,7 @@ Alex, 2026-12-15: bring the kit and the Gallery in line with the conventions App
 6. **The review against Apple's guidelines** (Conventions: review, h3ckman/forge-ios#260), and Alex's calls on it (UO-11 to UO-18):
    - the docs fixes, merged (#266, and h3ckman/forge#173 here);
    - rule 52, Follow Apple in spirit, merged (#269);
-   - Conventions: review fixes: P1 navigation and lists (#267) and P2 cards and controls (#270) merged; P3 glass and motion (#268) open;
+   - Conventions: review fixes: P1 navigation and lists (#267), P2 cards and controls (#270) and P3 glass and motion (#268), all merged;
    - the Picker-shaped pieces taking content (UO-16), still to do.
 
 **The conventions review:**
@@ -675,7 +675,7 @@ None of these block Baseline: Gallery; they sharpen Baseline: themes and pattern
   - `NumberEntry` is built on `Stepper`, and the kit takes the tint;
   - only Ember is left, and the HUD toggles are iOS's glass toggle;
   - the app's stores come from the environment, and its tab bar is the Gallery's (done in Conventions: app shell);
-  - the review's fixes are in: P1 and P2 merged, P3 (h3ckman/forge-ios#268) still open, and UO-16 still to do.
+  - the review's fixes are in: P1, P2 and P3 merged (h3ckman/forge-ios#267, #270, #268), and UO-16 still to do.
 - **Baseline: checks:**
   - the registry checks and the no-literals lint, old spellings included, are green;
   - the yearly pass is written down;

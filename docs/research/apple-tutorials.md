@@ -6,15 +6,16 @@
 
 **Method:** three read-only passes on 2026-12-15: Apple's tutorial sites (read through their DocC JSON), six of Apple's sample projects (Scrumdinger's steps in SwiftUI, Today's list view in UIKit), and forge-ios at the head of Baseline: themes and patterns (`6d4f818`).
 
-**Answer in short:** our shells, task sheets, the shape of our style protocols, per-item colors and data flow in the Gallery already follow Apple, in today's APIs. The departures are cards (one surface drawn four ways), lists drawn by hand, routes typed as a bare `String` or `Int`, styles that don't read their configuration and environment, and the app's code from before the kit. The review against Apple's guidelines (h3ckman/forge-ios#260) qualified some verdicts below. The conventions below are what forge-ios now follows; the work is [Baseline: conventions](../plans/ui-overhaul/phase-0/conventions.md).
+**Answer in short:** our shells, task sheets, the shape of our style protocols, per-item colors and data flow in the Gallery already follow Apple, in today's APIs. The departures were cards (one surface drawn four ways), lists drawn by hand, routes typed as a bare `String` or `Int`, styles that didn't read their configuration and environment, and the app's code from before the kit. The review against Apple's guidelines (h3ckman/forge-ios#260) qualified the verdicts below, and its fixes closed all but the app's code, which waits for Phase 1. The conventions below are what forge-ios now follows; the work is [Baseline: conventions](../plans/ui-overhaul/phase-0/conventions.md).
 
 ## Sources
 | Source | State | Use |
 |---|---|---|
-| [Develop in Swift](https://developer.apple.com/tutorials/develop-in-swift) | Maintained; mentions Liquid Glass and coding agents | Our first reference for today's SwiftUI |
+| [Develop in Swift](https://developer.apple.com/tutorials/develop-in-swift) | Maintained; mentions Liquid Glass and coding agents, but doesn't teach the glass API (see the glass sources below) | Our first reference for today's SwiftUI |
 | [App Dev Training](https://developer.apple.com/tutorials/app-dev-training) | Xcode 16, iOS 18. Scrumdinger is revised: `@Observable`, SwiftData, and its colors, timer and transcription in local packages (ThemeKit, TimerKit, TranscriptionKit) | Scrumdinger (SwiftUI) and Today (UIKit lists): the patterns, not every spelling |
 | [SwiftUI tutorials](https://developer.apple.com/tutorials/swiftui) (Landmarks) | Apple's banner: no longer demonstrates current SwiftUI or Xcode practice | History only |
 | API documentation and the [HIG](https://developer.apple.com/design/human-interface-guidelines) | Current | Spellings, deprecations and design rules |
+| Apple's current apps | Current | Evidence of practice, the third source after the SwiftUI documentation and the HIG (forge-ios rule 52). Alex's reference screenshots are private: cite them by app and screen in words, never the file |
 
 Reading the tutorials with tools: the pages render in the browser, so a plain fetch gets only the title. The content is DocC JSON at `https://developer.apple.com/tutorials/data/tutorials/app-dev-training/<chapter>.json`.
 
@@ -43,7 +44,7 @@ Licence: Apple's sample code is MIT-licensed (keep its notice if code is ever co
 ### Navigation and sheets
 - `NavigationStack` at the root; the pushed view sets its title. Two columns are `NavigationSplitView` with a placeholder detail. Apple's tutorials teach destination links ([Creating a navigation hierarchy](https://developer.apple.com/tutorials/app-dev-training/creating-a-navigation-hierarchy), Develop in Swift's [Navigate sample data](https://developer.apple.com/tutorials/develop-in-swift/navigate-sample-data)). Value-based links (`NavigationLink(value:)` with [`navigationDestination(for:)`](https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:))) are our own rule, for deep links, restoration and the router. A route is the model, a typed id or a route enum, never a bare `String` or `Int`, since destinations match by the pushed value's type.
 - Toolbars use semantic placements: `.cancellationAction`, `.confirmationAction`, `.primaryAction`. ([ToolbarItemPlacement](https://developer.apple.com/documentation/swiftui/toolbaritemplacement), Develop in Swift's [Create, update, and delete data](https://developer.apple.com/tutorials/develop-in-swift/create-update-and-delete-data))
-- A sheet is its own view: it owns its `NavigationStack`, its title and its close and confirm buttons, and dismisses with `@Environment(\.dismiss)`. The presenter owns whether it's shown and the data it's given, with `.sheet(item:)` for an optional model. ([Updating app data](https://developer.apple.com/tutorials/app-dev-training/updating-app-data), which moves the sheet out of the presenter that [Creating the edit view](https://developer.apple.com/tutorials/app-dev-training/creating-the-edit-view) built it in; the [ButtonRole.close](https://developer.apple.com/documentation/swiftui/buttonrole/close) and [confirm](https://developer.apple.com/documentation/swiftui/buttonrole/confirm) examples)
+- A sheet is its own view: it owns its `NavigationStack`, its title and its close and confirm buttons, and dismisses with `@Environment(\.dismiss)`. The presenter owns whether it's shown and the data it's given, with `.sheet(item:)` and `.alert(_:item:)` for an optional model; a confirmation dialog takes a Bool with `presenting:`. ([Updating app data](https://developer.apple.com/tutorials/app-dev-training/updating-app-data), which moves the sheet out of the presenter that [Creating the edit view](https://developer.apple.com/tutorials/app-dev-training/creating-the-edit-view) built it in; the [ButtonRole.close](https://developer.apple.com/documentation/swiftui/buttonrole/close) and [confirm](https://developer.apple.com/documentation/swiftui/buttonrole/confirm) examples)
 - Swipe to dismiss stays on, and asks when there are changes: [`dismissalConfirmationDialog`](https://developer.apple.com/documentation/swiftui/view/dismissalconfirmationdialog(_:shouldpresent:actions:)) (iOS 27), as the [HIG](https://developer.apple.com/design/human-interface-guidelines/sheets) says. `.interactiveDismissDisabled()` only while saving, or for a first launch that must end with its button.
 
 ### Editing
@@ -78,16 +79,17 @@ Apple's documentation marks these as deprecated, but most are soft deprecations 
 - Mutable `static var` sample data, which Swift 6's concurrency checking rejects.
 - Using a package's members without importing it.
 
-## Where Thingforge stands (forge-ios at `6d4f818`)
+## Where Thingforge stands (forge-ios at `6d4f818`, updated after the review's fixes, h3ckman/forge-ios#260)
 | Topic | Verdict |
 |---|---|
-| Shells, `navigationDestination(for:)` | Follows; but 14 stacks route on a bare `String` or `Int`, which departs (#260, 1.2) |
-| The kit's `TaskSheet` (own stack, close and confirm roles, draft saved on confirm, asks before discarding) | Follows |
-| About two dozen styles with short forms | Their shape follows; several don't read their configuration and environment, which departs (#260, 4.4–4.6) |
+| Shells, typed routes, `navigationDestination(for:)` | Follows since h3ckman/forge-ios#267; before it, 14 stacks routed on a bare `String` or `Int` (#260, 1.2) |
+| The kit's `TaskSheet` (own stack, close and confirm roles, draft saved on confirm, asks before discarding) | Follows: a sheet is its own view (above) |
+| About two dozen styles with short forms | Follows in shape; their use of the configuration and environment was fixed in h3ckman/forge-ios#270 and #268 (#260, 4.4–4.6) |
 | The Gallery's data flow; `IdentityColor` (the `Theme` shape) | Follows |
 | Today's APIs (no `foregroundColor`, `NavigationLink(destination:)`, `PreviewProvider`, `ObservableObject`) | Follows. The five `.cornerRadius` left are Swift Charts' own modifier, which is current; 28 destination links remain, against our rule rather than a deprecation (audit, h3ckman/forge-ios#255) |
-| Cards: one surface drawn four ways | Departs; fixed by decision UO-1 in [the main plan](../plans/ui-overhaul/00-phase-0.md) |
-| Lists drawn by hand (Browse's list mode, `CardRow`, `.linkRow`) | Departs. `RowsCard` is rule 51's named exception (h3ckman/forge-ios#258) |
+| Cards: one surface drawn four ways | Fixed: Apple's two containers (UO-1 in [the main plan](../plans/ui-overhaul/00-phase-0.md), h3ckman/forge-ios#254) |
+| Lists drawn by hand (Browse's list mode, `CardRow`, `.linkRow`) | Fixed: they're `List`s (h3ckman/forge-ios#254, #261) |
+| `RowsCard` | Not a departure: rule 51's card exception, built on `Group(subviews:)` (h3ckman/forge-ios#258) |
 | The app: 12 singletons held in `@State`, its own card, text-button sheets | Departs |
 | The Search tab: the Gallery uses Apple's search role, the app an ordinary tab | Decided in Baseline: conventions (UO-5) |
 

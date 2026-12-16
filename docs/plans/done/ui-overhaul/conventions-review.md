@@ -1,8 +1,8 @@
 # Conventions: review against Apple's guidelines
 
-**Status:** Done: its findings, work packages and Alex's calls (UO-11 to UO-18 in [the main plan](../../ui-overhaul/00-phase-0.md#decisions)) are on h3ckman/forge-ios#260; its fixes are Conventions: review fixes (#267, #270 merged; #268 open) and the docs fixes (#266, h3ckman/forge#173) · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](../../ui-overhaul/phase-0/conventions.md) (Baseline: conventions); from [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) only "Read first" and the don'ts apply, since it builds nothing
+**Status:** Done: its findings, work packages and Alex's calls (UO-11 to UO-18 in [the main plan](../../ui-overhaul/00-phase-0.md#decisions)) are on h3ckman/forge-ios#260; its fixes are Conventions: review fixes (#267, #270, #268, all merged) and the docs fixes (#266, h3ckman/forge#173) · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](../../ui-overhaul/phase-0/conventions.md) (Baseline: conventions); from [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) only "Read first" and the don'ts apply, since it builds nothing
 
-**Outcome:** 92 findings and three code packages on h3ckman/forge-ios#260; Alex's calls are UO-11 to UO-18 in [the main plan](../../ui-overhaul/00-phase-0.md#decisions). The docs fixes merged (h3ckman/forge-ios#266, h3ckman/forge#173), and so did rule 52 (#269) and Conventions: review fixes P1 and P2 (#267, #270); P3 is open (#268).
+**Outcome:** 92 findings and three code packages on h3ckman/forge-ios#260; Alex's calls are UO-11 to UO-18 in [the main plan](../../ui-overhaul/00-phase-0.md#decisions). The docs fixes merged (h3ckman/forge-ios#266, h3ckman/forge#173), and so did rule 52 (#269) and Conventions: review fixes P1, P2 and P3 (#267, #270, #268).
 
 - **Session:** `forge-ios · read-only · Conventions: review, #260 · High`. High effort, as Alex asked.
 - **Worktree:** its own, from forge-ios `feat/phase-0c`. It changes nothing in the repo, and has no branch to push and no PR.
