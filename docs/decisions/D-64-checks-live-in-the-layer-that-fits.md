@@ -1,6 +1,6 @@
 # D-64 · Each check lives in the layer that fits it, with forge as the source
 
-**Status:** Decided (Alex, 2026-12-15; [h3ckman/forge#128](https://github.com/h3ckman/forge/issues/128), plan [`plans/claude-config.md`](../plans/claude-config.md)) · **Updated:** 2026-12-15
+**Status:** Decided (Alex, 2026-12-15; [h3ckman/forge#128](https://github.com/h3ckman/forge/issues/128), plan [`plans/claude-config.md`](../plans/claude-config.md)) · **Updated:** 2026-12-16
 
 **Why:**
 - On 2026-12-15 Alex installed three Claude Code hooks and new settings straight into `~/.claude`, with no history, review or tests. The rules files still described as advice what the hooks now enforced.
@@ -25,3 +25,5 @@
 - A denial is the rule speaking: sessions follow its reason and never reword a command to get past it. A wrong hook is fixed by a `tools/claude/` PR.
 - Changing a hook or rule is a forge PR, then an install. Changing the check is a forge PR, then one PR per repo with the copy (`tools/claude/sync-check.sh`).
 - CI keeps every check it has. Its cheap checks are to call `scripts/check.sh --only …` later, so CI, the git hook and the Stop hook share one definition.
+
+**Update (2026-12-16, [h3ckman/forge#179](https://github.com/h3ckman/forge/issues/179)):** the session roles get their own layer in `tools/claude/`, installed like the rest: read-only role agents in `agents/` (reviewer, researcher, verifier; no edit tools), the `start-child` skill with a brief template per role, and per-role checks in `child-handback`. Their tool lists are a guard, not a wall: `Bash` can still write, so the role is the rule ([`guides/claude-config.md`](../guides/claude-config.md), "The roles kit").

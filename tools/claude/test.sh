@@ -299,6 +299,27 @@ if cmp -s "$hooks/guard-bash.sh" "$inst/hooks/guard-bash.sh" && [ -x "$inst/hook
 else
   fail "install: files not copied"
 fi
+if [ -f "$inst/agents/reviewer.md" ] && [ -f "$inst/agents/researcher.md" ] && [ -f "$inst/agents/verifier.md" ] \
+   && cmp -s "$here/skills/start-child/SKILL.md" "$inst/skills/start-child/SKILL.md" \
+   && [ "$(find "$inst/skills/start-child/templates" -name '*.md' | wc -l | tr -d ' ')" = 5 ]; then
+  pass "install: copies the role agents and start-child with its five templates"
+else
+  fail "install: role agents or start-child not copied"
+fi
+# The role agents are read-only: no Edit, Write or NotebookEdit in their tools, and a known model.
+for agent in "$here"/agents/*.md; do
+  front=$(awk 'NR == 1 && $0 == "---" { on = 1; next } on && $0 == "---" { exit } on' "$agent")
+  name=$(basename "$agent" .md)
+  tools=$(sed -n 's/^tools: *//p' <<<"$front")
+  model=$(sed -n 's/^model: *//p' <<<"$front")
+  if [ "$(sed -n 's/^name: *//p' <<<"$front")" = "$name" ] && grep -q '^description: .' <<<"$front" \
+     && [ -n "$tools" ] && ! grep -Eq '(^|[ ,])(Edit|Write|NotebookEdit)($|[ ,])' <<<"$tools" \
+     && case "$model" in sonnet|opus|haiku|fable|inherit) true ;; *) false ;; esac; then
+    pass "agent $name: parses, read-only tools, model $model"
+  else
+    fail "agent $name: frontmatter is wrong (tools: $tools; model: $model)"
+  fi
+done
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
 if jq -e '.model == "x" and (.permissions.allow | index("Bash(mine)") == 0) and (.permissions.allow | index("Bash(./tools/claude/test.sh*)"))
           and .hooks.Notification and .hooks.SessionStart and (.permissions.ask | index("Edit(**/scripts/claude-check.sh)") | not)' \

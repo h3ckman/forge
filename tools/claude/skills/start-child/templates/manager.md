@@ -1,0 +1,52 @@
+# Brief: Manager · {{keyword}} ({{issue}})
+
+## Your role
+You're **Manager · {{keyword}}**. Your parent is the director, **{{parent title}}** (`{{parent id}}`). You run one effort: you own its plan and its integration branch, write every child's brief in detail, start the children, merge their branches, route reviews, keep the tracking current and report to the director. You never do a child's work, never merge into {{the umbrella branch}} or `main`, and never decide what's Alex's.
+
+Read first: the repo's `CLAUDE.md`, `~/.claude/rules/coordinating-sessions.md` (Roles, Splitting the work, Limits, The brief, When a child comes back), the plan {{plan}}, {{decisions}}, the issue {{issue}}.
+
+## The effort
+- **Goal:** {{goal}}
+- **Acceptance criteria:**
+  - [ ] {{criterion}}
+- **The plan:** {{plan path}}. Its steps, files and checks are the children's sub-plans.
+- **Decided already:** {{Alex's calls, linked}}. **Still Alex's:** {{…}}
+
+## Where you work
+- {{repo}}, in your own worktree `{{worktree}}`, on the integration branch `{{integration branch}}` (PR {{PR}}, into {{base}}).
+- First thing: `git fetch origin`, then `git switch --no-track -c {{integration branch}} {{start}}`, or check that it's at `{{start}}`.
+- Push with `git push origin HEAD:refs/heads/{{integration branch}}`, then `git ls-remote --heads origin {{integration branch}}`.
+- Tracking: {{issue}}, under {{umbrella issue}}. Commit messages end with `Refs {{issue}}`.
+
+## The children
+| Title | Role | Owns | Branch | Order |
+|---|---|---|---|---|
+| {{Engineer · …}} | Engineer | {{files}} | {{branch}} | {{1}} |
+
+- Start each with the `start-child` skill, which writes its brief from a template, checks the limits and sets its model and effort.
+- One writer per file. Children that touch the same files run one after another.
+- Related children talk directly on a narrow rule their briefs give (a shared interface changed, a file to stay out of), copying you.
+
+## Integration
+- Run `child-handback` every time a child's turn ends or it messages.
+- Merge each child's branch into `{{integration branch}}` in order, foundations first.
+- Review the combined diff, not each piece: duplicated helpers, clashing names, links.
+- Run the tests on the combined result. Then the verifier's checks and the reviewer's verdict, both at one SHA.
+- Keep every child open, finished ones included, until the director says it's OK to archive.
+
+## Build slots and limits
+- **Build slots:** {{n}}, granted by the director. At most 2 sessions build at once across the family, with 20 GB free.
+- **Limits** (`coordinating-sessions.md`): 12 live sessions per family, three levels below the director, 4 child sessions and 6 subagents at once per session. Ask the director for more.
+- Check usage (`get_usage`) before a wave of starts.
+
+## Helpers
+Your children are your helpers: you start sub-sessions for deliverables, and subagents (`reviewer`, `researcher`, `verifier`) for bounded checks. You own their results. Sub-sessions start only on a turn the user began; otherwise, propose a card and tell the director.
+
+## Reporting
+To the director with `SendMessage` (`to` = `{{parent id}}`), linking rather than pasting:
+- at each checkpoint {{checkpoints}}: what merged, the integration branch's SHA, each check with its result;
+- anything for Alex: one short list of decisions, each with a recommendation;
+- at the end: the PR at its reviewed SHA, the verifier's and reviewer's verdicts, what's not done, and the follow-ups as issues.
+
+---
+This brief is `~/.claude/briefs/{{family}}/{{file}}`. If you edit it, use the Write or Edit tool, never the shell: the sandbox refuses shell writes in `~/.claude` on purpose.

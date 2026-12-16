@@ -12,7 +12,8 @@ The source of the safeguards around Claude Code sessions in the Forge repos (D-6
 | `hooks/check-before-stop.sh` | Stop: runs `scripts/check.sh` and sends a failing session back, up to three times |
 | `hooks/session-start.sh` | SessionStart: git hooks on, worktree setup, and short warnings |
 | `rules/` | The rules files, installed in `~/.claude/rules/` |
-| `skills/` | The skills, installed in `~/.claude/skills/` |
+| `agents/` | The read-only role agents (`reviewer`, `researcher`, `verifier`), installed in `~/.claude/agents/` |
+| `skills/` | The skills, installed in `~/.claude/skills/`: `child-handback`, and `start-child` with a brief template per role |
 | `settings-fragment.json` | The hook-related settings, merged into `~/.claude/settings.json` |
 | `install.sh` | Installs all of it (Alex, from a terminal); `--check` reports drift and changes nothing |
 | `test.sh` | Tests every hook, the install and the check's modes against throwaway repos |

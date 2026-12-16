@@ -1,11 +1,11 @@
 ---
 name: child-handback
-description: Check a child session's work when it comes back to the coordinator, before telling Alex anything or merging. Use in the coordinator session every time a child's turn ends (a side-sessions event or note) or a child sends a message saying it's done, at a checkpoint, blocked or failing.
+description: Check a child session's work when it comes back to its parent (the director or a manager), before telling Alex anything or merging. Use in the parent session every time a child's turn ends (a side-sessions event or note) or a child sends a message saying it's done, at a checkpoint, blocked or failing.
 ---
 
 # Child hand-back
 
-A child's report is a claim. This checks it. Do the steps in order, and stop where a step says so. Read the child's repo by path (`git -C <worktree> …`); never `cd` into it and never write there.
+A child's report is a claim. This checks it, by what the child's role hands back. Do the steps in order, and stop where a step says so. Read the child's repo by path (`git -C <worktree> …`); never `cd` into it and never write there.
 
 ## 1. Read what came back
 - Read the note or message, then the child's last turns: `list_events` with its session id, about 20 messages.
@@ -17,6 +17,17 @@ A child's report is a claim. This checks it. Do the steps in order, and stop whe
   - **failed or drifting**
 - **Question or blocked:** answer it from the docs and decisions with `SendMessage` to its `local_…` id, or add it to Alex's list. Stop here.
 - **Failed or drifting:** go to step 6.
+- **Done or checkpoint:** find the child's role in its title, and check that it handed back what its role owes:
+
+  | Role | Hands back | Check |
+  |---|---|---|
+  | Engineer | a pushed diff with tests | the SHA from `git ls-remote --heads origin <branch>` matches the report; the tests it names exist and ran (step 2) |
+  | Reviewer | a verdict at a SHA | "ok at <SHA>", or numbered must-fixes with `file:line`; the SHA is the branch's head, or the commits since are reviewed too |
+  | Verifier | evidence for each check | every check in its brief has its number, command, result (pass, fail, not run or pending) and output; it fixed nothing |
+  | Researcher | a report path with sources | the report is at that path; each fact has a source (a URL, or a path with a line); the gaps are named |
+  | Manager | the integration state | the integration branch's SHA, what merged in, each check's result at that SHA, the reviewer's and verifier's verdicts, what's open |
+
+  Anything missing goes back to the child (step 4) before you check the rest. A reviewer, verifier or researcher has no diff of its own: skip step 3 for it, and the parts of steps 2 and 5 that don't apply.
 
 ## 2. Check the facts
 - **Pushed and clean:**
@@ -53,13 +64,13 @@ A child's report is a claim. This checks it. Do the steps in order, and stop whe
 - **Anything else:** merge it as the PR rules say: ready once, then `gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>`.
 - **Follow-ups:**
   - Each becomes an issue (labeled), or goes into the next wave's plan.
-  - Anything another repo needs goes to that repo's session, or into the coordinator's own PR there, in the same session.
+  - Anything another repo needs goes to that repo's session, or into the director's own PR there, in the same session.
 
 ## 5. After the merge
 - Close the issue with its outcome (Forge: `track.py close`).
 - Tick the plan and the roadmap, and add a note to the umbrella issue.
 - Retarget or update branches stacked on it.
-- Archive the child, with Alex's OK or by auto-archive.
+- **Keep every child open,** finished ones included, until the director says it's OK to archive, and archive only then. A manager asks the director; the director asks Alex when he hasn't said. Auto-archive still archives a session as soon as its own PR merges.
 - Delete its merged local branch with `git branch -d`.
 - Put its worktree on the wave's clean-up list. `git worktree remove` asks Alex, so it's done once per wave. Never remove one that holds uncommitted or unpushed work.
 - Check the next nightly or full run on `main`.

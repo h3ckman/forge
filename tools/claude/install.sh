@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# Installs forge's Claude Code hooks, rules, skills and settings fragment into ~/.claude, and
+# Installs forge's Claude Code hooks, rules, agents, skills and settings fragment into ~/.claude, and
 # turns on the git hooks in every Forge repo beside forge (h3ckman/forge#128, D-64).
 # Guide: docs/guides/claude-config.md.
 #
@@ -57,7 +57,7 @@ retired='{
 # The files to install: "<source> <destination>" pairs, relative to tools/claude and ~/.claude.
 pairs() {
   local f
-  for f in "$src"/hooks/*.sh "$src"/rules/*.md; do
+  for f in "$src"/hooks/*.sh "$src"/rules/*.md "$src"/agents/*.md; do
     printf '%s\n' "${f#"$src"/}"
   done
   (cd "$src" && find skills -type f | sort)
