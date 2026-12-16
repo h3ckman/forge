@@ -21,7 +21,8 @@ With --staged (the pre-commit hook) or --since REF (a pull request), also:
   related     a doc in docs/ or the README mentions a changed file (its path, folder, package or file name) but wasn't changed
 
 In a repo with docs/layout.toml (its format: checks/config.py), also these, each a warning unless the
-file's `fail` list names it (the file's own mistakes, [layout], always fail):
+file's `fail` list names it (the file's own mistakes, [layout], always fail; on Python before 3.11 the
+layout checks are skipped with one [layout-skipped] warning, which --strict leaves a warning):
   loose       a doc sits directly in docs/ but isn't listed (README.md and roadmap.md by default)
   folder      a folder in docs/ isn't listed
   area        an area folder holds fewer than three docs
@@ -60,6 +61,8 @@ from checks.common import changed_files, markdown_files  # noqa: E402
 from checks.config import Context, all_files, load_layout  # noqa: E402
 
 LAYOUT_CHECKS = (layout, naming, paths, rulebooks, frozen)
+# Warnings that stay warnings under --strict: they say a check didn't run, not that the docs are wrong.
+ADVISORY = {"layout-skipped"}
 Finding = tuple[str, str, int, str]
 
 
@@ -98,9 +101,9 @@ def collect(args: argparse.Namespace) -> tuple[list[Finding], set[str]]:
     if changed:
         core.check_changes(root, texts, changed, report)
 
-    fail = set(core.FAIL)
+    fail = {*core.FAIL, "layout"}
     if repo_layout is not None:
-        fail |= {"layout", *repo_layout.fail}
+        fail |= set(repo_layout.fail)
         ctx = Context(root=root, layout=repo_layout, texts=texts, files=all_files(root), changed=changed,
                       staged=args.staged, since=args.since, exempt_length=args.exempt)
         for module in LAYOUT_CHECKS:
@@ -135,14 +138,17 @@ def main() -> int:
     findings, fail = collect(args)
 
     annotate = os.environ.get("GITHUB_ACTIONS") == "true"
-    failed = any(kind in fail or args.strict for kind, *_ in findings)
+    def fails(kind: str) -> bool:
+        return kind in fail or (args.strict and kind not in ADVISORY)
+
+    failed = any(fails(kind) for kind, *_ in findings)
     for kind, rel, line, message in findings:
-        level = "error" if (kind in fail or args.strict) else "warning"
+        level = "error" if fails(kind) else "warning"
         print(f"{rel}:{line}: {level} [{kind}] {message}")
         if annotate:
             print(f"::{level} file={rel},line={line},title=docs {kind}::{message}")
     if findings:
-        errors = sum(1 for kind, *_ in findings if kind in fail or args.strict)
+        errors = sum(1 for kind, *_ in findings if fails(kind))
         print(f"docs check: {errors} error(s), {len(findings) - errors} warning(s) in {root.name}", file=sys.stderr)
     else:
         print(f"docs check: clean ({root.name})", file=sys.stderr)

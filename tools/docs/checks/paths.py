@@ -74,7 +74,7 @@ def sibling_names(ctx: Context) -> re.Pattern:
     except (OSError, subprocess.CalledProcessError):
         own = ctx.root.name
     names = [re.escape(s) for s in SIBLINGS if s.lower() != own.lower()]
-    return re.compile(r"(?<![\w-])(?:" + "|".join(names) + r")(?![\w-])", re.IGNORECASE)
+    return re.compile(r"(?<![\w-])(?:" + "|".join(names) + r")(?![\w-])")
 
 
 def code_spans(lines: list[str], pattern: re.Pattern) -> list[tuple[int, str, str]]:

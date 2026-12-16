@@ -36,7 +36,10 @@ class RepoCase(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def repo(self, files: dict[str, str], layout: str | None = LAYOUT) -> Path:
-        """Write files (path -> text) into the repo; `layout` is docs/layout.toml (None: no file)."""
+        """Write files (path -> text) into the repo; `layout` is docs/layout.toml (None: no file).
+        The layout checks need tomllib, so on Python before 3.11 a test with a layout file is skipped."""
+        if layout is not None and sys.version_info < (3, 11):
+            self.skipTest("docs/layout.toml needs Python 3.11 or later")
         if layout is not None:
             files = {"docs/layout.toml": layout, **files}
         for rel, text in files.items():
