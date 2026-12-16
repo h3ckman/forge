@@ -161,7 +161,7 @@ Tapping a card or a result opens its workbench.
 - **Art:** the generated art sets for personal touches, by category, with seed and color controls.
 
 ## Rules
-- **One copy.** The rules page is read from the same Markdown file the repo keeps (forge-ios `docs/ui-rules.md`, bundled into the app).
+- **One copy.** The rules page is read from the same Markdown file the repo keeps (forge-ios `docs/conventions/ui.md`, bundled into the app).
 - **Grouped by topic:** Structure, Presentation, Content, Colour and glass, Type and symbols, Motion, Accessibility.
 - **Each rule shows** its number, title and text, the entries that follow it, and the automated check that covers it, with its last result.
 

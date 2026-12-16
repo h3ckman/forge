@@ -23,8 +23,8 @@ So, for every piece you touch:
 - **Apple's design, as we've written it down:**
   - forge `docs/research/apple-tutorials.md`: what Apple's tutorials and samples teach, with links;
   - forge `docs/research/apple-frameworks.md`: the Apple frameworks worth building on;
-  - forge-ios `docs/swiftui-conventions.md` and `docs/ui-rules.md`: how we write SwiftUI, and the rules, each with its Apple link;
-  - forge-ios `docs/gallery.md` and `docs/components.md`: the Gallery and the kit.
+  - forge-ios `docs/conventions/swiftui.md` and `docs/conventions/ui.md`: how we write SwiftUI, and the rules, each with its Apple link;
+  - forge-ios `docs/ui/gallery.md` and `docs/ui/components.md`: the Gallery and the kit.
 
 ## Your session
 - **Effort:** Medium. **Permission mode:** the coordinator's, so its messages reach you.

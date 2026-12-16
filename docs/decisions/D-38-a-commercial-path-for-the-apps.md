@@ -6,7 +6,7 @@ Thingforge and SlicerKit are personal, unpaid work, done so they're genuinely us
 
 **The catch:** the apps are AGPL-3.0 because they link OrcaSlicer's engine (libslic3r). Selling AGPL software is allowed, but:
 - Anyone may rebuild and give away the same app from its source.
-- Apple's App Store terms add restrictions that the GPL family forbids, so any copyright holder in the shipped code can object (VLC was pulled in 2011 for this). libslic3r has hundreds of copyright holders, so their permission can't be collected. Other AGPL and GPL apps are in the store, but the risk is real. The analysis and what we do about it: `forge-ios` › `docs/app-store-compliance.md`.
+- Apple's App Store terms add restrictions that the GPL family forbids, so any copyright holder in the shipped code can object (VLC was pulled in 2011 for this). libslic3r has hundreds of copyright holders, so their permission can't be collected. Other AGPL and GPL apps are in the store, but the risk is real. The analysis and what we do about it: `forge-ios` › `docs/store/compliance.md`.
 
 **Decided (Alex, 2026-12-10): the store path.**
 1. **Now:** the free App Store build ships with OrcaSlicer on device, with full source, license notices, a source link in the app, the corresponding source per release tag, and the compliance note. The residual risk is accepted. If a complaint pulls the listing, the fallback is a build that slices on the Pi/hub, or with our own engine once it's ready. No reliance on sideloading.

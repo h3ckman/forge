@@ -21,7 +21,7 @@ Research and sources: [`research/generators.md`](../research/generators.md). Dec
 | CSG program | forge [`spec/csg-program.schema.json`](../../spec/csg-program.schema.json) (D-51); forge-ios `CSGProgram.swift`, `CSGChecker` | Primitives, meshes by path and hash, transforms, plane cuts, booleans, named parameters and arithmetic | Evaluated only by a bounding-box stand-in; "the Manifold evaluator is a follow-up". No 2D ops, no fonts, no images, no patterns |
 | Originals | forge [`catalog/originals.json`](../../catalog/originals.json); forge-ios `CatalogKit/ShapeRecipe.swift`; `catalog/originals/build.py` (forge#92) | Seven simple shapes built on the device from `shape`; designed Originals as prebuilt STLs from one Python function each on manifold3d 4.0 (seeded, deterministic), sliced by Orca's CLI for time and weight | `shape` is a fourth parameter format; build.py models can't be customised |
 | Manifold | Named in D-09, `design-pipeline.md` (P0) and the roadmap (Phase 5: "Geometry kernel on device (Manifold) + template library") | — | **Not in any repo yet** |
-| Navigation plan | forge-ios `docs/plans/navigation-rework.md` (draft, h3ckman/forge-ios#120) | Create gets two goals (Part · Scan), a typing page until the camera is first used, starter chips | Generators must slot into the typing page and the camera's photo results (§9) |
+| Navigation plan | forge-ios `docs/plans/done/navigation-rework.md` (draft, h3ckman/forge-ios#120) | Create gets two goals (Part · Scan), a typing page until the camera is first used, starter chips | Generators must slot into the typing page and the camera's photo results (§9) |
 
 ## 2. What people use, and where it falls short on a phone
 Details and sources: [`research/generators.md`](../research/generators.md).

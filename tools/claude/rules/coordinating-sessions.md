@@ -154,7 +154,7 @@ Run the `child-handback` skill every time a child's turn ends or it messages. In
   - retarget anything stacked on it.
 
 ## Auto-archive
-Alex keeps "auto-archive after PR merge" on: the app archives a session as soon as its PR merges, and messages to an archived session aren't delivered.
+Alex keeps "auto-archive after PR merge" on: the app archives a session as soon as its PR merges, and messages to an archived session aren't delivered. Otherwise, every child stays open until the director says it's OK to archive it (Alex, 2026-12-16).
 - **A child with work after its merge** is told so in its brief. Before it merges, it sends its parent its report and what comes next, so nothing it knows is lost when it's archived.
 - **The parent unarchives it** (`unarchive_session`) when it has more to do, then sends the next step. A message that comes back "archived" means exactly this: unarchive, then send it again.
 - **A child that starts sessions of its own** tells them the same, since each one is archived when its own PR merges.

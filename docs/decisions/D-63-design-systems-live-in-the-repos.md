@@ -41,7 +41,7 @@
 - **Figma:** writing to the canvas needs a paid seat.
 
 **Consequences:**
-- forge-ios gains the Gallery app, its tests, `docs/gallery.md` and `docs/ui-rules.md`. Its `CLAUDE.md` gains the kit-first rule.
+- forge-ios gains the Gallery app, its tests, `docs/ui/gallery.md` and `docs/conventions/ui.md`. Its `CLAUDE.md` gains the kit-first rule.
 - forge doesn't get a `design/systems/` folder.
 - The UI overhaul's phases become 0 · Baseline (Gallery, themes and patterns, conventions, checks), 1 · Pilot (the Printer tab), 2 · Build, area by area, and 3 · Docs, then Ship.
 - forge-ios's HTML mockup tools (forge-ios#129) retire in the UI overhaul's clean-up.
