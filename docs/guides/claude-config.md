@@ -11,12 +11,16 @@ Each check sits in the layer that fits it. CI is the authority; the local layers
 | CI | GitHub Actions | every author | push | Required checks nobody can skip |
 | Git hooks | each repo's `.githooks/`, on through `core.hooksPath` | everyone who commits | commit | `pre-commit` runs `scripts/check.sh --staged`: seconds, not minutes |
 | The repo check | each repo's `scripts/check.sh` and its layer, `scripts/check.repo.sh` | people, the git hook, the Stop hook | on demand | What a change must pass: docs, secrets, parse checks, builds, the repo's quick tests |
-| Claude Code hooks | `tools/claude/hooks/`, installed in `~/.claude/hooks/` | Claude only | tool events | Command hygiene, workflow lint, the repo check before finishing, setup at session start |
+| Claude Code hooks | `tools/claude/hooks/`, installed in `~/.claude/hooks/`; copied into each repo's `.claude/hooks/` | Claude only | tool events | Command hygiene, workflow lint, the repo check before finishing, setup at session start |
 | Settings | `tools/claude/settings-fragment.json`, merged into `~/.claude/settings.json` | Claude on this Mac | always | What can run at all: the sandbox, permissions, the hooks' registration |
-| Rules | `tools/claude/rules/`, installed in `~/.claude/rules/` | Claude | every session | Anything that needs judgment |
-| Agents and skills | `tools/claude/agents/` and `skills/`, installed in `~/.claude/agents/` and `~/.claude/skills/` | Claude | when a session calls them | The read-only role agents, and the steps a parent repeats: starting a child, checking its hand-back |
+| Rules | `tools/claude/rules/`, installed in `~/.claude/rules/`; copied into each repo's `.claude/rules/` | Claude | every session | Anything that needs judgment |
+| Agents and skills | `tools/claude/agents/` and `skills/`, installed in `~/.claude/agents/` and `~/.claude/skills/`; copied into each repo's `.claude/` | Claude | when a session calls them | The read-only role agents, and the steps a parent repeats: starting a child, checking its hand-back |
 
-Hooks are installed per user for now. A project-level `.claude/settings.json` waits until other people or cloud sessions work in the repos.
+Hooks are registered per user for now, through the settings fragment; no repo's settings has a `hooks` block.
+
+**Copies in each repo.** Every Forge repo carries the shared rules, the role agents, the hook scripts and the kit's skills (`start-child`, `child-handback`, `track-work`) in its own `.claude/`, so a fresh clone has them. `./tools/claude/sync-check.sh` writes them from forge's `tools/claude/`, and `--check` lists each copy as same, differs or missing (a hook copied without its executable bit differs). forge itself has links instead: its `.claude/rules/`, `agents/`, `hooks/` and kit skills point into `tools/claude/`, so there's one source. A repo's own files in those folders, such as forge-ios's `mockups` skill, are left alone.
+
+Until Alex switches over, the installed copies in `~/.claude/` still run too, so a session loads the shared rules twice: once from `~/.claude/rules/` and once from the repo. Where a skill exists in both places, the installed one wins ([skills](https://code.claude.com/docs/en/skills), "Resolve skills that share a name"). Desktop worktree sessions read skills, agents, hooks and settings from the main checkout, and `CLAUDE.md` and `.claude/rules/` from the worktree ([worktrees](https://code.claude.com/docs/en/worktrees)).
 
 ## The repo check
 Every repo has `scripts/check.sh`, a copy of forge's `tools/claude/check.sh`. It works out what applies from the files present, so a repo with no `gradlew` never runs a Gradle step.
@@ -78,9 +82,9 @@ Every session has a role (`rules/coordinating-sessions.md`, "Roles"). The kit ma
    cd ~/Development/forge && git pull && ./tools/claude/install.sh
    ```
    It shows a diff of every file that changes and asks; backs up what it replaces to `~/.claude/backups/<time>/`; copies the hooks, rules, agents and skills; merges the settings fragment, keeping every entry of his own (arrays become a union, and the fragment owns only the hook events it defines); restores the backup if the result doesn't parse; and turns on `core.hooksPath` in every Forge repo beside forge. Then `/hooks` in Claude Code lists the four hooks.
-5. **Copy the check out** when `check.sh` changed: `./tools/claude/sync-check.sh` writes every repo's `scripts/check.sh` (`--to <folder>` for one checkout or worktree), from a terminal. Commit each copy in its own repo.
+5. **Copy it out** when `check.sh`, a rule, an agent, a hook or a kit skill changed: `./tools/claude/sync-check.sh` writes every repo's `scripts/check.sh` and `.claude/` copies (`--to <folder>` for one checkout or worktree), from a terminal, since the sandbox can't write them. Commit each repo's copies in that repo.
 
-**Drift:** `./tools/claude/install.sh --check` changes nothing. It names any installed file that differs, any fragment entry missing from the settings, any repo without `core.hooksPath`, and any repo whose `scripts/check.sh` differs from the source, and exits 1. The director runs it at kickoff, and `session-start` warns about the same drift in every session.
+**Drift:** `./tools/claude/sync-check.sh --check` lists the repos' copies that differ. `./tools/claude/install.sh --check` changes nothing. It names any installed file that differs, any fragment entry missing from the settings, any repo without `core.hooksPath`, and any repo whose `scripts/check.sh` differs from the source, and exits 1. The director runs it at kickoff, and `session-start` warns about the same drift in every session.
 
 ## Personal and machine-specific parts
 forge is public, so the settings fragment holds only the hook-related entries; Alex's full `settings.json` (certificates, cloud config, temp folders) stays on his Mac. Some of what's here is specific to his setup:

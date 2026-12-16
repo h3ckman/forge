@@ -1,17 +1,25 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# Copies forge's tools/claude/check.sh to scripts/check.sh in forge and in each Forge repo cloned
-# beside it, or with --check, lists the copies that differ from the source (h3ckman/forge#128).
-# A repo is found by its GitHub remote, whatever its folder is called.
+# Copies forge's shared Claude Code files into each Forge repo cloned beside forge, or with --check,
+# lists the copies that differ from the source (h3ckman/forge#128, h3ckman/forge#179):
+#   tools/claude/check.sh                    -> scripts/check.sh (forge too)
+#   tools/claude/rules/*.md                  -> .claude/rules/
+#   tools/claude/skills/{start-child,child-handback,track-work}/ -> .claude/skills/
+#   tools/claude/agents/*.md                 -> .claude/agents/
+#   tools/claude/hooks/*.sh                  -> .claude/hooks/ (mode kept)
+# forge itself gets only scripts/check.sh: its .claude/ links to tools/claude/. A repo's other
+# files in those folders are left alone and not listed. A repo is found by its GitHub remote,
+# whatever its folder is called.
 #
 # Usage: tools/claude/sync-check.sh [--check] [--to <folder>]
-#   --check        change nothing; list each repo's copy as same, differs or missing
+#   --check        change nothing; list each copy as same, differs or missing
 #   --to <folder>  only this checkout or worktree, such as a worktree a session is working in
 # Exit status: 0 when every copy matches (or was written), 1 when --check finds a difference,
 # 2 on a usage error.
 #
-# Claude Code's sandbox keeps scripts/check.sh and check.repo.sh read-only, so the copies are written from a
-# terminal, by Alex or with his approval. Commit each copy in its own repo.
+# Claude Code's sandbox keeps scripts/check.sh, .claude/skills and .claude/hooks read-only, so the
+# copies are written from a terminal, by Alex or with his approval. --check only reads. Commit
+# each copy in its own repo.
 
 set -u
 check=0
@@ -20,15 +28,16 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --check) check=1 ;;
     --to) [ $# -ge 2 ] || { echo "usage: $0 [--check] [--to <folder>]" >&2; exit 2; }; targets+=("$2"); shift ;;
-    -h|--help) sed -n '3,11s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,18s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) echo "usage: $0 [--check] [--to <folder>]" >&2; exit 2 ;;
   esac
   shift
 done
 
 forge=$(cd "$(dirname "$0")/../.." && pwd)
-source_file="$forge/tools/claude/check.sh"
+kit="$forge/tools/claude"
 repos="forge forge-ios forge-android SlicerKit ViewportKit OrcaCore forge-business"
+skills="start-child child-handback track-work"
 
 # The repos sit beside forge's main checkout, which this may be a worktree of.
 if [ ${#targets[@]} -eq 0 ]; then
@@ -36,6 +45,19 @@ if [ ${#targets[@]} -eq 0 ]; then
   targets=("$forge")
   for dir in "$main"/../*/; do targets+=("${dir%/}"); done
 fi
+
+# Pairs of "<source under tools/claude>|<copy under the repo>", one per line.
+kit_files() {
+  echo "check.sh|scripts/check.sh"
+  [ "$1" = forge ] && return
+  (
+    cd "$kit" || exit
+    for f in rules/*.md agents/*.md hooks/*.sh; do [ -f "$f" ] && echo "$f|.claude/$f"; done
+    for s in $skills; do
+      [ -d "skills/$s" ] && find "skills/$s" -type f ! -name .DS_Store | sort | sed 's|.*|&\|.claude/&|'
+    done
+  )
+}
 
 differ=0
 seen=" "
@@ -50,14 +72,21 @@ for dir in "${targets[@]}"; do
   # One copy per repo: this forge checkout, not also its main checkout.
   case "$seen" in *" $name "*) continue ;; esac
   seen="$seen$name "
-  target="$dir/scripts/check.sh"
-  if cmp -s "$source_file" "$target"; then
-    echo "same     $name"
-  elif [ "$check" = 1 ]; then
-    if [ -f "$target" ]; then echo "differs  $name ($target)"; else echo "missing  $name ($target)"; fi
-    differ=1
-  else
-    mkdir -p "$dir/scripts" && cp "$source_file" "$target" && chmod +x "$target" && echo "copied   $name ($target)"
-  fi
+  while IFS='|' read -r src rel; do
+    from="$kit/$src" to="$dir/$rel"
+    mode_ok=1
+    if [ -x "$from" ] && [ ! -x "$to" ]; then mode_ok=0; fi
+    if [ ! -x "$from" ] && [ -x "$to" ]; then mode_ok=0; fi
+    if [ -f "$to" ] && cmp -s "$from" "$to" && [ "$mode_ok" = 1 ]; then
+      echo "same     $name  $rel"
+    elif [ "$check" = 1 ]; then
+      if [ -f "$to" ]; then echo "differs  $name  $rel"; else echo "missing  $name  $rel"; fi
+      differ=1
+    else
+      mkdir -p "$(dirname "$to")" && cp "$from" "$to" || exit 2
+      if [ -x "$from" ]; then chmod +x "$to"; else chmod -x "$to"; fi
+      echo "copied   $name  $rel"
+    fi
+  done < <(kit_files "$name")
 done
 exit $differ

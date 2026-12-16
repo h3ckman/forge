@@ -430,6 +430,31 @@ touch "$tmp/busy"
 xcode_case "xcode skips while a build for this checkout runs" '[ ! -f "$tmp/xcodebuild-args" ] && grep -q "skip  xcode" "$tmp/check-out"'
 rm -f "$tmp/busy"
 
+# sync-check.sh: a forge-ios clone gets the kit's copies, and --check sees each difference.
+sync="$here/sync-check.sh"
+git init -q "$tmp/ios"
+git -C "$tmp/ios" remote add origin git@github.com:h3ckman/forge-ios.git
+mkdir -p "$tmp/ios/.claude/skills/mockups"
+echo own > "$tmp/ios/.claude/skills/mockups/SKILL.md"
+sync_case() {  # sync_case <name> <expected exit> <test on the output> <sync-check args...>
+  local name=$1 want=$2 test=$3; shift 3
+  "$sync" "$@" --to "$tmp/ios" > "$tmp/sync-out" 2>&1
+  local got=$?
+  if [ "$got" = "$want" ] && eval "$test"; then pass "sync-check: $name"; else fail "sync-check: $name (exit $got): $(cat "$tmp/sync-out")"; fi
+}
+sync_case "--check lists a fresh repo's copies as missing" 1 'grep -q "^missing  forge-ios  .claude/rules/coordinating-sessions.md" "$tmp/sync-out" && grep -q "^missing  forge-ios  .claude/skills/track-work/SKILL.md" "$tmp/sync-out" && grep -q "^missing  forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out"' --check
+sync_case "writes every copy" 0 '[ -x "$tmp/ios/.claude/hooks/guard-bash.sh" ] && [ ! -x "$tmp/ios/.claude/rules/coordinating-sessions.md" ] && cmp -s "$here/agents/reviewer.md" "$tmp/ios/.claude/agents/reviewer.md"'
+sync_case "--check finds them the same, and leaves the repo's own skills out" 0 '! grep -qv "^same " "$tmp/sync-out" && ! grep -q mockups "$tmp/sync-out" && grep -q "^same     forge-ios  .claude/skills/start-child/SKILL.md" "$tmp/sync-out"' --check
+chmod -x "$tmp/ios/.claude/hooks/guard-bash.sh"
+sync_case "--check sees a hook without its executable bit" 1 'grep -q "^differs  forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out"' --check
+echo changed >> "$tmp/ios/.claude/rules/plan-and-docs-passes.md"
+sync_case "--check sees a changed rule" 1 'grep -q "^differs  forge-ios  .claude/rules/plan-and-docs-passes.md" "$tmp/sync-out"' --check
+if "$sync" --check --to "$here/../.." | grep -q '\.claude/'; then
+  fail "sync-check: forge gets no .claude/ copies (it links to tools/claude/)"
+else
+  pass "sync-check: forge gets no .claude/ copies (it links to tools/claude/)"
+fi
+
 if [ "$failed" -ne 0 ]; then
   echo "test.sh: failed"
   exit 1
