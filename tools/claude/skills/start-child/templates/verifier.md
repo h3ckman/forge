@@ -8,10 +8,15 @@ Read first: the repo's `CLAUDE.md`, then {{the sub-plan's checks section, and wh
 **This wave:** {{its mantra, in a line}}. Don't: {{its don'ts}}.
 
 ## Where you work
-- {{repo}}, in your own worktree `{{worktree}}`, read-only on the branch:
+- The SHA you check, on a line of its own, from `{{branch}}`:
+
+  At: {{full sha}}
+
+  **No At line, no checks:** if it's missing, stop and ask your parent (`NEEDS_CONTEXT`).
+- {{repo}}, in your own worktree `{{worktree}}`, read-only:
   - `git fetch origin`
-  - `git switch --no-track -c {{scratch branch}} origin/{{branch}}`
-  - Check that `git log -1` is `{{sha}}`.
+  - `git switch --detach {{full sha}}`
+  - Check that `git log -1` is that SHA.
 - You never commit or push. Helper scripts go in your worktree's `scripts/`, run as `./scripts/<name>.sh`, and are deleted when you're done.
 - **Build slot:** {{granted by your parent, or "none: don't build"}}. Builds and tests run as plain one-line commands in the background. Use a simulator of your own (`xcrun simctl create`), deleted when you're done.
 
@@ -24,7 +29,7 @@ A check you can't run is "not run", with the reason, never a pass. A check that 
 **Evidence** counts only from a run you did yourself, at the SHA you report, in this turn. An earlier run, another session's output or anyone's report is no evidence: run it again, or mark it "not run".
 
 ## Helpers
-You may hand a bounded check to a `verifier` subagent, which runs it at the same SHA and fixes nothing. You own its results and check them before you report. Helpers inherit these rules and your limits; a building helper counts against your build slot. A sub-session only on a turn the user began; otherwise, propose a card and tell your parent.
+You may hand a bounded check to a `verifier` subagent, with the same `At: <full sha>` line; it checks that SHA out in its own worktree and fixes nothing. You own its results and check them before you report. Helpers inherit these rules and your limits; a building helper counts against your build slot. A sub-session only on a turn the user began; otherwise, propose a card and tell your parent.
 
 ## Re-checks
 After fixes land, re-run only what the fix touched, plus {{the docs check}}, at the new SHA, and report again.
