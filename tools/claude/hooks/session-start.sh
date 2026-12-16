@@ -128,7 +128,8 @@ if ls -d ./*.xcodeproj >/dev/null 2>&1 && command -v xcrun >/dev/null 2>&1; then
       warn "iOS: the simulator \"$sim\" that scripts/check.repo.sh builds for isn't installed. Create it with xcrun simctl create \"$sim\" \"$sim\", or tell Alex its runtime is missing."
     fi
   fi
-  if [ -n "$(git ls-files -- '*.metal' | head -1)" ] && ! xcrun metal -v >/dev/null 2>&1; then
+  # A stale xcrun cache can hide a toolchain that's installed, so it's cleared first.
+  if [ -n "$(git ls-files -- '*.metal' | head -1)" ] && { xcrun --kill-cache >/dev/null 2>&1; ! xcrun metal -v >/dev/null 2>&1; }; then
     warn "iOS: the Metal toolchain is missing, so the shaders won't build. Ask Alex to run xcodebuild -downloadComponent MetalToolchain."
   fi
 fi

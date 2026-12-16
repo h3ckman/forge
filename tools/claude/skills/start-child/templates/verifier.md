@@ -19,6 +19,8 @@ Number each in your report.
 
 A check you can't run is "not run", with the reason, never a pass. A check that can only happen later (after an install or a merge) is "pending", not failed.
 
+**Evidence** counts only from a run you did yourself, at the SHA you report, in this turn. An earlier run, another session's output or anyone's report is no evidence: run it again, or mark it "not run".
+
 ## Helpers
 You may hand a bounded check to a `verifier` subagent, which runs it at the same SHA and fixes nothing. You own its results and check them before you report. Helpers inherit these rules and your limits; a building helper counts against your build slot. A sub-session only on a turn the user began; otherwise, propose a card and tell your parent.
 
@@ -26,9 +28,11 @@ You may hand a bounded check to a `verifier` subagent, which runs it at the same
 After fixes land, re-run only what the fix touched, plus {{the docs check}}, at the new SHA, and report again.
 
 ## Report
-To your parent with `SendMessage` (`to` = `{{parent id}}`), at the SHA:
-- each check by its number: the command, pass, fail, not run or pending, and the short output that proves it (full logs in `$TMPDIR`, with the path);
-- then the failures, each with its owner by file ownership: {{the owners}}.
+To your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines that link the full report (a notes file with each check's output; logs in `$TMPDIR`), at the SHA:
+- first, a status: `DONE` when every check ran (pass or fail), `DONE_WITH_CONCERNS` when some are "not run", `BLOCKED` or `NEEDS_CONTEXT`;
+- each check by its number: pass, fail, not run or pending;
+- then the failures, each with its owner by file ownership: {{the owners}};
+- any Ruling line, for a call the checklist left open: `Ruling: what — why — cost if wrong`.
 
 ---
 This brief is `~/.claude/briefs/{{family}}/{{file}}`. If you edit it, use the Write or Edit tool, never the shell: the sandbox refuses shell writes in `~/.claude` on purpose.

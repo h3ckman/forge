@@ -243,6 +243,13 @@ mkdir -p "$tmp/plain/.githooks"
 session_start "$tmp/plain" >/dev/null
 if [ -z "$(git -C "$tmp/plain" config core.hooksPath)" ]; then pass "session-start: leaves other people's repos alone"; else fail "session-start: set core.hooksPath outside h3ckman"; fi
 
+# The hook puts /usr/bin first, so a stand-in xcrun can't run; check the order in the source.
+if awk '/xcrun --kill-cache/ { k = NR } /xcrun metal -v/ { m = NR } END { exit !(k && m && k <= m) }' "$start"; then
+  pass "session-start: clears xcrun's cache before it looks for Metal"
+else
+  fail "session-start: xcrun --kill-cache doesn't come before xcrun metal -v"
+fi
+
 out=$(session_start "$tmp/plain" CLAUDE_SESSION_START_MIN_FREE_GB=1000000)
 if grep -q 'Disk: only' <<<"$out" && jq -e '.hookSpecificOutput.additionalContext' >/dev/null <<<"$out"; then
   pass "session-start: warns when the disk is low"

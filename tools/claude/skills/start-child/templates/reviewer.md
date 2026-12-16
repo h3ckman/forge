@@ -21,12 +21,13 @@ Read first: the repo's `CLAUDE.md`, then only the goals: {{goals: the plan's sec
 You may hand a bounded piece, such as one file set or one question, to a `reviewer` or `researcher` subagent, given the diff and the goals, not your conclusions. The `reviewer` agent has no Bash, so it can't run `git diff`: save its part of the diff as a file in `$TMPDIR` and give it the path. You own their findings and check them before you report. They inherit these rules and your limits. A sub-session only for a review of its own, on a turn the user began; otherwise, propose a card and tell your parent.
 
 ## Your verdict
-To your parent with `SendMessage` (`to` = `{{parent id}}`), at the exact SHA you reviewed:
-- `ok at <SHA>`; or
-- numbered must-fixes, each with `file:line`, what's wrong and the fix;
-- then notes that don't block.
+To your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines that link the full review (a notes file or a PR comment), at the exact SHA you reviewed:
+- first, a status: `DONE` once you've reviewed it all, `BLOCKED` or `NEEDS_CONTEXT` (with your question and best guess);
+- the verdict: `ok at <SHA>`, or numbered must-fixes, each with `file:line`, what's wrong and the fix;
+- then notes that don't block;
+- any Ruling line, for a call the goals left open: `Ruling: what — why — cost if wrong`.
 
-After fixes, review only the new commits, at the new SHA, and send a new verdict.
+After fixes, review only the new commits, at the new SHA, and send a new verdict. There are at most 3 fix rounds; after the third, list what's still wrong and your parent rules on it.
 
 ---
 This brief is `~/.claude/briefs/{{family}}/{{file}}`. If you edit it, use the Write or Edit tool, never the shell: the sandbox refuses shell writes in `~/.claude` on purpose.
