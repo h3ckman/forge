@@ -138,7 +138,7 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 
 ### Phases come first
 The waves below are Phase 2 (Build, area by area) of [00 · Phase 0](00-phase-0.md), "The phases". Before them:
-- **Phase 0 · Foundation:** the Gallery (0a), themes, complexions, patterns and scenes (0b), Apple's conventions (0c), and verification (0d, beside Phase 1), in forge-ios.
+- **Phase 0 · Foundation, the baseline that guides Thingforge:** the Gallery (0a), themes, complexions, patterns and scenes (0b), Apple's conventions (0c), and verification (0d), in forge-ios. Phase 1 starts when Alex calls the baseline done.
 - **Phase 1 · Pilot:** the Printer tab, rebuilt only from the kit.
 
 Every wave works kit first: a piece a screen needs that isn't in the Gallery goes into the kit and the Gallery before the screen uses it.

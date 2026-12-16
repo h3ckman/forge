@@ -29,8 +29,8 @@
 | **0.0 References** (done; repeat when new screenshots arrive, time-boxed to an hour or so) | forge, the orchestrator with helpers | The survey, the per-app folders, `INDEX.md`, and an addendum to the catalog | The catalog, for 0b |
 | **0a · The Gallery and native** | forge-ios, session **polish-0a** | The Gallery app: the shell, Browse, Search, the entry page, Foundations, Rules and the Environment sheet; the registry; every native entry; the rules page; the first snapshots; the kit-first rule | **Checkpoint 0a:** Alex runs it on iPhone and iPad, and picks the tab bar |
 | **0b · Themes, complexions, patterns and scenes** | forge-ios, plus forge for tokens; session **polish-0b** | The System and Thingforge themes and two or three complexions; the twenty-two starter pattern families; the ten scenes; the symbol language and custom symbols; the overlay study | **Checkpoint 0b:** Alex picks a complexion and approves the patterns and scenes |
-| **0c · Apple's conventions** | forge-ios, four sessions at Medium effort, each with a sub-plan ([phase-0/conventions.md](phase-0/conventions.md)) | The conventions docs; cards and collections; controls and sheets; the app's shell and stores | **Checkpoint 0c:** Alex looks at the card page, Browse and the app's tab bar |
-| **0d · Verification** | forge-ios, beside Phase 1 | The generated checks, contact sheets, the CI change, and the yearly iOS pass written down | **Checkpoint 0d:** green runs, and the CI change measured |
+| **0c · Apple's conventions** | forge-ios, four sessions at Medium effort, each with a sub-plan ([phase-0/conventions.md](phase-0/conventions.md)) | The conventions docs; cards and collections; controls and sheets; the app's shell and stores (done) | **Checkpoint 0c:** Alex looks at the card page, Browse, and the controls and sheets in the Gallery |
+| **0d · Verification** | forge-ios, after checkpoint 0c and before Phase 1 (C8) | The checks that run in seconds: the old-spellings and no-literals lints and the registry checks. The snapshot-based checks, contact sheets and the CI change move to the final gate (C9) | **Checkpoint 0d:** green checks; Alex calls the baseline done |
 
 - **Pull requests:**
   - **forge:** this plan, then 0b's token changes.
@@ -505,7 +505,7 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
 ## The phases
 | Phase | What | Gate for Alex |
 |---|---|---|
-| **0 · Foundation** (this plan) | 0a: the Gallery and native. 0b: themes, complexions, patterns and scenes. 0c: Apple's conventions. 0d: verification, beside Phase 1 | The checkpoints of 0a, 0b and 0c; 0d's runs on its own |
+| **0 · Foundation** (this plan): the baseline that guides Thingforge | 0a: the Gallery and native. 0b: themes, complexions, patterns and scenes. 0c: Apple's conventions. 0d: verification. Phase 1 starts when Alex calls the baseline done (C8) | The checkpoints of 0a, 0b, 0c and 0d |
 | **1 · Pilot: the Printer tab** | Rebuilt only from the kit. What it teaches goes back into the rules and the kit | Its images, and a device pass |
 | **2 · Build, area by area** | The waves in the README, kit first | Each wave's before-and-after images |
 | **3 · Docs** | The docs pass and the in-app help (16) | A one-page summary |

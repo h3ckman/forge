@@ -1,6 +1,6 @@
 # 0c-2 · Cards and collections
 
-**Status:** Draft, 2026-12-15 · **Updated:** 2026-12-15 · **Part of:** [the 0c plan](conventions.md); how sessions work: [0c-sessions.md](0c-sessions.md)
+**Status:** Paused 2026-12-16 with steps 1–5 and 7 committed; resumes for step 8 under the speed rules (C9) · **Updated:** 2026-12-16 · **Part of:** [the 0c plan](conventions.md); how sessions work: [0c-sessions.md](0c-sessions.md)
 
 - **Session:** `forge-ios · feat/kit-cards · cards and collections, 0c · Medium`
 - **Branch:** `feat/kit-cards`, from forge-ios `feat/phase-0c` once 0a and 0b are in it; the PR targets `feat/phase-0c`. **Issue:** h3ckman/forge-ios#246.
@@ -43,6 +43,8 @@
 Not yours: `App/`, `Components/`, the Gallery's `Settings/` and `Environment/` (session 0c-3, which starts after you merge), and `docs/ui-rules.md` (session 0c-1).
 
 ## Steps
+**Where it stands (2026-12-16):** steps 1–5 and 7 are committed on `claude/kit-cards-b1391d` (`a7d1aa0` … `ac928c7`), cut from `feat/phase-0c` at `9d5006b`. One edit to `docs/components.md` is uncommitted in the kept worktree. Step 8 is left. The re-recording in steps 1–3 is dropped: the final snapshot pass records those pictures (C9).
+
 1. **The card styles** (`Kit/Styles`). Name them per decision D1, which your brief states: `.card`, or `.surface` if D1 keeps it or `.card` is ambiguous with tvOS's `CardButtonStyle`.
    - **The group-box style** (today `SurfaceGroupBoxStyle`): it keeps its look, and now also sets the container shape, content shape and full width itself, so callers stop adding them.
    - **A card button style** for a `NavigationLink` or `Button`:
@@ -93,20 +95,21 @@ Not yours: `App/`, `Components/`, the Gallery's `Settings/` and `Environment/` (
    - `docs/plans/card-paradigm.md`: its status becomes "Superseded: Alex chose Apple's two containers (2026-12-15), forge `docs/plans/polish/phase-0/conventions.md`", with an Outcome line; `git mv` it to `docs/plans/done/`.
 
    Commit.
-8. **Tests, then finish** as [0c-sessions.md](0c-sessions.md) says:
+8. **Tests, then finish** as [0c-sessions.md](0c-sessions.md) says, with no snapshot runs (C9):
+   - commit the `docs/components.md` edit;
+   - build the Gallery and Forge schemes;
    - ForgeUI's package tests;
-   - the Gallery's registry tests and orphan check;
-   - the references you re-recorded, confirmed in a second filtered run;
-   - one full Gallery run at the end.
+   - the `Unit` plan once (the Gallery's registry tests and orphan check are in it);
+   - `kit.card`'s references and the changed kinds' pictures wait for the final snapshot pass (h3ckman/forge-ios#251).
 
 ## Done when
 - [ ] Both card styles exist, read `.cardEdge` and `.cardSize`, and every kind uses them; no kind draws its own surface
-- [ ] `cardSurface()`, `PreviewCard` and `kit.preview-card` are gone; `kit.card` has its variants, states and snapshots
+- [ ] `cardSurface()`, `PreviewCard` and `kit.preview-card` are gone; `kit.card` has its variants and states (its snapshots come in the final pass)
 - [ ] Browse: every feature in the list works; list mode is a `List`; the Appearance menu drives the card edge and the page background
 - [ ] Rows on list pages are `List` or `Form` rows
 - [ ] Filtered snapshot runs are a plain command (or the PR says why not)
 - [ ] Docs updated; the card-paradigm plan moved to `done/`
-- [ ] Tests pass; PR open, with the before-and-after feature list
+- [ ] Builds, package tests and `Unit` pass; PR open, with the feature checklist
 
 ## Subagents (optional)
 After step 1 is committed, steps 2 and 3 touch different files and can run in parallel:

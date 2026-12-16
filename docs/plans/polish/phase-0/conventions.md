@@ -1,8 +1,10 @@
 # 0c · Apple's conventions
 
-**Status:** Agreed with Alex, 2026-12-15; in progress on forge-ios `feat/phase-0c`: 0c-4 and 0c-1 have merged, the 0b finish is taking #239 to checkpoint 0b, and 0c-2 starts once 0b is in · **Updated:** 2026-12-15 · **Part of:** [Phase 0](../00-phase-0.md) of [the polish pass](../README.md)
+**Status:** Agreed with Alex, 2026-12-15; in progress on forge-ios `feat/phase-0c`. 0a and 0b are on `main`; 0c-4 and 0c-1 have merged into the wave. 0c-2 is paused with its work committed and resumes next; 0c-3 follows · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../00-phase-0.md) of [the polish pass](../README.md)
 
-**Goal:** the kit, the Gallery and the app's shell follow the conventions Apple teaches, written in today's APIs, so that every screen Phases 1 and 2 rebuild from the kit inherits them.
+**Goal:** the kit (ForgeUI) and the Gallery follow the conventions Apple teaches, written in today's APIs, so that every Thingforge screen later rebuilt from the kit inherits them.
+
+**Scope: the baseline, not Thingforge (Alex, 2026-12-16, C8).** Phase 0 builds the baseline that guides Thingforge: the kit and the Gallery. No Thingforge screen is rebuilt in Phase 0. The one app change, 0c-4's shell and stores (C4, C5), is done; the app's own checks wait for Phase 1. Thingforge's screens start in Phase 1, once Alex calls the baseline done.
 
 **The mantra (Alex, 2026-12-15), for every session:** "I love the way the Gallery app works right now. I don't want to lose functionality. It even looks and feels native / correct. Just bring it in line with Apple's conventions as documented in the plan (and our docs/design). No crazy spaghetti code. Keep in-code comments minimal."
 
@@ -21,6 +23,8 @@
 | C7 | **One integration branch per repo, `feat/phase-0c`,** with this plan committed in forge's. Each session's branch starts from forge-ios's and its PR merges into it. When 0c is done, the coordinator merges both into **`feat/ui-overhaul`**, the polish pass's umbrella branch, through one PR each; `feat/ui-overhaul` goes to `main` when Alex calls the overhaul done | Alex, 2026-12-15 |
 | C5 | **The app's tab bar becomes the Gallery's:** Search in its own circle at the trailing end, the bar shrinking as a page scrolls, and the print status moving inline beside it. It's Alex's checkpoint 0a tab-bar pick, so D-33, forge `docs/ui-design.md` and forge-ios `docs/app-structure.md` change to match. See "C5 in detail" | Alex, 2026-12-15 |
 | C6 | A small lint for the old spellings, in 0d's no-literals lint | Alex, 2026-12-15 |
+| C8 | **Baseline first:** Phase 0 finishes the kit and the Gallery (0c, then 0d's checks) before any Thingforge screen is rebuilt. Phase 1 starts when Alex calls the baseline done | Alex, 2026-12-16 |
+| C9 | **Speed until `feat/ui-overhaul` goes to `main`:** sessions do no snapshot or screenshot work; each builds, runs `Unit` and pushes once; nothing waits on CI. The one gate is `feat/ui-overhaul` → `main`: a snapshot pass (h3ckman/forge-ios#251), full CI and Alex's review. See "Speed mode" | Alex, 2026-12-16 |
 
 ### Naming the card (D1)
 `GroupBox` is a struct, so there's no subclass; there are two ways to have "card" in the code.
@@ -54,7 +58,7 @@ Three of the kit's wrappers do it (ForgeUI `Kit/Adaptations.swift`); the Gallery
 Search keeps its Browse page before anything is typed (categories, sources, your library, the printer, help). Android keeps Material's own pattern; D-33 says so.
 
 ## Where the work happens, and what moves where
-- **Nothing moves out of the Gallery.** The Gallery (`Gallery/`) is a separate app from Thingforge (`App/`). 0c changes the kit (`Packages/ForgeUI`) and the Gallery's own code, and separately the Thingforge app's shell and stores.
+- **Nothing moves out of the Gallery.** The Gallery (`Gallery/`) is a separate app from Thingforge (`App/`). 0c changes the kit (`Packages/ForgeUI`) and the Gallery's own code. The Thingforge app's shell and stores changed once, in 0c-4; nothing else in `App/` changes in Phase 0 (C8).
 - **The Gallery's scenes stay.** They're the kit's screens assembled with live sample data, and the reference for Phases 1 and 2: the Printer dashboard scene is what Phase 1's Printer tab becomes. They also test that the kit's pieces work together. When a real screen is rebuilt, its scene stays as the kit-only version unless it adds nothing.
 
 ## ForgeUI and the Gallery, briefly
@@ -80,16 +84,16 @@ Search keeps its Browse page before anything is typed (categories, sources, your
   - `Patterns/`: larger pieces by family: `Collections` (the card kinds, `CardSize`, `CardState`, `CollectionBrowser`, shelves), `RowsAndStatus`, `Flows` (`TaskSheet`, the welcome), `Identity` (`IdentityColor`, which has the shape of Scrumdinger's `Theme`), `Reveal` (the printed reveal and `PrintedMark`), `GlassAndMedia`, `Capture`, `Symbols`.
   - `Resources/`: our custom symbols (`forge.nozzle`, `forge.spool` and 20 more) and the printed mark's toolpath.
 - **The Gallery's registry:** every entry is one `GalleryEntry` value, declared once, and Browse, Search, the entry page, the snapshot matrix and the accessibility identifiers are all generated from it. Its fields: a stable `id` (`native.popover` for Apple's controls, `kit.horizontal-menu` for ours: 84 native and 112 kit entries today), a name and summary, group, layer, platforms, `variants`, `states`, `controls`, the rule numbers it follows, `builtFrom` (the native parts, as code), `usedIn`, when to use it and when not, its motion, a copyable `snippet`, its stage and backdrop, and `branchesAtRegularWidth`.
-- **"`kit.card`"** is the id of the registry entry the cards session adds: one page showing the card look in every style, edge and state, with its snapshots. It replaces `kit.preview-card`.
+- **"`kit.card`"** is the id of the registry entry the cards session adds: one page showing the card look in every style, edge and state. Its snapshots are recorded in the final snapshot pass (C9). It replaces `kit.preview-card`.
 
-## Speed mode
-Alex wants this done properly but fast, to reach Phase 1. So:
-- **Sessions decide gray areas and minor things themselves** and list them in their PR body. Only the open decisions above, and anything that changes what Alex sees, wait for him.
+## Speed mode (C9)
+Alex wants this done properly but fast, with quick iterations. Until `feat/ui-overhaul` goes to `main`:
+- **No snapshot or screenshot work.** Sessions don't run, record or look at snapshot tests, and take no screenshots. References that drift meanwhile are expected; one snapshot pass before the final gate records them all (h3ckman/forge-ios#251).
+- **Build once, test once, push once.** A session builds the schemes it touches, runs the `Unit` plan once before its one push, and runs package tests only for the packages it changed.
+- **Nothing waits on CI.** Session pull requests merge into `feat/phase-0c` after the coordinator's quick read (C7); CI's full run comes at the final gate.
+- **Decide, don't ask.** Sessions decide gray areas and minor things themselves, list them in their PR body one line each, and message the coordinator only when blocked. Only the decisions above, and anything that changes what Alex sees, wait for him, at checkpoints.
 - **Medium effort with a detailed sub-plan each**, in this folder. The sub-plans carry the thinking, so the sessions follow steps.
-- **Snapshots:** each session re-records and confirms only the entries it changes.
-- **CI once per phase (C7):** the sessions' pull requests merge into `feat/phase-0c`, which has no required checks, after the coordinator's review. CI's full run happens once, on the pull request that merges `feat/phase-0c` into `feat/ui-overhaul`; anything it finds is fixed there before the merge.
-- **0d runs beside Phase 1** rather than before it: its checks and CI change touch tests and workflows, not the screens Phase 1 rebuilds.
-- **Fewer prompts for Alex:** sessions start in the coordinator's permission mode, so its messages reach them; they run long builds and tests as plain background commands and check pictures by reading the snapshot images, rather than through the Terminal panel or the Simulator panel, which ask Alex.
+- **Fewer prompts for Alex:** sessions start in the coordinator's permission mode, so its messages reach them, and run builds and tests as plain background commands, never through the Terminal or Simulator panels.
 
 ## References and where the docs live
 - **forge `docs/research/apple-tutorials.md`:** what Apple teaches, topic by topic, with links. Research, kept here because it's shared by every repo.
@@ -103,35 +107,54 @@ Each has a sub-plan in this folder, its own worktree, branch, pull request and i
 
 | Session | Sub-plan | Owns | Builds | Starts |
 |---|---|---|---|---|
-| **0b finish** | [0b-finish.md](0b-finish.md) | `feat/gallery-0b`: merge 0a's trim, trim 0b, confirm, #239's body and the #234 report | Yes | Running |
+| **0b finish** | [0b-finish.md](0b-finish.md) | `feat/gallery-0b`: merge 0a's trim, trim 0b, confirm, #239's body and the #234 report | Yes | Done: #239 merged into `feat/gallery-0a`, and #236 took 0a and 0b to `main` (`23f8eaa`) |
 | **0c-1 · Conventions docs** | [0c-1-docs.md](0c-1-docs.md) | forge-ios `docs/`, `CLAUDE.md` | No | Merged into `feat/phase-0c` (h3ckman/forge-ios#249) |
-| **0c-2 · Cards and collections** | [0c-2-cards.md](0c-2-cards.md) | ForgeUI `Patterns/Collections`, `Kit/PreviewCard.swift`, `Kit/Styles/GroupBoxStyles.swift`, `Kit/Styles/ButtonStyles.swift`, `Patterns/Identity/IdentityViews.swift`, `Patterns/RowsAndStatus/Metrics.swift`; the Gallery's `Browse/`, `Shell/GalleryLibrary.swift`, card entries and `Foundations/FoundationsView.swift` | Yes | Once 0b is in `feat/phase-0c`. It may split work across subagents with disjoint files once the styles land (its sub-plan says how) |
-| **0c-4 · The app's shell and stores** | [0c-4-app.md](0c-4-app.md) | forge-ios `App/Sources` only | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#248); its checks are left for step 5 below |
-| **0c-3 · Controls and sheets** | [0c-3-controls.md](0c-3-controls.md) | ForgeUI `Components/NumberEntry.swift`, `Components/HoldToConfirmButton.swift`; the Gallery's `Settings/`, `Environment/`, and the entries with old spellings | Yes | After 0c-2 merges (two builds at a time, and the card style rename) |
+| **0c-4 · The app's shell and stores** | [0c-4-app.md](0c-4-app.md) | forge-ios `App/Sources` only | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#248); its app checks wait for Phase 1 (C8) |
+| **0c-2 · Cards and collections** | [0c-2-cards.md](0c-2-cards.md) | ForgeUI `Patterns/Collections`, `Kit/PreviewCard.swift`, `Kit/Styles/GroupBoxStyles.swift`, `Kit/Styles/ButtonStyles.swift`, `Patterns/Identity/IdentityViews.swift`, `Patterns/RowsAndStatus/Metrics.swift`; the Gallery's `Browse/`, `Shell/GalleryLibrary.swift`, card entries and `Foundations/FoundationsView.swift` | Yes | Paused 2026-12-16 with its steps 1–5 and 7 committed (`claude/kit-cards-b1391d`, `ac928c7`); resumes next to finish step 8 |
+| **0c-3 · Controls and sheets** | [0c-3-controls.md](0c-3-controls.md) | ForgeUI `Components/NumberEntry.swift`, `Components/HoldToConfirmButton.swift`, `HUDToggleStyle`; the Gallery's `Settings/`, `Environment/`, `Rules/`, and the entries with old spellings; two docs fixes | Yes | After 0c-2 merges (one build at a time, and the card style rename) |
 
 The coordinator does the forge side in one docs pull request: this plan, the research page, D-33 and `docs/ui-design.md` for C5, and the status lines below. It also opens one forge-ios issue per session under forge#132.
 
-**Checkpoint 0c:**
-- Alex looks at the kit's `kit.card` page, Browse and the app's tab bar, in Light and Dark, compact and expanded, and at the largest text size.
+**Checkpoint 0c (Alex):**
+- Alex runs the Gallery in the Simulator and looks at `kit.card`, Browse, and the controls and sheets 0c-3 changed, in Light and Dark, compact and expanded, and at the largest text size.
 - He reads `docs/swiftui-conventions.md`.
-- The pull requests merge, and Phase 1 starts.
+- Then the coordinator merges `feat/phase-0c` into `feat/ui-overhaul`, without waiting on CI (C9), and 0d follows.
 
 ## Order
-1. **0a and 0b reach their checkpoints.** #236 merges after Alex's review. The 0b sessions were archived before checkpoint 0b, so the **0b finish** session takes #239 there ([0b-finish.md](0b-finish.md)): it merges 0a's trim, trims 0b's own pictures, confirms, and writes the body and the checkpoint report. Then Alex decides 0b's open questions and merges #239 (C3). It can start before the clean-up, since it only builds once.
-   - **0b's decisions** (Alex, 2026-12-15, all as recommended): the complexion is Ember, iOS's glass toggle replaces the HUD toggle, the icon redesign and the style names stay, and the System theme's blue switches are accepted. Ember is the app as it is (its `AccentColor`, iOS's type, regular density), so it adds no tokens. Removing Steel, Bronze and the complexion picker, and the glass toggle, are session 0c-3's (#247). Alex also accepted, for now, the taller Slice button that 0b's prominent button style gives the plate inspector on iPad; Phase 2 revisits it (h3ckman/forge-ios#250).
-   - **0b's forge side** is h3ckman/forge#166 (the icon variants and motion steps, the first custom symbols, and color and motion tokens), set to merge to forge `main`. The 0b finish session then regenerates ForgeTokens from forge's `main`.
-2. **The clean-up**, before new sessions: archive the finished sessions, and remove their worktrees and build folders (the list went to Alex; unique work is kept until he decides).
-3. **0c-4 at once**, from forge-ios `feat/phase-0c`, beside the 0b finish. The branch was cut from `main`, and 0a's branch was merged into it, because the app's tab bar uses the kit's wrappers in `Kit/Adaptations.swift`, which arrive with 0a.
-4. **0b into the wave.** Once the coordinator has reviewed the 0b finish, it merges `feat/gallery-0b` into `feat/phase-0c`, as it did 0a, so 0c-2 doesn't wait for #236 and #239 to reach `main`. When they do, it merges `main` into `feat/phase-0c`, keeping the wave's side wherever 0a and 0b, squashed on `main`, meet the wave's later changes. **0c-1** ran first (docs only), then **0c-2**, then **0c-3** after 0c-2 merges into `feat/phase-0c`.
-5. **Before checkpoint 0c,** two small passes on `feat/phase-0c`:
-   - **the app's checks** left from 0c-4 (#244): the `Unit` plan, the re-recorded tab-bar snapshots, and a live check of Search's circle and the inline print bar;
-   - **a closing docs pass** from 0c-1 (#245): two wording nits in `swiftui-conventions.md`, `CLAUDE.md`'s stale Tabs line, rule 11's field placement against the app's Search page, and rule 49's check once 0b is in.
-6. **Checkpoint 0c:** the coordinator merges both `feat/phase-0c` branches into `feat/ui-overhaul` (one CI run). Then **Phase 1** (the Printer tab) on its own phase branch, with **0d** beside it.
+1. **Done:**
+   - **0a and 0b are on `main`** (h3ckman/forge-ios#236, `23f8eaa`). 0b's forge side is h3ckman/forge#166.
+   - **0b's decisions** (Alex, 2026-12-15, all as recommended):
+     - the complexion is Ember, the app as it is (its `AccentColor`, iOS's type, regular density), so it adds no tokens;
+     - iOS's glass toggle replaces the HUD toggle;
+     - the icon redesign and the style names stay;
+     - the System theme's blue switches are accepted;
+     - for now, the taller Slice button that 0b's prominent button style gives the app's iPad inspectors; the overhaul revisits it (h3ckman/forge-ios#250).
 
-## The rules changed with this plan (Alex, 2026-12-15)
-In forge `tools/claude/rules/`, committed on `feat/phase-0c` and installed before the 0c sessions start:
+     Removing Steel, Bronze and the complexion picker, and the glass toggle, are session 0c-3's (#247).
+   - **In the wave:** 0c-4 (the app's shell and stores, #248) and 0c-1 (the conventions docs, #249) are merged into `feat/phase-0c`. 0b came in from its branch, before it reached `main`.
+2. **Prep (the coordinator):**
+   - merge `main` into `feat/phase-0c`; it brings only the repo check's sandbox fix, h3ckman/forge-ios#252;
+   - move `feat/ui-overhaul` up to `main`;
+   - put the speed rules (C9) into the sub-plans.
+   - Proposed: the App workflow runs its macOS jobs only for pull requests into `main` (and the nightly), so session PRs use no macOS runner.
+3. **0c-2 resumes** (#246) and finishes its step 8 under C9: build, `Unit`, self-review, push, PR. The coordinator merges it.
+4. **0c-3** (#247), kit and Gallery only, with three docs fixes from 0c-1.
+5. **Checkpoint 0c** (above).
+6. **0d** (#235): the baseline's checks, cut to what runs in seconds, which are the old-spellings and no-literals lints and the registry checks. Its sub-plan is written at checkpoint 0c; checks that need snapshots move to the final gate (C9). Then Alex calls the baseline done.
+
+**After Phase 0, not now (C8):** Phase 1 rebuilds Thingforge's Printer tab from the kit. These app items wait for it:
+- 0c-4's app checks (#244): `Unit` after the tab bar, and a live look at Search's circle and the inline print bar;
+- `CLAUDE.md`'s Tabs line;
+- rule 11's search-field placement against the app's Search page (#245).
+
+## The rules changed with this plan (Alex, 2026-12-15 and 2026-12-16)
+In forge `tools/claude/rules/`, now on forge `main` (h3ckman/forge#167, #168) and installed:
 1. **Children run in the coordinator's exact permission mode;** sessions in different modes don't get each other's messages without Alex's approval (`coordinating-sessions.md`).
 2. **Effort per wave:** High by default; Medium for procedural work with a detailed sub-plan (`coordinating-sessions.md`).
 3. **Long builds and tests as plain background commands,** with the Terminal panel only when they can't run that way, and no Simulator panel tools unless a brief asks: both ask Alex (`sandbox-and-commands.md`, and the brief's checklist).
 4. **Every brief points at its sub-plan** in forge `docs/plans/`, and restates the mantra and the don'ts (`coordinating-sessions.md`).
 5. **One integration branch per repo for a wave, and one umbrella branch per project** (`feat/ui-overhaul` for the polish pass) before `main` (`worktrees-branches-prs.md`).
+6. **The sandbox fixes** (2026-12-16, `sandbox-and-commands.md`):
+   - `gh` and `git pull` leave the sandbox only as one plain line;
+   - new branches don't track, so nothing writes `.git/config`;
+   - the repo check skips its xcode build where Metal can't run.
