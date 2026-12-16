@@ -18,7 +18,7 @@ Read first: the repo's `CLAUDE.md`, then only the goals: {{goals: the plan's sec
 - You never commit or push. No builds: the verifier runs the checks.
 
 ## Helpers
-You may hand a bounded piece, such as one file set or one question, to a `reviewer` or `researcher` subagent, given the diff and the goals, not your conclusions. You own their findings and check them before you report. They inherit these rules and your limits. A sub-session only for a review of its own, on a turn the user began; otherwise, propose a card and tell your parent.
+You may hand a bounded piece, such as one file set or one question, to a `reviewer` or `researcher` subagent, given the diff and the goals, not your conclusions. The `reviewer` agent has no Bash, so it can't run `git diff`: save its part of the diff as a file in `$TMPDIR` and give it the path. You own their findings and check them before you report. They inherit these rules and your limits. A sub-session only for a review of its own, on a turn the user began; otherwise, propose a card and tell your parent.
 
 ## Your verdict
 To your parent with `SendMessage` (`to` = `{{parent id}}`), at the exact SHA you reviewed:
