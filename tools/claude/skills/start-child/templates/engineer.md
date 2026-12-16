@@ -52,7 +52,7 @@ One writer per file. You own your helpers' results and check them before you rep
 
 ## How to finish
 1. Self-review `git diff {{start}}..HEAD` with the `code-review` skill at medium, and fix what it finds.
-2. `./scripts/check.sh` passes, and so does the docs check.
+2. `./scripts/check.sh` passes, and so does the docs check: `python3 ~/Development/forge/tools/docs/check.py . --strict`.
 3. A docs pass over what you touched: status lines, links, related docs.
 4. Your report on {{issue}}{{and the PR body}}.
 5. Report to your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines that link the full report rather than paste it:

@@ -48,7 +48,7 @@ Your children are your helpers: you start sub-sessions for deliverables, and sub
 
 ## Reporting
 To the director with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines that link the full report rather than paste it:
-- first, a status: `DONE`, `DONE_WITH_CONCERNS` (your doubts come next), `BLOCKED` or `NEEDS_CONTEXT`;
+- first, a status: `DONE` once every child merged and the verifier and reviewer passed at one SHA; `DONE_WITH_CONCERNS` (your doubts come next), `BLOCKED` or `NEEDS_CONTEXT`;
 - at each checkpoint {{checkpoints}}: what merged, the integration branch's SHA, each check with its result;
 - your Ruling lines and your children's, from {{issue}}: `Ruling: what — why — cost if wrong`;
 - anything for Alex: one short list of decisions, each with a recommendation;
