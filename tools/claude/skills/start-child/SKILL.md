@@ -36,7 +36,7 @@ A child knows only its brief, so the brief is written from facts checked now, ne
 - the free disk, for a child that builds.
 
 ## 3. Title it
-`<Role> · <keyword>`, with the role from the fixed list (Director, Manager, Engineer, Reviewer, Verifier, Researcher) and a keyword or two: `Engineer · Moves`, `Reviewer · Conventions`. No issue number, effort letter or branch. The title must not match a live session in the family.
+`<Role> · <keyword>`, with the child's role (Manager, Engineer, Reviewer, Verifier or Researcher; Director is the root's alone) and a keyword or two: `Engineer · Moves`, `Reviewer · Conventions`. No issue number, effort letter or branch. The title must not match a live session in the family.
 
 ## 4. Find or open the tracking issue
 Every child has one, opened or found before it starts. In Forge repos, use the `track-work` skill and `~/Development/forge/tools/github/track.py` (with the sandbox off, since it calls `gh`). A child that works under its parent's issue says so in its brief.
