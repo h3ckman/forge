@@ -1,6 +1,6 @@
 # D-33 · Discover, a model catalogue
 
-**Status:** Decided (Alex, 2026-12-09): the tab, staged sources, official APIs only, MyMiniFactory then Thingiverse first · **Updated:** 2026-12-15 (the tab bar: Search in its own circle, Alex at checkpoint 0a)
+**Status:** Decided (Alex, 2026-12-09): the tab, staged sources, official APIs only, MyMiniFactory then Thingiverse first · **Updated:** 2026-12-15 (the tab bar: Search in its own circle, Alex at the Gallery review)
 
 Finding a model and printing it is the most common loop in 3D printing, more common than designing or scanning, so the catalogue gets a main tab. What makes it Forge's own: the slicer and the printer are already in the app, so every model can show "fits your bed", an on-device estimate with your own profile ("about 1 h 12 m, 9 g of PLA+"), and one tap to Print.
 - **Navigation:** Discover · Create · Projects · Printer, plus the system Search tab (`Tab(role: .search)`, set apart at the end of the tab bar) that searches the catalogue and your projects together. Settings moves to a toolbar button (and the bottom of the iPad sidebar). On Android: five destinations in Material's navigation suite. Details: `forge-ios/docs/app-structure.md`, `forge-ios/docs/ios-app.md`, `ui-design.md`.
@@ -27,4 +27,4 @@ Finding a model and printing it is the most common loop in 3D printing, more com
 - **The current-print bar** shows above the tab bar only while something prints, and never on Create's camera page.
 
 
-**Update (2026-12-15, Alex, checkpoint 0a): the tab bar** (forge `docs/plans/polish/phase-0/conventions.md`, decision C5). On iOS, Search becomes the system search tab again: `Tab(role: .search)` with ForgeUI's `searchTabInOwnCircle()`, set apart in its own circle at the tab bar's trailing end, still opening on **Browse** before anything is typed. The bar shrinks as a page scrolls (`minimizesTabBarOnScroll()`), and the current-print bar moves inline beside it (`statusAccessory`). Android keeps Material's own search pattern with the same destinations.
+**Update (2026-12-15, Alex, at the Gallery review): the tab bar** (forge `docs/plans/ui-overhaul/00-phase-0.md`, decision UO-5). On iOS, Search becomes the system search tab again: `Tab(role: .search)` with ForgeUI's `searchTabInOwnCircle()`, set apart in its own circle at the tab bar's trailing end, still opening on **Browse** before anything is typed. The bar shrinks as a page scrolls (`minimizesTabBarOnScroll()`), and the current-print bar moves inline beside it (`statusAccessory`). Android keeps Material's own search pattern with the same destinations.

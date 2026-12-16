@@ -1,6 +1,6 @@
 # Icons: Thingforge's own symbols
 
-Thingforge's domain symbols (nozzle, hot end, spool, layers, bed mesh…) and the flat Thingforge glyph, drawn from scratch in Apple's custom-symbol template format, never modified from Apple's (forge-ios `docs/ui-rules.md` rule 37). Apple's own SF Symbols cover everything generic on Apple platforms, used by name; these exist only for what SF Symbols doesn't have. Plan: [`docs/plans/polish/00-phase-0.md`](../../docs/plans/polish/00-phase-0.md), "Symbols: Apple's, and ours".
+Thingforge's domain symbols (nozzle, hot end, spool, layers, bed mesh…) and the flat Thingforge glyph, drawn from scratch in Apple's custom-symbol template format, never modified from Apple's (forge-ios `docs/ui-rules.md` rule 37). Apple's own SF Symbols cover everything generic on Apple platforms, used by name; these exist only for what SF Symbols doesn't have. Plan: [`docs/plans/ui-overhaul/00-phase-0.md`](../../docs/plans/ui-overhaul/00-phase-0.md), "Symbols: Apple's, and ours".
 
 ## What's here
 

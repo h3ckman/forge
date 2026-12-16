@@ -58,7 +58,7 @@ Siblings and alternates of the icon, built from the same layers. `VARIANTS` in `
 
 | Variant | Document | What |
 |---|---|---|
-| `gallery` | `Gallery` | The Gallery app's icon: the kit's blocks, a 2×2 grid of rounded tiles as the Gallery's 0a icon drew them (300 px tiles, 56 px apart, 72 px corners), on Thingforge's graphite ground (`BACKGROUND` in `build.py`). Steel (`brand.tertiary`, dark) and ember (`color.accent`, dark) on one diagonal, bronze (`brand.secondary`, dark) and the ember line (`brand.emberLine`) on the other, so ember stands out as the 0a's orange did |
+| `gallery` | `Gallery` | The Gallery app's icon: the kit's blocks, a 2×2 grid of rounded tiles as the Gallery's first icon drew them (300 px tiles, 56 px apart, 72 px corners), on Thingforge's graphite ground (`BACKGROUND` in `build.py`). Steel (`brand.tertiary`, dark) and ember (`color.accent`, dark) on one diagonal, bronze (`brand.secondary`, dark) and the ember line (`brand.emberLine`) on the other, so ember stands out as the 0a's orange did |
 | `light` | `Gallery-Light` | The Gallery's Light alternate: a near-white ground, light-mode bronze and ember, and the graphite ground's color as the strongest tile |
 | `dark` | `Gallery-Dark` | The Gallery's Dark alternate: a deeper graphite, near black, the ember tile glowing |
 | `mono` | `Gallery-Mono` | The Gallery's Mono alternate: one color, as iOS's tinted look draws it, the tiles at rising strength and the ember one full |

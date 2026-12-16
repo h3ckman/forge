@@ -60,7 +60,7 @@ scripts/check.sh --skip xcode     # leave some out
 
 **What a session can't change:** `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` are read-only in the sandbox, and editing them asks Alex, so a session can't loosen the checks it's held to. The hooks in `~/.claude/hooks/` can't be edited at all. Repo changes to `tools/claude/` do nothing until Alex installs them, and the install's diff is his review.
 
-**What only Alex approves:** the `skip-snapshots` label. On a forge-ios pull request it makes CI run the `Unit` plan instead of the full snapshot matrix (from Gallery 0c, forge-ios#235). Any `gh` command that adds it stops for his approval (the `ask` entries in `settings-fragment.json`).
+**What only Alex approves:** the `skip-snapshots` label. On a forge-ios pull request it makes CI run the `Unit` plan instead of the full snapshot matrix (from Baseline: checks, forge-ios#235). Any `gh` command that adds it stops for his approval (the `ask` entries in `settings-fragment.json`).
 
 ## Changing them
 1. **Edit the source** in `tools/claude/`: never `~/.claude` or a repo's `scripts/check.sh`.
