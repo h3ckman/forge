@@ -69,7 +69,7 @@ Licence: Apple's sample code is MIT-licensed (keep its notice if code is ever co
 - Large view controllers split into `+DataSource`, `+Actions`, `+Row` and `+Section` files.
 
 ## Spellings Apple now flags
-Apple's documentation marks these as deprecated: `foregroundColor` (use `foregroundStyle`), `cornerRadius` (use `clipShape`), `Section(header:)` (use `Section("…")`), `navigationBarTrailing` and `navigationBarLeading` (use `topBarTrailing` and `topBarLeading`). The tutorials still use some of them, and destination-based `NavigationLink(destination:)`.
+Apple's documentation marks these as deprecated: `foregroundColor` (use `foregroundStyle`), SwiftUI's view modifier `cornerRadius` (use `clipShape`; Swift Charts' own `cornerRadius` on marks such as `BarMark` and `SectorMark` is current), `Section(header:)` (use `Section("…")`), `navigationBarTrailing` and `navigationBarLeading` (use `topBarTrailing` and `topBarLeading`). The tutorials still use some of them, and destination-based `NavigationLink(destination:)`, which Apple hasn't deprecated (only its `isActive:` and `tag:selection:` forms are); value-based links are our rule.
 
 ## Tutorial shortcuts not to copy
 - Sample data read by the shipped app's root (Scrumdinger) or behind `#if DEBUG` (Today), which a release build drops.
@@ -84,7 +84,7 @@ Apple's documentation marks these as deprecated: `foregroundColor` (use `foregro
 | The kit's `TaskSheet` (own stack, close and confirm roles, draft saved on confirm, asks before discarding) | Follows |
 | About two dozen styles with short forms | Follows |
 | The Gallery's data flow; `IdentityColor` (the `Theme` shape) | Follows |
-| Today's APIs (no `foregroundColor`, `NavigationLink(destination:)`, `PreviewProvider`, `ObservableObject`) | Follows; five `.cornerRadius` left |
+| Today's APIs (no `foregroundColor`, `NavigationLink(destination:)`, `PreviewProvider`, `ObservableObject`) | Follows. The five `.cornerRadius` left are Swift Charts' own modifier, which is current; 28 destination links remain, against our rule rather than a deprecation (audit, h3ckman/forge-ios#255) |
 | Cards: one surface drawn four ways | Departs; Phase 0c decision C1 |
 | Lists drawn by hand (Browse's list mode, `RowsCard`, `CardRow`, `.linkRow`) | Departs |
 | The app: 12 singletons held in `@State`, its own card, text-button sheets | Departs |
