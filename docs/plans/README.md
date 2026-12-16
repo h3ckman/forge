@@ -11,7 +11,7 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [perfkit.md](perfkit.md): PerfKit, tracing and benchmarks for any app (D-54, forge#31), proposed
 - [wgpu-viewport.md](wgpu-viewport.md): one wgpu renderer for every 3D view (D-56, ViewportKit#9), in progress
 - [repo-lines-and-rust.md](repo-lines-and-rust.md): SlicerKit makes G-code, ViewportKit shows 3D, one Rust library in the app (D-55, forge#32), in progress
-- [docs-check.md](docs-check.md): the docs check fails on the obvious, warns on related docs, runs before commit (forge#41), in progress
+- [docs-check.md](docs-check.md): the docs check fails on the obvious, warns on related docs, runs before commit (forge#41), and learns the layout from `docs/layout.toml` (h3ckman/forge#179), in progress
 - [release-notes.md](release-notes.md): release notes in every PR, Project views, versions as milestones, metrics (D-57, forge#43), in progress
 - [generators.md](generators.md): models made on the device from a few settings: text, boxes, Gridfinity, lithophanes, image prints (D-61, forge#90), planned; building after the navigation checkpoint and TestFlight
 - [thingforge-brand-and-release.md](thingforge-brand-and-release.md): the Thingforge name, brand kit, icon, rename and App Store readiness (D-58, forge#60), in progress

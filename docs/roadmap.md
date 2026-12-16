@@ -252,7 +252,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] **Scoreboard (D-41):** CI publishes conformance and golden results per engine and version as a static page; device timings and memory once real devices run them
 - [ ] **Tracing and benchmarks (D-54, [plan](plans/perfkit.md)):** PerfKit, a reusable framework: one trace vocabulary across Swift, Rust and Kotlin; one benchmark harness for tests, the command line and the app; budgets and per-hardware baselines; a generated corpus; developer mode in forge-ios
 - [ ] **Repo lines and Rust (D-55, [plan](plans/repo-lines-and-rust.md)):** link spike, component map, one Rust guide, the G-code renderer to ViewportKit, one combined Rust library in the app
-- [ ] **Docs check ([plan](plans/docs-check.md)):** fail on broken links, missing statuses and index mismatches; warn when related docs weren't touched; run before commit with gitleaks; no more log conflicts
+- [ ] **Docs check ([plan](plans/docs-check.md)):** fail on broken links, missing statuses and index mismatches; warn when related docs weren't touched; run before commit with gitleaks; no more log conflicts; learns the layout from `docs/layout.toml` (twelve checks, h3ckman/forge#179)
 
 ## Open records (D-41, D-42)
 - [ ] `spec/`: prose spec, schemas and changelog for `forge.json`, `slice.json`, `hardware.json`, print records (D-42)
