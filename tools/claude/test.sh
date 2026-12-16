@@ -448,7 +448,7 @@ for pair in architect:Base engineer:Base reviewer:At verifier:At; do
   done
 done
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
-if jq -e '.model == "x" and (.permissions.allow | index("Bash(mine)") == 0) and (.permissions.allow | index("Bash(./tools/claude/test.sh*)"))
+if jq -e '.model == "x" and (.permissions.allow == ["Bash(mine)"]) and (.permissions.ask | index("Bash(gh * *skip-snapshots*)"))
           and .hooks.Notification and .hooks.SessionStart and (.permissions.ask | index("Edit(**/scripts/claude-check.sh)") | not)' \
      "$inst/settings.json" >/dev/null; then
   pass "install: merges the fragment, keeps your own entries, drops retired ones"
@@ -457,6 +457,34 @@ else
 fi
 if [ "$(git -C "$tmp/repos/SlicerKit" config core.hooksPath)" = .githooks ]; then pass "install: turns on git hooks beside forge"; else fail "install: core.hooksPath not set"; fi
 if out=$(env "${install_env[@]}" "$install" --check); then pass "install --check: matches after the install"; else fail "install --check: $out"; fi
+# Settings shaped like the ones in use: git runs outside the sandbox (git *), hooks and .mcp.json
+# are protected in main checkouts only, one skip-snapshots ask, and entries of their own. The
+# fragment adds nothing to them, so the install neither re-blocks worktrees nor re-adds old asks.
+cp -R "$inst" "$tmp/inst-shape"
+jq --slurpfile f "$here/settings-fragment.json" '{
+  model: "x",
+  hooks: $f[0].hooks,
+  permissions: {
+    allow: ["Bash(mine)"],
+    ask: ["Bash(git config *)", "Bash(git reset --hard*)", "Bash(gh * *skip-snapshots*)",
+          "Edit(**/.githooks/**)", "Edit(**/scripts/check.sh)", "Edit(**/scripts/check.repo.sh)"],
+    deny: ["Read(**/.env*)", "Edit(~/Development/*/.claude/hooks/**)", "Edit(~/Development/*/.mcp.json)",
+           "Edit(~/.claude/hooks/**)"]
+  },
+  sandbox: {
+    filesystem: {denyWrite: ["~/Development/*/.claude/hooks", "~/Development/*/.mcp.json",
+                             "~/Development/**/.githooks", "~/Development/**/scripts/check.sh",
+                             "~/Development/**/scripts/check.repo.sh"]},
+    excludedCommands: ["git *", "gh *", "xcodebuild *"]
+  }
+}' -n > "$tmp/inst-shape/settings.json"
+if out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check) \
+   && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes) \
+   && grep -q 'already matches' <<<"$out"; then
+  pass "install: settings shaped like the ones in use already match the fragment"
+else
+  fail "install: settings shaped like the ones in use: $out"
+fi
 out=$(env "${install_env[@]}" "$install" --yes)
 if grep -q 'already matches' <<<"$out"; then pass "install: a second run changes nothing"; else fail "install: a second run changed something"; fi
 # A copy that fails halfway: rules/ is a file, so the hooks copied before it are taken out again.
