@@ -16,6 +16,9 @@ Outputs, all regenerated (don't edit by hand), under design/brand/icon/export/:
                       social-preview-1280x640.png (the repos' social preview: the mark on the background)
   android/            adaptive-icon foreground, background and monochrome, and the Play Store icon
   preview/            preview.png: the icon at every size, rounded, plus the tinted look
+  motion/             the printed mark's toolpath and its four layers at 512 px (motion.py)
+  variants/           the Gallery's icon, the Light, Dark and Mono alternates and other variants (variants.py;
+                      only these: --variants)
 
 Needs ImageMagick 7 (`magick`): brew install imagemagick. Run from anywhere: python3 tools/icons/build.py
 """
@@ -26,6 +29,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import motion  # the printed mark's toolpath and layers (tools/icons/motion.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 ICON = ROOT / "design/brand/icon"
@@ -41,8 +46,17 @@ ANVIL_GAMMA = "1.0"
 CORNER = 0.2237          # iOS-like corner radius, previews only (iOS rounds the real icon itself)
 
 
+# ImageMagick writes the time into PNGs unless told not to; without it every build is byte for
+# byte the same, so CI can rebuild and diff.
+PNG_FLAGS = ("-define", "png:exclude-chunks=date,time")
+
+
 def magick(*args: str | Path) -> None:
-    subprocess.run(["magick", *map(str, args)], check=True)
+    """Runs ImageMagick; a PNG written last gets no time chunks."""
+    parts = list(map(str, args))
+    if parts and parts[-1].endswith(".png"):
+        parts[-1:-1] = PNG_FLAGS
+    subprocess.run(["magick", *parts], check=True)
 
 
 def radial(out: Path, tmp: Path, color: str, strength: float, diameter: int, x: int, y: int) -> None:
@@ -71,6 +85,10 @@ def main() -> int:
         if not (SRC / name).exists():
             print(f"Missing source layer: {SRC / name}", file=sys.stderr)
             return 1
+    import variants  # imported here: variants.py imports this module
+    if "--variants" in sys.argv[1:]:
+        print(f"Built {variants.build_variants(EXPORT / 'variants')} variant files.")
+        return 0
 
     if EXPORT.exists():
         shutil.rmtree(EXPORT)
@@ -154,6 +172,8 @@ def main() -> int:
         magick(*sheet, "-append", dirs["preview"] / "preview.png")
         count += 1
 
+    count += motion.build(ic, EXPORT / "motion")
+    count += variants.build_variants(EXPORT / "variants")
     print(f"Built {count} exports from {SRC.relative_to(ROOT)}.")
     return 0
 

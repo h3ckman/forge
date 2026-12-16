@@ -912,6 +912,101 @@
           }
         }
       }
+    },
+    "data": {
+      "$description": "Chart series, in order: never the tint, so data stays apart from actions (rule 32). One value for both appearances, mid-tone so it reads on light and dark cards.",
+      "$extensions": {
+        "forge.swift": {
+          "collection": "array"
+        }
+      },
+      "series1": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2039,
+            0.4706,
+            0.7765
+          ],
+          "alpha": 1,
+          "hex": "#3478c6"
+        }
+      },
+      "series2": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1176,
+            0.6196,
+            0.5608
+          ],
+          "alpha": 1,
+          "hex": "#1e9e8f"
+        }
+      },
+      "series3": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5412,
+            0.3608,
+            0.8392
+          ],
+          "alpha": 1,
+          "hex": "#8a5cd6"
+        }
+      },
+      "series4": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3098,
+            0.6157,
+            0.2275
+          ],
+          "alpha": 1,
+          "hex": "#4f9d3a"
+        }
+      },
+      "series5": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.651,
+            0.4863,
+            0.0
+          ],
+          "alpha": 1,
+          "hex": "#a67c00"
+        }
+      },
+      "series6": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8392,
+            0.2824,
+            0.4941
+          ],
+          "alpha": 1,
+          "hex": "#d6487e"
+        }
+      }
+    },
+    "job": {
+      "$description": "A job's states (a print, a slice, an upload, a scan): the printer states they share.",
+      "inProgress": {
+        "$value": "{color.printer.printing}"
+      },
+      "paused": {
+        "$value": "{color.printer.paused}"
+      },
+      "done": {
+        "$value": "{color.printer.done}"
+      },
+      "failed": {
+        "$value": "{color.printer.error}"
+      }
     }
   }
 }

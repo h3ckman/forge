@@ -37,6 +37,7 @@ Run `python3 tools/icons/build.py` (needs ImageMagick 7: `brew install imagemagi
 | `github/` | 512, 1280×640 | `icon-512.png` (the full icon, shown in the READMEs), `mark-512.png` (anvil and spark on transparency) and `social-preview-1280x640.png` (the forge and forge-ios repos' social preview) |
 | `android/` | 432, 512 | Adaptive-icon foreground, background and monochrome; Play Store icon |
 | `preview/preview.png` | | The icon rounded at 360, 180, 120, 87, 58 and 40 px on light and dark, plus the tinted look |
+| `variants/` | 1024 | The variants below, one folder each, and `variants/preview.png` with all of them beside Thingforge's icon |
 
 ## Building `Thingforge.icon` (Icon Composer, Xcode 27)
 Xcode → Open Developer Tool → Icon Composer. About five minutes.
@@ -51,6 +52,29 @@ Xcode → Open Developer Tool → Icon Composer. About five minutes.
 5. **One appearance:** give Dark its own fill, the same graphite gradient (in the inspector, add a Dark specialisation of the fill; in `icon.json`, `fill-specializations` with `"appearance": "dark"`). Without it, iOS 27 draws Dark on a neutral near-black fill. Check it with `ictool Thingforge.icon --export-image --platform iOS --rendition Dark …` (in Icon Composer's `Contents/Executables/`): Dark should match Default. For **tinted and clear**, check the mono preview: the spark should be brightest. If the anvil goes too bright, lower its opacity in mono (about 60%) and hide the glow and reflection there.
 6. **Check** every size Icon Composer previews against `export/preview/preview.png`.
 7. **Save as `Thingforge.icon`** in this folder. **Done (Alex, 2026-12-12):** `Thingforge.icon` is here, one group, glass translucency off, neutral shadow, and since 2026-12-15 an explicit Dark fill; forge-ios copies it to `App/Resources/`. Claude adds it to the app target, sets it as the App Icon, and screenshots each look into the PR. The deployment target is iOS 27, so no asset-catalog fallback is needed.
+
+## Variants (`tools/icons/variants.py`)
+Siblings and alternates of the icon, built from the same layers. `VARIANTS` in `variants.py` is a table: each row names a variant and only what differs from Thingforge's icon (the ground, the glow, which layers, code-drawn layers such as the Gallery's blocks or the nozzle dial, the blocks' colors, a one-color tint). `python3 tools/icons/build.py` builds them with everything else; `python3 tools/icons/build.py --variants` builds only them.
+
+| Variant | Document | What |
+|---|---|---|
+| `gallery` | `Gallery` | The Gallery app's icon: the kit's blocks, a 2×2 grid of rounded tiles as the Gallery's 0a icon drew them (300 px tiles, 56 px apart, 72 px corners), on Thingforge's graphite ground (`BACKGROUND` in `build.py`). Steel (`brand.tertiary`, dark) and ember (`color.accent`, dark) on one diagonal, bronze (`brand.secondary`, dark) and the ember line (`brand.emberLine`) on the other, so ember stands out as the 0a's orange did |
+| `light` | `Gallery-Light` | The Gallery's Light alternate: a near-white ground, light-mode bronze and ember, and the graphite ground's color as the strongest tile |
+| `dark` | `Gallery-Dark` | The Gallery's Dark alternate: a deeper graphite, near black, the ember tile glowing |
+| `mono` | `Gallery-Mono` | The Gallery's Mono alternate: one color, as iOS's tinted look draws it, the tiles at rising strength and the ember one full |
+| `nozzle-dial` | `Gallery-NozzleDial` | A new idea: a nozzle seen head-on (a beveled steel hex nut, a brass tip, the hot orifice) inside a temperature dial warming from steel to ember. Drawn in code (SVG) in the brand colors. Offered as a Gallery alternate; **where it belongs is Alex's call** |
+| `camera` | `Camera` | The Camera app's icon: a row marked not built until it's designed |
+
+Light, Dark and Mono are the blocks because they're the Gallery's alternates (Settings › App Icon); a Thingforge set would be rows with the anvil's layers.
+
+Each built variant's folder holds `icon-composer/` (its layers, background first), `AppIcon-1024.png` (flattened) and `preview.png` (rounded at real sizes on light and dark). To put them in an app, `variants.py --install` writes each as a ready Icon Composer document (`<document>.icon`: the ground as its fill, with the same fill for Dark, the layers in one group, glass translucency off, as `Thingforge.icon`), and `--thumbnails` the 256 px pictures an icon picker shows:
+
+```sh
+python3 tools/icons/variants.py --install ../forge-ios/Gallery/Sources \
+    --thumbnails ../forge-ios/Gallery/Sources/Settings/AppIcons
+```
+
+The app lists the alternates in its target's `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`; Xcode 27 compiles `.icon` documents as alternates like asset-catalog icon sets. The blocks and the nozzle dial are drawn by the script and the rest is the shipped artwork, so the variants add no third-party assets.
 
 ## Records
 - `references/` holds the exploration: the first layered-anvil artwork (`layered-anvil/`, the v1 source SVGs), its sketches and variants, and the Gemini rounds that led here: the flat anvil with a spark, the bigger burst, the faceted master (`09`) and the polished master (`10`) the layers match.

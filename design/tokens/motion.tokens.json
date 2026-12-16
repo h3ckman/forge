@@ -6,7 +6,8 @@
       "quick": { "$value": { "value": 150, "unit": "ms" }, "$description": "Small state changes: a badge, a pressed control letting go." },
       "standard": { "$value": { "value": 250, "unit": "ms" }, "$description": "Panels and sheets moving; most transitions." },
       "slow": { "$value": { "value": 400, "unit": "ms" }, "$description": "The camera going home; large layout changes." },
-      "holdToConfirm": { "$value": { "value": 1000, "unit": "ms" }, "$description": "How long a press-and-hold confirm takes, for actions that can't be undone (stopping a printer)." }
+      "holdToConfirm": { "$value": { "value": 1000, "unit": "ms" }, "$description": "How long a press-and-hold confirm takes, for actions that can't be undone (stopping a printer)." },
+      "printedReveal": { "$value": { "value": 2500, "unit": "ms" }, "$description": "The printed reveal printing its subject, before the finale: long enough to read as printing, short enough never to hold anyone up." }
     },
     "easing": {
       "$type": "cubicBezier",
