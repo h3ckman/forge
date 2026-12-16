@@ -80,7 +80,7 @@ The defaults per role (Alex, 2026-12-16):
 | Verifier, Researcher | the Sonnet id from the app's model picker | `medium` |
 
 - Max only when Alex asks. To change a running child's model or effort, use `set_session_model` and `set_session_effort`.
-- **Read-only or mechanical work** (surveys, audits, link and docs checks) shares the checkout.
+- **Read-only or mechanical work** (surveys, audits, link and docs checks) shares the checkout. A verifier is the exception: it builds and checks out branches, so it gets its own worktree (step 8).
 - **Permission mode:** a child runs in its parent's exact mode (Alex, 2026-12-15); never raise it. Sessions in different modes don't get each other's messages without Alex's approval (on 2026-12-15 none of the director's messages reached sessions in another mode). If Alex moves a child to another mode, tell him its messages will then wait for his approval. Plan mode is the one exception, for a child whose approach Alex should approve before it builds.
 - **Refusals carry over:** never ask a child to do what was refused to you or Alex. Steps only Alex takes stay with Alex in every mode.
 
