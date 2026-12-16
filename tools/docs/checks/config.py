@@ -106,7 +106,9 @@ def load_layout(root: Path, report: Report) -> Layout | None:
     try:
         import tomllib  # Python 3.11+; repos without a layout file run on older Pythons too
     except ImportError:
-        report("layout", path, 1, f"{LAYOUT_FILE} needs Python 3.11 or later: the layout checks didn't run")
+        # A warning, never a failure: git clients and Xcode often run the pre-commit hook with an older
+        # system Python, and CI runs these checks.
+        report("layout-skipped", path, 1, "layout checks skipped: they need Python 3.11+; CI runs them")
         return None
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))

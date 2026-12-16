@@ -25,11 +25,15 @@ class LayoutFileTests(RepoCase):
         self.assertEqual(out.strip(), "False")
 
     @unittest.skipIf(sys.version_info >= (3, 11), "Python 3.11 and later read the layout file")
-    def test_before_python_3_11_a_layout_file_fails_and_only_the_core_checks_run(self) -> None:
+    def test_before_python_3_11_a_layout_file_gives_one_warning_even_strict(self) -> None:
         self.write("docs/layout.toml", "version = 1\n")
         self.write("docs/loose.md", "# Loose\n")
-        self.assertEqual([k for k, *_ in self.findings()], ["layout"])
-        self.assertIn("layout", self.failing())
+        self.assertEqual([k for k, *_ in self.findings()], ["layout-skipped"])
+        result = subprocess.run([sys.executable, str(Path(check.__file__)), str(self.root), "--strict"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("warning [layout-skipped] layout checks skipped: they need Python 3.11+; CI runs them",
+                      result.stdout)
 
     def test_a_good_layout_file_is_silent(self) -> None:
         self.repo({"docs/README.md": "# Docs\n"}, layout='version = 1\nfail = ["loose"]\n[caps]\ndoc = 500\n')
