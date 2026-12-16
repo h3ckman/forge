@@ -9,4 +9,4 @@ Copy one to start a doc of that kind (D-46). Every repo uses these; the docs che
 | [`research.md`](research.md) | `docs/research/<topic>.md` | The date it was researched |
 | [`report.md`](report.md) | `docs/reports/<yyyy-mm-dd>-<topic>.md` | The date, and "frozen" |
 
-Keep each doc under about 1000 lines; link instead of copying (`../README.md`, the rules).
+Keep each doc under about 1000 lines; link instead of copying ([`conventions/docs.md`](../conventions/docs.md), DOC-1 and DOC-6).

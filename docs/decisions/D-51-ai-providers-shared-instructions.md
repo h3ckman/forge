@@ -27,7 +27,7 @@
 
 **Update (2026-12-11, Alex): how AI is offered.**
 - **Free, built in, now:** the on-device model; Apple's Private Cloud Compute model too, if its terms and limits suit third-party apps (to verify). No keys, no accounts, private.
-- **Hosted frontier models (maybe later, D-38):** frontier models through a relay of our own, for from-scratch design (`create.csg-program`) and deep log analysis (D-50). How it would be offered: private (forge-business, docs rule 11).
+- **Hosted frontier models (maybe later, D-38):** frontier models through a relay of our own, for from-scratch design (`create.csg-program`) and deep log analysis (D-50). How it would be offered: private (forge-business, DOC-11).
 - **Your own API key:** kept, but in advanced settings and not marketed. Consumer subscriptions (ChatGPT Plus, Claude Pro) don't include API keys, so it suits developers only.
 - **Your assistant drives Forge:** Forge's tools exposed as App Intents (Siri, Shortcuts, Apple's assistant integrations), and later an MCP connector, so a user's own AI subscription does the thinking and Forge does the building.
 - **Prescriptive for small models:** instruction sets for the on-device model are narrow and explicit: one small task each, choose from lists rather than invent, guided generation into the schema, short context, worked examples, multi-step jobs split into steps the app sequences, and Forge's checks after every answer. Each feature's eval set says which provider tier it needs; anything the on-device model fails needs a larger model rather than shipping unreliable.

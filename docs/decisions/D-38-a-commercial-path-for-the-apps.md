@@ -23,4 +23,4 @@ Thingforge and SlicerKit are personal, unpaid work, done so they're genuinely us
 - **Keep the brand:** the name and logo aren't licensed (D-23, D-58).
 - **Store-ready basics only when they're due:** privacy policy, privacy labels and, if a paid build comes, StoreKit; none of it built early.
 
-Revenue ideas, pricing, the owner's legal checklist and the business reasoning live in the private **forge-business** repo (docs rule 11). Not legal advice.
+Revenue ideas, pricing, the owner's legal checklist and the business reasoning live in the private **forge-business** repo (DOC-11). Not legal advice.

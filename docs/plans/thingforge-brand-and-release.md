@@ -47,7 +47,7 @@ Version 0.1.0 with SlicerKit 0.1.2 (the wgpu G-code preview). Nothing below star
 
 **The one risk:** "Thing" echoes Thingiverse (UltiMaker).
 - "Thing" is an everyday word used by many brands (Thinger.io, Nordic's Thingy, PTC's ThingWorx), and the names differ overall.
-- Trademark and clearance work is tracked in the private forge-business repo (docs rule 11).
+- Trademark and clearance work is tracked in the private forge-business repo (DOC-11).
 
 **Alex:**
 - [x] Domains: `thingforge.app`, `.net`, `.store`, `.ai` (Squarespace), with WHOIS privacy on for all four.

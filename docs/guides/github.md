@@ -116,7 +116,7 @@ Most of the suite is public (D-28). The apps' source has to stay public under th
 - **What can be private:**
   - tools that aren't part of the apps, such as `ui-kit-toolkit`;
   - a backup of the real printer configuration, with its serial ids and network details (`infra/pi` keeps the public templates);
-  - business and launch material, in **forge-business** (docs rule 11): pricing and paid plans, partners, detailed rollout and launch timing, legal work, the pitch kit, business metrics, support notes and unannounced posts. Tester and customer names stay in App Store Connect or mail; summaries only.
+  - business and launch material, in **forge-business** (DOC-11): pricing and paid plans, partners, detailed rollout and launch timing, legal work, the pitch kit, business metrics, support notes and unannounced posts. Tester and customer names stay in App Store Connect or mail; summaries only.
 - **What has to stay public:** anything an app links or builds from, SlicerKit and the other packages, docs, specs and tokens.
 - **Never in any repo:** secrets. They stay in the Keychain, a password manager, or gitignored local files.
 - **On GitHub Free, private repos are free and unlimited, but:**

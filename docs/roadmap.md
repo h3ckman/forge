@@ -29,7 +29,7 @@ Runs alongside the phases. Alex posts; Claude drafts.
 - [ ] **Siri AI** ([plan](plans/siri-ai.md), [h3ckman/forge#143](https://github.com/h3ckman/forge/issues/143)): tool intents, app skills and Siri cards on iOS 27.3's developer preview, tested on Alex's devices, ready to show at the store release
 - [ ] **Store gate:** free App Store release; posts for app communities
 - [x] Release notes written in every PR, milestones as versions, Gate and Product in the Project, daily metrics on forge's `metrics` branch (D-57, [plan](plans/release-notes.md), [h3ckman/forge#43](https://github.com/h3ckman/forge/issues/43))
-- [ ] Launch channels, timing and measures: private (forge-business, docs rule 11)
+- [ ] Launch channels, timing and measures: private (forge-business, DOC-11)
 
 ## Phase 0: Klipper on the Ender (S/M)
 Goal: print from a desktop slicer with no SD card, monitor and get notified on the phone from anywhere, and have the printer on the API the app will target.

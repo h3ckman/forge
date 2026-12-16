@@ -1,6 +1,17 @@
 # Docs
 
-The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt with credit. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`); SlicerKit and ViewportKit keep their own docs.
+The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt with credit. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`); SlicerKit and ViewportKit keep their own docs. The rules for writing docs in every repo are in [`conventions/docs.md`](conventions/docs.md).
+
+## Where to start
+
+| To find | Read |
+|---|---|
+| What Thingforge is, in one page | [`summary.md`](summary.md), then [`overview.md`](overview.md) |
+| What's next, and the gates | [`roadmap.md`](roadmap.md) |
+| Why something is the way it is | [`decisions/`](decisions/README.md) |
+| How the pieces fit | [`architecture.md`](architecture.md) and [`flows.md`](flows.md) |
+| How to work here with Claude | [`guides/working-with-claude.md`](guides/working-with-claude.md) and [`guides/github.md`](guides/github.md) |
+| How to write or change a doc | [`conventions/docs.md`](conventions/docs.md) and [`templates/`](templates/README.md) |
 
 ## Map
 
@@ -33,10 +44,11 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | [`guides/releases.md`](guides/releases.md) | The release note in every PR, how releases and changelogs are built from it, versions, and the metrics (D-57) |
 | [`guides/claude-config.md`](guides/claude-config.md) | Claude Code's hooks, rules and settings, and the repo check every repo runs: the layers, how to change, test and install them, and how to answer a denial (D-64) |
 
-**Decisions and plans**
+**Rules, decisions and plans**
 
 | Folder | For |
 |---|---|
+| [`conventions/`](conventions/docs.md) | The shared doc rules for every repo (`DOC-n`) and the layout they share (D-46) |
 | [`decisions/`](decisions/README.md) | One file per decision (D-01 …), the index, and [open questions](decisions/questions.md) |
 | [`plans/`](plans/README.md) | Plans for work spanning sessions, with a status line; moved to [`plans/done/`](plans/done/) with an outcome line when finished |
 | [`templates/`](templates/README.md) | Templates for a plan, a decision, a research doc, a report: used by every repo (D-46) |
@@ -46,33 +58,5 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | Folder | For |
 |---|---|
 | [`reports/`](reports/) | Point-in-time reviews, e.g. the first reality check (2026-12-09), the [strategy review](reports/2026-12-10-strategy-review.md) (2026-12-10) |
-| [`research/`](research/) | Surveys of what exists (refreshed now and then, with a date): [`landscape.md`](research/landscape.md) (projects, APIs, licenses), [`ux-landscape.md`](research/ux-landscape.md) (how other apps design the same screens), [`catalogue-apis.md`](research/catalogue-apis.md) (model sites' official APIs), [`market-gaps.md`](research/market-gaps.md) (who serves each step, the gaps, and where Forge, SlicerKit and OrcaCore fit), [`sketch-mcp.md`](research/sketch-mcp.md) (Sketch's MCP server and Apple's kit in the design flow), [`printed-icon.md`](research/printed-icon.md) (drawing the icon as if it were being printed, for the welcome) |
-- [`research/apple-frameworks.md`](research/apple-frameworks.md): Apple frameworks to build on (Live Activities, widgets, Quick Look, share extension, AR, NFC, App Intents…) and their order
+| [`research/`](research/) | Surveys of what exists (refreshed now and then, with a date): [`landscape.md`](research/landscape.md) (projects, APIs, licenses), [`ux-landscape.md`](research/ux-landscape.md) (how other apps design the same screens), [`catalogue-apis.md`](research/catalogue-apis.md) (model sites' official APIs), [`market-gaps.md`](research/market-gaps.md) (who serves each step, the gaps, and where Forge, SlicerKit and OrcaCore fit), [`sketch-mcp.md`](research/sketch-mcp.md) (Sketch's MCP server and Apple's kit in the design flow), [`printed-icon.md`](research/printed-icon.md) (drawing the icon as if it were being printed, for the welcome), [`apple-frameworks.md`](research/apple-frameworks.md) (Apple frameworks to build on, and their order) |
 
-## Rules (to stay accurate without getting long)
-1. **One fact, one place.** Link to it; don't copy it. If two docs need it, one owns it.
-2. **Kept-current docs say what's true now.** No revision histories inside them; history is in git, issues and release notes.
-3. **One decision per file, about a page.** Change its status and date when it changes; when it's replaced, mark it Superseded and link the new one. Never delete one.
-4. **Plans finish in `plans/done/`.** Write one in `plans/` (from the template) when work spans sessions, with a status line; when it lands, move anything lasting into a decision or a kept-current doc, add an outcome line, and move it to `plans/done/`. Never delete one.
-5. **Reports are frozen.** Fold their corrections into the kept-current docs once; the report stays as history.
-6. **About 1000 lines per doc, at most; the docs check warns past 700.** Past that, split it or move history out. Generated docs are exempt.
-7. **Paths in backticks are relative to `docs/`** unless they start with a repo name (`forge-ios/docs/…`) or `infra/`.
-8. **Start from a template** (`templates/`) for a plan, decision, research doc, or report.
-9. **End every session with a docs pass** on what it touched: status lines, links, finished plans to `plans/done/`. No session log (D-46): learnings and cross-repo notes go in the issue's closing comment, version bumps in release notes, open questions in issues.
-10. **American English, everywhere people read** (Alex, 2026-12-15). This covers docs, UI text, comments and code identifiers in every Forge-family repo: color, behavior, center, gray, license (noun and verb), catalog, canceled, and -ize endings. Third-party names, quotes and license texts keep their own spelling.
-11. **Business detail stays private** (Alex, 2026-12-15). Business ideas, pricing, paid plans, partners, detailed rollout and launch timing, and anything a competitor shouldn't read go in the private forge-business repo. A public doc may say a business matter exists and name the repo, but gives no detail. General rollout is fine.
-
-## The layout in every repo (D-46)
-forge, forge-ios, forge-android, SlicerKit and ViewportKit share one layout and these rules. Each repo's `docs/README.md` maps its own docs and links here for the rules.
-
-| Path | Holds |
-|---|---|
-| `README.md`, `CONTRIBUTING.md`, `CLAUDE.md` or `AGENTS.md` | What it is, how to help, how agents work here |
-| `docs/README.md` | The repo's doc map (rules: this file) |
-| `docs/*.md` | Kept-current docs: what's true now |
-| `docs/roadmap.md` | The repo's next work (forge's holds the cross-repo gates) |
-| `docs/decisions/` | One decision per file with an index (forge `D-nn`, SlicerKit `SK-nn`, forge-ios `FI-nn`), when the repo needs its own |
-| `docs/plans/`, `docs/plans/done/` | Plans with a status line; finished ones with an outcome line |
-| `docs/research/`, `docs/reports/` | Dated surveys; frozen reviews |
-
-**Checked automatically:** `tools/docs/check.py` (in forge) finds broken relative links, docs over 700 lines (the rule's limit is 1000), plans and decisions without a status line, and finished plans still in `plans/`. It runs in each repo's CI through forge's reusable workflow `.github/workflows/docs-check.yml`; warnings for now, failures once the repos are clean. Run it locally with `python3 ~/Development/forge/tools/docs/check.py <repo>`.
