@@ -16,19 +16,19 @@ No revision histories inside them; history is in git, issues and release notes.
 
 ### 3. One decision per file, about a page
 Change its status and date when it changes; when it's replaced, mark it Superseded and link the new one. Never delete one.
-**Check:** The docs check (status line, index row).
+**Check:** The docs check (`status`, `index`, `drift`).
 
 ### 4. Plans finish in `plans/done/`
 Write one in `plans/` from the template when work spans sessions, with a status line. When it lands, move anything lasting into a decision or a kept-current doc, add an outcome line, and move it to `plans/done/`. Never delete one.
-**Check:** The docs check (status line, finished plans left in `plans/`).
+**Check:** The docs check (`status`, `plan-done`, `outcome`, `index`).
 
 ### 5. Reports are frozen
 Fold their corrections into the kept-current docs once; the report stays as history.
-**Check:** Review.
+**Check:** Review; the docs check (`frozen`, with `docs/layout.toml`).
 
 ### 6. About 1000 lines per doc, at most
 Past that, split it or move history out. The docs check warns past 700. Generated docs are exempt.
-**Check:** The docs check.
+**Check:** The docs check (`length`).
 
 ### 7. Paths in backticks are relative to `docs/`
 Unless they start with a repo name (`forge-ios/docs/…`) or a top-level folder (`infra/`, `tools/`).
@@ -36,11 +36,11 @@ Unless they start with a repo name (`forge-ios/docs/…`) or a top-level folder 
 
 ### 8. Start from a template
 Plans, decisions, research docs and reports start from [`templates/`](../templates/README.md).
-**Check:** The docs check (the header lines the templates carry).
+**Check:** The docs check (`status`).
 
 ### 9. End every session with a docs pass
 On what it touched: status lines, links, finished plans to `plans/done/`. No session log (D-46): learnings and cross-repo notes go in the issue's closing comment, version bumps in release notes, open questions in issues.
-**Check:** Review; the docs check runs before every commit.
+**Check:** Review; the docs check runs before every commit (`related`).
 
 ### 10. American English, everywhere people read
 Docs, UI text, comments and code identifiers: color, behavior, center, gray, license (noun and verb), catalog, canceled, -ize endings (Alex, 2026-12-15). Third-party names, quotes and license texts keep their own spelling.
@@ -54,19 +54,19 @@ Business ideas, pricing, paid plans, partners, detailed rollout and launch timin
 
 ### 12. Kept-current docs sit in area folders
 A repo may group its kept-current docs in `docs/<area>/` once a folder would hold three or more. Only `README.md` (the map) and `roadmap.md` must sit at the top of `docs/`.
-**Check:** The docs check, with the repo's `docs/layout.toml`.
+**Check:** The docs check, with the repo's `docs/layout.toml` (`loose`, `folder`, `area`, `depth`).
 
 ### 13. Rulebooks live in `docs/conventions/`
 Each rule is `### N. Title`, at most three lines, and ends with a `**Check:**` line. Numbers are unique and never reused.
-**Check:** The docs check.
+**Check:** The docs check (`rule`).
 
 ### 14. `AGENTS.md` is the agent front door
 It says what the repo is and where the rules are; `CLAUDE.md` imports it with `@AGENTS.md` and adds only what's Claude's.
-**Check:** The docs check (caps by kind).
+**Check:** The docs check (`cap`, `front-door`).
 
 ### 15. `CONVENTIONS.md` indexes the rulebooks
 It lists every rulebook in `docs/conventions/` with its prefix, and holds the repo-wide rules no rulebook owns.
-**Check:** The docs check.
+**Check:** The docs check (`rules-index`).
 
 ## The layout in every repo
 Each repo's `docs/README.md` maps its own docs and links here for the rules.
@@ -85,4 +85,22 @@ Each repo's `docs/README.md` maps its own docs and links here for the rules.
 | `docs/research/`, `docs/reports/` | Dated surveys; frozen reviews |
 
 ## Checked automatically
-`tools/docs/check.py` (in forge) finds broken relative links, docs over 700 lines (the rule's limit is 1000), plans and decisions without a status line, and finished plans still in `plans/`. It runs in each repo's CI through forge's reusable workflow `.github/workflows/docs-check.yml`; warnings for now, failures once the repos are clean. Run it locally with `python3 ~/Development/forge/tools/docs/check.py <repo>`.
+`tools/docs/check.py` (in forge) runs before every commit and in each repo's CI, through forge's reusable workflow `.github/workflows/docs-check.yml`. Run it locally with `python3 ~/Development/forge/tools/docs/check.py <repo>`. Each finding names its check in brackets.
+
+In every repo:
+- **Fail:** a relative link to a missing file (`link`); merge markers (`conflict`).
+- **Warn:** a plan or decision with no status line (`status`); a finished plan outside `plans/done/` (`plan-done`) or without an outcome line (`outcome`); an index that misses a plan or decision or disagrees on its status (`index`); a doc calling a settled decision proposed (`drift`); a status line in the README (`readme`); a doc that mentions a changed file but wasn't changed (`related`); a doc over 700 lines (`length`).
+
+In a repo with `docs/layout.toml` (format: `tools/docs/checks/config.py`), also these, each a warning unless the file's `fail` list names it:
+- `loose`: only the listed docs, by default `README.md` and `roadmap.md`, sit directly in `docs/`.
+- `folder`: only the listed folders sit in `docs/`.
+- `area`, `depth`: an area folder holds at least three docs; written docs sit at most two folders below `docs/`. Asset trees are exempt.
+- `name`: lowercase kebab-case ASCII; `README`, `AGENTS`, `CLAUDE`, `CONVENTIONS`, `CONTRIBUTING`, `LICENSE` and `NOTICE` excepted.
+- `dated`: a report is `YYYY-MM-DD-topic.md`, a real date not in the future; its image folder shares its name.
+- `stutter`: a name doesn't repeat its folder's.
+- `docpath`: a `docs/…` path in backticks or a code comment exists.
+- `sibling`: a link into a sibling repo resolves when that repo is cloned beside this one.
+- `rule`: every rule in a rulebook is `### N. Title`, numbered uniquely under a `## ` topic, and ends with a `**Check:**` line.
+- `rules-index`: `CONVENTIONS.md` lists every rulebook in `docs/conventions/`, and nothing else.
+- `cap`, `front-door`: `AGENTS.md` ≤ 80 lines; `CLAUDE.md` ≤ 30, starting with `@AGENTS.md`; `CONVENTIONS.md` ≤ 150; rulebooks ≤ 400. A doc whose first line says it's generated is exempt from `length`.
+- `frozen`: with `--staged` or `--since`, a change to `reports/` or `plans/done/` beyond link targets.
