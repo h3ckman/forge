@@ -73,7 +73,7 @@ A rule or decision from another repo carries the repo's name: forge DOC-6, forge
 **Check:** Review.
 
 ## The layout in every repo
-Each repo's `docs/README.md` maps its own docs and links here for the rules.
+Each repo's `docs/README.md` maps its own docs and links here for the rules. A repo adopts this layout by the steps in [`guides/adopting-the-docs-layout.md`](../guides/adopting-the-docs-layout.md), from the templates in [`templates/`](../templates/README.md).
 
 | Path | Holds |
 |---|---|

@@ -1,0 +1,31 @@
+# Copy to docs/layout.toml, then delete these first comment lines. Replace every <placeholder>.
+# The docs check (forge tools/docs/check.py) runs its layout checks only in a repo with this file.
+# Every key, with its default, is in forge tools/docs/checks/config.py; forge's own docs/layout.toml
+# and forge-ios's are filled-in examples. The rules behind each check: forge DOC-12 to DOC-15.
+#
+# The docs check's layout for <repo>. Format: forge tools/docs/checks/config.py.
+version = 1
+
+# Docs allowed directly in docs/ (loose). Only the map and the roadmap must sit there (forge DOC-12).
+loose = ["README.md", "roadmap.md"]
+
+# Area folders hold kept-current docs, at least three each (area).
+areas = ["conventions", "<area>"]
+# Other folders allowed directly in docs/, with no minimum (folder).
+folders = ["guides", "plans", "reports", "research"]
+
+# Asset trees the folder, area, depth, name, dated and stutter checks skip: images, mockups,
+# screenshots. Globs on repo-relative paths.
+assets = ["docs/<area>/images"]
+
+# Checks named here fail; the rest warn. Start with fail = [], fix the warnings, then move each
+# check that's clean into this list so it stays clean:
+# fail = ["loose", "folder", "area", "depth", "name", "dated", "stutter", "docpath", "sibling", "rule",
+#         "rules-index", "cap", "front-door", "frozen"]
+fail = []
+
+# Paths one check skips, by the check's name, each with a comment saying why. Globs on
+# repo-relative paths.
+[exempt]
+# <Why these files may break the check.>
+# docpath = ["docs/<folder>/*"]
