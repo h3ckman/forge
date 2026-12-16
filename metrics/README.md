@@ -4,10 +4,10 @@ _Updated 2026-12-16 by the Metrics workflow in h3ckman/forge (D-57). The data is
 | Repo | Stars | Forks | Watchers | Open issues and PRs | Downloads (all releases) |
 |---|---|---|---|---|---|
 | forge | 0 | 0 | 0 | 25 | 0 |
-| forge-ios | 0 | 0 | 0 | 35 | 310 |
+| forge-ios | 0 | 0 | 0 | 36 | 311 |
 | forge-android | 0 | 0 | 0 | 1 | 0 |
-| SlicerKit | 0 | 0 | 0 | 8 | 523 |
-| ViewportKit | 0 | 0 | 0 | 1 | 537 |
+| SlicerKit | 0 | 0 | 0 | 8 | 524 |
+| ViewportKit | 0 | 0 | 0 | 1 | 539 |
 | OrcaCore | 0 | 0 | 0 | 1 | 67 |
 
 ## Stars, all repos
@@ -29,8 +29,8 @@ _Clones per day: no data yet._
 xychart-beta
     title "Downloads (running total)"
     x-axis ["12-11", "12-12", "12-13", "12-14", "12-16"]
-    y-axis "downloads" 0 --> 1581
-    line [377, 899, 1417, 1433, 1437]
+    y-axis "downloads" 0 --> 1585
+    line [377, 899, 1417, 1433, 1441]
 ```
 
 ## Forge for iOS: App Store download size
@@ -38,8 +38,8 @@ xychart-beta
 xychart-beta
     title "Download size (MB)"
     x-axis ["12-11", "12-12", "12-13", "12-14", "12-16"]
-    y-axis "MB" 0 --> 34.39
-    line [20.7527, 30.2208, 31.1003, 31.2632, 30.5144]
+    y-axis "MB" 0 --> 40.96
+    line [20.7527, 30.2208, 31.1003, 31.2632, 37.2381]
 ```
 
 ## Gaps in the last run
