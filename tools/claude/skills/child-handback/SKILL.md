@@ -27,7 +27,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
   | Role | Hands back | Check |
   |---|---|---|
   | Engineer | a pushed diff with tests | the SHA from `git ls-remote --heads origin <branch>` matches the report; the tests it names exist and ran (step 2) |
-  | Architect | a PR with the plan or draft decision | every option has its cost and the decisions it touches; the recommendation follows from them; nothing in it is decided. Then take the choice to Alex, or make it yourself if it's small and reversible, as a Ruling line |
+  | Architect | a PR with the plan or draft decision; the `architect` subagent returns a committed branch instead, which you push from your own checkout (`git push origin <branch>:refs/heads/docs/<name>`) and open as a docs-only draft PR | every option has its cost and the decisions it touches; the recommendation follows from them; nothing in it is decided. Then take the choice to Alex, or make it yourself if it's small and reversible, as a Ruling line |
   | Reviewer | a verdict at a SHA | "ok at <SHA>", or numbered must-fixes with `file:line`; the SHA is the branch's head, or the commits since are reviewed too |
   | Verifier | evidence for each check | every check in its brief has its number, command, result (pass, fail, not run or pending) and output; each ran in that turn, at the SHA you'll merge, or it doesn't count; it fixed nothing |
   | Researcher | a report with sources | the report is at the path it gives, or in the message when its brief said so; each fact has a source (a URL, or a path with a line); the gaps are named |

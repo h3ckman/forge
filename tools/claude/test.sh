@@ -101,6 +101,8 @@ expect deny  "$guard" "$tmp/repo" 'git push origin wip-thing'
 expect allow "$guard" "$tmp/repo" 'git push origin main'
 expect allow "$guard" "$tmp/repo" 'git push origin feat/y'
 expect allow "$guard" "$tmp/other" 'git push origin whatever'
+# A parent pushes the branch an architect subagent committed in its own worktree.
+expect allow "$guard" "$tmp/wt" 'git push origin worktree-agent-1a2b:refs/heads/docs/engine-abi'
 
 echo "== guard-bash: squash merges only"
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 239 --auto --merge' 'gh pr merge <N> --auto --squash --match-head-commit'
@@ -135,6 +137,42 @@ expect allow "$guard" "$tmp/repo" './scripts/a.sh'
 expect allow "$guard" "$tmp/repo" 'bash scripts/a.sh'
 expect allow "$guard" "$tmp/repo" 'cat /Users/x/Development/forge/scripts/a.sh'
 expect allow "$guard" "$tmp/repo" "sh -c 'echo hi'"
+
+echo "== architect-guard"
+arch="$hooks/architect-guard.sh"
+# arch_expect <deny|allow> <tool> <input key> <input value>: the architect works in $tmp/wt.
+arch_expect() {
+  local want=$1 tool=$2 key=$3 value=$4 out got
+  out=$(jq -nc --arg t "$tool" --arg d "$tmp/wt" --arg k "$key" --arg v "$value" \
+    '{tool_name: $t, cwd: $d, tool_input: {($k): $v}}' | "$arch")
+  if grep -q '"permissionDecision":"deny"' <<<"$out"; then got=deny; else got=allow; fi
+  if [ "$got" = "$want" ] && { [ "$want" = allow ] || grep -qF 'return the branch to your parent' <<<"$out"; }; then
+    pass "architect-guard: $want $tool $value"
+  else
+    fail "architect-guard: $want $tool $value (got $got: $out)"
+  fi
+}
+arch_expect allow Write file_path "$tmp/wt/docs/plans/engine-abi.md"
+arch_expect allow Edit  file_path "$tmp/wt/docs/decisions/D-99-engine-abi.md"
+arch_expect allow Write file_path "docs/plans/relative.md"
+arch_expect deny  Write file_path "$tmp/wt/README.md"
+arch_expect deny  Write file_path "$tmp/wt/docs/plans/../../scripts/check.sh"
+arch_expect deny  Write file_path "$tmp/repo/docs/plans/main-checkout.md"
+arch_expect deny  Write file_path "$tmp/wt/docs/plans/"
+arch_expect allow Read  file_path "$tmp/repo/anything.swift"
+arch_expect allow Bash  command 'git switch -c docs/engine-abi origin/main'
+arch_expect allow Bash  command 'git add docs/plans/engine-abi.md'
+arch_expect allow Bash  command 'git commit -m "Plan: the engine ABI (D-31)"'
+arch_expect allow Bash  command 'git log -n 3 --oneline'
+arch_expect deny  Bash  command 'git push origin HEAD:refs/heads/docs/engine-abi'
+arch_expect deny  Bash  command 'git commit -m x && git push'
+arch_expect deny  Bash  command 'git -C ../.. status'
+arch_expect deny  Bash  command 'git switch main'
+arch_expect deny  Bash  command 'git diff --output=/tmp/x'
+arch_expect deny  Bash  command 'git commit --no-verify -m x'
+arch_expect deny  Bash  command 'git log $(rm -rf x)'
+arch_expect deny  Bash  command 'gh pr create'
+arch_expect deny  Agent prompt 'start a session'
 
 echo "== lint-workflows"
 lint="$hooks/lint-workflows.sh"
@@ -324,10 +362,18 @@ for agent in "$here"/agents/*.md; do
   name=$(basename "$agent" .md)
   tools=$(sed -n 's/^tools: *//p' <<<"$front")
   model=$(sed -n 's/^model: *//p' <<<"$front")
+  # The architect writes, but only in its own worktree and behind architect-guard.sh.
+  guarded=0
+  grep -q '^isolation: worktree$' <<<"$front" && grep -q 'architect-guard\.sh' <<<"$front" && guarded=1
   if [ "$(sed -n 's/^name: *//p' <<<"$front")" = "$name" ] && grep -q '^description: .' <<<"$front" \
-     && [ -n "$tools" ] && ! grep -Eq '(^|[ ,])(Edit|Write|NotebookEdit)($|[ ,])' <<<"$tools" \
+     && [ -n "$tools" ] && ! grep -Eq '(^|[ ,])NotebookEdit($|[ ,])' <<<"$tools" \
+     && { [ "$guarded" = 1 ] || ! grep -Eq '(^|[ ,])(Edit|Write)($|[ ,])' <<<"$tools"; } \
      && case "$model" in sonnet|opus|haiku|fable|inherit) true ;; *) false ;; esac; then
-    pass "agent $name: parses, read-only tools, model $model"
+    if [ "$guarded" = 1 ]; then
+      pass "agent $name: parses, writes only in its worktree behind architect-guard, model $model"
+    else
+      pass "agent $name: parses, read-only tools, model $model"
+    fi
   else
     fail "agent $name: frontmatter is wrong (tools: $tools; model: $model)"
   fi
