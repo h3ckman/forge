@@ -53,7 +53,6 @@ from __future__ import annotations
 import fnmatch
 import re
 import subprocess
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -99,9 +98,15 @@ def matches(rel: str, globs: list[str]) -> bool:
 
 
 def load_layout(root: Path, report: Report) -> Layout | None:
-    """The repo's layout, or None when it has no `docs/layout.toml`. Problems in the file are reported."""
+    """The repo's layout, or None when it has no `docs/layout.toml` or this Python can't read it (before 3.11).
+    Problems in the file are reported."""
     path = root / LAYOUT_FILE
     if not path.is_file():
+        return None
+    try:
+        import tomllib  # Python 3.11+; repos without a layout file run on older Pythons too
+    except ImportError:
+        report("layout", path, 1, f"{LAYOUT_FILE} needs Python 3.11 or later: the layout checks didn't run")
         return None
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))

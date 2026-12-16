@@ -98,9 +98,9 @@ def collect(args: argparse.Namespace) -> tuple[list[Finding], set[str]]:
     if changed:
         core.check_changes(root, texts, changed, report)
 
-    fail = set(core.FAIL)
+    fail = {*core.FAIL, "layout"}
     if repo_layout is not None:
-        fail |= {"layout", *repo_layout.fail}
+        fail |= set(repo_layout.fail)
         ctx = Context(root=root, layout=repo_layout, texts=texts, files=all_files(root), changed=changed,
                       staged=args.staged, since=args.since, exempt_length=args.exempt)
         for module in LAYOUT_CHECKS:

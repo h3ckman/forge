@@ -2,15 +2,34 @@
 """docs/layout.toml: read, defaults, mistakes reported, and no layout checks without it."""
 from __future__ import annotations
 
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
-from helpers import RepoCase
+from helpers import RepoCase, check
 
 
 class LayoutFileTests(RepoCase):
     def test_no_layout_file_runs_only_the_core_checks(self) -> None:
         self.repo({"docs/README.md": "# Docs\n", "docs/loose.md": "# Loose\n"}, layout=None)
         self.assertEqual(self.findings(), [])
+
+    def test_no_layout_file_never_imports_tomllib(self) -> None:
+        # Python before 3.11 has no tomllib, and repos without a layout file must still run there.
+        self.repo({"docs/README.md": "# Docs\n"}, layout=None)
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import check; "
+                "check.collect(check.parse([sys.argv[2]])); print('tomllib' in sys.modules)")
+        out = subprocess.run([sys.executable, "-c", code, str(Path(check.__file__).parent), str(self.root)],
+                             check=True, capture_output=True, text=True).stdout
+        self.assertEqual(out.strip(), "False")
+
+    @unittest.skipIf(sys.version_info >= (3, 11), "Python 3.11 and later read the layout file")
+    def test_before_python_3_11_a_layout_file_fails_and_only_the_core_checks_run(self) -> None:
+        self.write("docs/layout.toml", "version = 1\n")
+        self.write("docs/loose.md", "# Loose\n")
+        self.assertEqual([k for k, *_ in self.findings()], ["layout"])
+        self.assertIn("layout", self.failing())
 
     def test_a_good_layout_file_is_silent(self) -> None:
         self.repo({"docs/README.md": "# Docs\n"}, layout='version = 1\nfail = ["loose"]\n[caps]\ndoc = 500\n')
