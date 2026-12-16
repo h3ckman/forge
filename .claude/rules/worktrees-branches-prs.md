@@ -1,0 +1,1 @@
+../../tools/claude/rules/worktrees-branches-prs.md

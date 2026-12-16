@@ -1,0 +1,1 @@
+../../tools/claude/rules/coordinating-sessions.md
