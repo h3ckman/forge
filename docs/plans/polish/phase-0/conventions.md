@@ -1,6 +1,6 @@
 # 0c · Apple's conventions
 
-**Status:** Agreed with Alex, 2026-12-15, and committed on forge `feat/phase-0c`; the 0b finish and session 0c-4 start first · **Updated:** 2026-12-15 · **Part of:** [Phase 0](../00-phase-0.md) of [the polish pass](../README.md)
+**Status:** Agreed with Alex, 2026-12-15; in progress on forge-ios `feat/phase-0c`: 0c-4 and 0c-1 have merged, the 0b finish is taking #239 to checkpoint 0b, and 0c-2 starts once 0b is in · **Updated:** 2026-12-15 · **Part of:** [Phase 0](../00-phase-0.md) of [the polish pass](../README.md)
 
 **Goal:** the kit, the Gallery and the app's shell follow the conventions Apple teaches, written in today's APIs, so that every screen Phases 1 and 2 rebuild from the kit inherits them.
 
@@ -103,10 +103,10 @@ Each has a sub-plan in this folder, its own worktree, branch, pull request and i
 
 | Session | Sub-plan | Owns | Builds | Starts |
 |---|---|---|---|---|
-| **0b finish** | [0b-finish.md](0b-finish.md) | `feat/gallery-0b`: merge 0a's trim, trim 0b, confirm, #239's body and the #234 report | Yes | First, once Alex agrees this plan |
-| **0c-1 · Conventions docs** | [0c-1-docs.md](0c-1-docs.md) | forge-ios `docs/`, `CLAUDE.md` | No | After the clean-up |
-| **0c-2 · Cards and collections** | [0c-2-cards.md](0c-2-cards.md) | ForgeUI `Patterns/Collections`, `Kit/PreviewCard.swift`, `Kit/Styles/GroupBoxStyles.swift`, `Kit/Styles/ButtonStyles.swift`, `Patterns/Identity/IdentityViews.swift`, `Patterns/RowsAndStatus/Metrics.swift`; the Gallery's `Browse/`, `Shell/GalleryLibrary.swift`, card entries and `Foundations/FoundationsView.swift` | Yes | After 0b merges and D1 is answered. It may split work across subagents with disjoint files once the styles land (its sub-plan says how) |
-| **0c-4 · The app's shell and stores** | [0c-4-app.md](0c-4-app.md) | forge-ios `App/Sources` only | Yes | Now, beside the 0b finish (C4 agreed) |
+| **0b finish** | [0b-finish.md](0b-finish.md) | `feat/gallery-0b`: merge 0a's trim, trim 0b, confirm, #239's body and the #234 report | Yes | Running |
+| **0c-1 · Conventions docs** | [0c-1-docs.md](0c-1-docs.md) | forge-ios `docs/`, `CLAUDE.md` | No | Merged into `feat/phase-0c` (h3ckman/forge-ios#249) |
+| **0c-2 · Cards and collections** | [0c-2-cards.md](0c-2-cards.md) | ForgeUI `Patterns/Collections`, `Kit/PreviewCard.swift`, `Kit/Styles/GroupBoxStyles.swift`, `Kit/Styles/ButtonStyles.swift`, `Patterns/Identity/IdentityViews.swift`, `Patterns/RowsAndStatus/Metrics.swift`; the Gallery's `Browse/`, `Shell/GalleryLibrary.swift`, card entries and `Foundations/FoundationsView.swift` | Yes | Once 0b is in `feat/phase-0c`. It may split work across subagents with disjoint files once the styles land (its sub-plan says how) |
+| **0c-4 · The app's shell and stores** | [0c-4-app.md](0c-4-app.md) | forge-ios `App/Sources` only | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#248); its checks are left for step 5 below |
 | **0c-3 · Controls and sheets** | [0c-3-controls.md](0c-3-controls.md) | ForgeUI `Components/NumberEntry.swift`, `Components/HoldToConfirmButton.swift`; the Gallery's `Settings/`, `Environment/`, and the entries with old spellings | Yes | After 0c-2 merges (two builds at a time, and the card style rename) |
 
 The coordinator does the forge side in one docs pull request: this plan, the research page, D-33 and `docs/ui-design.md` for C5, and the status lines below. It also opens one forge-ios issue per session under forge#132.
@@ -122,7 +122,7 @@ The coordinator does the forge side in one docs pull request: this plan, the res
    - **0b's forge side** is h3ckman/forge#166 (the icon variants and motion steps, the first custom symbols, and color and motion tokens), set to merge to forge `main`. The 0b finish session then regenerates ForgeTokens from forge's `main`.
 2. **The clean-up**, before new sessions: archive the finished sessions, and remove their worktrees and build folders (the list went to Alex; unique work is kept until he decides).
 3. **0c-4 at once**, from forge-ios `feat/phase-0c`, beside the 0b finish. The branch was cut from `main`, and 0a's branch was merged into it, because the app's tab bar uses the kit's wrappers in `Kit/Adaptations.swift`, which arrive with 0a.
-4. **Once #236 and #239 merge,** the coordinator merges `main` into `feat/phase-0c`. Then **0c-1** starts, then **0c-2** (0c-4 still running makes two builds), then **0c-3** after 0c-2 merges into `feat/phase-0c`.
+4. **0b into the wave.** Once the coordinator has reviewed the 0b finish, it merges `feat/gallery-0b` into `feat/phase-0c`, as it did 0a, so 0c-2 doesn't wait for #236 and #239 to reach `main`. When they do, it merges `main` into `feat/phase-0c`, keeping the wave's side wherever 0a and 0b, squashed on `main`, meet the wave's later changes. **0c-1** ran first (docs only), then **0c-2**, then **0c-3** after 0c-2 merges into `feat/phase-0c`.
 5. **Before checkpoint 0c,** two small passes on `feat/phase-0c`:
    - **the app's checks** left from 0c-4 (#244): the `Unit` plan, the re-recorded tab-bar snapshots, and a live check of Search's circle and the inline print bar;
    - **a closing docs pass** from 0c-1 (#245): two wording nits in `swiftui-conventions.md`, `CLAUDE.md`'s stale Tabs line, rule 11's field placement against the app's Search page, and rule 49's check once 0b is in.
