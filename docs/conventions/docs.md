@@ -95,7 +95,7 @@ In every repo:
 - **Fail:** a relative link to a missing file (`link`); merge markers (`conflict`).
 - **Warn:** a plan or decision with no status line (`status`); a finished plan outside `plans/done/` (`plan-done`) or without an outcome line (`outcome`); an index that misses a plan or decision or disagrees on its status (`index`); a doc calling a settled decision proposed (`drift`); a status line in the README (`readme`); a doc that mentions a changed file but wasn't changed (`related`); a doc over 700 lines (`length`).
 
-In a repo with `docs/layout.toml` (format: `tools/docs/checks/config.py`), also these, each a warning unless the file's `fail` list names it:
+In a repo with `docs/layout.toml` (format: `tools/docs/checks/config.py`; forge's own `docs/layout.toml` is the example), also these, each a warning unless the file's `fail` list names it:
 - `loose`: only the listed docs, by default `README.md` and `roadmap.md`, sit directly in `docs/`.
 - `folder`: only the listed folders sit in `docs/`.
 - `area`, `depth`: an area folder holds at least three docs; written docs sit at most two folders below `docs/`. Asset trees are exempt.
