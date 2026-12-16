@@ -41,10 +41,10 @@ Every rule in [0c-sessions.md](0c-sessions.md) applies, the mantra first: Browse
    - check `kit.temperature-chart` after the LivePrint fix.
 
    Use filtered runs, and look at every new picture. Commit.
-6. **The complexion's tokens.** When the coordinator says forge's 0b PR (`chore/gallery-0b-design`, with the complexion Alex picked) has merged:
-   - pull forge's main checkout;
-   - regenerate ForgeTokens with `swift run --package-path Packages/ForgeTokens forge-tokens`;
-   - re-record the entries whose colors change, and look at them.
+6. **ForgeTokens from forge's `main`.** Alex picked Ember (2026-12-15), which adds no tokens: it's the app as it is. forge's 0b side is h3ckman/forge#166, which auto-merges to forge `main`. When the coordinator says it has merged:
+   - check that forge's main checkout is at that merge;
+   - regenerate ForgeTokens with `swift run --package-path Packages/ForgeTokens forge-tokens`, so the forge commit it records is on `main`;
+   - expect no color changes; re-record and look at any entry that does change.
 
    Commit. If the message hasn't come by step 10, say so in the PR and finish without it.
 7. **Confirm:**
@@ -55,12 +55,12 @@ Every rule in [0c-sessions.md](0c-sessions.md) applies, the mantra first: Browse
 8. **#239's body** from `pr-239-body.md`, updated with:
    - the trim: before and after counts and sizes, and the entries you marked, with reasons;
    - the Browse grid merge: the View menu, zoom and pinch, thumbnails, Smart Crop, remembered columns;
-   - the decisions for Alex, each with its recommendation:
-     - **complexion:** Ember;
-     - **HUD toggle:** use iOS's glass toggle;
-     - **icon redesign:** keep;
-     - **style names:** keep;
-     - **the System theme's blue switches:** accept;
+   - Alex's checkpoint decisions (2026-12-15), all as recommended:
+     - **complexion:** Ember. Removing Steel, Bronze and the picker is session 0c-3's (#247);
+     - **HUD toggle:** iOS's glass toggle, also done in 0c-3;
+     - **icon redesign:** kept;
+     - **style names:** kept;
+     - **the System theme's blue switches:** accepted;
    - what's not done: VoiceOver, device and iPad checks of scenes 6–10, a looping camera clip, forge `tools/icons/build.py`'s export of the printed mark, and the app's welcome adopting `WelcomeScreen`;
    - the release note.
 9. **The checkpoint report** on #234 with `track.py note`: what to run and look at, the coverage table from `polish-0b-coverage.md`, and where the complexion sheets are.
