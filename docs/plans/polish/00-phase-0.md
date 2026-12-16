@@ -1,6 +1,6 @@
 # 00 · Phase 0: the iOS 27 foundation
 
-**Status:** In progress. 0.0 is done; Phase 0 was re-planned 2026-12-14 around the Gallery (D-63). 0a and 0b are on forge-ios `main`. 0c (Apple's conventions) is under way on `feat/phase-0c`: 0c-1, 0c-4, 0c-2 and 0c-3 have merged, and the audit has reported (h3ckman/forge-ios#255). 0d's quick checks are running; the audit's follow-ups come next · **Updated:** 2026-12-16 · **Part of:** [the polish pass](README.md); it runs before Wave 0, and everything after builds on it
+**Status:** In progress. 0.0 is done; Phase 0 was re-planned 2026-12-14 around the Gallery (D-63). 0a and 0b are on forge-ios `main`. 0c (Apple's conventions) is under way on `feat/phase-0c`: 0c-1, 0c-4, 0c-2 and 0c-3 have merged, and the audit has reported (h3ckman/forge-ios#255). 0d's quick checks have merged; the audit's follow-ups and a review against Apple's guidelines are running · **Updated:** 2026-12-16 · **Part of:** [the polish pass](README.md); it runs before Wave 0, and everything after builds on it
 
 **This is the main plan for Phase 0** (Alex, 2026-12-16). The files under "Plan files and references" below fill in its parts; when they disagree, this page and the newest decision win.
 
@@ -66,8 +66,9 @@
   - [0b-finish.md](phase-0/0b-finish.md) and [0c-1-docs.md](phase-0/0c-1-docs.md), done;
   - [0c-2-cards.md](phase-0/0c-2-cards.md), [0c-3-controls.md](phase-0/0c-3-controls.md) and [0c-4-app.md](phase-0/0c-4-app.md), done;
   - [0c-audit.md](phase-0/0c-audit.md), the read-only audit, done: its findings are on h3ckman/forge-ios#255;
-  - [0d-checks.md](phase-0/0d-checks.md), 0d's quick checks, running;
-  - [conventions-follow-ups.md](phase-0/conventions-follow-ups.md), the audit's quick fixes, next.
+  - [0d-checks.md](phase-0/0d-checks.md), 0d's quick checks, done;
+  - [conventions-follow-ups.md](phase-0/conventions-follow-ups.md), the audit's quick fixes, running;
+  - [conventions-review.md](phase-0/conventions-review.md), a review of the baseline and our docs against Apple's own guidelines, at High effort, running.
 
 **Apple's design, as we've written it down:**
 - forge [docs/research/apple-tutorials.md](../../research/apple-tutorials.md): what Apple's tutorials and samples teach (Develop in Swift, App Dev Training, the sample apps), topic by topic, with links and a verdict on our code. It's the basis of 0c.
