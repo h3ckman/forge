@@ -18,7 +18,7 @@
   - Push to the deliverable's branch explicitly: `git push origin HEAD:refs/heads/feat/x` (`guard-bash`). Then check that the PR's head SHA matches `git rev-parse HEAD`.
   - A helper's branch merges into the deliverable's branch, never into `main`.
 - **A wave works on one integration branch per repo** (Alex, 2026-12-15): the coordinator cuts it (`feat/<wave>`, such as `feat/phase-0c`), with the plan committed there. Each session cuts its own branch from it, and its PR targets the integration branch. The coordinator reviews and merges each one in.
-- **A project's waves land on one umbrella branch** before `main` (Alex, 2026-12-15): for the polish pass, `feat/ui-overhaul`. Each wave's integration branch merges into it through one PR, which runs CI once; the umbrella branch goes to `main` when Alex calls the project done.
+- **A project's waves land on one umbrella branch** before `main` (Alex, 2026-12-15): for the UI overhaul, `feat/ui-overhaul`. Each wave's integration branch merges into it through one PR, which runs CI once; the umbrella branch goes to `main` when Alex calls the project done.
 - **Never rename the branch of an open PR:** GitHub closes the PR.
 - **Stacking:** stack a branch on another only when it needs the other's unmerged work.
   - When the base moves, merge it into the stack.

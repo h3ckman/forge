@@ -9,7 +9,7 @@
   - Use `swift build --package-path <path>` and `swift test --package-path <path>`.
   - Use `xcodebuild -project <path>/<Name>.xcodeproj …`, not `cd <dir> && xcodebuild` and not `> build.log`.
   - Cut output with the tool's own options (`-quiet`, `-resultBundlePath`), not a redirect.
-  - **`gh`:** put a long body in a file (`--body-file $TMPDIR/…`), so the command stays one line. Inside the sandbox `gh` can't read its config, so `track.py`, which calls `gh`, runs with the sandbox off.
+  - **`gh`:** put a long body in a file, so the command stays one line. An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-501`), so a body file gets a unique name and a full path: `--body-file /tmp/claude-501/<repo>-<issue>-body.md`. A shared name once put one PR's body on another. Inside the sandbox `gh` can't read its config, so `track.py`, which calls `gh`, runs with the sandbox off.
   - **Updating a main checkout** (the coordinator): `cd` into it in a call of its own, then a plain `git pull --ff-only`. `git -C <path> pull`, `git merge` and `cd … && git pull` run in the sandbox, where a pull that brings changes to the check's protected files stops halfway.
 - **New branches don't track** (`branch.autoSetupMerge=false` in the Forge repos), so `git switch -c <branch> origin/<base>` works in the sandbox, which can't write `.git/config`. Push with `HEAD:refs/heads/<branch>` as always.
 - **Helper scripts live in the worktree's `scripts/` folder,** made executable with `chmod +x` and run from the worktree root as `./scripts/<name>.sh <args>`, never from a cache or temp folder or by an absolute path (`guard-bash`).

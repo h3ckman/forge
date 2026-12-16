@@ -16,9 +16,9 @@ Alex runs several Claude Code sessions at once. One of them is the **coordinator
 
 ## Naming
 - **Coordinator:** the family's name only (`forge`).
-- **Child:** `<repo> · <branch> · <task, with its PR or issue> · <effort>`, for example `forge-ios · feat/gallery-0b · Gallery 0b to checkpoint, PR #239 · High`.
-- **A read-only helper:** `<repo> · read-only · <task> · <effort>`.
-- Set the title right after starting the session. Rename it when its branch, PR or scope changes.
+- **Child:** short, since Alex's panes are narrow: `<repo short> · <task> #<issue> · <effort letter>`, for example `ios · Follow-ups #258 · M`. No branch in the title; the brief and the PR carry it.
+- **A read-only helper:** `<repo short> · read-only · <task> #<issue> · <effort letter>`.
+- Set the title right after starting the session. Rename it when its task or issue changes.
 
 ## Effort, model and permissions
 - **Effort is set per wave** (Alex, 2026-12-15): High by default; Medium for procedural work that has a detailed sub-plan; Max only when Alex asks. The coordinator runs at the effort Alex set.
@@ -32,6 +32,11 @@ Alex runs several Claude Code sessions at once. One of them is the **coordinator
 - **Instructions are Alex's.** Children never edit CLAUDE.md, AGENTS.md or these rules. They propose a change in their report; the coordinator vets it, and Alex approves anything user-level.
 
 ## Who owns what
+- **Related parallel sessions talk directly** (Alex, 2026-12-16), not through a relay session. The coordinator gives them a narrow rule in their briefs: what to tell each other and when (a shared interface changed, a file to stay out of, a finding the other must act on). Each such message copies the coordinator.
+- **A UI wave has a conventions lead** (Alex, 2026-12-16): a pinned review session that reviews every UI PR before it merges.
+  - The coordinator merges only on its "ok", at the SHA it checked.
+  - Its must-fixes go back to the PR's session; its notes don't block.
+  - The coordinator asks it the convention questions, and children may too, copying the coordinator.
 - **One session per repo.** A session writes only in its own repo and reads the others by path. A change across repos is one session and one linked PR per repo, coordinated by the coordinator.
 - **One writer per set of files.** Every brief names the folders its child owns. Sessions that touch the same files run one after another. Work in other repos or new packages runs alongside them.
 - **About four children at once at most,** and only one or two of them building (Xcode, Swift, Rust). CI runners, Alex's reviews and the disk are the bottleneck, not the number of sessions.
