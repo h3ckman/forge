@@ -310,10 +310,11 @@ if cmp -s "$hooks/guard-bash.sh" "$inst/hooks/guard-bash.sh" && [ -x "$inst/hook
 else
   fail "install: files not copied"
 fi
-if [ -f "$inst/agents/reviewer.md" ] && [ -f "$inst/agents/researcher.md" ] && [ -f "$inst/agents/verifier.md" ] \
+if [ -f "$inst/agents/architect.md" ] && [ -f "$inst/agents/reviewer.md" ] && [ -f "$inst/agents/researcher.md" ] \
+   && [ -f "$inst/agents/verifier.md" ] \
    && cmp -s "$here/skills/start-child/SKILL.md" "$inst/skills/start-child/SKILL.md" \
-   && [ "$(find "$inst/skills/start-child/templates" -name '*.md' | wc -l | tr -d ' ')" = 5 ]; then
-  pass "install: copies the role agents and start-child with its five templates"
+   && [ "$(find "$inst/skills/start-child/templates" -name '*.md' | wc -l | tr -d ' ')" = 6 ]; then
+  pass "install: copies the role agents and start-child with its six templates"
 else
   fail "install: role agents or start-child not copied"
 fi

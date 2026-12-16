@@ -1,6 +1,6 @@
 ---
 name: start-child
-description: Use in the director or a manager whenever it hands a deliverable to a new child session (a manager, engineer, reviewer, verifier or researcher), and for a parent's standing rules - the director's job, writing a brief, who owns what, refresh points and tracking. --dry-run writes a sample brief to $TMPDIR and starts nothing.
+description: Use in the director or a manager whenever it hands a deliverable to a new child session (a manager, engineer, architect, reviewer, verifier or researcher), and for a parent's standing rules - the director's job, writing a brief, who owns what, refresh points and tracking. --dry-run writes a sample brief to $TMPDIR and starts nothing.
 argument-hint: "[--dry-run] <role> <keyword> [keyword]"
 ---
 
@@ -8,9 +8,9 @@ argument-hint: "[--dry-run] <role> <keyword> [keyword]"
 
 Starts one child session the way the roles in `~/.claude/rules/coordinating-sessions.md` need: a role-first title, a brief from the role's template, the role's model and effort, and the limits checked first. Do the steps in order, and stop where a step says so. After the steps come the rules a parent keeps while its children work.
 
-**Roles:** `manager`, `engineer`, `reviewer`, `verifier` and `researcher`, one template each in [`templates/`](templates/). There's no director template: the director has no brief, because Alex directs it (below, "The director and managers").
+**Roles:** `manager`, `engineer`, `architect`, `reviewer`, `verifier` and `researcher`, one template each in [`templates/`](templates/). There's no director template: the director has no brief, because Alex directs it (below, "The director and managers").
 
-For a bounded piece whose result comes back in the same turn, use a subagent instead (the `reviewer`, `researcher` and `verifier` agents, or the general-purpose one for an engineer's disjoint files). This skill is for a deliverable of its own that outlives your turn.
+For a bounded piece whose result comes back in the same turn, use a subagent instead (the `architect`, `reviewer`, `researcher` and `verifier` agents, or the general-purpose one for an engineer's disjoint files). This skill is for a deliverable of its own that outlives your turn.
 
 ## 1. Check the limits
 Before you start or propose anything:
@@ -36,7 +36,7 @@ A child knows only its brief, so the brief is written from facts checked now, ne
 - the free disk, for a child that builds.
 
 ## 3. Title it
-`<Role> · <keyword>`, with the child's role (Manager, Engineer, Reviewer, Verifier or Researcher; Director is the root's alone) and a keyword or two: `Engineer · Moves`, `Reviewer · Conventions`. No issue number, effort letter or branch. The title must not match a live session in the family.
+`<Role> · <keyword>`, with the child's role (Manager, Engineer, Architect, Reviewer, Verifier or Researcher; Director is the root's alone) and a keyword or two: `Engineer · Moves`, `Reviewer · Conventions`. No issue number, effort letter or branch. The title must not match a live session in the family.
 
 ## 4. Find or open the tracking issue
 Every child has one, opened or found before it starts. In Forge repos, use the `track-work` skill and `~/Development/forge/tools/github/track.py` (with the sandbox off, since it calls `gh`). A child that works under its parent's issue says so in its brief.
@@ -77,10 +77,11 @@ The defaults per role (Alex, 2026-12-16):
 | Manager | leave it out (the parent's own) | as Alex set for the wave, in his words or the director's plan; if neither says, leave it out (the parent's own) |
 | Engineer | leave it out when you run on the default (Opus); otherwise the Opus id | `medium`; `high` for risky work: concurrency, file writes, printer control, security |
 | Reviewer | as for an engineer | `medium`; `high` for a gate or a release |
+| Architect | leave it out when you run on the default (Opus); otherwise the Opus id | `high` |
 | Verifier, Researcher | the Sonnet id from the app's model picker | `medium` |
 
 - Max only when Alex asks. To change a running child's model or effort, use `set_session_model` and `set_session_effort`.
-- **Read-only or mechanical work** (surveys, audits, link and docs checks) shares the checkout. A verifier is the exception: it builds and checks out branches, so it gets its own worktree (step 8).
+- **Read-only or mechanical work** (surveys, audits, link and docs checks) shares the checkout. Two exceptions get their own worktree (step 8): a verifier, which builds and checks out branches, and an architect, which writes its plan on a branch of its own.
 - **Permission mode:** a child runs in its parent's exact mode (Alex, 2026-12-15); never raise it. Sessions in different modes don't get each other's messages without Alex's approval (on 2026-12-15 none of the director's messages reached sessions in another mode). If Alex moves a child to another mode, tell him its messages will then wait for his approval. Plan mode is the one exception, for a child whose approach Alex should approve before it builds.
 - **Refusals carry over:** never ask a child to do what was refused to you or Alex. Steps only Alex takes stay with Alex in every mode.
 
@@ -90,7 +91,7 @@ The defaults per role (Alex, 2026-12-16):
 - `prompt`: "Your brief is `~/.claude/briefs/<family>/<file>`. Read it first with the Read tool, then do what it says.", plus the start SHA and anything that changed since you wrote it;
 - `background`: the effort in two sentences, the parent's name and id, and the issue;
 - `model` and `effort` from step 7;
-- `use_worktree`: `true` for a manager, an engineer and a verifier; a reviewer gets its own too when it must check out a branch; a researcher shares the checkout (`false`);
+- `use_worktree`: `true` for a manager, an engineer, an architect and a verifier; a reviewer gets its own too when it must check out a branch; a researcher shares the checkout (`false`);
 - `wake_when_done`: `true`.
 
 Then check the title with `get_session` and fix it with `set_session_title` if it differs. Rename it when its task changes.
