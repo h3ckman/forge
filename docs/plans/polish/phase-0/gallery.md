@@ -1,6 +1,6 @@
 # The Gallery: Thingforge's kit, in an app
 
-**Status:** Planned for Phase 0 (0a, 0b, 0c) · **Updated:** 2026-12-14 · **Part of:** [Phase 0](../00-phase-0.md) and [D-63](../../../decisions/D-63-design-systems-live-in-the-repos.md)
+**Status:** Planned for Phase 0 (0a, 0b; its checks complete in 0d) · **Updated:** 2026-12-15 · **Part of:** [Phase 0](../00-phase-0.md) and [D-63](../../../decisions/D-63-design-systems-live-in-the-repos.md)
 
 The Gallery is a small app in forge-ios that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them;
@@ -197,7 +197,7 @@ The registry is the one list. Each entry declares:
 From that list come:
 - Browse, Search and the entry pages;
 - the snapshot matrix;
-- the accessibility audits and UI tests (0c).
+- the accessibility audits and UI tests (0d).
 
 Accessibility identifiers come from the ids, so tests never need retrofitting.
 
@@ -388,7 +388,7 @@ Twenty-two families with about 100 variants. Each was chosen because a Thingforg
     - **Used by:** first launch, each tab's first run, and new features.
 
 ## The scenes (0b)
-Demo screens built only from kit pieces, with Thingforge sample data, live and interactive. Each one is also a UI-test flow in 0c.
+Demo screens built only from kit pieces, with Thingforge sample data, live and interactive. Each one is also a UI-test flow in 0d.
 
 1. **Printer dashboard:**
    - the title menu switches printers ("Ender 3 Pro · Printing"), and each printer wears its own color and hero image (personal touches);
@@ -453,7 +453,7 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
 **Sample data** covers printers, models, prints and filaments, made up and ours. Images are our own renders, or our own photos with no personal details: never Apple's assets, and never the reference screenshots.
 
 ## Checks generated from the registry
-0a starts these, and 0c completes them.
+0a starts these, and 0d completes them.
 - **Snapshots:** every entry, variant and state in a lean matrix (trimmed in 0b, [00-phase-0.md](../00-phase-0.md), 0b item 10):
   - iPhone, Light, System theme: each entry's default look, and each other variant and state once;
   - iPhone, Dark, Thingforge: each entry's default look;
@@ -465,9 +465,9 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
   - one per complexion, with every pattern;
   - one per text size.
 - **Stress:** long and pseudo-localized text, right to left, 0, 1, 3, 50 and 500 items, and missing images.
-- **Accessibility audits** (0c): `performAccessibilityAudit()` on every entry and scene. It checks contrast, hit regions, labels, Dynamic Type and clipped text.
+- **Accessibility audits** (0d): `performAccessibilityAudit()` on every entry and scene. It checks contrast, hit regions, labels, Dynamic Type and clipped text.
 - **Contrast:** every text and icon colour role against its backgrounds, in every theme, complexion, appearance and contrast. It fails below the rule's ratio.
-- **Interaction** (0c):
+- **Interaction** (0d):
   - a generated UI test opens every entry, steps through its variants and states, and presses what it declares, opening and closing sheets, menus and popovers;
   - each scene runs its flow.
 - **The registry itself:**
