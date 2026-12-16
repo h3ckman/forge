@@ -530,6 +530,8 @@ None of these block 0a; they sharpen 0b. Put them in `Design/References/` as bef
   - the print accessory opening into the live printer view;
   - a tile zooming into its page;
   - slice and print.
+- **To revisit in the build:**
+  - the Slice button's height in the plate inspector. 0b's prominent button style made it taller on iPad, and Alex accepted that for now at checkpoint 0b (h3ckman/forge-ios#250).
 
 ### What Phase 0 changes in each section of the polish plan
 | Section | Change |
