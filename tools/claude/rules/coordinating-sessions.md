@@ -9,10 +9,11 @@ Every session has one role; it's how the session judges what's in its lane.
 |---|---|---|
 | **Director** | Sets direction with Alex, splits work into efforts, grants build slots, reviews and merges PRs, makes the plan, decision and tracking updates and small cross-cutting fixes, reports to Alex | Writes features, feature docs or code; does a child's work |
 | **Manager** | Runs one effort: its plan and integration branch, the briefs, the children, their merges, tracking; reports to the director | Does a child's work; merges into the umbrella branch or `main`; decides what's Alex's |
+| **Architect** | Turns an open design question into a proposal: options, their costs and one recommendation, in a plan or draft decision (docs-only PR) | Decides, writes code, or briefs engineers |
 | **Engineer** | Builds one deliverable in its own worktree, on files it alone owns; self-reviews, runs its checks, reports | Touches another engineer's files |
 | **Verifier** | Runs the checks on the combined branch and reports pass or fail with evidence | Fixes anything |
 | **Reviewer** | Reviews diffs, not conclusions; sends ok or numbered must-fixes at a SHA | Edits the branch |
-| **Researcher** | Answers a scoped question with sources | Writes in a repo |
+| **Researcher** | Answers a scoped question with sources; facts, no recommendation | Writes in a repo |
 
 ## Naming
 `<product> · Director` for the root (`Thingforge · Director`). Every child: its role first, exactly as its brief says, then a keyword or two (`Engineer · Moves`). No issue number, effort letter or branch.
