@@ -44,7 +44,7 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
 | UO-9 | **Speed until Ship:** sessions do no snapshot or screenshot work; each builds, runs `Unit` and pushes once; nothing waits on CI. The one gate is Ship: a snapshot pass (h3ckman/forge-ios#251), full CI and Alex's review | Alex, 2026-12-16 |
 | UO-10 | **What the code calls a card:** the styles are named `.card` (`.groupBoxStyle(.card)`, `.buttonStyle(.card)`), with no typealias | As recommended; Alex accepted the plan, 2026-12-15 |
 | UO-11 | **The close X follows the title style,** as Apple's current apps do: X trailing beside a large title; X leading with an inline title and on task sheets; on a page pushed inside a sheet, the back circle leading and X trailing. The placement is written out, and the X is a way out, not a requirement: a sheet resting at a detent with a grabber may leave it out. This superseded, the same day, the review's first call (no placement, so X leading), once Apple's own apps showed otherwise | Alex, 2026-12-16; forge-ios rule 16 (h3ckman/forge-ios#269) |
-| UO-12 | **`GlassCard` takes Apple's `Glass` value:** the group-box style is `.groupBoxStyle(.glass(.regular.tint(c)))`, with no enum of our own | Alex, 2026-12-16; h3ckman/forge-ios#268, `docs/components.md` (#266) |
+| UO-12 | **`GlassCard` takes Apple's `Glass` value:** the group-box style is `.groupBoxStyle(.glass(.regular.tint(c)))`, with no enum of our own | Alex, 2026-12-16; h3ckman/forge-ios#268, `docs/ui/components.md` (#266) |
 | UO-13 | **Glass chips show "on" with the glass's own tint** (`.regular.tint(…).interactive()`), not a wash painted inside | Alex, 2026-12-16; h3ckman/forge-ios#268 |
 | UO-14 | **Editors open as full-screen covers** that zoom from their source and close with an X; the tab bar hides only under a modal | Alex, 2026-12-16; forge-ios rule 7 (#266), built in #267 |
 | UO-15 | **With Reduce Motion, a move lands at once or fades,** and decorative loops stop; information keeps updating | Alex, 2026-12-16; forge-ios rule 39 (#266), built in #268 |
@@ -122,10 +122,10 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
 - forge [docs/research/apple-tutorials.md](../../research/apple-tutorials.md): what Apple's tutorials and samples teach (Develop in Swift, App Dev Training, the sample apps), topic by topic, with links and a verdict on our code. It's the basis of Baseline: conventions.
 - forge [docs/research/apple-frameworks.md](../../research/apple-frameworks.md): the Apple frameworks worth building on, and in what order.
 - forge [docs/ui-design.md](../../ui-design.md): Thingforge's design principles, layout by Apple's size class and our layout classes (UO-17), and the tab bar.
-- forge-ios `docs/swiftui-conventions.md`: how we write SwiftUI, each convention a short rule with its Apple link, the spellings to avoid, and "Apple's references". Written in Conventions: docs.
-- forge-ios `docs/ui-rules.md`: the rules page (52 rules, each with its check, read in spirit as rule 52 says), linking the Human Interface Guidelines page behind it.
-- forge-ios `docs/gallery.md` (running the Gallery, adding an entry, the snapshot matrix), `docs/components.md` (the kit's components), `docs/system-surfaces.md` (Live Activity, widgets and the other system surfaces) and `docs/snapshot-tests.md`.
-- Apple's own pages: the Human Interface Guidelines, Develop in Swift, App Dev Training and the SwiftUI documentation, linked from `apple-tutorials.md` and `swiftui-conventions.md` rather than copied.
+- forge-ios `docs/conventions/swiftui.md`: how we write SwiftUI, each convention a short rule with its Apple link, the spellings to avoid, and "Apple's references". Written in Conventions: docs.
+- forge-ios `docs/conventions/ui.md`: the rules page (52 rules, each with its check, read in spirit as rule 52 says), linking the Human Interface Guidelines page behind it.
+- forge-ios `docs/ui/gallery.md` (running the Gallery, adding an entry, the snapshot matrix), `docs/ui/components.md` (the kit's components), `docs/app/system-surfaces.md` (Live Activity, widgets and the other system surfaces) and `docs/ui/snapshot-tests.md`.
+- Apple's own pages: the Human Interface Guidelines, Develop in Swift, App Dev Training and the SwiftUI documentation, linked from `apple-tutorials.md` and forge-ios `docs/conventions/swiftui.md` rather than copied.
 
 **Other research:** [ux-landscape.md](../../research/ux-landscape.md) (how other apps handle each screen) and [printed-icon.md](../../research/printed-icon.md) (the printed reveal). Alex keeps the reference screenshots, Apple's iOS 27 kit and the Sketch file in his private Design folder; nothing depends on them.
 
@@ -148,8 +148,8 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
 |---|---|
 | The kit: our components and patterns | forge-ios `Packages/ForgeUI` |
 | The Gallery: the app, its registry, scenes, sample data and tests | forge-ios, a `Gallery` app target |
-| The rules page | forge-ios `docs/ui-rules.md`, bundled into the Gallery |
-| How to run the Gallery and add an entry | forge-ios `docs/gallery.md` |
+| The rules page | forge-ios `docs/conventions/ui.md`, bundled into the Gallery |
+| How to run the Gallery and add an entry | forge-ios `docs/ui/gallery.md` |
 | Tokens: brand, roles, themes, complexions | forge `design/tokens/`, generated into ForgeTokens |
 | Specs for behaviour every platform shares | forge `design/components/` |
 | Our custom symbols | forge `design/icons/`, shown in the Gallery |
@@ -189,10 +189,10 @@ The kit should mostly keep working on new iOS releases, and only new things shou
    - the Environment sheet, What's New, and the first tip.
 3. **The registry,** with the pages, the snapshot matrix and the accessibility ids generated from it. Entries get size controls where size matters.
 4. **Every native entry** in the spec's table, untouched, with its variants and states. #139's guides are source material: their SwiftUI already compiles against iOS 27.2.
-5. **The rules page,** moved from #139 to forge-ios `docs/ui-rules.md`, numbered, and bundled into the Gallery.
+5. **The rules page,** moved from #139 to forge-ios `docs/conventions/ui.md`, numbered, and bundled into the Gallery.
 6. **Both tab bars side by side:** Search in its own circle, and D-33's five equal tabs. Alex picks one at the Gallery review, and D-33 and `docs/ui-design.md` are updated to match.
 7. **The first snapshots:** the lean matrix for the native entries.
-8. **The kit-first rule** in forge-ios `CLAUDE.md`, and `docs/gallery.md`, saying how to run the Gallery and add an entry.
+8. **The kit-first rule** in forge-ios `CLAUDE.md`, and `docs/ui/gallery.md`, saying how to run the Gallery and add an entry.
 
 **The Gallery review:**
 - Alex runs the Gallery on his iPhone and iPad, or in the Simulator, and tries the switches.
@@ -244,7 +244,7 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 
 ## Baseline: conventions
 Alex, 2026-12-15: bring the kit and the Gallery in line with the conventions Apple teaches, without losing any of the Gallery's functionality. The plan, decisions and sessions are in [phase-0/conventions.md](phase-0/conventions.md); the research behind it is [`docs/research/apple-tutorials.md`](../../research/apple-tutorials.md). In short:
-1. **The conventions docs** (session Conventions: docs, merged): forge-ios `docs/swiftui-conventions.md` with Apple's links, rules 50 (cards) and 51 (lists), and the tab bar in `docs/app-structure.md`.
+1. **The conventions docs** (session Conventions: docs, merged): forge-ios `docs/conventions/swiftui.md` with Apple's links, rules 50 (cards) and 51 (lists), and the tab bar in `docs/app/navigation.md`.
 2. **Cards and collections** (Conventions: cards, merged, h3ckman/forge-ios#254):
    - one card look on Apple's two containers: a card button style for links and the card group-box style for panels;
    - lists that are `List`s;
@@ -265,7 +265,7 @@ Alex, 2026-12-15: bring the kit and the Gallery in line with the conventions App
 
 **The conventions review:**
 - Alex runs the Gallery and looks at `kit.card`, Browse, and the controls and sheets, in Light and Dark, compact and expanded, and at the largest text size.
-- He reads `docs/swiftui-conventions.md`.
+- He reads `docs/conventions/swiftui.md`.
 - The coordinator merges `feat/phase-0c` into `feat/ui-overhaul` without waiting on CI (UO-9). Baseline: checks merged into `feat/phase-0c` first (h3ckman/forge-ios#259).
 
 ## Baseline: checks
@@ -289,7 +289,7 @@ Its sub-plan is [phase-0/checks.md](../done/ui-overhaul/checks.md), and its PR t
    - Measure CI time before and after.
 4. **Sweeps on demand** (Alex, 2026-12-15): draw the full text-size, complexion and Increased Contrast sweeps on demand or in the nightly run, without committing them. The committed matrix was trimmed in Baseline: themes and patterns (its item 10).
 5. **A `skip-snapshots` label** (Alex, 2026-12-15): on a pull request, the App workflow runs the `Unit` plan instead of the full one, and the nightly run still covers everything. Only Alex approves it: adding the label stops for his approval through forge's settings (`tools/claude/settings-fragment.json`, forge#128).
-6. **The yearly iOS pass,** written into `docs/gallery.md`, with an issue for June 2027.
+6. **The yearly iOS pass,** written into `docs/ui/gallery.md`, with an issue for June 2027.
 
 7. **A lint for old spellings** (Alex, 2026-12-15): `foregroundColor`, `cornerRadius`, `Section(header:)` and the `navigationBar…` placements fail the no-literals lint.
 
@@ -669,7 +669,7 @@ None of these block Baseline: Gallery; they sharpen Baseline: themes and pattern
   - the overlay study has picked its treatments;
   - the printed reveal plays in the Gallery, for every subject.
 - **Baseline: conventions:**
-  - forge-ios `docs/swiftui-conventions.md` and the rules for cards and lists are in;
+  - forge-ios `docs/conventions/swiftui.md` and the rules for cards and lists are in;
   - every card uses the two card styles, and `PreviewCard` and `cardSurface()` are gone;
   - Browse keeps every feature, and its list mode is a `List`;
   - `NumberEntry` is built on `Stepper`, and the kit takes the tint;
@@ -687,5 +687,5 @@ None of these block Baseline: Gallery; they sharpen Baseline: themes and pattern
   - the CI change, measured.
 - **Docs:**
   - D-63;
-  - forge-ios `CLAUDE.md`, `docs/gallery.md` and `docs/ui-rules.md`;
+  - forge-ios `CLAUDE.md`, `docs/ui/gallery.md` and `docs/conventions/ui.md`;
   - this plan's README.

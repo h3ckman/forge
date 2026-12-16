@@ -95,7 +95,7 @@ _Add one short entry per review: date, app and version, area, three to five bull
 - **2026-12-10 · AR Quick Look, RealityKit (iOS 27 SDK) · object gestures:**
   - Quick Look: a swipe turns the model, pinch scales; in AR one finger drags across the surface, two-finger twist rotates, double-tap resets.
   - RealityKit's `ManipulationComponent` is visionOS-only; `realityViewCameraControls` orbits the whole view and can't tell a drag on a handle from a drag on empty space, so a plate editor writes its own gestures.
-  → Forge: our own camera and gestures over a `RealityView` (forge-ios `docs/workspace.md`).
+  → Forge: our own camera and gestures over a `RealityView` (forge-ios `docs/features/workspace.md`).
 
 - **2026-12-10 · iPad Orca ports and Pikaslice · touch slicing:**
   - OrcaPad (early TestFlight) and Orca Slicer Mobile 0.4.0 (TestFlight review) aren't on the App Store; Orca Slicer Mobile uses hold-and-drag to move objects and move/rotate/scale handles. People in OrcaSlicer's mobile thread say desktop-sized move handles are hard to grab on a phone.

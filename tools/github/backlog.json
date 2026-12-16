@@ -377,7 +377,7 @@
    ],
    "milestone": "Forge 0.1 beta",
    "state": "open",
-   "body": "**What and why:** the first app used daily. Broken into sub-issues at kickoff.\n\n**Links:** [forge roadmap, Phase 1](https://github.com/h3ckman/forge/blob/main/docs/roadmap.md) \u00b7 [docs/app-structure.md](https://github.com/h3ckman/forge-ios/blob/main/docs/app-structure.md)",
+   "body": "**What and why:** the first app used daily. Broken into sub-issues at kickoff.\n\n**Links:** [forge roadmap, Phase 1](https://github.com/h3ckman/forge/blob/main/docs/roadmap.md) \u00b7 [docs/app/navigation.md](https://github.com/h3ckman/forge-ios/blob/main/docs/app/navigation.md)",
    "close_comment": "",
    "size": "L",
    "status": "Backlog"

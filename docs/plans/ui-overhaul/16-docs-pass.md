@@ -68,18 +68,18 @@ Help pages may show pictures from the screens kit ([15](15-screens-kit.md)), in 
 - **`infra/pi` docs:** `tailscale serve`, Moonraker keys and logins, not trusting the Tailscale range.
 - **Plans:**
   - move the UI overhaul plan to `docs/plans/done/` with its outcome;
-  - check every other plan (`navigation-rework`, `create-library-polish`, `wgpu-viewport`, `generators`, `thingforge-brand-and-release`…). Close it, move it, or update its status line.
+  - check every other plan (`wgpu-viewport`, `generators`, `thingforge-brand-and-release`…). Close it, move it, or update its status line.
 - **`docs/research/`:** mark each doc with its date, and link the 2026-12-14 research.
 - **The pitch kit:** offer to refresh it with the `pitch` skill in the private forge-business repo once the screens are final. That's Alex's call.
 
 ## forge-ios
 - `CLAUDE.md`: themes and tokens only, the glossary, string tables per area, the index, ViewportKit's camera, the CI budget.
 - `docs/`:
-  - `ios-app.md`, `app-structure.md`, `components.md`;
-  - `create.md`: rewritten for the Create home;
-  - `discover.md`, `files-and-ar.md`;
-  - `workspace.md`: renamed `plate.md`;
-  - `system-surfaces.md`, `snapshot-tests.md` (the theme matrix), `problem-reports.md`, `printing-on-a-real-printer.md`, `app-size.md`;
+  - `app/overview.md`, `app/navigation.md`, `ui/components.md`;
+  - `features/create.md`: rewritten for the Create home;
+  - `features/discover.md`, `app/files-and-ar.md`;
+  - `features/workspace.md`: renamed `features/plate.md`;
+  - `app/system-surfaces.md`, `ui/snapshot-tests.md` (the theme matrix), `app/problem-reports.md`, `guides/printing-on-a-real-printer.md`, `app/size.md`;
   - `store/`: the listing and the App Review notes;
   - `mockups/README.md`.
 - `Packages/README.md` and each package's README.

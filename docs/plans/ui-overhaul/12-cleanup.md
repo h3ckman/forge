@@ -57,7 +57,7 @@ Plumbing:
 - **`design/tokens/README.md`:** "no modes".
 - **`docs/scanning.md`:** check it against [05](05-create.md).
 - **`data-layout.md`:** promises tags and iterations.
-- **forge-ios `docs/ios-app.md`:** promises `project/<slug>` and `slice/<path>` links ([08](08-sharing.md)).
+- **forge-ios `docs/app/overview.md`:** promises `project/<slug>` and `slice/<path>` links ([08](08-sharing.md)).
 - **Old wording:** Info.plist:118, `getting-started.md`, the store listing, and the "Forge" message ([04](04-words.md)).
 - **Decisions to update when the pass lands:**
   - D-29: tokens, themes and icons.

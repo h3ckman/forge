@@ -88,9 +88,9 @@ Alex wants this done properly but fast, with quick iterations. Until `feat/ui-ov
 [The Phase 0 plan](../00-phase-0.md) is the main plan; its "Plan files and references" section lists every plan file and Apple design doc. For Baseline: conventions:
 - **forge `docs/research/apple-tutorials.md`:** what Apple teaches, topic by topic, with links. Research, kept here because it's shared by every repo.
 - **forge `docs/research/apple-frameworks.md`:** the Apple frameworks worth building on, and in what order.
-- **forge-ios `docs/swiftui-conventions.md` (new, session Conventions: docs):** how we write SwiftUI: each convention as a short rule with its Apple link, the spellings to avoid, and an "Apple's references" list (Develop in Swift, App Dev Training, the style-protocol pages, the HIG pages behind our rules, current sample code). Later apps get their own: forge-android a Material page.
-- **forge-ios `docs/ui-rules.md`:** what people see; its rules link the HIG page behind them, and new rules cover cards and lists.
-- **forge-ios `CLAUDE.md`:** one line pointing at `docs/ui-rules.md` and `docs/swiftui-conventions.md`, to read before UI work. A pointer costs a line; the pages load only when a session reads them.
+- **forge-ios `docs/conventions/swiftui.md` (new, session Conventions: docs):** how we write SwiftUI: each convention as a short rule with its Apple link, the spellings to avoid, and an "Apple's references" list (Develop in Swift, App Dev Training, the style-protocol pages, the HIG pages behind our rules, current sample code). Later apps get their own: forge-android a Material page.
+- **forge-ios `docs/conventions/ui.md`:** what people see; its rules link the HIG page behind them, and new rules cover cards and lists.
+- **forge-ios `CLAUDE.md`:** one line pointing at `docs/conventions/ui.md` and `docs/conventions/swiftui.md`, to read before UI work. A pointer costs a line; the pages load only when a session reads them.
 - **Apple's samples:** Alex may fork them into one private repo later (Apple's sample code is MIT-licensed; keep its notice), so sessions can read them by path.
 
 ## Sessions
@@ -103,7 +103,7 @@ Each has a sub-plan, now in [`plans/done/ui-overhaul/`](../../done/ui-overhaul/)
 | **Conventions: app shell** | [conventions-app-shell.md](../../done/ui-overhaul/conventions-app-shell.md) | forge-ios `App/Sources` only | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#248); its app checks wait for Phase 1 (UO-8) |
 | **Conventions: cards** | [conventions-cards.md](../../done/ui-overhaul/conventions-cards.md) | ForgeUI `Patterns/Collections`, `Kit/PreviewCard.swift`, `Kit/Styles/GroupBoxStyles.swift`, `Kit/Styles/ButtonStyles.swift`, `Patterns/Identity/IdentityViews.swift`, `Patterns/RowsAndStatus/Metrics.swift`; the Gallery's `Browse/`, `Shell/GalleryLibrary.swift`, card entries and `Foundations/FoundationsView.swift` | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#254), finished by a fresh session |
 | **Conventions: controls** | [conventions-controls.md](../../done/ui-overhaul/conventions-controls.md) | ForgeUI `Components/NumberEntry.swift`, `Components/HoldToConfirmButton.swift`, `HUDToggleStyle`; the Gallery's `Settings/`, `Environment/`, `Rules/`, and the entries with old spellings; three docs fixes | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#256); its step 4 was dropped, since the `.cornerRadius` calls are Swift Charts' current API |
-| **Baseline: checks** | [checks.md](../../done/ui-overhaul/checks.md) | `Gallery/Tests/` (new lint tests, rule 49's registry check); `docs/gallery.md`'s checks and yearly pass; the check lines of rules 31, 35 and 49 | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#259) |
+| **Baseline: checks** | [checks.md](../../done/ui-overhaul/checks.md) | `Gallery/Tests/` (new lint tests, rule 49's registry check); `docs/ui/gallery.md`'s checks and yearly pass; the check lines of rules 31, 35 and 49 | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#259) |
 | **Conventions: audit** (read-only) | [conventions-audit.md](../../done/ui-overhaul/conventions-audit.md) | Nothing: it reports on h3ckman/forge-ios#255 | No | Done: 16 quick fixes, 2 for the lints, 2 for Ship, 10 to leave |
 | **Conventions: follow-ups** | [conventions-follow-ups.md](../../done/ui-overhaul/conventions-follow-ups.md) | The audit's quick fixes across ForgeUI and the Gallery, and the lint's pending departures | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#261), with Alex's three calls (#258) |
 | **Conventions: review** (read-only, High) | [conventions-review.md](../../done/ui-overhaul/conventions-review.md) | Nothing: it reports on h3ckman/forge-ios#260 | No | Done: its findings, work packages and Alex's calls (UO-11 to UO-18) are on #260 |
@@ -113,7 +113,7 @@ The coordinator does the forge side in one docs pull request: this plan, the res
 
 **The conventions review (Alex):**
 - Alex runs the Gallery in the Simulator and looks at `kit.card`, Browse, and the controls and sheets Conventions: controls changed, in Light and Dark, compact and expanded, and at the largest text size.
-- He reads `docs/swiftui-conventions.md`.
+- He reads `docs/conventions/swiftui.md`.
 - He reads the audit (h3ckman/forge-ios#255) and picks which of its quick fixes come before the baseline is called done.
 - With Conventions: controls and Baseline: checks merged, the coordinator merges `feat/phase-0c` into `feat/ui-overhaul`, without waiting on CI (UO-9).
 

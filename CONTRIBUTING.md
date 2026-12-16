@@ -3,7 +3,7 @@
 This repo holds the plan for every Forge repo (`docs/`), the Raspberry Pi setup (`infra/pi`), tools, and later forge-hub. Help is welcome: corrections, Pi setup fixes, printer profiles, ideas.
 
 - **Start with an issue** (or comment on one) so we agree on the shape first. Commits reference it (`Refs h3ckman/forge#N`). How issues, labels and the Project work: [`docs/guides/github.md`](docs/guides/github.md).
-- **Docs follow [`docs/README.md`](docs/README.md):** one fact in one place, decisions in `docs/decisions/`, kept-current docs say what's true now.
+- **Docs follow [`docs/conventions/docs.md`](docs/conventions/docs.md):** one fact in one place, decisions in `docs/decisions/`, kept-current docs say what's true now.
 - **Never commit** secrets, signing identities, or personal network details (tailnet names, LAN ranges, IPs). gitleaks runs pre-commit and in CI.
 
 ## Licence and sign-off (DCO)

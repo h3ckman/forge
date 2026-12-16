@@ -10,6 +10,9 @@ repo_checks() {
   if changed '^tools/release/'; then
     run tests "tools/release" python3 -m unittest discover -s tools/release -p 'test_*.py'
   fi
+  if changed '^tools/docs/|^docs/layout\.toml$'; then
+    run tests "tools/docs" python3 -m unittest discover -s tools/docs/tests
+  fi
   if changed '^spec/|^tools/spec/'; then
     if python3 -c 'import jsonschema' 2>/dev/null; then
       run tests "tools/spec/check.py" python3 tools/spec/check.py

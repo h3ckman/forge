@@ -243,6 +243,13 @@ mkdir -p "$tmp/plain/.githooks"
 session_start "$tmp/plain" >/dev/null
 if [ -z "$(git -C "$tmp/plain" config core.hooksPath)" ]; then pass "session-start: leaves other people's repos alone"; else fail "session-start: set core.hooksPath outside h3ckman"; fi
 
+# The hook puts /usr/bin first, so a stand-in xcrun can't run; check the order in the source.
+if awk '/xcrun --kill-cache/ { k = NR } /xcrun metal -v/ { m = NR } END { exit !(k && m && k <= m) }' "$start"; then
+  pass "session-start: clears xcrun's cache before it looks for Metal"
+else
+  fail "session-start: xcrun --kill-cache doesn't come before xcrun metal -v"
+fi
+
 out=$(session_start "$tmp/plain" CLAUDE_SESSION_START_MIN_FREE_GB=1000000)
 if grep -q 'Disk: only' <<<"$out" && jq -e '.hookSpecificOutput.additionalContext' >/dev/null <<<"$out"; then
   pass "session-start: warns when the disk is low"
@@ -252,12 +259,13 @@ fi
 out=$(session_start "$tmp/plain" CLAUDE_SESSION_START_MIN_FREE_GB=0)
 if [ -z "$out" ]; then pass "session-start: says nothing when all is well"; else fail "session-start: said: $out"; fi
 
-# Drift: a forge whose origin/main holds a hook, a rule and a settings fragment.
+# Drift: a forge whose origin/main holds a hook, a rule, an agent and a settings fragment.
 git init -q "$tmp/forge"
 git -C "$tmp/forge" remote add origin https://github.com/h3ckman/forge.git
-mkdir -p "$tmp/forge/tools/claude/hooks" "$tmp/forge/tools/claude/rules"
+mkdir -p "$tmp/forge/tools/claude/hooks" "$tmp/forge/tools/claude/rules" "$tmp/forge/tools/claude/agents"
 echo 'echo hook' > "$tmp/forge/tools/claude/hooks/a.sh"
 echo '# rule' > "$tmp/forge/tools/claude/rules/r.md"
+echo '# agent' > "$tmp/forge/tools/claude/agents/g.md"
 echo '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}, "permissions": {"allow": ["Bash(x)"]}}' > "$tmp/forge/tools/claude/settings-fragment.json"
 git -C "$tmp/forge" add -A && git -C "$tmp/forge" commit -q -m tools
 git -C "$tmp/forge" update-ref refs/remotes/origin/main HEAD
@@ -271,8 +279,11 @@ if grep -q 'hooks/a.sh' <<<"$out" && grep -q 'rules/r.md' <<<"$out" && grep -q '
 else
   fail "session-start: drift report: $out"
 fi
+if grep -q 'agents/g.md' <<<"$out"; then pass "session-start: names a drifted agent"; else fail "session-start: missed the agent: $out"; fi
+mkdir -p "$HOME/.claude/agents"
 cp "$tmp/forge/tools/claude/hooks/a.sh" "$HOME/.claude/hooks/a.sh"
 cp "$tmp/forge/tools/claude/rules/r.md" "$HOME/.claude/rules/r.md"
+cp "$tmp/forge/tools/claude/agents/g.md" "$HOME/.claude/agents/g.md"
 echo '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}, "permissions": {"allow": ["Bash(mine)", "Bash(x)"]}}' > "$HOME/.claude/settings.json"
 out=$(session_start "$tmp/forge" CLAUDE_CONFIG_FORGE="$tmp/forge" CLAUDE_SESSION_START_MIN_FREE_GB=0)
 if [ -z "$out" ]; then pass "session-start: no drift once installed"; else fail "session-start: reported: $out"; fi
@@ -299,6 +310,27 @@ if cmp -s "$hooks/guard-bash.sh" "$inst/hooks/guard-bash.sh" && [ -x "$inst/hook
 else
   fail "install: files not copied"
 fi
+if [ -f "$inst/agents/reviewer.md" ] && [ -f "$inst/agents/researcher.md" ] && [ -f "$inst/agents/verifier.md" ] \
+   && cmp -s "$here/skills/start-child/SKILL.md" "$inst/skills/start-child/SKILL.md" \
+   && [ "$(find "$inst/skills/start-child/templates" -name '*.md' | wc -l | tr -d ' ')" = 5 ]; then
+  pass "install: copies the role agents and start-child with its five templates"
+else
+  fail "install: role agents or start-child not copied"
+fi
+# The role agents are read-only: no Edit, Write or NotebookEdit in their tools, and a known model.
+for agent in "$here"/agents/*.md; do
+  front=$(awk 'NR == 1 && $0 == "---" { on = 1; next } on && $0 == "---" { exit } on' "$agent")
+  name=$(basename "$agent" .md)
+  tools=$(sed -n 's/^tools: *//p' <<<"$front")
+  model=$(sed -n 's/^model: *//p' <<<"$front")
+  if [ "$(sed -n 's/^name: *//p' <<<"$front")" = "$name" ] && grep -q '^description: .' <<<"$front" \
+     && [ -n "$tools" ] && ! grep -Eq '(^|[ ,])(Edit|Write|NotebookEdit)($|[ ,])' <<<"$tools" \
+     && case "$model" in sonnet|opus|haiku|fable|inherit) true ;; *) false ;; esac; then
+    pass "agent $name: parses, read-only tools, model $model"
+  else
+    fail "agent $name: frontmatter is wrong (tools: $tools; model: $model)"
+  fi
+done
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
 if jq -e '.model == "x" and (.permissions.allow | index("Bash(mine)") == 0) and (.permissions.allow | index("Bash(./tools/claude/test.sh*)"))
           and .hooks.Notification and .hooks.SessionStart and (.permissions.ask | index("Edit(**/scripts/claude-check.sh)") | not)' \

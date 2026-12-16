@@ -44,8 +44,8 @@ flowchart LR
 - **What's next:** [`docs/roadmap.md`](docs/roadmap.md)
 - **Set up the printer's Raspberry Pi:** [`infra/pi`](infra/pi/README.md)
 - **Starting work with Claude Code:** [`docs/guides/working-with-claude.md`](docs/guides/working-with-claude.md), then type `/kickoff`
-- **The app:** [forge-ios](https://github.com/h3ckman/forge-ios) (`docs/app-structure.md`, `docs/ios-app.md`), and [`docs/ui-design.md`](docs/ui-design.md) for layouts shared by every app
-- **Every doc and how they're kept short:** [`docs/README.md`](docs/README.md)
+- **The app:** [forge-ios](https://github.com/h3ckman/forge-ios) (`docs/app/navigation.md`, `docs/app/overview.md`), and [`docs/ui-design.md`](docs/ui-design.md) for layouts shared by every app
+- **Every doc:** [`docs/README.md`](docs/README.md); **how they're kept short:** [`docs/conventions/docs.md`](docs/conventions/docs.md)
 
 ## Licenses
 | What | License |

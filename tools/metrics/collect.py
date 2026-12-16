@@ -85,7 +85,7 @@ def collect(d):
 
 
 def app_size():
-    """The App Store sizes from forge-ios's last App size report on main (docs/app-size.md there)."""
+    """The App Store sizes from forge-ios's last App size report on main (docs/app/size.md there)."""
     runs = api("repos/h3ckman/forge-ios/actions/workflows/app-size.yml/runs?branch=main&status=success&per_page=1")["workflow_runs"]
     arts = api(f"repos/h3ckman/forge-ios/actions/runs/{runs[0]['id']}/artifacts")["artifacts"]
     art = next(a for a in arts if a["name"] == "app-size-report")

@@ -1,6 +1,6 @@
 # Research: what Apple's tutorials teach about building an iOS app
 
-**Status:** Finished research, 2026-12-15, corrected after the review against Apple's guidelines (h3ckman/forge-ios#260); the basis of Baseline: conventions ([plan](../plans/ui-overhaul/phase-0/conventions.md)) and of forge-ios `docs/swiftui-conventions.md` · **Updated:** 2026-12-16 · **Part of:** [the UI overhaul](../plans/ui-overhaul/README.md)
+**Status:** Finished research, 2026-12-15, corrected after the review against Apple's guidelines (h3ckman/forge-ios#260); the basis of Baseline: conventions ([plan](../plans/ui-overhaul/phase-0/conventions.md)) and of forge-ios `docs/conventions/swiftui.md` · **Updated:** 2026-12-16 · **Part of:** [the UI overhaul](../plans/ui-overhaul/README.md)
 
 **Question:** which conventions does Apple teach for structuring a SwiftUI app (stacks, lists, cards, navigation, editing, data flow, theming, accessibility), and where does Thingforge's code depart from them?
 

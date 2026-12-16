@@ -14,6 +14,7 @@ Each check sits in the layer that fits it. CI is the authority; the local layers
 | Claude Code hooks | `tools/claude/hooks/`, installed in `~/.claude/hooks/` | Claude only | tool events | Command hygiene, workflow lint, the repo check before finishing, setup at session start |
 | Settings | `tools/claude/settings-fragment.json`, merged into `~/.claude/settings.json` | Claude on this Mac | always | What can run at all: the sandbox, permissions, the hooks' registration |
 | Rules | `tools/claude/rules/`, installed in `~/.claude/rules/` | Claude | every session | Anything that needs judgment |
+| Agents and skills | `tools/claude/agents/` and `skills/`, installed in `~/.claude/agents/` and `~/.claude/skills/` | Claude | when a session calls them | The read-only role agents, and the steps a parent repeats: starting a child, checking its hand-back |
 
 Hooks are installed per user for now. A project-level `.claude/settings.json` waits until other people or cloud sessions work in the repos.
 
@@ -58,6 +59,12 @@ scripts/check.sh --skip xcode     # leave some out
 
 **Answering a denial:** the reason is the rule, with the fix. Follow it. Never reword a command to get past a hook (`git -C`, `sh -c`, a variable, a split command, another tool). If a hook is wrong, stop, tell Alex the command and the reason, and propose the fix in a `tools/claude/` PR.
 
+## The roles kit
+Every session has a role (`rules/coordinating-sessions.md`, "Roles"). The kit makes the roles easy to follow:
+- **Role agents,** in `agents/`: `reviewer` (the default model), `researcher` and `verifier` (Sonnet), as Claude Code subagents a session hands a bounded piece to. Their tool lists leave out `Edit`, `Write` and `NotebookEdit`. The verifier keeps `Bash` to build and test, and `Bash` can still write files, so the tool list enforces "never edits" mostly; the role is the rule. An engineer's piece goes to the general-purpose agent.
+- **`start-child`,** in `skills/start-child/`: the director or a manager starts a child session in a role with it. It checks the family's limits, titles the session `<Role> · <keyword>`, fills the role's template in `templates/` from facts checked that day, saves the brief to `~/.claude/briefs/<family>/` with the Write tool, sets the role's model and effort, and starts it with `wake_when_done`, or proposes a card on a turn Alex didn't begin. `--dry-run` writes a sample brief to `$TMPDIR` and starts nothing. There's no director template: Alex directs the director.
+- **`child-handback`,** in `skills/child-handback/`: the parent checks what each role hands back (an engineer's pushed diff with tests, a reviewer's verdict at a SHA, a verifier's evidence per check, a researcher's report with sources, a manager's integration state), and keeps every child open until the director says it may be archived.
+
 **What a session can't change:** `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` are read-only in the sandbox, and editing them asks Alex, so a session can't loosen the checks it's held to. The hooks in `~/.claude/hooks/` can't be edited at all. Repo changes to `tools/claude/` do nothing until Alex installs them, and the install's diff is his review.
 
 **What only Alex approves:** the `skip-snapshots` label. On a forge-ios pull request it makes CI run the `Unit` plan instead of the full snapshot matrix (from Baseline: checks, forge-ios#235). Any `gh` command that adds it stops for his approval (the `ask` entries in `settings-fragment.json`).
@@ -70,13 +77,13 @@ scripts/check.sh --skip xcode     # leave some out
    ```bash
    cd ~/Development/forge && git pull && ./tools/claude/install.sh
    ```
-   It shows a diff of every file that changes and asks; backs up what it replaces to `~/.claude/backups/<time>/`; copies the hooks, rules and skills; merges the settings fragment, keeping every entry of his own (arrays become a union, and the fragment owns only the hook events it defines); restores the backup if the result doesn't parse; and turns on `core.hooksPath` in every Forge repo beside forge. Then `/hooks` in Claude Code lists the four hooks.
+   It shows a diff of every file that changes and asks; backs up what it replaces to `~/.claude/backups/<time>/`; copies the hooks, rules, agents and skills; merges the settings fragment, keeping every entry of his own (arrays become a union, and the fragment owns only the hook events it defines); restores the backup if the result doesn't parse; and turns on `core.hooksPath` in every Forge repo beside forge. Then `/hooks` in Claude Code lists the four hooks.
 5. **Copy the check out** when `check.sh` changed: `./tools/claude/sync-check.sh` writes every repo's `scripts/check.sh` (`--to <folder>` for one checkout or worktree), from a terminal. Commit each copy in its own repo.
 
-**Drift:** `./tools/claude/install.sh --check` changes nothing. It names any installed file that differs, any fragment entry missing from the settings, any repo without `core.hooksPath`, and any repo whose `scripts/check.sh` differs from the source, and exits 1. The coordinator runs it at kickoff, and `session-start` warns about the same drift in every session.
+**Drift:** `./tools/claude/install.sh --check` changes nothing. It names any installed file that differs, any fragment entry missing from the settings, any repo without `core.hooksPath`, and any repo whose `scripts/check.sh` differs from the source, and exits 1. The director runs it at kickoff, and `session-start` warns about the same drift in every session.
 
 ## Personal and machine-specific parts
 forge is public, so the settings fragment holds only the hook-related entries; Alex's full `settings.json` (certificates, cloud config, temp folders) stays on his Mac. Some of what's here is specific to his setup:
-- **The rules** speak of Alex, the coordinator and its children, and the Claude desktop app's tools (Terminal tabs, side sessions, the Simulator). Session briefs stay in `~/.claude/briefs/`, never in a repo.
+- **The rules** speak of Alex, the director, managers and their children, and the Claude desktop app's tools (Terminal tabs, side sessions, the Simulator). Session briefs stay in `~/.claude/briefs/`, never in a repo.
 - **The paths** assume the repos sit side by side in `~/Development`, with forge among them.
 - **The thresholds:** 20 GB free for builds and 25 GB for the warning fit his disk.

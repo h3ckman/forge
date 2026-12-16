@@ -27,4 +27,4 @@ Android and web developers get the same treatment when their packages ship (D-40
 - **One post per community,** written for it, plainly free and open source, with claims backed by the scoreboard. Stay to answer comments; don't cross-post.
 - **Ship often after launch:** a TestFlight build every week or two, each with a short changelog (GitHub Releases and the landing page).
 
-Where each launch is announced, the timing and the measures live in the private **forge-business** repo (docs rule 11).
+Where each launch is announced, the timing and the measures live in the private **forge-business** repo (DOC-11).

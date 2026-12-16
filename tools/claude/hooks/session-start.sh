@@ -38,7 +38,7 @@ finish() {
 
 free_kb=$(df -k . 2>/dev/null | awk 'NR==2 {print $4}')
 if [ -n "$free_kb" ] && [ "$free_kb" -lt $((min_free_gb * 1024 * 1024)) ]; then
-  warn "Disk: only $((free_kb / 1024 / 1024)) GB free; guard-bash refuses builds under 20 GB. Tell the coordinator, which archives merged worktrees; don't delete anything yourself."
+  warn "Disk: only $((free_kb / 1024 / 1024)) GB free; guard-bash refuses builds under 20 GB. Tell the director, which archives merged worktrees; don't delete anything yourself."
 fi
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) || finish
@@ -82,7 +82,7 @@ if [ "$root" != "$main" ] && [ -f .worktreeinclude ]; then
 fi
 
 # Drift between ~/.claude and forge's tools/claude on origin/main: the hooks, the rules, the
-# skills, and every entry of the settings fragment.
+# agents, the skills, and every entry of the settings fragment.
 forge=${CLAUDE_CONFIG_FORGE:-}
 if [ -z "$forge" ]; then
   case "$(git remote get-url origin)" in
@@ -95,13 +95,13 @@ if [ -d "$forge" ] && git -C "$forge" rev-parse -q --verify origin/main:tools/cl
   while IFS= read -r path; do
     rel=${path#tools/claude/}
     case "$rel" in
-      hooks/*|rules/*|skills/*) ;;
+      hooks/*|rules/*|agents/*|skills/*) ;;
       *) continue ;;
     esac
     if ! git -C "$forge" show "origin/main:$path" 2>/dev/null | cmp -s - "$HOME/.claude/$rel"; then
       drift+=("$rel")
     fi
-  done < <(git -C "$forge" ls-tree -r --name-only origin/main -- tools/claude/hooks tools/claude/rules tools/claude/skills)
+  done < <(git -C "$forge" ls-tree -r --name-only origin/main -- tools/claude/hooks tools/claude/rules tools/claude/agents tools/claude/skills)
   fragment=$(git -C "$forge" show origin/main:tools/claude/settings-fragment.json 2>/dev/null)
   if [ -n "$fragment" ]; then
     missing=$(jq -r --argjson f "$fragment" '
@@ -128,7 +128,8 @@ if ls -d ./*.xcodeproj >/dev/null 2>&1 && command -v xcrun >/dev/null 2>&1; then
       warn "iOS: the simulator \"$sim\" that scripts/check.repo.sh builds for isn't installed. Create it with xcrun simctl create \"$sim\" \"$sim\", or tell Alex its runtime is missing."
     fi
   fi
-  if [ -n "$(git ls-files -- '*.metal' | head -1)" ] && ! xcrun metal -v >/dev/null 2>&1; then
+  # A stale xcrun cache can hide a toolchain that's installed, so it's cleared first.
+  if [ -n "$(git ls-files -- '*.metal' | head -1)" ] && { xcrun --kill-cache >/dev/null 2>&1; ! xcrun metal -v >/dev/null 2>&1; }; then
     warn "iOS: the Metal toolchain is missing, so the shaders won't build. Ask Alex to run xcodebuild -downloadComponent MetalToolchain."
   fi
 fi
