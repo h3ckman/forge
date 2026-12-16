@@ -12,15 +12,16 @@ Read first: the repo's `CLAUDE.md`, then only the goals: {{goals: the sub-plan's
 
   At: {{full sha}}
 
-  **No At line, no review:** if it's missing, stop and ask your parent (`NEEDS_CONTEXT`). Check that `git log -1` shows it before you start.
-- **The diff:** `{{diff command}}`. Read all of it; renames show as `R`.
+  **No At line, no review:** if it's missing, stop and ask your parent (`NEEDS_CONTEXT`). Check that `git cat-file -t {{full sha}}` prints `commit` before you start.
+- **The diff:** `git diff origin/{{base branch}}...{{full sha}}`. Read all of it; renames show as `R`.
 - **The scope:** {{what to look for, numbered}}
 - **Not yours:** {{what another reviewer covers, if anything}}
 
 ## Where you work
-- {{repo}}, {{"in your own worktree `<path>`, read-only" or "in the shared checkout, read-only"}}:
+- {{repo}}, in the shared checkout, read-only. Other sessions use it, so never switch or check out there:
   - `git fetch origin`
-  - `git switch --detach {{full sha}}`
+  - read at the SHA without moving: `git diff origin/{{base branch}}...{{full sha}}`, `git show {{full sha}}:<path>`, and `git log origin/{{base branch}}..{{full sha}}`.
+- Only the `reviewer` agent, in a worktree of its own, runs `git switch --detach`.
 - You never commit or push. No builds: the verifier runs the checks.
 
 ## Helpers

@@ -95,7 +95,7 @@ The defaults per role (Alex, 2026-12-16):
 - `prompt`: "Your brief is `~/.claude/briefs/<family>/<file>`. Read it first with the Read tool, then do what it says.", plus the start SHA and anything that changed since you wrote it;
 - `background`: the effort in two sentences, the parent's name and id, and the issue;
 - `model` and `effort` from step 7;
-- `use_worktree`: `true` for a manager, an engineer, an architect and a verifier; a reviewer gets its own too when it must check out a branch; a researcher shares the checkout (`false`);
+- `use_worktree`: `true` for a manager, an engineer, an architect and a verifier; a reviewer and a researcher share the checkout (`false`), and a reviewer reads at its SHA there without switching;
 - `wake_when_done`: `true`.
 
 Then check the title with `get_session` and fix it with `set_session_title` if it differs. Rename it when its task changes.
