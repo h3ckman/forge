@@ -19,9 +19,9 @@ Before you start or propose anything:
 
   | Limit (`coordinating-sessions.md`, "Limits") | Breaks when |
   |---|---|
-  | 12 live sessions per family, the director included | the family would have 13 |
+  | 12 live sessions per family, the director included, idle ones too | the family would have 13 |
   | three levels below the director | the child would sit four levels below it (count `startedBy` links from this session up to the director, then add one) |
-  | 4 child sessions at once per session | this session already has 4 live children |
+  | 4 child sessions working at once per session | this session already has 4 children whose `state` is `working` or `needs_input`; children kept open after their turn (`idle` or `unread`) don't count |
   | 2 sessions building at once, with 20 GB free | the child builds, and 2 others build or `df -h ~` shows under 20 GB |
 
 - **If a start breaks a limit, stop.** Say which limit, with the count, and ask your parent (the director asks Alex). Start nothing and propose nothing.
@@ -82,4 +82,7 @@ Then check the title with `get_session` and fix it with `set_session_title` if i
 - it prints the title, model, effort and the `start_session` call it would make;
 - it opens no issue and sends no message.
 
-To test the limits, a dry run may take pretend counts, `--sessions <n> --level <n> --children <n>`, in place of the live ones. With `--sessions 12` or `--level 3` (this session three levels below the director), step 1 stops and names the limit.
+To test the limits, a dry run may take pretend counts in place of the live ones: `--sessions <n>` (live in the family), `--level <n>` (this session's levels below the director), `--children <n>` (this session's live children) and `--idle <n>` (how many of them are idle or unread). Step 1 then:
+- stops with `--sessions 12`, or with `--level 3`, and names the limit;
+- stops with `--children 4 --idle 0`: 4 children working;
+- goes on with `--children 4 --idle 2`: only 2 are working.
