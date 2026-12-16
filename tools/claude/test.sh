@@ -157,6 +157,13 @@ for role in architect engineer reviewer verifier; do
   ag_expect "$role" deny Bash command 'git push origin HEAD:refs/heads/docs/x'
   ag_expect "$role" deny Bash command 'git -C . push'
   ag_expect "$role" deny Bash command 'gh pr create --fill'
+  ag_expect "$role" deny Bash command '/usr/bin/git push origin HEAD:refs/heads/docs/x'
+  ag_expect "$role" deny Bash command '/opt/homebrew/bin/gh pr create --fill'
+  ag_expect "$role" deny Bash command 'env git push'
+  ag_expect "$role" deny Bash command 'command git push'
+  ag_expect "$role" deny Bash command '\git push'
+  ag_expect "$role" deny Bash command '"git" push'
+  ag_expect "$role" deny Bash command 'swift build && \gh pr create'
 done
 ag_expect nobody deny Read file_path "$tmp/wt/README.md"
 

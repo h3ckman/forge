@@ -9,6 +9,8 @@
 #   reviewer   writes nothing; runs only git fetch, switch --detach <sha>, status, diff, log, show
 #   verifier   writes (Write and Edit) only in $TMPDIR; changes no history: no commit, add, merge,
 #              rebase, reset, cherry-pick, revert or stash, and no switch except --detach <sha>
+# It guards against accidents, not deliberate evasion: commands are matched as text, and write
+# paths are checked as text too, so a symlink inside an allowed folder can still point outside it.
 # Input: the hook's JSON on stdin. Output: a deny decision as JSON, or nothing (no decision).
 
 set -u
@@ -43,7 +45,7 @@ target() {
 
 # Whether the command runs `git <sub>` anywhere in it, options before <sub> included.
 runs_git() {
-  grep -qE "(^|[^[:alnum:]_./-])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--[^[:space:]]+))*[[:space:]]+($1)([[:space:]]|\$)" <<<"$cmd"
+  grep -qE "(^|[^[:alnum:]_.-])[\"']?git[\"']?([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--[^[:space:]]+))*[[:space:]]+($1)([[:space:]]|\$)" <<<"$cmd"
 }
 
 check_write() {
@@ -77,7 +79,7 @@ check_write() {
 
 check_bash() {
   cmd=$(jq -r '.tool_input.command // ""' <<<"$input")
-  if runs_git push || grep -qE '(^|[;&|(`[:space:]])gh([[:space:]]|$)' <<<"$cmd"; then
+  if runs_git push || grep -qE '(^|[^[:alnum:]_.-])["'\'']?gh["'\'']?([[:space:]]|$)' <<<"$cmd"; then
     deny "git push and gh are the parent's."
   fi
   case "$role" in
