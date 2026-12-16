@@ -20,7 +20,7 @@
 | C2 | Conventions are 0c; verification moves to 0d | Alex, 2026-12-15 |
 | C3 | #239 merges at checkpoint 0b without waiting for CI. Sessions can't merge a code PR past its checks (`guard-bash` allows `--admin` only for docs-only PRs), so Alex merges it with GitHub's bypass | Alex, 2026-12-15 |
 | C4 | The app's stores move into the SwiftUI environment in 0c, in session 0c-4, which starts at once. See "C4 in detail" | Alex, 2026-12-15 |
-| C7 | **One integration branch per repo, `feat/phase-0c`,** with this plan committed in forge's. Each session's branch starts from forge-ios's and its PR merges into it. When 0c is done, the coordinator merges both into **`feat/ui-overhaul`**, the polish pass's umbrella branch, through one PR each; `feat/ui-overhaul` goes to `main` when Alex calls the overhaul done | Alex, 2026-12-15 |
+| C7 | **One integration branch in forge-ios, `feat/phase-0c`.** Each session's branch starts from it and its PR merges into it. When 0c is done, the coordinator merges it into **`feat/ui-overhaul`**, the polish pass's umbrella branch, through one PR; `feat/ui-overhaul` goes to `main` when Alex calls the overhaul done. forge's plan docs merge into forge `main` as docs-only PRs, so the plan is tracked in one place (Alex, 2026-12-16) | Alex, 2026-12-15 and 2026-12-16 |
 | C5 | **The app's tab bar becomes the Gallery's:** Search in its own circle at the trailing end, the bar shrinking as a page scrolls, and the print status moving inline beside it. It's Alex's checkpoint 0a tab-bar pick, so D-33, forge `docs/ui-design.md` and forge-ios `docs/app-structure.md` change to match. See "C5 in detail" | Alex, 2026-12-15 |
 | C6 | A small lint for the old spellings, in 0d's no-literals lint | Alex, 2026-12-15 |
 | C8 | **Baseline first:** Phase 0 finishes the kit and the Gallery (0c, then 0d's checks) before any Thingforge screen is rebuilt. Phase 1 starts when Alex calls the baseline done | Alex, 2026-12-16 |
@@ -96,7 +96,9 @@ Alex wants this done properly but fast, with quick iterations. Until `feat/ui-ov
 - **Fewer prompts for Alex:** sessions start in the coordinator's permission mode, so its messages reach them, and run builds and tests as plain background commands, never through the Terminal or Simulator panels.
 
 ## References and where the docs live
+[The Phase 0 plan](../00-phase-0.md) is the main plan; its "Plan files and references" section lists every plan file and Apple design doc. For 0c:
 - **forge `docs/research/apple-tutorials.md`:** what Apple teaches, topic by topic, with links. Research, kept here because it's shared by every repo.
+- **forge `docs/research/apple-frameworks.md`:** the Apple frameworks worth building on, and in what order.
 - **forge-ios `docs/swiftui-conventions.md` (new, session 0c-1):** how we write SwiftUI: each convention as a short rule with its Apple link, the spellings to avoid, and an "Apple's references" list (Develop in Swift, App Dev Training, the style-protocol pages, the HIG pages behind our rules, current sample code). Later apps get their own: forge-android a Material page.
 - **forge-ios `docs/ui-rules.md`:** what people see; its rules link the HIG page behind them, and new rules cover cards and lists.
 - **forge-ios `CLAUDE.md`:** one line pointing at `docs/ui-rules.md` and `docs/swiftui-conventions.md`, to read before UI work. A pointer costs a line; the pages load only when a session reads them.

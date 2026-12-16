@@ -16,9 +16,15 @@ So, for every piece you touch:
 
 ## Read first
 - The repo's `CLAUDE.md`, and `~/.claude/rules/*.md`.
-- [The 0c plan](conventions.md) and your sub-plan. They're on forge's `feat/phase-0c` branch until 0c is done: `git -C ~/Development/forge show origin/feat/phase-0c:docs/plans/polish/phase-0/<file>` (and `…:docs/research/apple-tutorials.md`).
-- forge `docs/research/apple-tutorials.md`: what Apple teaches, with links.
-- forge-ios `docs/ui-rules.md`, `docs/gallery.md`, `docs/components.md` and `docs/swiftui-conventions.md`.
+- **The plan, on forge `main`.** Read it with `git -C ~/Development/forge show origin/main:<path>`:
+  - `docs/plans/polish/00-phase-0.md`: **the main plan** for Phase 0. Its "Plan files and references" section lists every plan file and Apple design doc;
+  - `docs/plans/polish/phase-0/conventions.md`: 0c's plan, with decisions C1 to C9;
+  - your sub-plan, in the same folder.
+- **Apple's design, as we've written it down:**
+  - forge `docs/research/apple-tutorials.md`: what Apple's tutorials and samples teach, with links;
+  - forge `docs/research/apple-frameworks.md`: the Apple frameworks worth building on;
+  - forge-ios `docs/swiftui-conventions.md` and `docs/ui-rules.md`: how we write SwiftUI, and the rules, each with its Apple link;
+  - forge-ios `docs/gallery.md` and `docs/components.md`: the Gallery and the kit.
 
 ## Your session
 - **Effort:** Medium. **Permission mode:** the coordinator's, so its messages reach you.
