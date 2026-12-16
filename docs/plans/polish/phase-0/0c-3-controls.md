@@ -1,6 +1,6 @@
 # 0c-3 · Controls and sheets
 
-**Status:** Ready; starts after 0c-2 merges · **Updated:** 2026-12-16 · **Part of:** [the 0c plan](conventions.md); how sessions work: [0c-sessions.md](0c-sessions.md)
+**Status:** Done: merged into `feat/phase-0c` (h3ckman/forge-ios#256). Step 4 was dropped: the `.cornerRadius` calls are Swift Charts' own, current API (audit, h3ckman/forge-ios#255) · **Updated:** 2026-12-16 · **Part of:** [the 0c plan](conventions.md); how sessions work: [0c-sessions.md](0c-sessions.md)
 
 - **Session:** `forge-ios · feat/kit-controls · controls and sheets, 0c · Medium`
 - **Branch:** `feat/kit-controls`, from forge-ios `feat/phase-0c` once 0c-2 is merged into it; the PR targets `feat/phase-0c`. **Issue:** h3ckman/forge-ios#247.
@@ -33,7 +33,7 @@
    - Settings' rows use the kit's `IconTileRow` instead of the Gallery's own `SettingsRow`.
 
    Check from the code that each still opens, scrolls and closes, on iPhone and iPad; Alex looks at checkpoint 0c. Commit.
-4. **Spellings:** the four `.cornerRadius` in `ChartComposites.swift` and `StatusAndData.swift` become `.clipShape(.rect(cornerRadius:))`, which draws the same. Commit.
+4. **Spellings: dropped.** The four `.cornerRadius` in `ChartComposites.swift` and `StatusAndData.swift`, and one in ForgeUI's `StatCard`, are Swift Charts' `ChartContent.cornerRadius` on marks: current API, which `clipShape` can't replace. `docs/swiftui-conventions.md` says so.
 5. **The complexion is Ember** (Alex, 2026-12-15). Ember is the app as it is: the `AccentColor` asset, iOS's own type, regular density, with no overrides. So:
    - delete the Steel and Bronze candidates (`GalleryLook.swift`), the complexion picker in the Tune sheet, and the per-complexion contact sheets;
    - delete the type-override and density plumbing only if nothing else uses it. **The Foundations page's Type lab stays**, with whatever it needs;
@@ -58,7 +58,7 @@
 - [ ] `NumberEntry` is built on `Stepper` and `TextField(value:format:)`, with every feature it had, listed in the PR
 - [ ] Neither control sets `Tokens.Color.accent`
 - [ ] The Settings, Tune and rules sheets close with an X; Settings uses `IconTileRow`
-- [ ] No `.cornerRadius` left in the Gallery or ForgeUI
+- [ ] No SwiftUI `.cornerRadius` left in the Gallery or ForgeUI; chart marks keep Swift Charts' own
 - [ ] Only Ember is left: no Steel, Bronze or complexion picker; the Type lab works
 - [ ] The HUD toggles are iOS's glass toggle, wherever they were used
 - [ ] The three docs fixes are in

@@ -33,8 +33,9 @@ Not yours:
 
   They take seconds and need no simulator UI.
 - **Each failure says** `path:line`, the rule, and the fix: "`.foregroundColor` → `.foregroundStyle` (`docs/swiftui-conventions.md`)".
-- **The allowlist** holds deliberate exceptions only, each with a one-line reason. For example, Swift Charts' `BarMark.cornerRadius` is Charts' own modifier, not the deprecated view one (0c-2's call).
-- **What 0c-3 is fixing isn't allowlisted:** the `.cornerRadius` in `ChartComposites.swift` and `StatusAndData.swift`, and the old spellings in the entries it owns. Your PR merges after 0c-3's, so those are gone by then.
+- **The allowlist** holds deliberate exceptions only, each with a one-line reason.
+- **Swift Charts' own `.cornerRadius`** on marks (`BarMark`, `SectorMark`) is current API, not the deprecated view modifier (0c-2, 0c-3, audit a1). Match only `View.cornerRadius`, or allowlist each chart mark with that reason.
+- **The audit's lint findings** (h3ckman/forge-ios#255, section b) are the starting list. Its real departures are allowlisted as "fix pending (Conventions: follow-ups)"; the follow-ups session fixes them and removes the entries.
 - **Rule 49's check:**
   - find each `public struct <Name>: <Kind>Style` in ForgeUI, for every style protocol rule 49 names (`ButtonStyle`, `ToggleStyle`, `LabelStyle`, `GaugeStyle`, `ProgressViewStyle`, `GroupBoxStyle`, `LabeledContentStyle`, `ControlGroupStyle`, `DisclosureGroupStyle`, `TipViewStyle`, and any other `…Style` protocol ForgeUI conforms to);
   - check that each style's name, or its short form (`.card`, `.hud`), appears in some Gallery entry's `builtFrom` or `snippet`;

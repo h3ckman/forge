@@ -1,6 +1,6 @@
 # 0c · Apple's conventions
 
-**Status:** Agreed with Alex, 2026-12-15; in progress on forge-ios `feat/phase-0c`. 0a and 0b are on `main`; 0c-4, 0c-1 and 0c-2 have merged into the wave. 0c-3, 0d's quick checks and a read-only audit run in parallel · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../00-phase-0.md) of [the polish pass](../README.md)
+**Status:** Agreed with Alex, 2026-12-15; in progress on forge-ios `feat/phase-0c`. 0a and 0b are on `main`; 0c-4, 0c-1, 0c-2 and 0c-3 have merged into the wave, and the audit has reported (h3ckman/forge-ios#255). 0d's quick checks are running; the follow-ups come next · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../00-phase-0.md) of [the polish pass](../README.md)
 
 **Goal:** the kit (ForgeUI) and the Gallery follow the conventions Apple teaches, written in today's APIs, so that every Thingforge screen later rebuilt from the kit inherits them.
 
@@ -113,9 +113,10 @@ Each has a sub-plan in this folder, its own worktree, branch, pull request and i
 | **0c-1 · Conventions docs** | [0c-1-docs.md](0c-1-docs.md) | forge-ios `docs/`, `CLAUDE.md` | No | Merged into `feat/phase-0c` (h3ckman/forge-ios#249) |
 | **0c-4 · The app's shell and stores** | [0c-4-app.md](0c-4-app.md) | forge-ios `App/Sources` only | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#248); its app checks wait for Phase 1 (C8) |
 | **0c-2 · Cards and collections** | [0c-2-cards.md](0c-2-cards.md) | ForgeUI `Patterns/Collections`, `Kit/PreviewCard.swift`, `Kit/Styles/GroupBoxStyles.swift`, `Kit/Styles/ButtonStyles.swift`, `Patterns/Identity/IdentityViews.swift`, `Patterns/RowsAndStatus/Metrics.swift`; the Gallery's `Browse/`, `Shell/GalleryLibrary.swift`, card entries and `Foundations/FoundationsView.swift` | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#254), finished by a fresh session |
-| **0c-3 · Controls and sheets** | [0c-3-controls.md](0c-3-controls.md) | ForgeUI `Components/NumberEntry.swift`, `Components/HoldToConfirmButton.swift`, `HUDToggleStyle`; the Gallery's `Settings/`, `Environment/`, `Rules/`, and the entries with old spellings; three docs fixes | Yes | Running, from `d5406d3` (#247) |
-| **0d · The quick checks** | [0d-checks.md](0d-checks.md) | `Gallery/Tests/` (new lint tests, rule 49's registry check); `docs/gallery.md`'s checks and yearly pass; the check lines of rules 31, 35 and 49 | Yes | Running beside 0c-3; merges after it (#235) |
-| **0c audit** (read-only) | [0c-audit.md](0c-audit.md) | Nothing: it reports on h3ckman/forge-ios#255 | No | Running, on a cheaper model; its findings go to checkpoint 0c |
+| **0c-3 · Controls and sheets** | [0c-3-controls.md](0c-3-controls.md) | ForgeUI `Components/NumberEntry.swift`, `Components/HoldToConfirmButton.swift`, `HUDToggleStyle`; the Gallery's `Settings/`, `Environment/`, `Rules/`, and the entries with old spellings; three docs fixes | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#256); its step 4 was dropped, since the `.cornerRadius` calls are Swift Charts' current API |
+| **0d · The quick checks** | [0d-checks.md](0d-checks.md) | `Gallery/Tests/` (new lint tests, rule 49's registry check); `docs/gallery.md`'s checks and yearly pass; the check lines of rules 31, 35 and 49 | Yes | Running (#235); merges next |
+| **0c audit** (read-only) | [0c-audit.md](0c-audit.md) | Nothing: it reports on h3ckman/forge-ios#255 | No | Done: 16 quick fixes, 2 for the lints, 2 for the final gate, 10 to leave |
+| **Conventions: follow-ups** | [conventions-follow-ups.md](conventions-follow-ups.md) | The audit's quick fixes across ForgeUI and the Gallery, and the lint's pending departures | Yes | After Alex's three calls (`GlassCard`, `ImageCardRow`, the HUD toggle); merges after 0d (#258) |
 
 The coordinator does the forge side in one docs pull request: this plan, the research page, D-33 and `docs/ui-design.md` for C5, and the status lines below. It also opens one forge-ios issue per session under forge#132.
 
@@ -149,7 +150,8 @@ The coordinator does the forge side in one docs pull request: this plan, the res
    - **0c-3** (#247), kit and Gallery only, with three docs fixes;
    - **0d's quick checks** (#235, [0d-checks.md](0d-checks.md)): the old-spellings and no-literals lints and rule 49's registry check, as tests in `Unit`, and the yearly pass written down. It merges after 0c-3; checks that need snapshots move to the final gate (C9);
    - **the conventions audit** (#255, [0c-audit.md](0c-audit.md)), read-only, for checkpoint 0c.
-5. **Checkpoint 0c** (above), covering 0d too. Then Alex calls the baseline done, and Phase 1 starts.
+5. **The follow-ups** (#258, [conventions-follow-ups.md](conventions-follow-ups.md)): the audit's 16 quick fixes and the lint's pending departures. They start once Alex has made his three calls, and merge after 0d.
+6. **Checkpoint 0c** (above), covering 0d and the follow-ups too. Then Alex calls the baseline done, and Phase 1 starts.
 
 **After Phase 0, not now (C8):** Phase 1 rebuilds Thingforge's Printer tab from the kit. These app items wait for it:
 - 0c-4's app checks (#244): `Unit` after the tab bar, and a live look at Search's circle and the inline print bar;
