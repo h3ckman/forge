@@ -123,7 +123,10 @@ The coordinator does the forge side in one docs pull request: this plan, the res
 2. **The clean-up**, before new sessions: archive the finished sessions, and remove their worktrees and build folders (the list went to Alex; unique work is kept until he decides).
 3. **0c-4 at once**, from forge-ios `feat/phase-0c`, beside the 0b finish. The branch was cut from `main`, and 0a's branch was merged into it, because the app's tab bar uses the kit's wrappers in `Kit/Adaptations.swift`, which arrive with 0a.
 4. **Once #236 and #239 merge,** the coordinator merges `main` into `feat/phase-0c`. Then **0c-1** starts, then **0c-2** (0c-4 still running makes two builds), then **0c-3** after 0c-2 merges into `feat/phase-0c`.
-5. **Checkpoint 0c:** the coordinator merges both `feat/phase-0c` branches into `feat/ui-overhaul` (one CI run). Then **Phase 1** (the Printer tab) on its own phase branch, with **0d** beside it.
+5. **Before checkpoint 0c,** two small passes on `feat/phase-0c`:
+   - **the app's checks** left from 0c-4 (#244): the `Unit` plan, the re-recorded tab-bar snapshots, and a live check of Search's circle and the inline print bar;
+   - **a closing docs pass** from 0c-1 (#245): two wording nits in `swiftui-conventions.md`, `CLAUDE.md`'s stale Tabs line, rule 11's field placement against the app's Search page, and rule 49's check once 0b is in.
+6. **Checkpoint 0c:** the coordinator merges both `feat/phase-0c` branches into `feat/ui-overhaul` (one CI run). Then **Phase 1** (the Printer tab) on its own phase branch, with **0d** beside it.
 
 ## The rules changed with this plan (Alex, 2026-12-15)
 In forge `tools/claude/rules/`, committed on `feat/phase-0c` and installed before the 0c sessions start:
