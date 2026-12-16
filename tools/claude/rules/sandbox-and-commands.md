@@ -10,7 +10,7 @@
   - Use `xcodebuild -project <path>/<Name>.xcodeproj …`, not `cd <dir> && xcodebuild` and not `> build.log`.
   - Cut output with the tool's own options (`-quiet`, `-resultBundlePath`), not a redirect.
   - **`gh`:** put a long body in a file, so the command stays one line. An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-501`), so a body file gets a unique name and a full path: `--body-file /tmp/claude-501/<repo>-<issue>-body.md`. A shared name once put one PR's body on another. Inside the sandbox `gh` can't read its config, so `track.py`, which calls `gh`, runs with the sandbox off.
-  - **Updating a main checkout** (the coordinator): `cd` into it in a call of its own, then a plain `git pull --ff-only`. `git -C <path> pull`, `git merge` and `cd … && git pull` run in the sandbox, where a pull that brings changes to the check's protected files stops halfway.
+  - **Updating a main checkout** (the director): `cd` into it in a call of its own, then a plain `git pull --ff-only`. `git -C <path> pull`, `git merge` and `cd … && git pull` run in the sandbox, where a pull that brings changes to the check's protected files stops halfway.
 - **New branches don't track** (`branch.autoSetupMerge=false` in the Forge repos), so `git switch -c <branch> origin/<base>` works in the sandbox, which can't write `.git/config`. Push with `HEAD:refs/heads/<branch>` as always.
 - **Helper scripts live in the worktree's `scripts/` folder,** made executable with `chmod +x` and run from the worktree root as `./scripts/<name>.sh <args>`, never from a cache or temp folder or by an absolute path (`guard-bash`).
   - One call per command. Loops, variables and pipelines go inside the script, not in the command line.
@@ -21,7 +21,7 @@
   - Fix what it reports. If a failure has nothing to do with the change, say so plainly and stop.
   - Never weaken the check to get past it. Edits to `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` ask Alex.
   - In the sandbox, forge-ios's check skips its xcode build and says why: the Metal Toolchain the shaders need can't run there. Your own plain `xcodebuild` runs, and the Stop hook's check outside the sandbox, still build it.
-- **Builds need 20 GB free** (`guard-bash`). Below that, don't delete anything; tell the coordinator.
+- **Builds need 20 GB free** (`guard-bash`). Below that, don't delete anything; tell your parent.
 - **Long builds and tests run as plain commands in the background** (Alex, 2026-12-15): the Bash tool with `run_in_background`, then wait for its notice instead of polling. A plain `xcodebuild` or `swift` runs outside the sandbox, simulator included, so nothing stops for Alex.
   - The Terminal panel (`run_in_terminal`) only when a command can't run that way; it asks Alex.
   - No Simulator panel tools unless the brief asks: their first use of a device asks Alex. Look at UI through the snapshot pictures instead.

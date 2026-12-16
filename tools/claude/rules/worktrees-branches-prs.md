@@ -17,7 +17,7 @@
 - **Session branches (`claude/…`) are scratch.**
   - Push to the deliverable's branch explicitly: `git push origin HEAD:refs/heads/feat/x` (`guard-bash`). Then check that the PR's head SHA matches `git rev-parse HEAD`.
   - A helper's branch merges into the deliverable's branch, never into `main`.
-- **A wave works on one integration branch per repo** (Alex, 2026-12-15): the coordinator cuts it (`feat/<wave>`, such as `feat/phase-0c`), with the plan committed there. Each session cuts its own branch from it, and its PR targets the integration branch. The coordinator reviews and merges each one in.
+- **A wave works on one integration branch per repo** (Alex, 2026-12-15): the director or the effort's manager cuts it (`feat/<wave>`, such as `feat/phase-0c`), with the plan committed there. Each session cuts its own branch from it, and its PR targets the integration branch. The same session reviews and merges each one in.
 - **A project's waves land on one umbrella branch** before `main` (Alex, 2026-12-15): for the UI overhaul, `feat/ui-overhaul`. Each wave's integration branch merges into it through one PR, which runs CI once; the umbrella branch goes to `main` when Alex calls the project done.
 - **Never rename the branch of an open PR:** GitHub closes the PR.
 - **Stacking:** stack a branch on another only when it needs the other's unmerged work.
@@ -37,8 +37,8 @@
   - references its issue;
   - says how it was checked and what's not done;
   - carries no Claude attribution.
-- **Reviews:** Alex reviews checkpoints and anything that changes what people see. The coordinator reviews everything else before it merges.
-- **Auto-fix:** once a child's PR is ready, the child turns on Auto-fix for it (`set_monitor`). Then CI failures, merge conflicts and review comments wake that child, not the coordinator.
+- **Reviews:** Alex reviews checkpoints and anything that changes what people see. The director or the effort's manager reviews everything else before it merges.
+- **Auto-fix:** once a child's PR is ready, the child turns on Auto-fix for it (`set_monitor`). Then CI failures, merge conflicts and review comments wake that child, not its parent.
 
 ## Integration
 - **Worktrees don't prevent conflicts.** When several branches land close together, merge them in order, foundations first.

@@ -1,6 +1,6 @@
 # Plan passes and docs passes
 
-## Plan pass (the coordinator)
+## Plan pass (the director or a manager)
 Run one at the start of a wave, when a checkpoint lands, and when Alex changes direction:
 - **Check the plan:** re-read it and its issues against what's merged and what's in flight.
 - **Update the records:**
@@ -20,7 +20,7 @@ Run one at the start of a wave, when a checkpoint lands, and when Alex changes d
 
   Docs stay under about 1000 lines (forge docs rule 6); the docs check warns past 700.
   Run the repo's docs check before committing (Forge: `python3 ~/Development/forge/tools/docs/check.py .`); the pre-commit hook runs it too, as `scripts/check.sh --staged`.
-- **The coordinator** does a docs pass across the repos at the end of each wave:
+- **The director** does a docs pass across the repos at the end of each wave:
   - README status lines and product tables;
   - roadmaps and plans that are behind releases;
   - decisions that are behind what shipped;
