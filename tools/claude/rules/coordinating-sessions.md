@@ -73,9 +73,9 @@ How:
 
 ## Limits
 Per family (Alex, 2026-12-16):
-- up to 12 live sessions, the director included;
+- up to 12 live sessions, the director included, idle ones too (each holds a process and a worktree);
 - up to three levels below the director (director, manager, engineer, helper);
-- up to 4 child sessions and 6 subagents at once per session;
+- up to 4 child sessions working at once per session, where children kept open while idle don't count, and 6 subagents at once;
 - at most 2 sessions building at once (Xcode, Swift, Rust), with 20 GB free.
 
 A session that needs more asks its parent, and the director asks Alex. CI runners, Alex's reviews and the disk are the bottleneck, not the number of sessions.
