@@ -10,7 +10,11 @@ Starts one child session the way the roles in `~/.claude/rules/coordinating-sess
 
 **Roles:** `manager`, `engineer`, `architect`, `reviewer`, `verifier` and `researcher`, one template each in [`templates/`](templates/). There's no director template: the director has no brief, because Alex directs it (below, "The director and managers").
 
-For a bounded piece whose result comes back in the same turn, use a subagent instead (the `architect`, `reviewer`, `researcher` and `verifier` agents, or the general-purpose one for an engineer's disjoint files). This skill is for a deliverable of its own that outlives your turn.
+For a bounded piece whose result comes back in the same turn, use a subagent instead: the `engineer`, `architect`, `reviewer`, `verifier` and `researcher` agents. Each but the researcher runs in a worktree of its own, behind `hooks/agent-guard.sh`, and needs one line in its dispatch, on a line of its own, or it stops and asks:
+- `Base: origin/<branch>` for an engineer or architect, which branch from it, commit, and return the branch: you merge it, or push it with `git push origin <branch>:refs/heads/<type>/<name>` and open the PR;
+- `At: <full sha>` for a reviewer or verifier, which check that SHA out and report on it.
+
+This skill is for a deliverable of its own that outlives your turn.
 
 ## 1. Check the limits
 Before you start or propose anything:
@@ -30,7 +34,7 @@ Before you start or propose anything:
 
 ## 2. Check the facts today
 A child knows only its brief, so the brief is written from facts checked now, never from memory:
-- `git fetch origin`, then the base's head: `git log -1 --oneline origin/<base>`;
+- `git fetch origin`, then the base's head: `git log -1 --oneline origin/<base>`. An architect's or engineer's brief names its base on a `Base: origin/<branch>` line, and a reviewer's or verifier's names its SHA on an `At: <full sha>` line; check that branch or SHA exists like any other;
 - `git worktree list`, and `git -C <worktree> status -sb` for any worktree the child continues: uncommitted or unpushed work, and how far behind its base it is;
 - the PR and its CI, if there is one: `gh pr view <N>` and `gh pr checks <N>`;
 - the free disk, for a child that builds.

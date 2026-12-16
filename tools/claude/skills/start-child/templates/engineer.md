@@ -17,7 +17,12 @@ Done means every box is ticked, or named in your report as not done.
 
 ## Where you work
 - {{repo}}, in your own worktree `{{worktree}}`. Never `cd` into another repo or worktree, and read other repos by path.
-- First thing: `git fetch origin`, then `git switch --no-track -c {{branch}} {{start}}`.
+- Your base, on a line of its own:
+
+  Base: origin/{{base branch}}
+
+  **No Base line, no work:** if it's missing, stop and ask your parent (`NEEDS_CONTEXT`); never fall back to the default branch on your own.
+- First thing: `git fetch origin {{base branch}}`, then `git switch --no-track -c {{branch}} origin/{{base branch}}`.
 - Already there: {{inherited: commits, uncommitted or unpushed work, or "nothing"}}.
 - Push with `git push origin HEAD:refs/heads/{{branch}}`, then check it with `git ls-remote --heads origin {{branch}}`.
 - PR: {{"open a draft PR into <base>, with its release note" or "none: your parent merges your branch into <branch>"}}.

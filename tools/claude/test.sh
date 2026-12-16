@@ -138,41 +138,86 @@ expect allow "$guard" "$tmp/repo" 'bash scripts/a.sh'
 expect allow "$guard" "$tmp/repo" 'cat /Users/x/Development/forge/scripts/a.sh'
 expect allow "$guard" "$tmp/repo" "sh -c 'echo hi'"
 
-echo "== architect-guard"
-arch="$hooks/architect-guard.sh"
-# arch_expect <deny|allow> <tool> <input key> <input value>: the architect works in $tmp/wt.
-arch_expect() {
-  local want=$1 tool=$2 key=$3 value=$4 out got
+echo "== agent-guard"
+ag="$hooks/agent-guard.sh"
+# ag_expect <role> <deny|allow> <tool> <input key> <input value>: the agent works in $tmp/wt.
+ag_expect() {
+  local role=$1 want=$2 tool=$3 key=$4 value=$5 out got
   out=$(jq -nc --arg t "$tool" --arg d "$tmp/wt" --arg k "$key" --arg v "$value" \
-    '{tool_name: $t, cwd: $d, tool_input: {($k): $v}}' | "$arch")
+    '{tool_name: $t, cwd: $d, tool_input: {($k): $v}}' | TMPDIR="$tmp/agent-tmp" "$ag" "$role")
   if grep -q '"permissionDecision":"deny"' <<<"$out"; then got=deny; else got=allow; fi
-  if [ "$got" = "$want" ] && { [ "$want" = allow ] || grep -qF 'return the branch to your parent' <<<"$out"; }; then
-    pass "architect-guard: $want $tool $value"
+  if [ "$got" = "$want" ] && { [ "$want" = allow ] || grep -qF 'No push, no PR' <<<"$out"; }; then
+    pass "agent-guard $role: $want $tool $value"
   else
-    fail "architect-guard: $want $tool $value (got $got: $out)"
+    fail "agent-guard $role: $want $tool $value (got $got: $out)"
   fi
 }
-arch_expect allow Write file_path "$tmp/wt/docs/plans/engine-abi.md"
-arch_expect allow Edit  file_path "$tmp/wt/docs/decisions/D-99-engine-abi.md"
-arch_expect allow Write file_path "docs/plans/relative.md"
-arch_expect deny  Write file_path "$tmp/wt/README.md"
-arch_expect deny  Write file_path "$tmp/wt/docs/plans/../../scripts/check.sh"
-arch_expect deny  Write file_path "$tmp/repo/docs/plans/main-checkout.md"
-arch_expect deny  Write file_path "$tmp/wt/docs/plans/"
-arch_expect allow Read  file_path "$tmp/repo/anything.swift"
-arch_expect allow Bash  command 'git switch -c docs/engine-abi origin/main'
-arch_expect allow Bash  command 'git add docs/plans/engine-abi.md'
-arch_expect allow Bash  command 'git commit -m "Plan: the engine ABI (D-31)"'
-arch_expect allow Bash  command 'git log -n 3 --oneline'
-arch_expect deny  Bash  command 'git push origin HEAD:refs/heads/docs/engine-abi'
-arch_expect deny  Bash  command 'git commit -m x && git push'
-arch_expect deny  Bash  command 'git -C ../.. status'
-arch_expect deny  Bash  command 'git switch main'
-arch_expect deny  Bash  command 'git diff --output=/tmp/x'
-arch_expect deny  Bash  command 'git commit --no-verify -m x'
-arch_expect deny  Bash  command 'git log $(rm -rf x)'
-arch_expect deny  Bash  command 'gh pr create'
-arch_expect deny  Agent prompt 'start a session'
+# Every role: no push and no gh, however it's written.
+for role in architect engineer reviewer verifier; do
+  ag_expect "$role" deny Bash command 'git push origin HEAD:refs/heads/docs/x'
+  ag_expect "$role" deny Bash command 'git -C . push'
+  ag_expect "$role" deny Bash command 'gh pr create --fill'
+done
+ag_expect nobody deny Read file_path "$tmp/wt/README.md"
+
+# architect: docs/plans/ and docs/decisions/ only; a short git allowlist.
+ag_expect architect allow Write file_path "$tmp/wt/docs/plans/engine-abi.md"
+ag_expect architect allow Edit  file_path "$tmp/wt/docs/decisions/D-99-engine-abi.md"
+ag_expect architect allow Write file_path "docs/plans/relative.md"
+ag_expect architect deny  Write file_path "$tmp/wt/README.md"
+ag_expect architect deny  Write file_path "$tmp/wt/docs/plans/../../scripts/check.sh"
+ag_expect architect deny  Write file_path "$tmp/repo/docs/plans/main-checkout.md"
+ag_expect architect deny  Write file_path "$tmp/wt/docs/plans/"
+ag_expect architect allow Read  file_path "$tmp/repo/anything.swift"
+ag_expect architect allow Bash  command 'git fetch origin feat/ui-overhaul'
+ag_expect architect allow Bash  command 'git switch -c docs/x origin/feat/ui-overhaul'
+ag_expect architect allow Bash  command 'git add docs/plans/engine-abi.md'
+ag_expect architect allow Bash  command 'git commit -m "Plan: the engine ABI (D-31)"'
+ag_expect architect allow Bash  command 'git log -n 3 --oneline'
+ag_expect architect deny  Bash  command 'git fetch origin feat/x; rm -rf docs'
+ag_expect architect deny  Bash  command 'git -C ../.. status'
+ag_expect architect deny  Bash  command 'git switch main'
+ag_expect architect deny  Bash  command 'git diff --output=/tmp/x'
+ag_expect architect deny  Bash  command 'git commit --no-verify -m x'
+ag_expect architect deny  Bash  command 'git log $(rm -rf x)'
+ag_expect architect deny  Agent prompt 'start a session'
+
+# engineer: anywhere in its worktree but the checks and settings; any command but push and gh.
+ag_expect engineer allow Write file_path "$tmp/wt/Sources/App/View.swift"
+ag_expect engineer allow Edit  file_path "$tmp/wt/scripts/helper.sh"
+ag_expect engineer deny  Write file_path "$tmp/repo/Sources/App/View.swift"
+ag_expect engineer deny  Edit  file_path "$tmp/wt/scripts/check.sh"
+ag_expect engineer deny  Edit  file_path "$tmp/wt/scripts/check.repo.sh"
+ag_expect engineer deny  Write file_path "$tmp/wt/.githooks/pre-commit"
+ag_expect engineer deny  Write file_path "$tmp/wt/.claude/settings.json"
+ag_expect engineer allow Bash  command 'swift test --package-path Packages/Core'
+ag_expect engineer allow Bash  command 'git switch --no-track -c feat/x origin/main && git commit -m x -- a.swift'
+
+# reviewer: writes nothing; read-only git at a SHA.
+ag_expect reviewer deny  Write file_path "$tmp/agent-tmp/notes.md"
+ag_expect reviewer deny  Edit  file_path "$tmp/wt/README.md"
+ag_expect reviewer allow Bash  command 'git fetch origin'
+ag_expect reviewer allow Bash  command 'git switch --detach 0123456789abcdef0123456789abcdef01234567'
+ag_expect reviewer allow Bash  command 'git diff origin/main...0123456789abcdef'
+ag_expect reviewer allow Bash  command 'git show --stat HEAD'
+ag_expect reviewer deny  Bash  command 'git switch -c fix/x'
+ag_expect reviewer deny  Bash  command 'git commit -m x'
+ag_expect reviewer deny  Bash  command 'swift test'
+ag_expect reviewer deny  Bash  command 'git diff | head'
+
+# verifier: files only in $TMPDIR; builds and tests, but no history and no moving off its SHA.
+ag_expect verifier allow Write file_path "$tmp/agent-tmp/check-3.log"
+ag_expect verifier deny  Write file_path "$tmp/wt/Sources/App/View.swift"
+ag_expect verifier deny  Edit  file_path "$tmp/wt/README.md"
+ag_expect verifier allow Bash  command 'git switch --detach 0123456789abcdef0123456789abcdef01234567'
+ag_expect verifier allow Bash  command './tools/claude/test.sh'
+ag_expect verifier allow Bash  command 'swift test --package-path Packages/Core'
+ag_expect verifier allow Bash  command 'git log -1 --format=%H'
+ag_expect verifier deny  Bash  command 'git switch main'
+ag_expect verifier deny  Bash  command 'git checkout -b fix/x'
+ag_expect verifier deny  Bash  command 'git commit -am x'
+ag_expect verifier deny  Bash  command 'swift test && git add .'
+ag_expect verifier deny  Bash  command 'git reset --hard origin/main'
 
 echo "== lint-workflows"
 lint="$hooks/lint-workflows.sh"
@@ -348,35 +393,50 @@ if cmp -s "$hooks/guard-bash.sh" "$inst/hooks/guard-bash.sh" && [ -x "$inst/hook
 else
   fail "install: files not copied"
 fi
-if [ -f "$inst/agents/architect.md" ] && [ -f "$inst/agents/reviewer.md" ] && [ -f "$inst/agents/researcher.md" ] \
-   && [ -f "$inst/agents/verifier.md" ] \
+if [ -f "$inst/agents/architect.md" ] && [ -f "$inst/agents/engineer.md" ] && [ -f "$inst/agents/reviewer.md" ] \
+   && [ -f "$inst/agents/researcher.md" ] && [ -f "$inst/agents/verifier.md" ] && [ -x "$inst/hooks/agent-guard.sh" ] \
    && cmp -s "$here/skills/start-child/SKILL.md" "$inst/skills/start-child/SKILL.md" \
    && [ "$(find "$inst/skills/start-child/templates" -name '*.md' | wc -l | tr -d ' ')" = 6 ]; then
-  pass "install: copies the role agents and start-child with its six templates"
+  pass "install: copies the role agents, agent-guard and start-child with its six templates"
 else
-  fail "install: role agents or start-child not copied"
+  fail "install: role agents, agent-guard or start-child not copied"
 fi
-# The role agents are read-only: no Edit, Write or NotebookEdit in their tools, and a known model.
+# Each role agent has a known model, no NotebookEdit, and a description with no ": " (which a
+# plain YAML value can't hold). One that may write or run a shell runs
+# in a worktree of its own behind agent-guard.sh with its own role; the others are read-only.
 for agent in "$here"/agents/*.md; do
   front=$(awk 'NR == 1 && $0 == "---" { on = 1; next } on && $0 == "---" { exit } on' "$agent")
   name=$(basename "$agent" .md)
   tools=$(sed -n 's/^tools: *//p' <<<"$front")
   model=$(sed -n 's/^model: *//p' <<<"$front")
-  # The architect writes, but only in its own worktree and behind architect-guard.sh.
   guarded=0
-  grep -q '^isolation: worktree$' <<<"$front" && grep -q 'architect-guard\.sh' <<<"$front" && guarded=1
+  grep -q '^isolation: worktree$' <<<"$front" && grep -qF "exec \"\$g\" $name'" <<<"$front" \
+    && grep -q 'agent-guard\.sh' <<<"$front" && guarded=1
   if [ "$(sed -n 's/^name: *//p' <<<"$front")" = "$name" ] && grep -q '^description: .' <<<"$front" \
+     && ! sed -n 's/^description: *//p' <<<"$front" | grep -q ': ' \
      && [ -n "$tools" ] && ! grep -Eq '(^|[ ,])NotebookEdit($|[ ,])' <<<"$tools" \
-     && { [ "$guarded" = 1 ] || ! grep -Eq '(^|[ ,])(Edit|Write)($|[ ,])' <<<"$tools"; } \
+     && { [ "$guarded" = 1 ] || ! grep -Eq '(^|[ ,])(Edit|Write|Bash)($|[ ,])' <<<"$tools"; } \
      && case "$model" in sonnet|opus|haiku|fable|inherit) true ;; *) false ;; esac; then
     if [ "$guarded" = 1 ]; then
-      pass "agent $name: parses, writes only in its worktree behind architect-guard, model $model"
+      pass "agent $name: parses, its own worktree behind agent-guard.sh $name, model $model"
     else
       pass "agent $name: parses, read-only tools, model $model"
     fi
   else
     fail "agent $name: frontmatter is wrong (tools: $tools; model: $model)"
   fi
+done
+# A hook can't see the dispatch, so the Base and At lines are the agents' and templates' rule:
+# each names its line and says to stop without it.
+for pair in architect:Base engineer:Base reviewer:At verifier:At; do
+  role=${pair%%:*} line=${pair#*:}
+  for f in "$here/agents/$role.md" "$here/skills/start-child/templates/$role.md"; do
+    if grep -qE "\`?$line: (origin/|<full sha>|\{\{)" "$f" && grep -qE "No $line line, no " "$f"; then
+      pass "${f#"$here"/}: requires its $line line and stops without it"
+    else
+      fail "${f#"$here"/}: doesn't require its $line line, or doesn't say to stop without it"
+    fi
+  done
 done
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
 if jq -e '.model == "x" and (.permissions.allow | index("Bash(mine)") == 0) and (.permissions.allow | index("Bash(./tools/claude/test.sh*)"))

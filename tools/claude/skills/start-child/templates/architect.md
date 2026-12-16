@@ -17,7 +17,12 @@ Read first: the repo's `CLAUDE.md`, the decisions {{decisions}}, the plans {{pla
 
 ## Where you work
 - {{repo}}, in your own worktree `{{worktree}}`. Never `cd` into another repo or worktree, and read other repos by path.
-- First thing: `git fetch origin`, then `git switch --no-track -c {{branch}} {{start}}`. The branch is `docs/…`.
+- Your base, on a line of its own:
+
+  Base: origin/{{base branch}}
+
+  **No Base line, no work:** if it's missing, stop and ask your parent (`NEEDS_CONTEXT`); never fall back to the default branch on your own.
+- First thing: `git fetch origin {{base branch}}`, then `git switch --no-track -c {{branch}} origin/{{base branch}}`. The branch is `docs/…`.
 - Push with `git push origin HEAD:refs/heads/{{branch}}`, then check it with `git ls-remote --heads origin {{branch}}`.
 - Tracking: {{issue}}. Commit messages end with `Refs {{issue}}`.
 
@@ -37,7 +42,7 @@ In this order:
 
 ## Helpers
 - **Facts** go to `researcher` subagents, or ask your parent for a Researcher session. Keep the design yourself; a researcher reports facts and no recommendation.
-- A bounded sub-question of design may go to an `architect` subagent. You own its answer and check it before you use it.
+- A bounded sub-question of design may go to an `architect` subagent, with its own `Base: origin/<branch>` line; it returns a committed branch. You own its answer and check it before you use it.
 - Helpers inherit these rules and your limits. A sub-session only on a turn the user began; otherwise, propose a card and tell your parent.
 - **Rulings:** where you narrow or read the question, write `Ruling: what — why — cost if wrong` on {{issue}}.
 
