@@ -1,6 +1,6 @@
 # Conventions: follow-ups from the audit
 
-**Status:** Ready; starts once Alex has made the three calls below (2026-12-16) · **Updated:** 2026-12-16 · **Part of:** [the 0c plan](conventions.md) (Baseline: conventions); how sessions work: [0c-sessions.md](0c-sessions.md)
+**Status:** Running (2026-12-16), with Alex's three calls · **Updated:** 2026-12-16 · **Part of:** [the 0c plan](conventions.md) (Baseline: conventions); how sessions work: [0c-sessions.md](0c-sessions.md)
 
 - **Session:** `forge-ios · feat/conventions-follow-ups · Conventions: follow-ups, #258 · Medium`
 - **Branch:** `feat/conventions-follow-ups`, from forge-ios `feat/phase-0c`. The PR targets `feat/phase-0c` and merges after Baseline: checks (0d, h3ckman/forge-ios#235). **Issue:** h3ckman/forge-ios#258.
@@ -15,7 +15,7 @@ gh api repos/h3ckman/forge-ios/issues/comments/7757533447 --jq .body
 Each item below names its finding (a1 to a16, b1, b2), which has the exact `path:line`.
 
 ## Alex's three calls
-The coordinator sends you his answers before you start. Do these items only as he decided:
+Alex chose the recommended option for all three (2026-12-16). He'll check `ImageCardRow` on screen at the conventions review, and for `GlassCard` he asked to "keep it nice": the look doesn't change.
 - **a8 · `GlassCard`:**
   - *Recommended:* a `GroupBoxStyle` (`.groupBoxStyle(.glass(.clear))`), with the enum renamed `GlassCardKind`, so it sits on Apple's container (rule 50);
   - *Or:* keep it, and name it in rule 50 as the one exception.
