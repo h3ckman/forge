@@ -1,0 +1,1 @@
+../../tools/claude/agents/architect.md

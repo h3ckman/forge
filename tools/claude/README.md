@@ -11,8 +11,9 @@ The source of the safeguards around Claude Code sessions in the Forge repos (D-6
 | `hooks/lint-workflows.sh` | PostToolUse on Edit and Write: actionlint on edited GitHub workflows |
 | `hooks/check-before-stop.sh` | Stop: runs `scripts/check.sh` and sends a failing session back, up to three times |
 | `hooks/session-start.sh` | SessionStart: git hooks on, worktree setup, and short warnings |
+| `hooks/agent-guard.sh` | PreToolUse for the role agents, called from their frontmatter: no push or `gh` for any role, and each role's own limits |
 | `rules/` | The rules files, installed in `~/.claude/rules/` and copied into each repo's `.claude/rules/` |
-| `agents/` | The read-only role agents (`reviewer`, `researcher`, `verifier`), installed in `~/.claude/agents/` and copied into each repo's `.claude/agents/` |
+| `agents/` | The role agents (`architect`, `engineer`, `reviewer`, `researcher`, `verifier`), installed in `~/.claude/agents/` and copied into each repo's `.claude/agents/` |
 | `skills/` | The skills, installed in `~/.claude/skills/` and copied into each repo's `.claude/skills/`: `child-handback`, `track-work`, and `start-child` with a brief template per role |
 | `settings-fragment.json` | The hook-related settings, merged into `~/.claude/settings.json` |
 | `install.sh` | Installs all of it (Alex, from a terminal); `--check` reports drift and changes nothing |
