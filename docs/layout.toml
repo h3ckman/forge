@@ -1,0 +1,21 @@
+# The docs check's layout for forge (tools/docs/check.py). Format: tools/docs/checks/config.py.
+version = 1
+
+# forge's kept-current docs sit directly in docs/ (D-46).
+loose = ["README.md", "roadmap.md", "architecture.md", "content-policy.md", "data-layout.md",
+         "design-pipeline.md", "flows.md", "operations.md", "overview.md", "platforms.md",
+         "scanning.md", "summary.md", "ui-design.md"]
+folders = ["conventions", "decisions", "guides", "plans", "reports", "research", "templates"]
+assets = ["docs/research/images"]
+
+fail = []
+
+[exempt]
+name = ["docs/decisions/D-*.md"]
+# A plan's own folders of phase plans.
+depth = ["docs/plans/*/*/*"]
+# Decisions and the roadmap's ticked items record what was planned and what was removed.
+docpath = ["docs/decisions/*", "docs/roadmap.md"]
+# forge has no AGENTS.md: its CLAUDE.md is the instructions themselves.
+cap = ["CLAUDE.md"]
+front-door = ["CLAUDE.md"]
