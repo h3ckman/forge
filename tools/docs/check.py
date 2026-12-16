@@ -32,6 +32,7 @@ file's `fail` list names it (the file's own mistakes, [layout], always fail):
               doesn't share its report's name
   stutter     a name repeats its folder's
   docpath     a docs/… path in backticks, a code comment, a workflow or the Xcode project doesn't exist
+              (plans, frozen docs and generated files, marked on their first line after SPDX, skipped)
   sibling     a link into a sibling repo doesn't resolve, when that repo is cloned beside this one
   rule        a rulebook's rule isn't `### N. Title`, unique, under a `## ` topic, ending with **Check:**
   rules-index CONVENTIONS.md doesn't list every rulebook in docs/conventions/, or lists something else

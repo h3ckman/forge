@@ -11,6 +11,7 @@ from pathlib import Path
 from .common import INLINE_CODE, Report, git, prose_lines
 from .config import Context
 from .core import FROZEN, link_targets
+from .rulebooks import generated
 
 SIBLINGS = ("forge-business", "forge-android", "forge-ios", "forge", "SlicerKit", "ViewportKit",
             "OrcaCore", "OrcaSlicer")
@@ -56,6 +57,8 @@ def run(ctx: Context, report: Report) -> None:
         if rel.startswith(FIXTURES) or ext not in HASH | SLASH | WHOLE or ctx.layout.is_exempt("docpath", rel):
             continue
         lines = ctx.lines(rel)
+        if generated([line for line in lines[:3] if "SPDX-License-Identifier" not in line]):
+            continue  # its comments come from elsewhere: fix the path at the source
         chunks = list(enumerate(lines, 1)) if ext in WHOLE else comments(lines, "#" if ext in HASH else "//", ext == ".py")
         previous = {n: text for n, text in chunks}
         for n, text in chunks:
