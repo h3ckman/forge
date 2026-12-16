@@ -447,6 +447,28 @@ for pair in architect:Base engineer:Base reviewer:At verifier:At; do
     fi
   done
 done
+# A review ends in one review entry at the exact SHA, as a comment, never --approve.
+if grep -qF 'Approved at <full 40-char SHA>' "$here/agents/reviewer.md" \
+   && grep -qF 'Changes requested at <full 40-char SHA>:' "$here/agents/reviewer.md" \
+   && grep -qF "can't run \`gh\`" "$here/agents/reviewer.md"; then
+  pass "agents/reviewer.md: returns one review-entry line at the full SHA for its parent to post"
+else
+  fail "agents/reviewer.md: no review-entry line at the full SHA"
+fi
+t="$here/skills/start-child/templates/reviewer.md"
+if grep -qF 'gh pr review {{pr number}} --comment --body "Approved at <full 40-char SHA>.' "$t" \
+   && grep -qF 'Changes requested at <full 40-char SHA>:' "$t" && grep -qF 'Never `--approve` or `--request-changes`' "$t" \
+   && grep -qF 'gh pr view {{pr number}} --json reviews' "$t"; then
+  pass "templates/reviewer.md: posts one comment review at the full SHA, never --approve, and reads it back"
+else
+  fail "templates/reviewer.md: the review entry is missing or allows --approve"
+fi
+if grep -qF 'gh pr view <N> --json reviews,headRefOid' "$here/skills/child-handback/SKILL.md" \
+   && grep -qF 'gh pr view N --json reviews,headRefOid' "$here/skills/start-child/SKILL.md"; then
+  pass "child-handback and start-child: merge only on review entries at the current head"
+else
+  fail "child-handback or start-child: no review-entry check before merging"
+fi
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
 if jq -e '.model == "x" and (.permissions.allow == ["Bash(mine)"]) and (.permissions.ask | index("Bash(gh * *skip-snapshots*)"))
           and .hooks.Notification and .hooks.SessionStart and (.permissions.ask | index("Edit(**/scripts/claude-check.sh)") | not)' \
@@ -458,23 +480,26 @@ fi
 if [ "$(git -C "$tmp/repos/SlicerKit" config core.hooksPath)" = .githooks ]; then pass "install: turns on git hooks beside forge"; else fail "install: core.hooksPath not set"; fi
 if out=$(env "${install_env[@]}" "$install" --check); then pass "install --check: matches after the install"; else fail "install --check: $out"; fi
 # Settings shaped like the ones in use: git runs outside the sandbox (git *), hooks and .mcp.json
-# are protected in main checkouts only, one skip-snapshots ask, and entries of their own. The
-# fragment adds nothing to them, so the install neither re-blocks worktrees nor re-adds old asks.
+# are protected in main checkouts only, one skip-snapshots ask, git config asks on writes only,
+# tools/github protected, and entries of their own. The fragment adds nothing to them, so the
+# install neither re-blocks worktrees nor re-adds old asks.
 cp -R "$inst" "$tmp/inst-shape"
 jq --slurpfile f "$here/settings-fragment.json" '{
   model: "x",
   hooks: $f[0].hooks,
   permissions: {
     allow: ["Bash(mine)"],
-    ask: ["Bash(git config *)", "Bash(git reset --hard*)", "Bash(gh * *skip-snapshots*)",
-          "Edit(**/.githooks/**)", "Edit(**/scripts/check.sh)", "Edit(**/scripts/check.repo.sh)"],
+    ask: ["Bash(git config core.hooksPath*)", "Bash(git config --local core.hooksPath*)",
+          "Bash(git config alias.*)", "Bash(git config --global *)", "Bash(git config --system *)",
+          "Bash(git reset --hard*)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",
+          "Edit(**/scripts/check.sh)", "Edit(**/scripts/check.repo.sh)", "Edit(**/tools/github/**)"],
     deny: ["Read(**/.env*)", "Edit(~/Development/*/.claude/hooks/**)", "Edit(~/Development/*/.mcp.json)",
            "Edit(~/.claude/hooks/**)"]
   },
   sandbox: {
     filesystem: {denyWrite: ["~/Development/*/.claude/hooks", "~/Development/*/.mcp.json",
                              "~/Development/**/.githooks", "~/Development/**/scripts/check.sh",
-                             "~/Development/**/scripts/check.repo.sh"]},
+                             "~/Development/**/scripts/check.repo.sh", "~/Development/*/tools/github"]},
     excludedCommands: ["git *", "gh *", "xcodebuild *"]
   }
 }' -n > "$tmp/inst-shape/settings.json"
@@ -484,6 +509,14 @@ if out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$in
   pass "install: settings shaped like the ones in use already match the fragment"
 else
   fail "install: settings shaped like the ones in use: $out"
+fi
+# git config asks only on writes, so a read such as git config --get never stops for Alex.
+if jq -e '(.permissions.ask | index("Bash(git config *)") | not)
+          and (.permissions.ask | index("Bash(git config core.hooksPath*)"))
+          and (.permissions.ask | index("Bash(git config --global *)"))' "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: git config asks on writes only"
+else
+  fail "settings fragment: git config asks aren't writes only"
 fi
 out=$(env "${install_env[@]}" "$install" --yes)
 if grep -q 'already matches' <<<"$out"; then pass "install: a second run changes nothing"; else fail "install: a second run changed something"; fi

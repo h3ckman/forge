@@ -53,7 +53,13 @@
       "Edit(**/scripts/check.sh)",
       "Edit(**/scripts/check.repo.sh)",
       "Edit(**/.githooks/**)",
-      "Bash(gh * *skip-snapshots*)"
+      "Bash(gh * *skip-snapshots*)",
+      "Edit(**/tools/github/**)",
+      "Bash(git config core.hooksPath*)",
+      "Bash(git config --local core.hooksPath*)",
+      "Bash(git config alias.*)",
+      "Bash(git config --global *)",
+      "Bash(git config --system *)"
     ],
     "deny": [
       "Edit(~/Development/*/.claude/hooks/**)",
@@ -68,7 +74,8 @@
         "~/Development/*/.mcp.json",
         "~/Development/**/.githooks",
         "~/Development/**/scripts/check.sh",
-        "~/Development/**/scripts/check.repo.sh"
+        "~/Development/**/scripts/check.repo.sh",
+        "~/Development/*/tools/github"
       ]
     },
     "excludedCommands": [
