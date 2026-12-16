@@ -82,7 +82,7 @@ if [ "$root" != "$main" ] && [ -f .worktreeinclude ]; then
 fi
 
 # Drift between ~/.claude and forge's tools/claude on origin/main: the hooks, the rules, the
-# skills, and every entry of the settings fragment.
+# agents, the skills, and every entry of the settings fragment.
 forge=${CLAUDE_CONFIG_FORGE:-}
 if [ -z "$forge" ]; then
   case "$(git remote get-url origin)" in
@@ -95,13 +95,13 @@ if [ -d "$forge" ] && git -C "$forge" rev-parse -q --verify origin/main:tools/cl
   while IFS= read -r path; do
     rel=${path#tools/claude/}
     case "$rel" in
-      hooks/*|rules/*|skills/*) ;;
+      hooks/*|rules/*|agents/*|skills/*) ;;
       *) continue ;;
     esac
     if ! git -C "$forge" show "origin/main:$path" 2>/dev/null | cmp -s - "$HOME/.claude/$rel"; then
       drift+=("$rel")
     fi
-  done < <(git -C "$forge" ls-tree -r --name-only origin/main -- tools/claude/hooks tools/claude/rules tools/claude/skills)
+  done < <(git -C "$forge" ls-tree -r --name-only origin/main -- tools/claude/hooks tools/claude/rules tools/claude/agents tools/claude/skills)
   fragment=$(git -C "$forge" show origin/main:tools/claude/settings-fragment.json 2>/dev/null)
   if [ -n "$fragment" ]; then
     missing=$(jq -r --argjson f "$fragment" '
