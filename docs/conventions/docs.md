@@ -68,6 +68,10 @@ It says what the repo is and where the rules are; `CLAUDE.md` imports it with `@
 It lists every rulebook in `docs/conventions/` with its prefix, and holds the repo-wide rules no rulebook owns.
 **Check:** The docs check (`rules-index`).
 
+### 16. Cite another repo's rules with its name first
+A rule or decision from another repo carries the repo's name: forge DOC-6, forge D-46, forge-ios UI-22. A bare `DOC-n` or `D-nn` means this repo's own.
+**Check:** Review.
+
 ## The layout in every repo
 Each repo's `docs/README.md` maps its own docs and links here for the rules.
 
