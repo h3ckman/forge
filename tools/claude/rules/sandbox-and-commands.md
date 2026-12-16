@@ -18,7 +18,10 @@
   - Fix what it reports. If a failure has nothing to do with the change, say so plainly and stop.
   - Never weaken the check to get past it. Edits to `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` ask Alex.
 - **Builds need 20 GB free** (`guard-bash`). Below that, don't delete anything; tell the coordinator.
-- **Simulator tests and long runs** go in a Terminal tab (`run_in_terminal`, read with `read_terminal`). It runs outside the sandbox and Alex can watch it.
+- **Long builds and tests run as plain commands in the background** (Alex, 2026-12-15): the Bash tool with `run_in_background`, then wait for its notice instead of polling. A plain `xcodebuild` or `swift` runs outside the sandbox, simulator included, so nothing stops for Alex.
+  - The Terminal panel (`run_in_terminal`) only when a command can't run that way; it asks Alex.
+  - No Simulator panel tools unless the brief asks: their first use of a device asks Alex. Look at UI through the snapshot pictures instead.
+  - Use a simulator of your own (`xcrun simctl create`), deleted when you're done, so sessions don't collide.
 - **`open` and `osascript`** fail in the sandbox (error -600). If a task needs them, ask Alex to add `open *` to the sandbox's excluded commands. Never turn on `allowAppleEvents`.
 - **Temporary files** go in `$TMPDIR`.
 - **Sandbox and permission settings are Alex's.** Tell him which limit a command hit and what would fix it; don't change them yourself.
