@@ -68,13 +68,22 @@ scripts/check.sh --skip xcode     # leave some out
 **Answering a denial:** the reason is the rule, with the fix. Follow it. Never reword a command to get past a hook (`git -C`, `sh -c`, a variable, a split command, another tool). If a hook is wrong, stop, tell Alex the command and the reason, and propose the fix in a `tools/claude/` PR.
 
 ## Where each guard lives
-Alex chose (2026-12-17, h3ckman/forge#199) to keep `guard-bash` to the checks that need logic, and to give every other guard the layer built for it: GitHub's rulesets enforce on the server, for everyone; the settings' deny rules refuse a command by its first words, which Claude Code reads after splitting compound commands, so quoted text doesn't trigger them. A deny rule isn't a security boundary ([permissions](https://code.claude.com/docs/en/permissions), "What a Bash rule doesn't match"): `git -C . push` isn't `git push`. The rules say which form to write, and the hook and GitHub hold what matters.
+Alex chose (2026-12-17, h3ckman/forge#199) to keep `guard-bash` to the checks that need logic, and to give every other guard the layer built for it: GitHub's rulesets enforce on the server, for everyone; the settings' deny rules refuse a command by its first words ([permissions](https://code.claude.com/docs/en/permissions)). Claude Code applies deny and ask rules to every subcommand: across `&&`, `;` and `|`, inside subshells, `$(…)` and loops, and after stripping `timeout`, `time`, `nice`, `nohup`, `stdbuf`, `command` and `builtin`. Quoted text isn't matched, so a mention in a grep pattern or a commit message never trips one. That's why rules replace the old tokenizer.
+
+**What the rules don't cover** ("What a Bash rule doesn't match"): a rule matches the command as written, not the program. So every git deny rule has a `git -C *` form beside it, and `git -c` is the hook's (check 4), but `/usr/bin/git push`, `sh -c 'git push'` and the like pass the rules. Those spellings are left to:
+- GitHub, which refuses force pushes, deletion and non-squash merges on `main` from any client;
+- the sandbox, which holds every command that isn't on the excluded list;
+- auto mode's classifier, which reviews each command.
+
+The rules say which form to write; the hook and GitHub hold what matters.
+
+**How the layers combine** ("Precedence among rules, hooks, and mods"): a hook's refusal stops a command even when an allow rule matches, and deny and ask rules still apply when a hook lets a command through. So `guard-bash` only ever blocks; it never allows. Alex's sessions sign in with an API key and have no managed settings, so an installed mod answering `tool.check` could approve what a hook or rule refused. None is installed (checked 2026-12-17); installing one is Alex's call.
 
 | Guard (old `guard-bash` check) | Now | How |
 |---|---|---|
 | 1. Scripts run from caches or temp folders | Deny rules | `Bash(/tmp/*)`, `Bash($TMPDIR/*)`, `Bash(/var/folders/*)`, `Bash(~/Library/Caches/*)`, `Bash(python3 /tmp/*)`… |
 | 2. Builds with under 20 GB free | Hook | Reads the free space, which no rule can |
-| 3. A worktree push without a refspec; branch names | Deny rules | `Bash(git push)`, `Bash(git push origin HEAD)`… and `Bash(git push * claude/*)`; other names are checked in review |
+| 3. A worktree push without a refspec; branch names | Deny rules | `Bash(git push)`, `Bash(git push origin HEAD)`… and `Bash(git push * claude/*)`, each with its `git -C *` form; other names are checked in review |
 | 4. Merge methods (squash only; merge commits only into umbrella branches) | GitHub | `main`'s ruleset allows squash only; merge commits stay on where umbrella branches need them (below) |
 | 5. A shell plus an absolute or `~/` path | Deny rules | `Bash(bash /*)`, `Bash(bash ~/*)`, the same for `sh` and `zsh` |
 | 6. `--admin` only for docs-only PRs | Hook | Reads the PR's files from GitHub; a bypass can't be scoped to paths |

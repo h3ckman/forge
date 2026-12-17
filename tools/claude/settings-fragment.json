@@ -96,10 +96,18 @@
       "Bash(git push * claude/*)",
       "Bash(git push *:claude/*)",
       "Bash(git push *:refs/heads/claude/*)",
+      "Bash(git -C * push)",
+      "Bash(git -C * push origin)",
+      "Bash(git -C * push origin HEAD)",
+      "Bash(git -C * push -u origin HEAD)",
+      "Bash(git -C * push * claude/*)",
+      "Bash(git -C * push *:claude/*)",
+      "Bash(git -C * push *:refs/heads/claude/*)",
       "Bash(git clone *-c *)",
       "Bash(git clone *--con*)",
       "Bash(git clone *--te*)",
-      "Bash(git init *--te*)"
+      "Bash(git init *--te*)",
+      "Bash(git -C * init *--te*)"
     ]
   },
   "sandbox": {
