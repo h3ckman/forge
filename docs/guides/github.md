@@ -70,9 +70,9 @@ gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>
 
 **The one exception** (Alex, 2026-12-16): a PR that merges `main` into an umbrella or integration branch (such as `feat/ui-overhaul`) uses a real merge commit, so the branch records `main` as a parent and the next such merge doesn't re-conflict:
 ```bash
-gh pr merge N --merge --match-head-commit <the SHA you reviewed>
+gh pr merge N --repo <owner/repo> --merge --match-head-commit <the SHA you reviewed>
 ```
-Today only forge-ios allows merge commits, for its `feat/ui-overhaul`, and its "Main" ruleset keeps `main` itself squash only. Turning merge commits on in another repo goes together with a squash-only rule on that repo's `main`. Claude's `guard-bash` also refuses `--merge` when the PR's base is `main`, so a merge commit can't reach `main` from a session.
+Today only forge-ios allows merge commits, for its `feat/ui-overhaul`, and its "Main" ruleset keeps `main` itself squash only. Turning merge commits on in another repo goes together with a squash-only rule on that repo's `main`. Claude's `guard-bash` also refuses `--merge` when the PR's base is `main`, so a merge commit can't reach `main` from a session. It reads the base from the repo named by `--repo`, so a merge commit always names it.
 
 **Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (as above, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check: in forge-ios it waits for the App build whenever the PR touches the app. Not for drafts, and not for anything on the *Ask Alex before* list.
 

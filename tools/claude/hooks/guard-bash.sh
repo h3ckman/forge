@@ -103,8 +103,11 @@ merge_seg=$(tr -d "'\"\\\\" <<<"$cmd" | grep -oE '(^|[;&|(])[[:space:]]*gh pr me
 # first word after gh pr merge, all digits. No other word is ever taken for it, so a number in a
 # --subject or --body can't be looked up instead, and without one gh would merge the current
 # branch's PR. --merge and --admin, which look the PR up, need it.
+# repo is the --repo or -R value when it names owner/repo: a merge commit needs one, so its base
+# is read from that repo and not from whichever folder the command runs in.
 view=()
 pr=
+repo=
 if [ -n "$merge_seg" ]; then
   read -ra words <<<"$merge_seg"
   [[ "${words[3]:-}" =~ ^[0-9]+$ ]] && pr=${words[3]}
@@ -113,11 +116,13 @@ if [ -n "$merge_seg" ]; then
   while [ "$i" -lt "${#words[@]}" ]; do
     w=${words[$i]}
     case "$w" in
-      -R|--repo) repo_flag=("$w" "${words[$((i + 1))]:-}"); i=$((i + 1)) ;;
-      --repo=*|-R?*) repo_flag=("$w") ;;
+      -R|--repo) repo_flag=("$w" "${words[$((i + 1))]:-}"); repo=${words[$((i + 1))]:-}; i=$((i + 1)) ;;
+      --repo=*) repo_flag=("$w"); repo=${w#--repo=} ;;
+      -R?*) repo_flag=("$w"); repo=${w#-R} ;;
     esac
     i=$((i + 1))
   done
+  [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || repo=
   view=(pr view "$pr" ${repo_flag[@]+"${repo_flag[@]}"})
 fi
 unclear_pr="A merge commit or an --admin merge must name the PR number right after gh pr merge: gh pr merge <N> ... The hook looks that PR up on GitHub, and takes the PR from that place only."
@@ -141,6 +146,7 @@ if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg"; then
       deny "$squash_only"
     fi
     pr_is_clear || deny "$unclear_pr"
+    [ -n "$repo" ] || deny "A merge commit must name its repo: gh pr merge <N> --repo <owner/repo> --merge --match-head-commit <the SHA you reviewed>. The hook reads the PR's base from that repo, not from the folder the command runs in."
     base=$(gh_view baseRefName .baseRefName)
     if [ -z "$base" ]; then
       deny "Couldn't read the PR's base branch in time (gh ${view[*]} --json baseRefName), so a merge commit can't be allowed. Re-run the command, or ask Alex."

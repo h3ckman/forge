@@ -30,7 +30,7 @@
   - mark it ready once: `gh pr ready N`;
   - set auto-merge: `gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>`.
 - **Merges are squash merges** (Alex, 2026-12-15): `gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>`. `main` takes squash only, titled with the PR title, so the commit on `main` is "<PR title> (#N)" (`guard-bash`).
-  - Except `main` into an umbrella or integration branch (Alex, 2026-12-16): `--merge --match-head-commit <SHA>`, so the branch records `main` as a parent.
+  - Except `main` into an umbrella or integration branch (Alex, 2026-12-16): `gh pr merge N --repo <owner/repo> --merge --match-head-commit <SHA>`, so the branch records `main` as a parent.
 - **Never push just to see whether CI passes.** When CI fails for infrastructure reasons, re-run it instead of pushing again.
 - **Docs-only PRs** (only `.md` files and `docs/`) skip CI: run the local docs check, then `gh pr merge N --admin --squash` (`guard-bash` denies `--admin` for anything else).
 - **Every PR:**
