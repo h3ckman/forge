@@ -189,7 +189,8 @@ jobs:
               echo "| $repo | $branch | none: no change | |" >> "$GITHUB_STEP_SUMMARY"
               continue
             fi
-            if (cd "$dir" && scripts/check.sh --only docs,kit --all); then result=pass; else result=fail; fi
+            # The check sources the target's own scripts/check.repo.sh: it runs without the App's token.
+            if (cd "$dir" && env -u GH_TOKEN -u GITHUB_TOKEN scripts/check.sh --only docs,kit --all); then result=pass; else result=fail; fi
             git -C "$dir" switch --quiet -c "$head"
             git -C "$dir" add -A
             git -C "$dir" commit --quiet -m "Kit $VERSION" -m "From https://github.com/h3ckman/forge/releases/tag/kit-v$VERSION" -m "Refs h3ckman/forge#$ISSUE"
