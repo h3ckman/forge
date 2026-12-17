@@ -31,8 +31,8 @@ Proposed: 1 layer, each change tested on top of main
 
 ## Why
 Alex asked how code should move between many sessions, "without any pre-conceptions about our setup", and how to get "out of the multiple layer deep". The research is in [`research/parallel-agents-code-state.md`](../research/parallel-agents-code-state.md), with our setup compared at its end. Four findings drive this decision:
-- **Every agent tool and vendor hands work back as one branch and one PR into the default branch.** None puts integration branches between an agent and `main`. Trunk-based development now says so for agents: "each of those agent sessions is a short-lived feature branch".
-- **Claude Code cuts a worktree only from the default branch or from local `HEAD`** ("You can't set `worktree.baseRef` to a branch name"), and the app cuts each session's worktree from `origin/main` (as observed; its base isn't documented). Our children start on `main` and then switch to a wave branch, and that switch is where incident 1 happened.
+- **Every agent vendor hands work back as one branch and one PR into the base you pick, usually the default branch.** None puts integration branches between an agent and `main`; of the open-source tools, only ccpm groups agents on one branch per epic. Trunk-based development now says so for agents: "each of those agent sessions is a short-lived feature branch".
+- **Claude Code cuts a worktree only from the default branch or from local `HEAD`** ("You can't set `worktree.baseRef` to a branch name"), and the app cuts each session's worktree from `origin/main` (as observed; its base isn't documented). Our children start on `main` and then switch to a wave branch. Moving a worktree from one branch to another is what went wrong in incident 1.
 - **The limit is review and verification, not agent count.** Each extra level is another relay and another message queue (incident 4). The published hierarchies have one coordinator over the workers.
 - **The safe way to land many small changes is to test each one on top of the newest base.** A merge queue does that in batches, but GitHub offers it only to repos owned by an organization.
 
@@ -56,6 +56,7 @@ Alex asked how code should move between many sessions, "without any pre-concepti
 | **Disk** | As today, with DerivedData freed when a worktree goes | Fewer long-lived worktrees | Fewest: no integration worktrees | As 3 |
 | **Migration** | Rule edits only | Phase 1's plan (h3ckman/forge#213) drops its wave branch | The overhaul goes to `main` at its next checkpoint; rules, skills and two guides change; the "Shared branches" ruleset empties | As 3, plus moving the repos (below) |
 | **What changes for Alex** | Nothing visible | One shared branch to think about, not two | Checkpoints are reviewed on `main`, behind the switch; fewer merges to ask about | Plus one move, and a queue in place of auto-merge |
+| **Stays Alex's** | Settings, sandbox, rulesets, kit releases | As 1 | As 1, plus emptying "Shared branches" | As 1, plus the move, the App and the queue rule |
 
 **What each option fixes beyond its shape** (all four take these):
 - **A worktree never moves to another branch.**
