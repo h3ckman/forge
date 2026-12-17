@@ -17,4 +17,5 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [originals.md](originals.md): Originals worth printing, built from a script, sliced, pictured (forge#91), in progress
 - [gh-track.md](gh-track.md): `track.py` as a `gh` extension, `gh track`, so tracking runs in the sandbox without a prompt (forge#184), proposed
 - [siri-ai.md](siri-ai.md): Siri AI on iOS 27.3: tool intents, app skills and Siri cards over printers, prints and models, with our AI on the device (forge#143), proposed
+- [kit-releases.md](kit-releases.md): the kit and docs check in numbered releases, pinned in every repo and delivered to every live branch by one workflow (D-66, forge#220), accepted; built with D-65
 - [camera-monitoring.md](camera-monitoring.md): cameras from anywhere, linked to any printer: Apple Home, printer hosts, MJPEG and snapshot addresses first (forge#141), proposed
