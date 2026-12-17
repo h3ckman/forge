@@ -14,16 +14,23 @@ Outputs, all regenerated (don't edit by hand), under design/brand/icon/export/:
   web/                favicons, apple-touch-icon, PWA and maskable icons
   github/             icon-512.png, mark-512.png (the anvil and spark on transparency) and
                       social-preview-1280x640.png (the repos' social preview: the mark on the background)
+  mark/               the logo on transparency at the source's pixels (no resampling), centered by its
+                      visible bounds: thingforge-mark-1024.png (no glow) and thingforge-mark-glow-1024.png
+                      (the glow behind) on the 1024 canvas, thingforge-mark-square.png and
+                      thingforge-mark-glow-square.png cropped square with 16 px around, and preview.png
+                      (all four on white, gray, graphite and a checkerboard; only these: --mark)
   android/            adaptive-icon foreground, background and monochrome, and the Play Store icon
-  preview/            preview.png: the icon at every size, rounded, plus the tinted look
+  preview/           preview.png: the icon at every size, rounded, plus the tinted look
   motion/             the printed mark's toolpath and its four layers at 512 px (motion.py)
   variants/           the Gallery's icon, the Light, Dark and Mono alternates and other variants (variants.py;
                       only these: --variants)
 
 Needs ImageMagick 7 (`magick`): brew install imagemagick. Run from anywhere: python3 tools/icons/build.py
+[--variants | --mark]
 """
 from __future__ import annotations
 
+import math
 import shutil
 import subprocess
 import sys
@@ -77,6 +84,93 @@ def rounded(src: Path, out: Path, px: int) -> None:
            "-compose", "DstIn", "-composite", out)
 
 
+def build_layers(ic: Path, tmp: Path) -> None:
+    """The five Icon Composer layers, back to front: background, glow, anvil, reflection, spark."""
+    magick("-size", f"{SIZE}x{SIZE}", f"gradient:{BACKGROUND[0]}-{BACKGROUND[1]}", ic / "background.png")
+    radial(ic / "glow.png", tmp, **GLOW)
+    magick(SRC / "anvil.png", "-channel", "RGB", "-level", ANVIL_LEVEL, "-gamma", ANVIL_GAMMA, "+channel", ic / "anvil.png")
+    radial(tmp / "warm.png", tmp, **REFLECTION)
+    magick(tmp / "warm.png", ic / "anvil.png", "-compose", "DstIn", "-composite", ic / "reflection.png")
+    shutil.copy(SRC / "spark.png", ic / "spark.png")
+
+
+# The mark's visible bounds are its pixels more opaque than this. The glow and the spark's haze
+# reach the canvas edges faintly, so a plain -trim would keep the whole canvas.
+MARK_ALPHA = "3%"
+# Labels on the mark's preview sheet: the first font found; with none, the sheet has no labels.
+FONTS = ("/System/Library/Fonts/SFNS.ttf", "/System/Library/Fonts/Helvetica.ttc",
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+
+
+# Padding around the visible bounds on each side of the tight square crops.
+MARK_PAD = 16
+
+
+def bounds(src: Path) -> tuple[int, int, int, int]:
+    """The visible bounds of `src` (alpha above MARK_ALPHA) as width, height, x, y."""
+    box = subprocess.run(["magick", str(src), "-alpha", "extract", "-threshold", MARK_ALPHA, "-format", "%@", "info:"],
+                         check=True, capture_output=True, text=True).stdout.strip()  # WxH+X+Y
+    size, x, y = box.split("+")
+    w, h = map(int, size.split("x"))
+    return w, h, int(x), int(y)
+
+
+def centered(src: Path, out: Path) -> None:
+    """Moves `src` so its visible bounds sit centered on the 1024 canvas, at its own resolution."""
+    w, h, x, y = bounds(src)
+    dx, dy = (SIZE - w) // 2 - x, (SIZE - h) // 2 - y
+    magick("-size", f"{SIZE}x{SIZE}", "xc:none", src, "-geometry", f"{dx:+d}{dy:+d}",
+           "-compose", "Over", "-composite", out)
+
+
+def squared(src: Path, out: Path) -> None:
+    """Crops `src` to a square around its visible bounds: the longer edge plus MARK_PAD each side."""
+    w, h, x, y = bounds(src)
+    side = max(w, h) + 2 * MARK_PAD
+    left, top = math.floor(x + (w - side) / 2), math.floor(y + (h - side) / 2)
+    magick(src, "-crop", f"{side}x{side}{left:+d}{top:+d}", "+repage", out)
+
+
+def build_mark(ic: Path, out: Path, tmp: Path) -> int:
+    """The logo on transparency, with and without the glow, on the 1024 canvas and cropped square,
+    and a preview of them; returns the count."""
+    out.mkdir(parents=True, exist_ok=True)
+    magick(ic / "anvil.png", ic / "reflection.png", "-composite", ic / "spark.png", "-composite", tmp / "plain.png")
+    magick(ic / "glow.png", ic / "anvil.png", "-composite", ic / "reflection.png", "-composite",
+           ic / "spark.png", "-composite", tmp / "glow.png")
+    marks = []
+    for name in ("thingforge-mark", "thingforge-mark-glow"):
+        src = tmp / ("glow.png" if name.endswith("glow") else "plain.png")
+        centered(src, out / f"{name}-1024.png")
+        squared(out / f"{name}-1024.png", out / f"{name}-square.png")
+        marks += [out / f"{name}-1024.png", out / f"{name}-square.png"]
+
+    tile, gap, label = 360, 16, 34
+    font = next((f for f in FONTS if Path(f).exists()), None)
+    grounds = (("white", ("xc:white",)), ("gray", ("xc:#E5E5EA",)),
+               ("graphite", (f"gradient:{BACKGROUND[0]}-{BACKGROUND[1]}",)),
+               ("checker", ("pattern:checkerboard", "-fill", "#9A9A9E", "-opaque", "black",
+                            "-fill", "#6E6E73", "-opaque", "white")))
+    rows = []
+    for mark in marks:
+        cells = []
+        for name, ground in grounds:
+            cell = tmp / f"{mark.stem}-{name}.png"
+            args: list[str | Path] = ["-size", f"{tile}x{tile}", *ground, "(", mark, "-resize", f"{tile}x{tile}", ")",
+                                      "-compose", "Over", "-composite"]
+            if font:
+                args += ["-background", "white", "(", "-size", f"{tile}x{label}", "-font", font, "-pointsize", "14",
+                         "-fill", "#1C1C1E", "-gravity", "center", f"label:{mark.stem} · on {name}", ")", "-append"]
+            magick(*args, cell)
+            cells.append(cell)
+        row = tmp / f"row-{mark.stem}.png"
+        magick("-background", "white", *cells, "-splice", f"{gap}x0", "+append", "-gravity", "east",
+               "-splice", f"{gap}x0", "-gravity", "north", "-splice", f"0x{gap}", row)
+        rows.append(row)
+    magick("-background", "white", *rows, "-append", "-gravity", "south", "-splice", f"0x{gap}", "+repage", out / "preview.png")
+    return len(marks) + 1
+
+
 def main() -> int:
     if not shutil.which("magick"):
         print("Needs ImageMagick 7 (`magick`): brew install imagemagick", file=sys.stderr)
@@ -89,6 +183,13 @@ def main() -> int:
     if "--variants" in sys.argv[1:]:
         print(f"Built {variants.build_variants(EXPORT / 'variants')} variant files.")
         return 0
+    if "--mark" in sys.argv[1:]:
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            (tmp / "layers").mkdir()
+            build_layers(tmp / "layers", tmp)
+            print(f"Built {build_mark(tmp / 'layers', EXPORT / 'mark', tmp)} mark files.")
+        return 0
 
     if EXPORT.exists():
         shutil.rmtree(EXPORT)
@@ -100,13 +201,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
-        # Layers, back to front.
-        magick("-size", f"{SIZE}x{SIZE}", f"gradient:{BACKGROUND[0]}-{BACKGROUND[1]}", ic / "background.png")
-        radial(ic / "glow.png", tmp, **GLOW)
-        magick(SRC / "anvil.png", "-channel", "RGB", "-level", ANVIL_LEVEL, "-gamma", ANVIL_GAMMA, "+channel", ic / "anvil.png")
-        radial(tmp / "warm.png", tmp, **REFLECTION)
-        magick(tmp / "warm.png", ic / "anvil.png", "-compose", "DstIn", "-composite", ic / "reflection.png")
-        shutil.copy(SRC / "spark.png", ic / "spark.png")
+        build_layers(ic, tmp)
         count += 5
 
         full = dirs["ios-asset-catalog"] / "AppIcon-1024.png"
@@ -171,6 +266,8 @@ def main() -> int:
             sheet.append(row)
         magick(*sheet, "-append", dirs["preview"] / "preview.png")
         count += 1
+
+        count += build_mark(ic, EXPORT / "mark", tmp)
 
     count += motion.build(ic, EXPORT / "motion")
     count += variants.build_variants(EXPORT / "variants")

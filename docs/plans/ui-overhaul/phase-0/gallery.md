@@ -395,7 +395,7 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
    - the status hero: tower.3mf, 42%, 1 h 12 min left;
    - metric chips: nozzle 215 °C, bed 60 °C, speed 100%, fan 80%;
    - a temperature chart that drifts live;
-   - Pause, and Stop with hold to confirm;
+   - Pause, and Stop, which asks to confirm;
    - a camera tile, which zooms into the live camera view;
    - the bottom accessory shows the print on the other tabs.
 
