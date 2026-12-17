@@ -15,9 +15,12 @@
 #      ./scripts/* allow rule doesn't cover, so it stops for the user's approval.
 #   6. gh pr merge --admin, which skips CI, on a PR that changes more than docs: .md files
 #      and anything under docs/ (h3ckman repos).
-#   7. Setting a GIT_CONFIG_* variable (GIT_CONFIG_COUNT, _KEY_n, _VALUE_n, _PARAMETERS,
-#      _GLOBAL...) for a command: it sets git config keys, some of which run code, without the
+#   7. Setting git's environment for a command: a GIT_CONFIG_* variable anywhere, or any other
+#      GIT_* variable (GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS...)
+#      on a command line that runs git. These set config keys or programs git runs, without the
 #      git config or git -c ask. A name in an argument, such as a grep pattern, passes.
+#   8. git -c or --config-env among git's options before the subcommand (git --no-pager -c ...,
+#      git --git-dir=x -c ...), which the git -c asks, matching by prefix, can't see.
 # Tests: tools/claude/test.sh. GUARD_BASH_GH replaces gh there, and GUARD_BASH_GH_TIMEOUT
 # (seconds, default 10) limits it.
 set -u
@@ -132,12 +135,22 @@ if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)
   fi
 fi
 
-# 7. A GIT_CONFIG_* assignment where the shell takes it as one: at the start of a command (after
+# 7. A GIT_* assignment where the shell takes it as one: at the start of a command (after
 #    ; & | ( && || or a newline), after env and its options, after export, or after other
 #    assignments in the same prefix. The same name inside an argument isn't an assignment.
-gitcfg='(^|[;&|(]|&&|\|\|)[[:space:]]*((env|export)([[:space:]]+-[^[:space:]]*)*[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*GIT_CONFIG[A-Za-z0-9_]*='
-if grep -qE "$gitcfg" <<<"$cmd"; then
-  deny "Don't set GIT_CONFIG_* variables: they set git config keys for the command, some of which run code (core.hooksPath, core.fsmonitor, include.path), and so skip the ask on git config and git -c. Run the git command without them; if a key really needs changing, ask the user."
+#    GIT_CONFIG_* is refused on any command line; the other GIT_* names where git runs.
+assign='(^|[;&|(]|&&|\|\|)[[:space:]]*((env|export)([[:space:]]+-[^[:space:]]*)*[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
+runs_git='(^|[[:space:];&|(/"'"'"'\\])git([[:space:]]|["'"'"']|$)'
+if grep -qE "${assign}GIT_CONFIG[A-Za-z0-9_]*=" <<<"$cmd" \
+   || { grep -qE "${assign}GIT_[A-Za-z0-9_]*=" <<<"$cmd" && grep -qE "$runs_git" <<<"$cmd"; }; then
+  deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS), and so skip the ask on git config and git -c. Run the git command without them; if one really needs setting, ask the user."
+fi
+
+# 8. git -c or --config-env among git's own options, before the subcommand: the git -c asks
+#    match by prefix, so an option before it (--no-pager, --git-dir=x, -C x) hides it.
+gitopt='(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
+if grep -qE "(^|[;&|(]|&&|\|\|)[[:space:]]*((env|command|exec)([[:space:]]+-[^[:space:]]*)*[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*\\\\?([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)" <<<"$cmd"; then
+  deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, past the ask on git config and git -c. Run the git command without them; if a key really needs changing, ask the user."
 fi
 
 exit 0

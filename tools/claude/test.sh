@@ -149,7 +149,34 @@ expect deny  "$guard" "$tmp/repo" 'echo hi; GIT_CONFIG_COUNT=1 git status'
 expect allow "$guard" "$tmp/repo" 'grep -n "GIT_CONFIG_COUNT=" tools/claude/hooks/guard-bash.sh'
 expect allow "$guard" "$tmp/repo" "rg 'GIT_CONFIG_KEY_0=' docs"
 expect allow "$guard" "$tmp/repo" 'echo GIT_CONFIG_COUNT is a git variable'
-expect allow "$guard" "$tmp/repo" 'GIT_PAGER=cat git log -1'
+
+echo "== guard-bash: other GIT_* variables on a git command line"
+expect deny  "$guard" "$tmp/repo" 'GIT_PAGER=cat git log -1' 'GIT_'
+expect deny  "$guard" "$tmp/repo" 'GIT_SSH_COMMAND="ssh -o ProxyCommand=x" git fetch origin'
+expect deny  "$guard" "$tmp/repo" 'GIT_SSH=/tmp/x git fetch'
+expect deny  "$guard" "$tmp/repo" 'env GIT_SSH_COMMAND=x git fetch'
+expect deny  "$guard" "$tmp/repo" 'GIT_EXTERNAL_DIFF=./x git diff'
+expect deny  "$guard" "$tmp/repo" 'GIT_EDITOR=./x git commit'
+expect deny  "$guard" "$tmp/repo" 'git status && GIT_ASKPASS=./x git push origin HEAD:refs/heads/docs/x'
+expect deny  "$guard" "$tmp/repo" 'export GIT_SSH_COMMAND=x; git fetch'
+expect deny  "$guard" "$tmp/repo" 'LANG=C GIT_PAGER=cat /usr/bin/git log'
+expect allow "$guard" "$tmp/repo" 'grep -rn "GIT_SSH_COMMAND=" tools'
+expect allow "$guard" "$tmp/repo" "rg 'GIT_PAGER=' docs"
+expect allow "$guard" "$tmp/repo" 'echo set GIT_EDITOR=vim to change it'
+expect allow "$guard" "$tmp/repo" 'LANG=C git log -1'
+
+echo "== guard-bash: git -c and --config-env before the subcommand"
+expect deny  "$guard" "$tmp/repo" 'git --no-pager -c core.pager=./x status' '-c or --config-env'
+expect deny  "$guard" "$tmp/repo" 'git --git-dir=.git -c core.fsmonitor=./x status'
+expect deny  "$guard" "$tmp/repo" 'git -C ../forge -c core.hooksPath=/dev/null commit -m x'
+expect deny  "$guard" "$tmp/repo" 'git -c core.hooksPath=/dev/null commit -m x'
+expect deny  "$guard" "$tmp/repo" 'git --work-tree . -c x=y status'
+expect deny  "$guard" "$tmp/repo" 'git --config-env=core.pager=P log'
+expect deny  "$guard" "$tmp/repo" 'cd x && /usr/bin/git --no-pager -c a=b log'
+expect allow "$guard" "$tmp/repo" 'git commit -c HEAD'
+expect allow "$guard" "$tmp/repo" 'git log -c --stat'
+expect allow "$guard" "$tmp/repo" 'git --no-pager log -1'
+expect allow "$guard" "$tmp/repo" 'grep -n "git -c" docs/guides/claude-config.md'
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
