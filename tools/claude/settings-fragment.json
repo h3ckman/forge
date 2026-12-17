@@ -49,35 +49,42 @@
     ]
   },
   "permissions": {
-    "allow": [
-      "Bash(./tools/claude/install.sh --check*)",
-      "Bash(./tools/claude/test.sh*)"
-    ],
     "ask": [
       "Edit(**/scripts/check.sh)",
       "Edit(**/scripts/check.repo.sh)",
       "Edit(**/.githooks/**)",
-      "Bash(gh pr edit *skip-snapshots*)",
-      "Bash(gh pr create *skip-snapshots*)",
-      "Bash(gh issue edit *skip-snapshots*)",
-      "Bash(gh api *skip-snapshots*)"
+      "Bash(gh * *skip-snapshots*)",
+      "Edit(**/tools/github/**)",
+      "Bash(git config *)",
+      "Bash(git -c *)",
+      "Bash(git -C * -c *)"
     ],
     "deny": [
-      "Edit(**/.claude/hooks/**)",
-      "Edit(~/.claude/hooks/**)"
+      "Edit(~/Development/*/.claude/hooks/**)",
+      "Edit(~/Development/*/.mcp.json)",
+      "Edit(~/.claude/hooks/**)",
+      "Edit(~/Development/*/tools/claude/hooks/**)"
     ]
   },
   "sandbox": {
     "filesystem": {
       "denyWrite": [
-        "~/Development/**/.claude/hooks",
+        "~/Development/*/.claude/hooks",
+        "~/Development/*/.mcp.json",
         "~/Development/**/.githooks",
         "~/Development/**/scripts/check.sh",
-        "~/Development/**/scripts/check.repo.sh"
+        "~/Development/**/scripts/check.repo.sh",
+        "~/Development/*/tools/github",
+        "~/Development/*/tools/claude/hooks"
       ]
     },
     "excludedCommands": [
-      "git worktree *"
+      "git fetch *",
+      "git pull *",
+      "git push *",
+      "git ls-remote *",
+      "git worktree *",
+      "git remote *"
     ]
   }
 }
