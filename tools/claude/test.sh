@@ -452,8 +452,9 @@ for c in 'git reset --hard' 'git reset --hard origin/main' 'git checkout -- a.tx
          'git checkout .' 'git restore a.txt' 'git restore --worktree a.txt' 'git restore -SW a.txt' 'git restore --source=HEAD~1 .' \
          'git -C ../work restore a.txt' 'git status; git checkout -f -- a.txt' 'git checkout -f main' 'git checkout -f' \
          'git checkout --force main' 'git switch -f main' 'git switch --discard-changes main' 'git switch --force HEAD~1'; do
-  expect_guard deny "$guard" "$tmp/work" "$c" 'git stash push -m <tag>'
+  expect_guard deny "$guard" "$tmp/work" "$c" 'git stash push -m <tag> -- <paths>'
 done
+expect_guard deny "$guard" "$tmp/work" 'git checkout HEAD -- a.txt' "Don't write those files another way (git show ... >, cp, an editor) to get past this"
 # A quoted folder with spaces is one word, for git -C and cd.
 git init -q "$tmp/with space"
 printf 'a\n' > "$tmp/with space/a.txt"
