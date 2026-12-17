@@ -1698,12 +1698,6 @@ mkdir -p "$rel/forge/tools"
 cp -R "$here" "$rel/forge/tools/claude"
 cp -R "$here/../docs" "$rel/forge/tools/docs"
 rk="$rel/forge/tools/claude"
-# Without the template, a stand-in of its shape.
-if [ ! -f "$rk/managed-settings.json" ]; then
-  jq -n '{hooks: {PreToolUse: [{matcher: "Bash", hooks: [{type: "command", timeout: 20, onFailure: "block",
-    command: "g='"'"'/Library/Application Support/ClaudeCode/hooks/guard-bash.sh'"'"'; [ -x \"$g\" ] || { echo \"guard-bash.sh is missing or not executable at $g, so the command is denied\" >&2; exit 2; }; exec \"$g\""}]}]}}' \
-    > "$rk/managed-settings.json"
-fi
 git -C "$rel/forge" init -q
 git -C "$rel/forge" remote add origin https://github.com/h3ckman/forge.git
 git -C "$rel/forge" add -A && git -C "$rel/forge" commit -q -m one && git -C "$rel/forge" tag kit-v1.0.0
@@ -1763,7 +1757,8 @@ if [ "$(mode_of "$managed/managed-settings.json")" = 644 ] && [ "$(mode_of "$man
    && cmp -s "$rk/hooks/guard-bash.sh" "$managed/hooks/guard-bash.sh" \
    && grep -qxF "chown root:wheel $managed/managed-settings.json.new" "$tmp/sudo-log" \
    && grep -qxF "chown root:wheel $managed/hooks/guard-bash.sh.new" "$tmp/sudo-log" \
-   && jq -e --arg g "$managed/hooks/guard-bash.sh" '.hooks.PreToolUse[0].hooks[0] | (.command | contains($g)) and .onFailure == "block"' "$managed/managed-settings.json" >/dev/null \
+   && jq -e --arg g "$managed/hooks/guard-bash.sh" --slurpfile t "$rk/managed-settings.json" '(.hooks.PreToolUse[0].hooks[0] | (.command | contains($g)) and .onFailure == "block")
+        and .parentSettingsBehavior == $t[0].parentSettingsBehavior' "$managed/managed-settings.json" >/dev/null \
    && ! grep -q '/Library' "$managed/managed-settings.json"; then
   pass "install --managed: writes the file 0644 and the script 0755, owned by root:wheel through sudo, at the managed folder"
 else
