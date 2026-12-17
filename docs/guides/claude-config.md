@@ -11,18 +11,18 @@ Each check sits in the layer that fits it. CI is the authority; the local layers
 | CI | GitHub Actions | every author | push | Required checks nobody can skip |
 | Git hooks | each repo's `.githooks/`, on through `core.hooksPath` | everyone who commits | commit | `pre-commit` runs `scripts/check.sh --staged`: seconds, not minutes |
 | The repo check | each repo's `scripts/check.sh` and its layer, `scripts/check.repo.sh` | people, the git hook, the Stop hook | on demand | What a change must pass: docs, secrets, parse checks, builds, the repo's quick tests |
-| Claude Code hooks | `tools/claude/hooks/`, installed in `~/.claude/hooks/`; copied into each repo's `.claude/hooks/` | Claude only | tool events | Command hygiene, workflow lint, the repo check before finishing, setup at session start |
-| Settings | `tools/claude/settings-fragment.json`, merged into `~/.claude/settings.json` | Claude on this Mac | always | What can run at all: the sandbox, permissions, the hooks' registration |
-| Rules | `tools/claude/rules/`, installed in `~/.claude/rules/`; copied into each repo's `.claude/rules/` | Claude | every session | Anything that needs judgment |
-| Agents and skills | `tools/claude/agents/` and `skills/`, installed in `~/.claude/agents/` and `~/.claude/skills/`; copied into each repo's `.claude/` | Claude | when a session calls them | The read-only role agents, and the steps a parent repeats: starting a child, checking its hand-back |
+| Claude Code hooks | `tools/claude/hooks/`, copied into each repo's `.claude/hooks/` | Claude only | tool events | Command hygiene, workflow lint, the repo check before finishing, setup at session start |
+| Settings | `tools/claude/settings-fragment.json`, merged into `~/.claude/settings.json`; `settings-hooks.json`, the hooks' registration, in each repo's `.claude/settings.json` | Claude on this Mac | always | What can run at all: the sandbox, permissions, the hooks' registration |
+| Rules | `tools/claude/rules/`, copied into each repo's `.claude/rules/` | Claude | every session | Anything that needs judgment |
+| Agents and skills | `tools/claude/agents/` and `skills/`, copied into each repo's `.claude/` | Claude | when a session calls them | The read-only role agents, and the steps a parent repeats: starting a child, checking its hand-back |
 
-Hooks are registered per user for now, through the settings fragment; no repo's settings has a `hooks` block.
+Until the switch-over ("The switch-over" below), `install.sh` also installs the hooks, rules, agents and skills in `~/.claude`, and the settings fragment registers the hooks there.
 
 **Copies in each repo.** Every Forge repo carries the shared rules, the role agents, the hook scripts and the kit's skills (`start-child`, `child-handback`, `track-work`) in its own `.claude/`, so a fresh clone has them. `./tools/claude/sync-check.sh` writes them from forge's `tools/claude/`, and `--check` lists each copy as same, differs or missing (a hook copied without its executable bit differs). For a repo that doesn't use the repo check yet, `--no-check-script` copies or checks only the `.claude/` files and leaves `scripts/check.sh` alone, since a `scripts/check.sh` there would start the check in its Stop hook. forge itself has links instead: its `.claude/rules/`, `agents/`, `hooks/` and kit skills point into `tools/claude/`, so there's one source. A repo's own files in those folders, such as forge-ios's `mockups` skill, are left alone.
 
 **Repo-only skills** (such as forge-ios's `mockups`) live in that repo's `.claude/skills/`. Edit them with the Edit and Write tools in a worktree and land them by PR: shell commands can't write there, and `sync-check` leaves them alone.
 
-Until Alex switches over, the installed copies in `~/.claude/` still run too, so a session loads the shared rules twice: once from `~/.claude/rules/` and once from the repo. Where a skill exists in both places, the installed one wins ([skills](https://code.claude.com/docs/en/skills), "Resolve skills that share a name"). Desktop worktree sessions read skills, agents, hooks and settings from the main checkout, and `CLAUDE.md` and `.claude/rules/` from the worktree ([worktrees](https://code.claude.com/docs/en/worktrees)).
+Until the switch-over, the installed copies in `~/.claude/` still run too, so a session loads the shared rules twice: once from `~/.claude/rules/` and once from the repo. Where a skill exists in both places, the installed one wins ([skills](https://code.claude.com/docs/en/skills), "Resolve skills that share a name"). Desktop worktree sessions read skills, agents, hooks and settings from the main checkout, and `CLAUDE.md` and `.claude/rules/` from the worktree ([worktrees](https://code.claude.com/docs/en/worktrees)).
 
 ## The repo check
 Every repo has `scripts/check.sh`, a copy of forge's `tools/claude/check.sh`. It works out what applies from the files present, so a repo with no `gradlew` never runs a Gradle step.
@@ -62,8 +62,8 @@ scripts/check.sh --skip xcode     # leave some out
 
 | `lint-workflows` | after an Edit or Write | actionlint on an edited GitHub workflow, its errors sent back to Claude |
 | `check-before-stop` | before a session finishes | `scripts/check.sh`, when something other than docs changed and that tree hasn't passed; sends the session back up to three times |
-| `agent-guard` | before each tool call of a role agent, from the agent's own frontmatter | Denies `git push` and `gh` to every role, and holds each role to its writes and git commands: an architect writes only plans and decisions, a reviewer writes nothing, a verifier writes only in `$TMPDIR` and changes no history. Found in `$CLAUDE_PROJECT_DIR/.claude/hooks/`, then `~/.claude/hooks/`; with neither, or without `jq`, the call is denied. It runs only in a trusted workspace: Claude Code skips an agent's frontmatter hooks until the folder is trusted ([sub-agents](https://code.claude.com/docs/en/sub-agents), "Hooks in subagent frontmatter"), so in an untrusted folder the role agents run unguarded |
-| `session-start` | when a session starts | Sets `core.hooksPath`; fetches origin in the background with git hooks off; copies `.worktreeinclude`'s gitignored files into a new worktree; warns about a low disk (under 25 GB), drift between `~/.claude` and forge's `origin/main`, and a missing simulator, Metal toolchain, Rust toolchain, JDK or Android SDK. It only reads the repo, so nothing from a repo runs when a session starts |
+| `agent-guard` | before each tool call of a role agent, from the agent's own frontmatter | Denies `git push` and `gh` to every role, and holds each role to its writes and git commands: an architect writes only plans and decisions, a reviewer writes nothing, a verifier writes only in `$TMPDIR` and changes no history. Found in `$CLAUDE_PROJECT_DIR/.claude/hooks/`; without it, or without `jq`, the call is denied. It runs only in a trusted workspace: Claude Code skips an agent's frontmatter hooks until the folder is trusted ([sub-agents](https://code.claude.com/docs/en/sub-agents), "Hooks in subagent frontmatter"), so in an untrusted folder the role agents run unguarded |
+| `session-start` | when a session starts | Sets `core.hooksPath`; fetches origin in the background with git hooks off; warns about a low disk (under 25 GB), a main checkout whose `.claude/` copies differ from forge's `tools/claude/` on `origin/main` (the files `sync-check.sh` copies, and the hooks block once `settings.json` has one), and a missing simulator, Metal toolchain, Rust toolchain, JDK or Android SDK. It only reads the repo, so nothing from a repo runs when a session starts. Claude Code copies `.worktreeinclude`'s gitignored files into each worktree it creates ([worktrees](https://code.claude.com/docs/en/worktrees), "Copy gitignored files into worktrees"); a worktree made with `git worktree add` gets none |
 
 **Answering a denial:** the reason is the rule, with the fix. Follow it. Never reword a command to get past a hook (`git -C`, `sh -c`, a variable, a split command, another tool). If a hook is wrong, stop, tell Alex the command and the reason, and propose the fix in a `tools/claude/` PR.
 
@@ -92,56 +92,43 @@ The rules say which form to write; the hook and GitHub hold what matters.
 | 9. `git config` writes | Hook | A key allowlist |
 | 10. `git clone -c`/`--config`, `--template` | Deny rules | `Bash(git clone *-c *)`, `Bash(git clone *--con*)`, `Bash(git clone *--te*)`, `Bash(git init *--te*)`, each with its `git -C *` form |
 | 11. Force-push clusters and `:branch` deletes | Hook (check 7) and GitHub | The hook refuses a cluster with `f` (`-uf`), a `:<branch>` refspec and `-d`, which the asks can't see; `-f`, `--force`, `+<ref>` and `--delete` ask, with their `git -C *` forms. GitHub refuses force pushes and deletion on `main` and the shared `feat/` branches |
-| Pushes to `main` | Deny rules, until GitHub's settings are on | `Bash(git push *:refs/heads/main)`, `Bash(git push *:main)`, `Bash(git push origin main)`, each also with flags after the refspec (`… *`), and their `git -C *` forms |
+| Pushes to `main` | GitHub | `main`'s ruleset takes pull requests only; the stopgap deny rules are on `install.sh`'s `retired` list |
 | A mirror push | Deny rules | `Bash(git push *--mirror*)` and its `git -C *` form: it would overwrite or delete every branch on the remote |
 | 12. A forced worktree remove that would lose commits | Hook | Compares the worktree's commits with the remotes and merged PRs |
 | The tokenizer for quoted text | Dropped | The hook reads commands by their first words instead |
 
-## GitHub settings (Alex applies)
-What the repos have on 2026-12-17: squash merges on and rebase off everywhere, merge commits on only in forge-ios; a "Protect main" ruleset (deletion, non-fast-forward) on `main` in forge, forge-android, SlicerKit and ViewportKit, and "Main" in forge-ios, which also has a pull-request rule allowing squash only; a "Release note" ruleset requiring the `release-note / check` (and `App / required` in forge-ios), with repository admins allowed to bypass it always; OrcaCore has only its release-tag ruleset. Nobody can bypass the `main` rulesets.
-
-What each repo should have, so GitHub holds what `guard-bash` checks 4 and 11 held:
-- **`main` takes pull requests only, squash only, no force pushes or deletion,** with nobody allowed to bypass. Add a `pull_request` rule with `allowed_merge_methods: ["squash"]` and 0 approvals (see "Reviews on GitHub" above) to each "Protect main" ruleset. forge-ios's "Main" already has it.
-- **The required checks' bypass is for pull requests only,** so `gh pr merge --admin` still merges a docs-only PR, but nobody pushes past CI to `main`: set the "Release note" bypass from `always` to `pull_request`. `guard-bash` keeps `--admin` to docs-only squash merges.
+## GitHub settings
+What the repos have (applied by Alex, checked by the director, 2026-12-17, [h3ckman/forge#185](https://github.com/h3ckman/forge/issues/185)):
+- **`main` takes pull requests only, squash only, no force pushes or deletion,** in forge, forge-ios, forge-android, SlicerKit and ViewportKit, with nobody allowed to bypass: the "Protect main" ruleset ("Main" in forge-ios) has the `deletion`, `non_fast_forward` and `pull_request` rules (squash only, 0 approvals: see "Reviews on GitHub" below). GitHub holds what `guard-bash` checks 4 and 11 held.
+- **The required checks** ("Release note", and `App / required` in forge-ios) can be bypassed for pull requests only, so `gh pr merge --admin` still merges a docs-only PR, but nobody pushes past CI to `main`. `guard-bash` keeps `--admin` to docs-only squash merges.
 - **Merge commits** stay on in forge-ios for `main` into `feat/ui-overhaul`: the repo allows them, and only `main`'s ruleset forbids them. Another repo turns them on the same way when it gets an umbrella branch.
-- **Shared `feat/` branches** (umbrella and integration branches, today `feat/ui-overhaul` in forge and forge-ios) refuse force pushes and deletion, with no bypass. The ruleset names each one: a pattern over all of `feat/*` would also stop merged branches from being deleted. `guard-bash` check 7 refuses the force-push clusters and `:<branch>` deletes the asks can't see; `-f`, `--force`, `+<ref>` and `--delete` ask Alex.
-- **OrcaCore** takes direct pushes to its `core/<tag>` branches, one topic per commit (SK-21), and its default branch is `core/v2.5.3`. It gets no pull-request or squash rule: its `core/*` branches refuse force pushes and deletion only.
+- **Shared `feat/` branches** (today `feat/ui-overhaul` in forge and forge-ios) refuse force pushes and deletion, with no bypass, through the "Shared branches" ruleset. It names each branch: a pattern over all of `feat/*` would also stop merged branches from being deleted. `guard-bash` check 7 refuses the force-push clusters and `:<branch>` deletes the asks can't see; `-f`, `--force`, `+<ref>` and `--delete` ask Alex.
+- **OrcaCore** takes direct pushes to its `core/<tag>` branches, one topic per commit (SK-21), and its default branch is `core/v2.5.3`. Its "Protect core branches" ruleset refuses force pushes and deletion on `core/*`, and nothing more.
 
-**These go on first.** Until they're applied, `main` in forge, forge-android, SlicerKit and ViewportKit takes direct pushes and any merge method the repo allows. The fragment's deny rules on pushes to `main` (`Bash(git push *:refs/heads/main)`, `Bash(git push origin main)` and their `git -C *` forms) hold the gap for sessions; they stay until Alex has applied these settings and checked them.
-
-Alex applies (each is one call; the ruleset IDs are the ones listed by `gh api repos/h3ckman/<repo>/rulesets`):
+**A new repo** gets the same `main` ruleset (Alex runs it):
 ```bash
-for r in forge:29161871 forge-android:29161878 SlicerKit:29161882 ViewportKit:29259040; do gh api -X PUT "repos/h3ckman/${r%%:*}/rulesets/${r##*:}" --input - <<'EOF'
+gh api -X POST repos/h3ckman/<repo>/rulesets --input - <<'JSON'
 {"name": "Protect main", "target": "branch", "enforcement": "active", "bypass_actors": [],
  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
  "rules": [{"type": "deletion"}, {"type": "non_fast_forward"},
    {"type": "pull_request", "parameters": {"allowed_merge_methods": ["squash"], "required_approving_review_count": 0,
      "dismiss_stale_reviews_on_push": false, "require_code_owner_review": false, "require_last_push_approval": false,
      "required_review_thread_resolution": false}}]}
-EOF
-done
+JSON
 ```
+Its required-checks ruleset gets a bypass for pull requests only (`<id>` from `gh api repos/h3ckman/<repo>/rulesets`):
 ```bash
-for r in forge:29333054 forge-ios:29333055 forge-android:29333056 SlicerKit:29333057 ViewportKit:29333058; do gh api "repos/h3ckman/${r%%:*}/rulesets/${r##*:}" --jq '.bypass_actors = [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}] | {name, target, enforcement, bypass_actors, conditions, rules}' | gh api -X PUT "repos/h3ckman/${r%%:*}/rulesets/${r##*:}" --input -; done
+gh api repos/h3ckman/<repo>/rulesets/<id> --jq '.bypass_actors = [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}] | {name, target, enforcement, bypass_actors, conditions, rules}' | gh api -X PUT repos/h3ckman/<repo>/rulesets/<id> --input -
 ```
+**A new umbrella or integration branch** goes into "Shared branches": `gh api repos/h3ckman/<repo>/rulesets/<id>`, add `refs/heads/<branch>` to `include`, and PUT it back. A repo without that ruleset yet creates it:
 ```bash
-for r in forge forge-ios; do gh api -X POST "repos/h3ckman/$r/rulesets" --input - <<'EOF'
+gh api -X POST repos/h3ckman/<repo>/rulesets --input - <<'JSON'
 {"name": "Shared branches", "target": "branch", "enforcement": "active", "bypass_actors": [],
- "conditions": {"ref_name": {"include": ["refs/heads/feat/ui-overhaul"], "exclude": []}},
+ "conditions": {"ref_name": {"include": ["refs/heads/<branch>"], "exclude": []}},
  "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}]}
-EOF
-done
+JSON
 ```
-```bash
-gh api -X POST repos/h3ckman/OrcaCore/rulesets --input - <<'EOF'
-{"name": "Protect core branches", "target": "branch", "enforcement": "active", "bypass_actors": [],
- "conditions": {"ref_name": {"include": ["refs/heads/core/*"], "exclude": []}},
- "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}]}
-EOF
-```
-When a new umbrella or integration branch is cut, add it to "Shared branches": `gh api repos/h3ckman/<repo>/rulesets/<id>`, add `refs/heads/<branch>` to `include`, and PUT it back.
-
-Check afterwards with `gh api repos/h3ckman/<repo>/rules/branches/main --jq '[.[].type]'`: forge, forge-ios, forge-android, SlicerKit and ViewportKit list `deletion`, `non_fast_forward` and `pull_request`; the same call on `feat/ui-overhaul` lists `deletion` and `non_fast_forward`, and on OrcaCore's `core/v2.5.3` too. A workflow that pushes to `main` itself would then need a bypass entry of its own; none does today, as far as this guide knows, so check a release workflow's first run after the change.
+**Check** with `gh api repos/h3ckman/<repo>/rules/branches/main --jq '[.[].type]'`: `main` lists `deletion`, `non_fast_forward`, `pull_request` and `required_status_checks`; a shared branch, and OrcaCore's `core/v2.5.3`, list `deletion` and `non_fast_forward`. A workflow that pushes to `main` itself would need a bypass entry of its own; none does today.
 
 ## The roles kit
 Every session has a role (`rules/coordinating-sessions.md`, "Roles"). The kit makes the roles easy to follow:
@@ -151,7 +138,7 @@ Every session has a role (`rules/coordinating-sessions.md`, "Roles"). The kit ma
 
 **Reviews on GitHub:** every PR is opened from Alex's account, and GitHub won't take an author's own approval, so the repos' branch rules ask for 0 approvals. The gate is the reviewers' entries instead: each reviewer posts one comment review at the commit it reviewed, starting `Approved at <full SHA>` or `Changes requested at <full SHA>:`, and the director merges only when both named reviewers' latest entries approve the current head (`gh pr view N --json reviews,headRefOid`). Later, with a separate review account, a protected helper (the `gh` extension planned in [h3ckman/forge#184](https://github.com/h3ckman/forge/issues/184)) would post a real `--approve`, and Alex would raise the rule to 1 approval.
 
-**What a session can't change:** `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` are read-only in the sandbox in every checkout and worktree (`~/Development/**/…` in `denyWrite`), and editing them asks Alex, so a session can't loosen the checks it's held to. A main checkout's `tools/github/` can't be edited (`~/Development/*/…` in `deny` and `denyWrite`); a worktree's lands only by a reviewed PR. The hooks in `~/.claude/hooks/` can't be edited at all, and neither can a main checkout's `.claude/hooks/`, `.mcp.json` or `tools/claude/hooks/` (`~/Development/*/…` in the fragment's `deny` and `denyWrite`). The last one matters in forge, whose `.claude/hooks/` links into `tools/claude/hooks/`. A worktree's can, so a session can bring its copies in step there; Claude Code still guards its own folder's `.claude/hooks/` and `.claude/skills/`. The fragment runs `git fetch`, `pull`, `push`, `ls-remote`, `worktree` and `remote`, and `git -C <path> fetch`, `ls-remote` and `worktree`, outside the sandbox (`excludedCommands`), where `guard-bash` still checks them; other git commands stay inside it. `guard-bash` refuses `git config` writes and `git -c` outside a short list of keys, and `GIT_*` variables, with or without the sandbox. The fragment's deny rules refuse scripts run from temp folders, a shell plus a path, a bare `git push`, pushes to `claude/` and, until GitHub's settings are on, to `main`, a mirror push, and `git clone -c`/`--template` ("Where each guard lives"). The fragment asks before force pushes (`-f`, `--force`, `+refspec`), remote branch deletes (`--delete`; GitHub's ruleset keeps `main` from being deleted however it's spelled), `git remote remove` and `set-url`, `git clean`, `avrdude`, `xcrun altool` and `xcrun notarytool`, and edits to the check's files. A forced `git worktree remove` doesn't ask either: `guard-bash` refuses one that would lose commits no remote has, unless each is in a merged PR. Local branch deletes, `reset --hard`, amends and a plain `git worktree remove` don't ask, since a session cleans up its own branch and worktree once its PR has merged (`worktrees-branches-prs.md`, "A session cleans up after itself"). The ask on `set-url` can't stop a push to a raw URL, which needs no remote; it stays so a remote isn't quietly repointed. `install.sh` takes the retired asks out of `settings.json`. Repo changes to `tools/claude/` do nothing until Alex installs them, and the install's diff is his review.
+**What a session can't change:** `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` are read-only in the sandbox in every checkout and worktree (`~/Development/**/…` in `denyWrite`), and editing them asks Alex, so a session can't loosen the checks it's held to. A main checkout's `tools/github/` can't be edited (`~/Development/*/…` in `deny` and `denyWrite`); a worktree's lands only by a reviewed PR. The hooks in `~/.claude/hooks/` can't be edited at all, and neither can a main checkout's `.claude/hooks/`, `.claude/settings.json`, `.mcp.json` or `tools/claude/hooks/` (`~/Development/*/…` in the fragment's `deny` and `denyWrite`). `tools/claude/hooks/` matters in forge, whose `.claude/hooks/` links into it, and `settings.json` once it registers the hooks. A worktree's can, so a session can bring its copies in step there; Claude Code still guards its own folder's `.claude/hooks/` and `.claude/skills/`. The fragment runs `git fetch`, `pull`, `push`, `ls-remote`, `worktree` and `remote`, and `git -C <path> fetch`, `ls-remote` and `worktree`, outside the sandbox (`excludedCommands`), where `guard-bash` still checks them; other git commands stay inside it. `guard-bash` refuses `git config` writes and `git -c` outside a short list of keys, and `GIT_*` variables, with or without the sandbox. The fragment's deny rules refuse scripts run from temp folders, a shell plus a path, a bare `git push`, pushes to `claude/`, a mirror push, and `git clone -c`/`--template` ("Where each guard lives"). The fragment asks before force pushes (`-f`, `--force`, `+refspec`), remote branch deletes (`--delete`; GitHub's ruleset keeps `main` from being deleted however it's spelled), `git remote remove` and `set-url`, `git clean`, `avrdude`, `xcrun altool` and `xcrun notarytool`, and edits to the check's files. A forced `git worktree remove` doesn't ask either: `guard-bash` refuses one that would lose commits no remote has, unless each is in a merged PR. Local branch deletes, `reset --hard`, amends and a plain `git worktree remove` don't ask, since a session cleans up its own branch and worktree once its PR has merged (`worktrees-branches-prs.md`, "A session cleans up after itself"). The ask on `set-url` can't stop a push to a raw URL, which needs no remote; it stays so a remote isn't quietly repointed. `install.sh` takes the retired asks out of `settings.json`. Repo changes to `tools/claude/` do nothing until Alex installs them, and the install's diff is his review.
 
 **What only Alex approves:** the `skip-snapshots` label. On a forge-ios pull request it makes CI run the `Unit` plan instead of the full snapshot matrix (from Baseline: checks, forge-ios#235). A session adds it only with his OK, asked through the director; no setting stops it.
 
@@ -163,10 +150,53 @@ Every session has a role (`rules/coordinating-sessions.md`, "Roles"). The kit ma
    ```bash
    cd ~/Development/forge && git pull && ./tools/claude/install.sh
    ```
-   It shows a diff of every file that changes and asks; backs up what it replaces to `~/.claude/backups/<time>/`; copies the hooks, rules, agents and skills; merges the settings fragment, keeping every entry of his own (arrays become a union, and the fragment owns only the hook events it defines); restores the backup if the result doesn't parse; and turns on `core.hooksPath` in every Forge repo beside forge. Then `/hooks` in Claude Code lists the four hooks.
-5. **Copy it out** when `check.sh`, a rule, an agent, a hook or a kit skill changed: `./tools/claude/sync-check.sh` writes every repo's `scripts/check.sh` and `.claude/` copies (`--to <folder>` for one checkout or worktree; `--no-check-script` for a repo without the repo check), from a terminal, since the sandbox can't write them. Commit each repo's copies in that repo.
+   It shows a diff of every file that changes and asks; backs up what it replaces to `~/.claude/backups/<time>/`; until the switch-over, copies the hooks, rules, agents and skills; merges the settings fragment, keeping every entry of his own (arrays become a union, and the fragment owns only the hook events it defines); restores the backup if the result doesn't parse; and turns on `core.hooksPath` in every Forge repo beside forge. Then `/hooks` in Claude Code lists the four hooks.
+5. **Copy it out** when `check.sh`, a rule, an agent, a hook, a kit skill or `settings-hooks.json` changed: `./tools/claude/sync-check.sh` writes every repo's `scripts/check.sh` and `.claude/` copies, and the hooks block of each `.claude/settings.json` that has one (`--to <folder>` for one checkout or worktree; `--no-check-script` for a repo without the repo check; `--hooks` to add a missing block), from a terminal, since the sandbox can't write them. Commit each repo's copies in that repo.
 
-**Drift:** `./tools/claude/install.sh --check` changes nothing. It names any installed file that differs, any fragment entry missing from the settings, any retired entry still in them (`retired`, one per line), any repo without `core.hooksPath`, and any repo whose `scripts/check.sh` differs from the source, and exits 1. The director runs it at kickoff, and `session-start` warns about the same drift in every session. `./tools/claude/sync-check.sh --check` does the same for the repos' `.claude/` copies.
+**Drift:** `./tools/claude/install.sh --check` changes nothing. It names any installed file that differs, any fragment entry missing from the settings, any retired entry still in them (`retired`, one per line), any repo without `core.hooksPath`, and any repo whose `scripts/check.sh` differs from the source, and exits 1. The director runs it at kickoff. `./tools/claude/sync-check.sh --check` does the same for the repos' `.claude/` copies, and `session-start` warns in every session whose main checkout's copies differ from forge's `origin/main`.
+
+## The switch-over
+Step 6 of the repo-first config ([h3ckman/forge-ios#297](https://github.com/h3ckman/forge-ios/issues/297)): each session loads the kit once, from the repo, instead of from both the repo and `~/.claude`. Alex runs it once, from a terminal, after [h3ckman/forge#185](https://github.com/h3ckman/forge/issues/185) merges.
+
+**What it changes:**
+- **Six repos register the hooks:** forge, forge-ios, forge-android, SlicerKit, ViewportKit and forge-business each get the `hooks` block of [`settings-hooks.json`](../../tools/claude/settings-hooks.json) in their `.claude/settings.json`, and the rest of the file stays. The block is the fragment's four hooks, each run from `"$CLAUDE_PROJECT_DIR/.claude/hooks/…"`; `test.sh` fails if the two differ. Desktop worktree sessions read hooks from the main checkout, where `$CLAUDE_PROJECT_DIR` points ([worktrees](https://code.claude.com/docs/en/worktrees), "What worktrees share with the main checkout"), so the hooks run from the main checkout's copies, which no session can edit. Claude Code runs a project's hooks only in a folder it trusts; Alex's repos are.
+- **forge** gets a `.claude/settings.json` of its own, holding only the block. Its `.claude/hooks/`, `rules/`, `agents/` and kit skills stay links into `tools/claude/`: the hooks run the source, and the rules load as project rules because the links point inside the repo ([memory](https://code.claude.com/docs/en/memory), "Share rules across projects with symlinks").
+- **OrcaCore** has no copies, so its sessions run without the kit's hooks and rules. The fragment's permissions and sandbox still hold there, as in any folder.
+- **`~/.claude` loses the kit:** `install.sh --switch-over` removes the five hooks in `~/.claude/hooks/`, the four shared rules in `~/.claude/rules/`, the five role agents, the three kit skills, and the fragment's four hooks from `settings.json`. It backs them up first, to `~/.claude/backups/<time>-switch-over/`, and leaves every personal rule, skill, hook and setting. It refuses while a repo beside forge lacks the block; `--dry-run` shows what it would do.
+- **Afterwards:** forge's `.claude/settings.json` registers the hooks, so `install.sh` merges only the fragment's permissions and sandbox. `install.sh --check` names any kit file or hook left in `~/.claude`, and any repo whose settings lack the block. `sync-check.sh` keeps each block in step with the other copies, and `session-start` warns when a main checkout's block differs.
+
+**Steps, in order:**
+1. Install this version, so `~/.claude/settings.json` has the current fragment (the stopgap rules on `main` retired, main checkouts' `.claude/settings.json` protected):
+   ```bash
+   cd ~/Development/forge && git pull --ff-only && ./tools/claude/install.sh
+   ```
+2. Land the block, with the kit's other copies, by one PR in each of the six repos. The director starts a session per repo, and Alex runs this in each one's worktree, from a terminal (the sandbox can't write `.claude/hooks/` or `skills/`):
+   ```bash
+   ~/Development/forge/tools/claude/sync-check.sh --hooks --to <the session's worktree>
+   ```
+   The session reviews `git diff`, commits `.claude/` (and `scripts/check.sh` if it changed) with `Refs h3ckman/forge#185`, and opens its PR with a release note. From the first merge, sessions in that repo run each hook twice (once from `~/.claude`, once from the repo), so steps 3 and 4 follow the last merge closely.
+3. Pull each main checkout, then check that every `.claude/settings.json hooks` line says `same`:
+   ```bash
+   for r in forge forge-ios forge-android SlicerKit ViewportKit forge-business; do git -C ~/Development/$r pull --ff-only; done
+   ```
+   ```bash
+   ~/Development/forge/tools/claude/sync-check.sh --check
+   ```
+4. See what the switch-over removes, then run it:
+   ```bash
+   ~/Development/forge/tools/claude/install.sh --switch-over --dry-run
+   ```
+   ```bash
+   ~/Development/forge/tools/claude/install.sh --switch-over
+   ```
+5. Check: in a new session, `/hooks` lists each of the four hooks once, from project settings; `get_usage`'s "Memory files" falls by the four rules; `~/Development/forge/tools/claude/install.sh --check` says everything matches.
+6. Update what still speaks of the `~/.claude` copies: forge's `CLAUDE.md` and `AGENTS.md`, D-64, and the instruction files listed on h3ckman/forge#185.
+
+**To undo it,** copy the backup back, with the command the switch-over prints:
+```bash
+cp -Rp ~/.claude/backups/<time>-switch-over/. ~/.claude/
+```
+Each hook then runs twice until the repos' blocks are reverted by PR; once forge's is, `install.sh` installs the copies again.
 
 ## Personal and machine-specific parts
 forge is public, so the settings fragment holds only the hook-related entries; Alex's full `settings.json` (certificates, cloud config, temp folders) stays on his Mac. Some of what's here is specific to his setup:
