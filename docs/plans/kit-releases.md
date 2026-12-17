@@ -15,7 +15,7 @@
    Install it on only these repositories: forge, forge-ios, forge-android, SlicerKit, ViewportKit, forge-business.
 2. **Its key in forge:** generate a private key on the App's page; in forge, add the variable `KIT_APP_ID` and the secret `KIT_APP_PRIVATE_KEY` (Settings › Secrets and variables › Actions). Nothing goes in the other repos.
 3. **Nothing else on GitHub:** the App pushes only `kit/…` branches, which no ruleset covers, and its PRs pass the required checks like anyone's ("Bot PRs pass" the release-note check). Auto-merge is already on in every repo.
-4. **After the first release** (step 8): `~/Development/forge/tools/claude/install.sh --release kit-v1.0.0`, then the switch-over's last steps ([`guides/claude-config.md`](../guides/claude-config.md), "The switch-over").
+4. **After the first release** (step 8): `~/Development/forge/tools/claude/install.sh --release kit-v1.0.0`, which installs `guard-bash` in `~/.claude/hooks/`, then D-65's one-time registration (`install.sh --managed`, with sudo) and the switch-over's last steps ([`guides/claude-config.md`](../guides/claude-config.md), "The switch-over").
 
 ## Steps, in order
 | # | Step | Issue | State |
@@ -23,11 +23,11 @@
 | 1 | Alex picks an option in D-66 | forge#220 | not started |
 | 2 | The release's contents: `tools/claude/CHANGELOG.md`; `sync-check.sh` also copies `tools/docs/check.py` and `checks/` to `scripts/docs-check/`, writes `.claude/kit.json`, and treats forge like the other repos (copies, not links); `test.sh` cases | forge#220 | not started |
 | 3 | Reading the pin: `check.sh` runs `scripts/docs-check/` (then forge's `tools/docs/`, then nothing; no sibling fallback) and a new `kit` check; `session-start` compares with `kit.json`, not forge's `origin/main`; `install.sh --release <tag>` and a `--check` that compares with the recorded tag. Check whether the App can list rulesets with Metadata read | forge#220 | not started |
-| 4 | The crossing guard: `guard-bash` refuses a sandboxed `git switch`, `checkout`, `merge`, `rebase` or `reset` whose target changes protected kit files, with the fix "re-run with the sandbox off", agreed with Architect · Guards (forge#217). Check that the hook's input shows `dangerouslyDisableSandbox` | forge#217, forge#220 | not started |
+| 4 | The crossing guard, as D-66 specifies it, in the one `guard-bash` script D-65 builds (its generic and Forge sections), by whoever builds that script. Check in a test that the hook's input carries `tool_input.dangerouslyDisableSandbox` | forge#217, forge#220 | not started |
 | 5 | The Kit release workflow (below) | forge#220 | not started |
 | 6 | Docs: `guides/claude-config.md` ("Copy it out" and "Drift" become "Releases"), `guides/releases.md` (forge's row), D-64's update line, `tools/claude/README.md`, the rules' lines on syncs and protected crossings | forge#220 | not started |
 | 7 | Alex creates the App and its key ("What Alex creates", 1 to 3) | forge#220 | not started |
-| 8 | `kit-v1.0.0`, cut once D-65 is picked, so the first release also lands the switch-over's hooks blocks (replacing its step 2's six hand PRs) | forge#185, forge#220 | not started |
+| 8 | `kit-v1.0.0`, cut once D-65 is picked, so the first release also lands the switch-over's hooks blocks without `guard-bash` (D-65: the repos stop registering and carrying it), replacing the switch-over's six hand PRs | forge#185, forge#220 | not started |
 | 9 | One hand PR per repo: its docs-check workflow runs `scripts/check.sh --only docs,kit` on Linux instead of forge's workflow `@main` (the App can't edit workflows). After step 8, so the vendored check exists | each repo | not started |
 | 10 | The freeze starts: a dated note on forge#220 and forge#185 | forge#220 | not started |
 
