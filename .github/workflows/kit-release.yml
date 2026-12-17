@@ -49,7 +49,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      targets: ${{ steps.targets.outputs.targets }}
+      results: ${{ steps.check-targets.outputs.results }}
       notes: ${{ steps.notes.outputs.notes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,25 +100,40 @@ jobs:
           GH_TOKEN: ${{ github.token }}   # the public repos' branches and rulesets
         run: echo "targets=$(tools/claude/sync-check.sh --targets)" >> "$GITHUB_OUTPUT"
 
+      # Target code runs only here, in a job with no secrets. This step proves it: it fails if a
+      # token is in its environment or in any git config it can read.
       - name: Sync and check each target
+        id: check-targets
         env:
           TARGETS: ${{ steps.targets.outputs.targets }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          { echo "## What a release does"; echo; echo "| Repo | Branch | Change | Docs and kit checks |"; echo "|---|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
-          failed=0
+          no_token() {  # no_token [git -C <dir>]: nothing that could carry a token
+            if grep -qE '^(GH_TOKEN|GITHUB_TOKEN)=|=gh[opsu]_[A-Za-z0-9]' < <(env); then echo "::error::A token is in the environment."; exit 1; fi
+            if git config --global --get-regexp 'credential|extraheader'; then echo "::error::git's global config holds credentials."; exit 1; fi
+            if "$@" config --local --get-regexp 'credential|extraheader'; then echo "::error::A checkout's git config holds credentials."; exit 1; fi
+          }
+          no_token git
+          { echo "## What a release does"; echo; echo "| Repo | Branch | Checked at | Change | Docs and kit checks |"; echo "|---|---|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+          results="[]"
           while read -r repo branch; do
             dir="$RUNNER_TEMP/targets/$repo/$branch"
             git clone --quiet --depth 1 --branch "$branch" "https://github.com/h3ckman/$repo.git" "$dir"
+            no_token git -C "$dir"
+            sha=$(git -C "$dir" rev-parse HEAD)
             tools/claude/sync-check.sh --hooks --version "$VERSION" --to "$dir" > /dev/null
-            if [ -z "$(git -C "$dir" status --porcelain)" ]; then change="none: no PR"; else change="a PR into $branch"; fi
-            if (cd "$dir" && scripts/check.sh --only docs,kit --all); then result=pass; else result="**fail**"; failed=1; fi
-            echo "| $repo | $branch | $change | $result |" >> "$GITHUB_STEP_SUMMARY"
+            if [ -z "$(git -C "$dir" status --porcelain)" ]; then change="none"; else change="pr"; fi
+            if (cd "$dir" && scripts/check.sh --only docs,kit --all); then result=pass; else result=fail; fi
+            results=$(jq -c --arg r "$repo" --arg b "$branch" --arg s "$sha" --arg c "$change" --arg x "$result" \
+              '. + [{repo: $r, branch: $b, sha: $s, change: $c, result: $x}]' <<<"$results")
+            echo "| $repo | $branch | \`${sha:0:12}\` | $([ "$change" = pr ] && echo "a PR into $branch" || echo "none: no PR") | $result |" >> "$GITHUB_STEP_SUMMARY"
           done < <(jq -r '.[] | "\(.repo) \(.branch)"' <<<"$TARGETS")
+          echo "results=$results" >> "$GITHUB_OUTPUT"
           if [ "$DRY_RUN" = true ]; then
-            { echo; echo "Dry run: nothing was tagged, pushed or opened. A release would also tag kit-v$VERSION, move kit-v${VERSION%%.*}, publish the release, and merge each PR once its checks pass."; } >> "$GITHUB_STEP_SUMMARY"
+            { echo; echo "Dry run: nothing was tagged, pushed or opened. A release would also tag kit-v$VERSION, move kit-v${VERSION%%.*}, publish the release, open each PR on the commit checked here, and merge it once its checks pass."; } >> "$GITHUB_STEP_SUMMARY"
+            # A real run opens a failing target's PR and leaves it open; a dry run just fails.
+            if jq -e 'any(.[]; .result == "fail")' <<<"$results" > /dev/null; then exit 1; fi
           fi
-          exit $failed
 
   release:
     name: Release and sync
@@ -130,7 +145,7 @@ jobs:
     timeout-minutes: 120
     permissions: {}   # the App's token does the reading and writing
     env:
-      TARGETS: ${{ needs.check.outputs.targets }}
+      RESULTS: ${{ needs.check.outputs.results }}
       NOTES: ${{ needs.check.outputs.notes }}
     steps:
       # Checks, statuses and actions are read so gh can watch each PR's checks.
@@ -148,8 +163,8 @@ jobs:
           permission-statuses: read
           permission-actions: read
 
-      # No token is stored in the checkout: pushes go through gh's helper, which has one only in
-      # the steps that set GH_TOKEN.
+      # Target code never runs where the App token is: this job runs only forge's own files, at
+      # the run's commit. Git gets credentials per push, from gh and that step's GH_TOKEN.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -163,7 +178,6 @@ jobs:
           id=$(gh api "/users/${SLUG}[bot]" --jq .id)
           git config --global user.name "${SLUG}[bot]"
           git config --global user.email "$id+${SLUG}[bot]@users.noreply.github.com"
-          gh auth setup-git
 
       # A re-run after a failure keeps the tag and release it already made.
       - name: Tag and publish the release
@@ -173,8 +187,9 @@ jobs:
           tag="kit-v$VERSION" major="kit-v${VERSION%%.*}"
           git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git tag -a "$tag" -m "Kit $VERSION" "$GITHUB_SHA"
           git tag -f -a "$major" -m "Kit $VERSION" "$GITHUB_SHA"
-          git push origin "refs/tags/$tag"
-          git push --force origin "refs/tags/$major"   # callers pin release-note.yml@kit-v<major>
+          push() { git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push "$@"; }
+          push "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$tag"
+          push --force "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$major"   # callers pin release-note.yml@kit-v<major>
           printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
           gh release view "$tag" > /dev/null 2>&1 || gh release create "$tag" --verify-tag --title "Kit $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
 
@@ -183,24 +198,26 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          push() { git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"; }
           { echo "## Kit $VERSION: pull requests"; echo; echo "| Repo | Branch | PR | Docs and kit checks |"; echo "|---|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
-          while read -r repo branch; do
+          while read -r repo branch sha change result; do
+            [ "$change" = pr ] || { echo "| $repo | $branch | none: no change | |" >> "$GITHUB_STEP_SUMMARY"; continue; }
             dir="$RUNNER_TEMP/targets/$repo/$branch" head="kit/$VERSION/$branch"
+            # The PR goes on exactly the commit the check job checked, or not at all.
             git clone --quiet --depth 1 --branch "$branch" "https://github.com/h3ckman/$repo.git" "$dir"
-            tools/claude/sync-check.sh --hooks --version "$VERSION" --to "$dir" > /dev/null
-            if [ -z "$(git -C "$dir" status --porcelain)" ]; then
-              echo "| $repo | $branch | none: no change | |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$(git -C "$dir" rev-parse HEAD)" != "$sha" ]; then
+              echo "$repo $branch - $sha moved" >> "$RUNNER_TEMP/prs"
+              echo "| $repo | $branch | none: moved since the check | |" >> "$GITHUB_STEP_SUMMARY"
               continue
             fi
-            # The check sources the target's own scripts/check.repo.sh: it runs without the App's token.
-            if (cd "$dir" && env -u GH_TOKEN -u GITHUB_TOKEN scripts/check.sh --only docs,kit --all); then result=pass; else result=fail; fi
+            tools/claude/sync-check.sh --hooks --version "$VERSION" --to "$dir" > /dev/null
             git -C "$dir" switch --quiet -c "$head"
             git -C "$dir" add -A
-            git -C "$dir" commit --quiet -m "Kit $VERSION" -m "From https://github.com/h3ckman/forge/releases/tag/kit-v$VERSION" -m "Refs h3ckman/forge#$ISSUE"
+            git -C "$dir" commit --quiet --no-verify -m "Kit $VERSION" -m "From https://github.com/h3ckman/forge/releases/tag/kit-v$VERSION" -m "Refs h3ckman/forge#$ISSUE"
             # Its own branch per version and target, so a re-run updates the same PR.
-            git -C "$dir" push --quiet --force origin "HEAD:refs/heads/$head"
+            push -C "$dir" push --quiet --force origin "HEAD:refs/heads/$head"
             cat > "$RUNNER_TEMP/body.md" <<EOF
-          Kit $VERSION, from [kit-v$VERSION](https://github.com/h3ckman/forge/releases/tag/kit-v$VERSION), written by the [Kit release workflow]($RUN_URL). Its docs and kit checks: $result.
+          Kit $VERSION, from [kit-v$VERSION](https://github.com/h3ckman/forge/releases/tag/kit-v$VERSION), written by the [Kit release workflow]($RUN_URL) on $branch at $sha. Its docs and kit checks: $result.
 
           Refs h3ckman/forge#$ISSUE
 
@@ -218,7 +235,7 @@ jobs:
             fi
             echo "$repo $branch $number $(git -C "$dir" rev-parse HEAD) $result" >> "$RUNNER_TEMP/prs"
             echo "| $repo | $branch | #$number | $result |" >> "$GITHUB_STEP_SUMMARY"
-          done < <(jq -r '.[] | "\(.repo) \(.branch)"' <<<"$TARGETS")
+          done < <(jq -r '.[] | "\(.repo) \(.branch) \(.sha) \(.change) \(.result)"' <<<"$RESULTS")
 
       # An App token lasts an hour, and the PRs' checks can take longer.
       - name: Get a fresh token for the merges
@@ -246,7 +263,9 @@ jobs:
           failed=0
           while read -r repo branch number sha result; do
             outcome="merged"
-            if [ "$result" != pass ]; then
+            if [ "$result" = moved ]; then
+              outcome="**left open**: $branch moved since the check; re-run"
+            elif [ "$result" != pass ]; then
               outcome="**left open**: the docs or kit check failed"
             else
               for _ in $(seq 30); do
@@ -260,6 +279,6 @@ jobs:
               fi
             fi
             [ "$outcome" = merged ] || failed=1
-            echo "| $repo | $branch | h3ckman/$repo#$number | $outcome |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| $repo | $branch | $([ "$number" = - ] && echo none || echo "h3ckman/$repo#$number") | $outcome |" >> "$GITHUB_STEP_SUMMARY"
           done < "$RUNNER_TEMP/prs"
           exit $failed

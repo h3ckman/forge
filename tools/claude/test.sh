@@ -1536,6 +1536,24 @@ if out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>&1); then fail "sync-check: 
 touch "$tg/fail"
 if out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>&1); then fail "sync-check: --targets passed when GitHub didn't answer"; else pass "sync-check: --targets fails when GitHub doesn't answer"; fi
 
+echo "== kit-release.yml: target code never runs where the App token is"
+wf="$here/../../.github/workflows/kit-release.yml"
+release_job=$(sed -n '/^  release:/,$p' "$wf")
+check_job=$(sed -n '/^  check:/,/^  release:/p' "$wf")
+if [ -n "$release_job" ] && ! grep -qE 'scripts/check(\.repo)?\.sh|setup-git' <<<"$release_job" \
+   && [ "$(grep -c 'persist-credentials: false' "$wf")" = "$(grep -c 'uses: actions/checkout@' "$wf")" ] \
+   && ! grep -qE 'secrets\.[A-Z_]' <<<"$check_job" && grep -q 'no_token git -C "$dir"' <<<"$check_job" \
+   && grep -q 'scripts/check.sh --only docs,kit --all' <<<"$check_job"; then
+  pass "kit-release.yml: targets are checked only in the secret-free job, which proves it holds no token; the release job runs no target script and sets up no job-wide git credentials"
+else
+  fail "kit-release.yml: target code could run where the App token is"
+fi
+if grep -q 'moved since the check' <<<"$release_job" && grep -q 'sha: \$s' <<<"$check_job"; then
+  pass "kit-release.yml: the release builds each PR on the commit the check job checked, or leaves the target out"
+else
+  fail "kit-release.yml: the release doesn't pin each target to its checked commit"
+fi
+
 echo "== check.sh: the docs check from the pin, and the kit check"
 # A repo laid out with docs reads its docs check from the kit release; without one it fails,
 # naming the fix, and never falls back to a forge beside it (D-66).
