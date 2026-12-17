@@ -58,9 +58,12 @@ if [ -n "$cwd" ]; then cd "$cwd" 2>/dev/null || true; fi
 # gh, track.py, and git commit, log, show, tag and the like) has each quoted piece that holds a
 # space or a shell metacharacter replaced by _, and its heredoc body dropped. Text that runs keeps
 # being checked: such a command piped into anything but a plain filter, a double-quoted piece or
-# an unquoted heredoc holding $( or a backtick, and $(...), backticks and <(...) themselves. A
-# line that runs a shell, eval, xargs, sudo, a file by path or a command named by a variable or
-# substitution is read the old way throughout, and so is a line the tokenizer can't parse.
+# an unquoted heredoc holding $( or a backtick, $(...), ${...}, backticks and <(...) themselves,
+# and any quoted piece holding a quote, $(, ${ or a backtick. A line that runs a shell, eval,
+# xargs, sudo, source, a file by path or a command named by a variable or substitution, or that
+# defines a function or an alias or sets PATH, is read the old way throughout, and so is a line
+# the tokenizer can't parse. A comment's quotes open nothing, as in the shell, but its text is
+# still checked.
 read -r -d '' scrub_pl <<'PERL' || true
 use strict; use warnings;
 my $s = do { local $/; <STDIN> }; $s = '' unless defined $s;
@@ -140,7 +143,10 @@ eval {
     if (($c eq '$' || $c eq '<' || $c eq '>') && $d eq '(') { my $j = paren_end($i + 1); addseg('x', substr($s, $i, $j - $i + 1)); $i = $j + 1; next; }
     if ($c eq '$' && $d eq '{') { my $j = brace_end($i + 1); addseg('x', substr($s, $i, $j - $i + 1)); $i = $j + 1; next; }
     if ($c eq '`') { my $j = tick_end($i); addseg('x', substr($s, $i, $j - $i + 1)); $i = $j + 1; next; }
-    if ($c eq '#' && !defined $word) { $i++ while $i < $n && substr($s, $i, 1) ne "\n"; next; }
+    if ($c eq '#' && !defined $word) {  # a comment: its quotes open nothing, its text stays checked
+      my $j = index($s, "\n", $i); $j = $n if $j < 0;
+      addseg('x', substr($s, $i, $j - $i)); endword(); $i = $j; next;
+    }
     if ($c eq ' ' || $c eq "\t") { endword(); $i++; next; }
     if ($c eq "\n") {
       sep("\n"); $i++;
