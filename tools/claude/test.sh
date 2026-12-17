@@ -492,8 +492,8 @@ else
 fi
 if [ "$(git -C "$tmp/repos/SlicerKit" config core.hooksPath)" = .githooks ]; then pass "install: turns on git hooks beside forge"; else fail "install: core.hooksPath not set"; fi
 if out=$(env "${install_env[@]}" "$install" --check); then pass "install --check: matches after the install"; else fail "install --check: $out"; fi
-# Settings shaped like the ones in use: git runs outside the sandbox (git *), hooks and .mcp.json
-# are protected in main checkouts only, one skip-snapshots ask, git config always asks,
+# Settings shaped like Alex's of 2026-12-16: only git fetch, pull, push, ls-remote, worktree and
+# remote run outside the sandbox, hooks and .mcp.json are protected in main checkouts only, one skip-snapshots ask, git config always asks,
 # tools/github protected, and entries of their own. The fragment adds nothing to them, so the
 # install neither re-blocks worktrees nor re-adds old asks.
 cp -R "$inst" "$tmp/inst-shape"
@@ -512,13 +512,14 @@ jq --slurpfile f "$here/settings-fragment.json" '{
                              "~/Development/**/.githooks", "~/Development/**/scripts/check.sh",
                              "~/Development/**/scripts/check.repo.sh", "~/Development/*/tools/github",
                              "~/Development/*/tools/claude/hooks"]},
-    excludedCommands: ["git *", "gh *", "xcodebuild *"]
+    excludedCommands: ["git fetch *", "git pull *", "git push *", "git ls-remote *", "git worktree *",
+                       "git remote *", "gh *", "xcodebuild *"]
   }
 }' -n > "$tmp/inst-shape/settings.json"
 if out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check) \
    && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes) \
    && grep -q 'already matches' <<<"$out"; then
-  pass "install: settings shaped like the ones in use already match the fragment"
+  pass "install: settings shaped like Alex's (2026-12-16) already match the fragment: install adds nothing"
 else
   fail "install: settings shaped like the ones in use: $out"
 fi

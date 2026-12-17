@@ -79,7 +79,12 @@
       ]
     },
     "excludedCommands": [
-      "git *"
+      "git fetch *",
+      "git pull *",
+      "git push *",
+      "git ls-remote *",
+      "git worktree *",
+      "git remote *"
     ]
   }
 }
