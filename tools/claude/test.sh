@@ -184,36 +184,50 @@ said=$(sed -n 's/^# Turns \([a-z]*\) mistakes.*/\1/p' "$guard")
 listed=$(grep -cE '^#   [0-9]+\. ' "$guard")
 case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; *) n=0 ;; esac
 if [ "$n" = "$listed" ]; then pass "guard-bash: the header says $said checks and lists $listed"; else fail "guard-bash: the header says '$said' but lists $listed"; fi
-# Quoted text is one word, not a command: a ; GIT_X= inside it is no assignment.
-expect allow "$guard" "$tmp/repo" 'git commit -m "fix it; GIT_PAGER=cat was the cause"'
-expect allow "$guard" "$tmp/repo" "echo 'a && GIT_CONFIG_COUNT=1 git log'"
+# Checks 7 and 8 read the command with every quote and backslash deleted: nothing quoted hides.
+# The accepted cost: a quoted mention is refused too (reword it, or commit from a file with -F).
+expect deny  "$guard" "$tmp/repo" 'git commit -m "fix it; GIT_PAGER=cat was the cause"' 'git commit -F <file>'
+expect deny  "$guard" "$tmp/repo" "echo 'a && GIT_CONFIG_COUNT=1 git log'"
+expect deny  "$guard" "$tmp/repo" 'git log -S "a; GIT_PAGER=x" --oneline'
 expect deny  "$guard" "$tmp/repo" 'git commit -m "a; b" && GIT_PAGER=cat git log'
-# env options that take a value are skipped with it.
+expect allow "$guard" "$tmp/repo" 'echo "git" is a word'
+expect allow "$guard" "$tmp/repo" 'bash -c "git status; git log -1"'
+# env options that take a value are skipped with it; -S runs the rest, which is checked.
 expect deny  "$guard" "$tmp/repo" 'env -u FOO GIT_PAGER=cat git log'
 expect deny  "$guard" "$tmp/repo" 'env -C /tmp GIT_SSH_COMMAND=x git fetch'
 expect deny  "$guard" "$tmp/repo" 'env -i -u HOME GIT_CONFIG_COUNT=1 git status'
 expect deny  "$guard" "$tmp/repo" 'env -u FOO git -c core.pager=cat log'
-# A quoted git is git.
+expect deny  "$guard" "$tmp/repo" "env -S 'GIT_PAGER=./x git log'"
+# A quoted git, a quoted -c, or quotes and backslashes inside a word.
 expect deny  "$guard" "$tmp/repo" '"git" -c core.pager=cat log' '-c or --config-env'
 expect deny  "$guard" "$tmp/repo" "'git' -c core.pager=cat log"
+expect deny  "$guard" "$tmp/repo" "g'it' -c core.pager=cat log"
+expect deny  "$guard" "$tmp/repo" "git '-c' core.pager=cat log"
 expect deny  "$guard" "$tmp/repo" '"/usr/bin/git" --no-pager -c a=b log'
 expect deny  "$guard" "$tmp/repo" 'GIT_PAGER=cat "git" log'
-expect allow "$guard" "$tmp/repo" 'echo "git" is a word'
-# Quoted code another shell runs is checked as a command line of its own.
+expect deny  "$guard" "$tmp/repo" 'git "-c" core.pager=./x log'
+expect deny  "$guard" "$tmp/repo" 'g"it" -c core.pager=./x log'
+expect deny  "$guard" "$tmp/repo" 'G\IT_PAGER=cat git log'
+# The body of bash, sh, zsh, dash or ksh -c, and eval's argument (Reviewer · Conventions).
 expect deny  "$guard" "$tmp/repo" 'bash -c "cd x; GIT_SSH_COMMAND=y git fetch"'
 expect deny  "$guard" "$tmp/repo" "sh -c 'cd x; git --no-pager -c core.pager=./x log'"
 expect deny  "$guard" "$tmp/repo" 'eval "cd x; GIT_PAGER=./x git log"'
 expect deny  "$guard" "$tmp/repo" 'zsh -c "git status && GIT_EXTERNAL_DIFF=./x git diff"'
 expect deny  "$guard" "$tmp/repo" "dash -c 'GIT_CONFIG_COUNT=1 git status'"
-expect deny  "$guard" "$tmp/repo" "env -S 'GIT_PAGER=./x git log'"
 expect deny  "$guard" "$tmp/repo" '/bin/bash -lc "git -c core.fsmonitor=./x status"'
-expect allow "$guard" "$tmp/repo" 'bash -c "git status; git log -1"'
-expect allow "$guard" "$tmp/repo" 'git log -S "a; GIT_PAGER=x" --oneline'
-# Quotes inside a word are removed before checking.
-expect deny  "$guard" "$tmp/repo" 'git "-c" core.pager=./x log'
-expect deny  "$guard" "$tmp/repo" 'g"it" -c core.pager=./x log'
-expect deny  "$guard" "$tmp/repo" "gi't' --no-pager -c a=b log"
-expect deny  "$guard" "$tmp/repo" 'GIT_PAGER="cat" g"it" log'
+# A stray quote or escaped quote can't pair with a later one (Reviewer · Agent docs).
+expect deny  "$guard" "$tmp/repo" "echo 'a\"b' && GIT_PAGER=cat git log --format=\"%h\""
+expect deny  "$guard" "$tmp/repo" 'echo \" ; GIT_PAGER=cat git log "x"'
+expect deny  "$guard" "$tmp/repo" "grep -n 'say \"' f; git -c core.pager=cat log --format=\"%h\""
+expect deny  "$guard" "$tmp/repo" 'echo \" ; git --no-pager -c core.pager=cat log "x"'
+# Quoted assignments, and export, declare, typeset or local -x, set the variable (the Verifier).
+expect deny  "$guard" "$tmp/repo" 'env "GIT_PAGER=cat" git log'
+expect deny  "$guard" "$tmp/repo" "env 'GIT_SSH_COMMAND=x' git fetch"
+expect deny  "$guard" "$tmp/repo" 'export "GIT_PAGER=cat"'
+expect deny  "$guard" "$tmp/repo" 'declare -x GIT_PAGER=cat'
+expect deny  "$guard" "$tmp/repo" 'typeset -x GIT_SSH_COMMAND=x'
+expect deny  "$guard" "$tmp/repo" 'f() { local -x GIT_PAGER=cat; }'
+expect allow "$guard" "$tmp/repo" 'export LANG=C'
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"

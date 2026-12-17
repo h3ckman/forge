@@ -136,40 +136,35 @@ if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)
 fi
 
 # 7. A GIT_* assignment where the shell takes it as one: at the start of a command (after
-#    ; & | ( && || or a newline), after env and its options, after export, or after other
-#    assignments in the same prefix. The same name inside an argument isn't an assignment.
-#    GIT_CONFIG_* is refused on any command line; the other GIT_* names where git runs.
-#    Checks 7 and 8 read each command line the way the shell splits it into words. A quoted
-#    piece with no spaces or shell characters is unquoted, so g"it", "-c" and "git" read as
-#    git and -c. Any other quoted string is data, one word: a grep pattern or a commit message
-#    is never taken as a command. Quoted code that another shell runs is checked as a command
-#    line of its own: the body of bash, sh, zsh, dash or ksh -c, eval's argument, and the
-#    string of env -S.
-normalize() {
-  sed -E -e "s/\"([^\"[:space:];&|()<>\`\$]*)\"/\\1/g" -e "s/'([^'[:space:];&|()<>\`\$]*)'/\\1/g" \
-    -e "s/\"[^\"]*\"/Q/g" -e "s/'[^']*'/Q/g"
-}
-code_bodies() {
-  grep -oE "((^|[^A-Za-z0-9_])(bash|sh|zsh|dash|ksh)([[:space:]]+-[A-Za-z]+)*[[:space:]]+-[A-Za-z]*c[A-Za-z]*|(^|[^A-Za-z0-9_])eval|(^|[^A-Za-z0-9_])env([[:space:]]+[^[:space:]\"']+)*[[:space:]]+(-S|--split-string))[[:space:]=]*(\"[^\"]*\"|'[^']*')" \
-    | sed -E "s/^[^\"']*[\"'](.*)[\"']\$/\\1/"
-}
-lines=$(normalize <<<"$cmd"; code_bodies <<<"$cmd" | normalize)
-# env's options, those that take a value (-u NAME, -C DIR, -S STRING) skipped with it.
-envopts='(([[:space:]]+(-u|-C|-S|--unset|--chdir|--split-string)[[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]*))*'
-assign="(^|[;&|(]|&&|\\|\\|)[[:space:]]*((env|export|eval)${envopts}[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*"
-runs_git='(^|[[:space:];&|(/\\])git([[:space:]]|$)'
+#    ; & | ( && || or a newline), after env and its options, after eval, after bash, sh, zsh,
+#    dash or ksh and their options (a -c body), or after other assignments in the same prefix.
+#    GIT_CONFIG_* is refused on any command line; the other GIT_* names where git runs. A GIT_*
+#    name set with export, or declare, typeset or local -x, is refused on any command line.
+#    Checks 7 and 8 read the command with every quote and backslash deleted, so nothing
+#    quoted is hidden: 'git', g'it', git "-c" and the body of bash -c or eval all show. The
+#    accepted cost: a quoted mention, such as a commit message containing "; GIT_PAGER=", is
+#    refused too; reword it, or commit from a file with git commit -F <file>.
+gcmd=$(tr -d "'\"\\\\" <<<"$cmd")
+# env's options; those that take a value (-u NAME, -C DIR) are skipped with it. -S takes the
+# rest of the line as the command, so what follows it is checked as one.
+envopts='(([[:space:]]+(-u|-C|--unset|--chdir)[[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]*))*'
+setters='(export|declare|typeset|local)([[:space:]]+-[A-Za-z]+)*'
+shells='([^[:space:];&|]*/)?(bash|sh|zsh|dash|ksh)([[:space:]]+-[A-Za-z]+)*'
+boundary='(^|[;&|({`]|&&|\|\||\$\()[[:space:]]*'
+vars='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
+assign="${boundary}((env${envopts}|eval|${setters}|${shells})[[:space:]]+)?${vars}"
+runs_git='(^|[[:space:];&|(/])git([[:space:]]|$)'
+if grep -qE "${assign}GIT_CONFIG[A-Za-z0-9_]*=" <<<"$gcmd" \
+   || grep -qE "${boundary}${setters}[[:space:]]+${vars}GIT_[A-Za-z0-9_]*=" <<<"$gcmd" \
+   || { grep -qE "${assign}GIT_[A-Za-z0-9_]*=" <<<"$gcmd" && grep -qE "$runs_git" <<<"$gcmd"; }; then
+  deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS), and so skip the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
+fi
+
 # 8. git -c or --config-env among git's own options, before the subcommand: the git -c asks
 #    match by prefix, so an option before it (--no-pager, --git-dir=x, -C x) hides it.
 gitopt='(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
-gitc="(^|[;&|(]|&&|\\|\\|)[[:space:]]*((env|command|exec|eval)${envopts}[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*\\\\?([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)"
-while IFS= read -r gcmd; do
-  if grep -qE "${assign}GIT_CONFIG[A-Za-z0-9_]*=" <<<"$gcmd" \
-     || { grep -qE "${assign}GIT_[A-Za-z0-9_]*=" <<<"$gcmd" && grep -qE "$runs_git" <<<"$gcmd"; }; then
-    deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS), and so skip the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex."
-  fi
-  if grep -qE "$gitc" <<<"$gcmd"; then
-    deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, past the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex."
-  fi
-done <<<"$lines"
+if grep -qE "${boundary}((env${envopts}|command|exec|eval|${shells})[[:space:]]+)?${vars}([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)" <<<"$gcmd"; then
+  deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, past the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
+fi
 
 exit 0
