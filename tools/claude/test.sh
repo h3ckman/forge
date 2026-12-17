@@ -199,6 +199,21 @@ expect deny  "$guard" "$tmp/repo" "'git' -c core.pager=cat log"
 expect deny  "$guard" "$tmp/repo" '"/usr/bin/git" --no-pager -c a=b log'
 expect deny  "$guard" "$tmp/repo" 'GIT_PAGER=cat "git" log'
 expect allow "$guard" "$tmp/repo" 'echo "git" is a word'
+# Quoted code another shell runs is checked as a command line of its own.
+expect deny  "$guard" "$tmp/repo" 'bash -c "cd x; GIT_SSH_COMMAND=y git fetch"'
+expect deny  "$guard" "$tmp/repo" "sh -c 'cd x; git --no-pager -c core.pager=./x log'"
+expect deny  "$guard" "$tmp/repo" 'eval "cd x; GIT_PAGER=./x git log"'
+expect deny  "$guard" "$tmp/repo" 'zsh -c "git status && GIT_EXTERNAL_DIFF=./x git diff"'
+expect deny  "$guard" "$tmp/repo" "dash -c 'GIT_CONFIG_COUNT=1 git status'"
+expect deny  "$guard" "$tmp/repo" "env -S 'GIT_PAGER=./x git log'"
+expect deny  "$guard" "$tmp/repo" '/bin/bash -lc "git -c core.fsmonitor=./x status"'
+expect allow "$guard" "$tmp/repo" 'bash -c "git status; git log -1"'
+expect allow "$guard" "$tmp/repo" 'git log -S "a; GIT_PAGER=x" --oneline'
+# Quotes inside a word are removed before checking.
+expect deny  "$guard" "$tmp/repo" 'git "-c" core.pager=./x log'
+expect deny  "$guard" "$tmp/repo" 'g"it" -c core.pager=./x log'
+expect deny  "$guard" "$tmp/repo" "gi't' --no-pager -c a=b log"
+expect deny  "$guard" "$tmp/repo" 'GIT_PAGER="cat" g"it" log'
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
