@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Claude Code PreToolUse hook for Bash (h3ckman/forge#128), installed at
 # ~/.claude/hooks/guard-bash.sh by tools/claude/install.sh.
-# Turns nine mistakes that have happened or that a review found into an instant, explained denial
+# Turns eleven mistakes that have happened or that a review found into an instant, explained denial
 # instead of a permission prompt or a silent failure. Everything else passes through
 # (exit 0 with no output = no decision; normal permission rules still apply).
 #
@@ -24,6 +24,12 @@
 #      git --git-dir=x -c ...): they set config keys for one command, past check 9.
 #   9. git config writes, in any scope, to any key but a short list (user.name, pull.rebase,
 #      branch.<name>.merge...), and git config --edit. Reads pass.
+#   10. git clone -c/--config, and git clone or git init --template: they set keys or install
+#      hooks the command then runs.
+#   11. Force pushes in any spelling: -f, a short cluster with f (-uf), --force (not
+#      --force-with-lease or --force-if-includes), which the fragment's asks can't all match.
+#  Checks 8 to 11 find git wherever it runs: at a command's start, and after if, then, !, time,
+#  nice, nohup, timeout, xargs, find -exec and the like.
 # Tests: tools/claude/test.sh. GUARD_BASH_GH replaces gh there, and GUARD_BASH_GH_TIMEOUT
 # (seconds, default 10) limits it.
 set -u
@@ -201,8 +207,6 @@ gcmd=$(tr -d "'\"\\\\" <<<"$cmd")
 envopts='(([[:space:]]+(-u|-C|--unset|--chdir)[[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]*))*'
 setters='(export|declare|typeset|local)([[:space:]]+-[^[:space:]]*)*'
 shells='([^[:space:];&|]*/)?(bash|sh|zsh|dash|ksh)([[:space:]]+-[^[:space:]]*)*'
-# command and exec with their options; exec -a NAME is skipped with its value.
-runners='(command([[:space:]]+-[^[:space:]]*)*|exec(([[:space:]]+-a[[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]*))*)'
 boundary='(^|[;&|({`]|&&|\|\||\$\()[[:space:]]*'
 vars='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
 assign="${boundary}((env${envopts}|eval|${setters}|${shells})[[:space:]]+)?${vars}"
@@ -213,11 +217,14 @@ if grep -qE "${assign}GIT_CONFIG[A-Za-z0-9_]*=" <<<"$gcmd" \
   deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS), and so get past the git config check. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
 fi
 
-# 8. git -c or --config-env among git's own options, before the subcommand: the git -c asks
-#    match by prefix, so an option before it (--no-pager, --git-dir=x, -C x) hides it.
+# 8. git -c or --config-env among git's own options, before the subcommand, also after other
+#    options (--no-pager, --git-dir=x, -C x). Checks 8 to 11 find git as a word wherever it
+#    runs (gitat), not only at a command's start, so if, then, !, time, nice, nohup, timeout,
+#    xargs and find -exec don't hide it; a quoted mention of the same words is refused too.
 gitopt='(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
-if grep -qE "${boundary}((env${envopts}|${runners}|eval|${shells})[[:space:]]+)?${vars}([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)" <<<"$gcmd"; then
-  deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, which check 9 refuses through git config too. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
+gitat="(^|[[:space:];&|({\`])([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+"
+if grep -qE "${gitat}(-c|--config-env)([[:space:]]|=|\$)" <<<"$gcmd"; then
+  deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, which the git config check refuses too. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
 fi
 
 # 9. git config writes, in any scope, to any key but a short list a session may set: user.name,
@@ -232,10 +239,10 @@ allowed_key() {  # $1 = a config key, lowercased
     || [[ "$1" =~ ^branch\..+\.(remote|merge)$ ]]
 }
 config_refused="Sessions may write only these git config keys: user.name, user.email, pull.rebase, pull.ff, push.default, push.autoSetupRemote, init.defaultBranch, branch.<name>.remote, branch.<name>.merge, core.autocrlf and fetch.prune. Any other write (unset and section renames or removals included), git config --edit and forms the hook doesn't know are refused, since many keys make git run a program. Reads (--get, --list, a key alone) are fine. This refusal holds whether or not the sandbox is on: ask Alex to set this key."
-config_segs=$(grep -oE "${boundary}((env${envopts}|${runners}|eval|${shells})[[:space:]]+)?${vars}([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+config([[:space:]][^;&|)]*)?" <<<"$gcmd")
+config_segs=$(grep -oE "${gitat}config([[:space:]][^;&|)]*)?" <<<"$gcmd")
 while IFS= read -r seg; do
   [ -n "$seg" ] || continue
-  read -ra w <<<"$seg"
+  read -ra w <<<"${seg#[;&|(\{\`]}"
   # Past git and its own options to the word config.
   j=0
   while [ "$j" -lt "${#w[@]}" ] && ! [[ "${w[$j]}" =~ (^|/)git$ ]]; do j=$((j + 1)); done
@@ -275,7 +282,8 @@ while IFS= read -r seg; do
   [ "$mode" = read ] && continue
   if [ -z "$mode" ]; then
     [ "${#keys[@]}" -eq 0 ] && deny "$config_refused"
-    [ "${#keys[@]}" -eq 1 ] && continue   # a key alone is a read
+    # A key alone is a read, unless xargs may append a value to it.
+    [ "${#keys[@]}" -eq 1 ] && ! grep -qE "(^|[[:space:];&|(])xargs([[:space:]]|\$)" <<<"$gcmd" && continue
     mode="write"
   fi
   [ "$mode" = section ] && deny "$config_refused"
@@ -283,5 +291,32 @@ while IFS= read -r seg; do
   key=$(tr "[:upper:]" "[:lower:]" <<<"${keys[0]}")
   allowed_key "$key" || deny "$config_refused"
 done <<<"$config_segs"
+
+# 10. git clone -c/--config sets config keys in the new repo, and a --template (clone or init)
+#     copies hooks into it that the command itself then runs.
+if grep -qE "${gitat}clone([[:space:]][^;&|)]*)?[[:space:]](-c|--config)([[:space:]]|=|\$)" <<<"$gcmd" \
+   || grep -qE "${gitat}clone([[:space:]][^;&|)]*)?[[:space:]]-c[^[:space:]]" <<<"$gcmd" \
+   || grep -qE "${gitat}(clone|init)([[:space:]][^;&|)]*)?[[:space:]]--template([[:space:]]|=|\$)" <<<"$gcmd"; then
+  deny "Don't pass -c/--config to git clone, or --template to git clone or git init: they set config keys or install hooks that the command runs. Clone or init plainly, then set only the keys sessions may set (check 9). This refusal holds whether or not the sandbox is on: ask Alex if you need more."
+fi
+
+# 11. Force pushes, in any spelling the fragment's asks can't all match: -f, a cluster of short
+#     options with f in it (-uf, -fu), --force and --force=. --force-with-lease and
+#     --force-if-includes pass, as before.
+push_segs=$(grep -oE "${gitat}push([[:space:]][^;&|)]*)?" <<<"$gcmd")
+while IFS= read -r seg; do
+  [ -n "$seg" ] || continue
+  read -ra w <<<"${seg#[;&|(\{\`]}"
+  past=0
+  for a in "${w[@]}"; do
+    if [ "$past" = 0 ]; then
+      [ "$a" = push ] && past=1
+      continue
+    fi
+    if [[ "$a" =~ ^-[A-Za-z]*f[A-Za-z]*$ ]] || [ "$a" = --force ] || [[ "$a" == --force=* ]]; then
+      deny "Don't force-push: -f, -uf and --force overwrite the remote branch. Push a new commit instead, or use --force-with-lease on your own branch. This refusal holds whether or not the sandbox is on: ask Alex if a force push is really needed."
+    fi
+  done
+done <<<"$push_segs"
 
 exit 0

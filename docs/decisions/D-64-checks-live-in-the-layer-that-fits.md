@@ -18,7 +18,7 @@
   - **rules files** hold whatever needs judgment.
 - **The rule:** a check moves into a mechanical layer only after it has gone wrong once and a script can decide it without judgment. Then its rules entry shrinks to one line naming the hook or check that enforces it.
 - **forge is the source.** The hooks, the rules, the `child-handback` skill, the settings fragment and the base check live in `tools/claude/`, with tests. `~/.claude` is an installed copy: Alex installs with `tools/claude/install.sh`, which shows the diff, backs up, merges the fragment without removing his own entries, and validates. `install.sh --check` and the SessionStart hook report drift.
-- **What can loosen a check stays with Alex:** `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` are read-only in the sandbox and ask before an edit; the installed hooks can't be edited.
+- **What can loosen a check stays with Alex:** in a main checkout, `scripts/check.sh`, `scripts/check.repo.sh`, `.githooks/` and `tools/github/` can't be edited, and a worktree's copies land only through a reviewed PR; the installed hooks can't be edited.
 - **Hooks are per user for now.** A project-level `.claude/settings.json` waits until other people or cloud sessions work in the repos.
 
 **Consequences:**

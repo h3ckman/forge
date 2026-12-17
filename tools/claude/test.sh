@@ -261,13 +261,14 @@ expect deny  "$guard" "$tmp/repo" 'cd x && /usr/bin/git --no-pager -c a=b log'
 expect allow "$guard" "$tmp/repo" 'git commit -c HEAD'
 expect allow "$guard" "$tmp/repo" 'git log -c --stat'
 expect allow "$guard" "$tmp/repo" 'git --no-pager log -1'
-expect allow "$guard" "$tmp/repo" 'grep -n "git -c" docs/guides/claude-config.md'
+# A quoted mention of git with -c is refused too, wherever it stands (the accepted cost).
+expect deny  "$guard" "$tmp/repo" 'grep -n "git -c" docs/guides/claude-config.md'
 
 echo "== guard-bash: quotes, env options and the header (h3ckman/forge#195)"
 # The header names as many checks as it lists.
 said=$(sed -n 's/^# Turns \([a-z]*\) mistakes.*/\1/p' "$guard")
 listed=$(grep -cE '^#   [0-9]+\. ' "$guard")
-case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; *) n=0 ;; esac
+case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; *) n=0 ;; esac
 if [ "$n" = "$listed" ]; then pass "guard-bash: the header says $said checks and lists $listed"; else fail "guard-bash: the header says '$said' but lists $listed"; fi
 # Checks 7 and 8 read the command with every quote and backslash deleted: nothing quoted hides.
 # The accepted cost: a quoted mention is refused too (reword it, or commit from a file with -F).
@@ -377,7 +378,49 @@ expect allow "$guard" "$tmp/repo" 'git config --global --list'
 expect allow "$guard" "$tmp/repo" 'git config get core.fsmonitor'
 expect allow "$guard" "$tmp/repo" 'git config list --show-scope'
 expect allow "$guard" "$tmp/repo" 'git -C ../SlicerKit config core.hooksPath'
-expect allow "$guard" "$tmp/repo" 'grep -n "git config core.pager" docs/x.md'
+expect deny  "$guard" "$tmp/repo" 'grep -n "git config core.pager" docs/x.md'
+
+expect deny  "$guard" "$tmp/repo" 'git config sendemail.sendmailCmd ./x'
+# git wherever it runs, not only at a command's start: checks 8 to 11.
+for pre in "if" "if !" "then" "!" "time" "nice -n 5" "nohup" "timeout 5" "xargs" "xargs -n1" "sudo" "watch"; do
+  expect deny "$guard" "$tmp/repo" "$pre git -c core.pager=./x log"
+  expect deny "$guard" "$tmp/repo" "$pre git config core.fsmonitor ./x"
+  expect deny "$guard" "$tmp/repo" "$pre git push -uf origin HEAD:refs/heads/feat/x"
+  expect deny "$guard" "$tmp/repo" "$pre git clone --template=./t https://example.com/x"
+done
+expect deny  "$guard" "$tmp/repo" 'if true; then git config core.hooksPath x; fi'
+expect deny  "$guard" "$tmp/repo" 'find . -name x -exec git config core.pager ./x \;'
+expect deny  "$guard" "$tmp/repo" 'find . -execdir git -c core.fsmonitor=./x status {} +'
+expect deny  "$guard" "$tmp/repo" 'echo x | xargs git config alias.x'
+expect allow "$guard" "$tmp/repo" 'if git diff --quiet; then git log -1; fi'
+expect allow "$guard" "$tmp/repo" 'time git status'
+expect allow "$guard" "$tmp/repo" 'find . -name x -exec git config --get core.pager \;'
+
+echo "== guard-bash: git clone and init that set keys or install hooks"
+expect deny  "$guard" "$tmp/repo" 'git clone -c core.hooksPath=x https://example.com/x' 'git clone, or --template'
+expect deny  "$guard" "$tmp/repo" 'git clone --config core.fsmonitor=./x https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --config=core.fsmonitor=./x https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --depth 1 -c a=b https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone -ccore.pager=./x https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --template ./t https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git init --template=./t x'
+expect deny  "$guard" "$tmp/repo" 'git -C x init --template ./t'
+expect allow "$guard" "$tmp/repo" 'git clone --depth 1 https://example.com/x'
+expect allow "$guard" "$tmp/repo" 'git init -q x'
+expect allow "$guard" "$tmp/repo" 'git init --bare x.git'
+
+echo "== guard-bash: force pushes in any spelling"
+for opt in -f -uf -fu -vf --force --force=x; do
+  expect deny "$guard" "$tmp/other" "git push $opt origin x" "Don't force-push"
+done
+expect deny  "$guard" "$tmp/wt" 'git push -uf origin HEAD:refs/heads/feat/x'
+expect deny  "$guard" "$tmp/repo" 'git -C ../forge push -fu origin feat/x'
+expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager push origin -f feat/x'
+expect allow "$guard" "$tmp/wt" 'git push --force-with-lease origin HEAD:refs/heads/feat/x'
+expect allow "$guard" "$tmp/wt" 'git push --force-if-includes --force-with-lease origin HEAD:refs/heads/feat/x'
+expect allow "$guard" "$tmp/wt" 'git push -u origin HEAD:refs/heads/feat/x'
+expect allow "$guard" "$tmp/repo" 'git push --follow-tags origin main'
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
