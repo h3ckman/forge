@@ -29,7 +29,7 @@ Proposed: 1 layer, each change tested on top of main
 1. **The UI overhaul** goes to `main` at the checkpoint after the baseline finish. Phase 1 runs on `main`, behind a switch.
 2. **When:** the switch-over to these rules happens at that checkpoint, so nothing in flight moves. Never switching a worktree applies now.
 3. **The organization move,** for a merge queue: later, and only if the macOS CI wait hurts.
-4. **Briefs** live in forge's `docs/briefs/`, ignored by git: "simpler for now". Not the tracking issue, not a private repo.
+4. **Briefs** live in `docs/briefs/` in each parent's own folder, whatever the repo, ignored by Alex's global git ignore: "why not have all sessions just use docs/briefs for whatever repo they're in?" Not the tracking issue, not a private repo.
 5. **Settings stay Alex's:** auto-archive after merge stays on; no sandbox, permission or `worktree.*` setting changes.
 
 ## Why
@@ -74,7 +74,7 @@ Alex asked how code should move between many sessions, "without any pre-concepti
 - **D-65's guard could refuse a chained `cd` and pull,** with the fix in its reason (incident 8). That's a kit change, for Alex to approve.
 
 **Option 3, role by role:**
-- **Director:** plans with Alex, writes each brief (in forge's `docs/briefs/`), starts workers, reviews and merges into `main`. It keeps no integration branch and does no `main` → umbrella merges.
+- **Director:** plans with Alex, writes each brief (in `docs/briefs/` in its own folder), starts workers, reviews and merges into `main`. It keeps no integration branch and does no `main` → umbrella merges.
 - **Manager:** only for an effort with more than four workers at once. It merges its workers' PRs into `main` on the reviewer's "ok" at the head SHA.
 - **Engineer:**
   - works in the app's worktree, cut from `origin/main`, with no switch;
@@ -112,7 +112,7 @@ Alex asked how code should move between many sessions, "without any pre-concepti
   - the scratch branch is pushed as `<type>/<name>`, as today.
 - **Sessions:** one deliverable each. Two levels below Alex: the director and its workers, with a manager only past four workers at once. Every worker's state lives in its issue and PR.
 - **Reviews and evidence:** at a SHA, as today. Evidence names its SHA. Combined testing comes from each PR's checks on top of `main`, plus `main`'s nightly.
-- **Briefs** live in forge's `docs/briefs/`, in the main checkout, ignored by git (Alex, 2026-12-17: "simpler for now"). Local and unversioned, like `~/.claude/briefs` before, but beside the plans. The options weighed:
+- **Briefs** live in `docs/briefs/` in each parent's own folder, its worktree's root or the main checkout it runs in, in whatever repo; `docs/briefs/` is in Alex's global git ignore (`~/.config/git/ignore`), so git ignores it everywhere (Alex, 2026-12-17: "why not have all sessions just use docs/briefs for whatever repo they're in?", then "I like it"; first "simpler for now", for forge's `docs/briefs/`). The child reads its brief by full path; only writing is limited to one's own folder. Local and unversioned, like `~/.claude/briefs` before; a brief lasts as long as its parent's folder, and the tracking issue keeps the summary. The options weighed:
   - **the tracking issue:** versioned, linked, readable anywhere, but public, so nothing private may go in a brief;
   - **a private `forge-briefs` repo:** versioned and private; one more repo, and no rulesets or auto-merge on the free plan.
 ## Ready means ready
@@ -129,7 +129,7 @@ Alex's condition (2026-12-17). Each ready app PR now costs one macOS run, so "re
 - **Rules and skills change** through one kit release, for Alex to approve:
   - `worktrees-branches-prs.md` loses its integration, umbrella and stacking sections and its `main` → umbrella merge exception, and its pull-request section takes "Ready means ready";
   - `coordinating-sessions.md` takes the two-level limit;
-  - `start-child`: base always `origin/main`; its templates' finish steps follow "Ready means ready"; the brief goes in forge's `docs/briefs/`, ignored by git;
+  - `start-child`: base always `origin/main`; its templates' finish steps follow "Ready means ready"; the brief goes in `docs/briefs/` in the parent's own folder, ignored by git;
   - `child-handback`: no integration state, no work after a merge;
   - [`guides/github.md`](../guides/github.md) and [`guides/claude-config.md`](../guides/claude-config.md) drop the merge-commit exception and the shared-branch entries.
 - **CI:** more macOS runs per wave until option 4, kept down by "Ready means ready" and counted at each checkpoint. Snapshot matrices stay nightly on `main` (the `Unit` plan on PRs is the existing lever), and the 2-build limit is unchanged.

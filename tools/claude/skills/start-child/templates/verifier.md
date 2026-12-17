@@ -42,4 +42,4 @@ To your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines th
 - any Ruling line, for a call the checklist left open: `Ruling: what — why — cost if wrong`.
 
 ---
-This brief is `~/Development/forge/docs/briefs/{{family}}/{{file}}`. If you edit it, use the Write or Edit tool, never the shell: it sits in forge's main checkout, outside your worktree, where you run no shell commands.
+This brief is `{{parent folder}}/docs/briefs/{{file}}`, in your parent's own folder. If you edit it, use the Write or Edit tool, never the shell: it sits outside your worktree, where you run no shell commands.
