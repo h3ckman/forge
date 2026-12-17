@@ -147,10 +147,12 @@ jobs:
           permission-statuses: read
           permission-actions: read
 
+      # No token is stored in the checkout: pushes go through gh's helper, which has one only in
+      # the steps that set GH_TOKEN.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.app.outputs.token }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Sign commits as the App
         env:
