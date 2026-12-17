@@ -96,10 +96,10 @@ fi
 #    Checks 4 and 6 read the command with quotes and backslashes deleted, like checks 7 and 8,
 #    and check 4 counts --merge=true, --rebase=true and short clusters with m or r (-dm).
 merge_seg=$(tr -d "'\"\\\\" <<<"$cmd" | grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' | head -1 | sed -E 's/^[;&|( ]*//')
-# The PR the merge names (number, branch or URL) and its --repo, as "gh pr view" arguments.
-# With quotes deleted, a --subject or --body value with spaces splits into words, and one of them
-# could be taken for the PR: so when a check must look the PR up (--merge, --admin), more than
-# one word that isn't an option or an option's value means the PR is unclear, and it's refused.
+# The PR the merge names and its --repo, as "gh pr view" arguments. When a check must look the PR
+# up (--merge, --admin), the PR must be certain: no quote or backslash anywhere in the command (a
+# quoted --subject or --body could hide a number), and exactly one bare number as the PR. Without
+# a number, gh would merge the current branch's PR, which isn't the one looked up.
 view=()
 positional=0
 if [ -n "$merge_seg" ]; then
@@ -120,7 +120,10 @@ if [ -n "$merge_seg" ]; then
   done
   view=(pr view ${pr[@]+"${pr[@]}"} ${repo_flag[@]+"${repo_flag[@]}"})
 fi
-unclear_pr="This gh pr merge names more than one word that could be the PR, so the hook can't tell which PR it would look up. A --subject or --body with spaces does this: write the PR number once, and leave the subject out or put the body in a file (--body-file)."
+unclear_pr="A merge commit or an --admin merge must name exactly one PR, as a bare number, in a command with no quotes or backslashes: the hook looks that PR up on GitHub, and a quoted --subject or --body, or a missing number (gh then merges the current branch's PR), could make it check a different PR from the one merged. Write it as gh pr merge <N> ..., without --subject, and put a body in a file with --body-file."
+pr_is_clear() {
+  [ "$positional" -eq 1 ] && [[ "${pr[0]:-}" =~ ^[0-9]+$ ]] && ! grep -q "[\"'\\\\]" <<<"$cmd"
+}
 # gh pr view <PR> --json <field>, limited to GUARD_BASH_GH_TIMEOUT seconds: a slow GitHub mustn't
 # let the hook time out, which would let the merge through (perl's alarm, since macOS has no
 # timeout command).
@@ -137,7 +140,7 @@ if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg"; then
     if ! grep -qE '(^| )--match-head-commit[ =][0-9a-f]{7,40}( |$)' <<<"$merge_seg"; then
       deny "$squash_only"
     fi
-    [ "$positional" -gt 1 ] && deny "$unclear_pr"
+    pr_is_clear || deny "$unclear_pr"
     base=$(gh_view baseRefName .baseRefName)
     if [ -z "$base" ]; then
       deny "Couldn't read the PR's base branch in time (gh ${view[*]} --json baseRefName), so a merge commit can't be allowed. Re-run the command, or ask Alex."
@@ -159,7 +162,7 @@ fi
 # 6. --admin skips the required checks, so it's only for PRs CI has nothing to check: every
 #    changed file is a .md file or under docs/ (h3ckman repos only).
 if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)' <<<"$merge_seg"; then
-  [ "$positional" -gt 1 ] && deny "$unclear_pr"
+  pr_is_clear || deny "$unclear_pr"
   files=$(gh_view files '.files[].path')
   if [ -z "$files" ]; then
     deny "Couldn't read the PR's changed files in time to check that it's docs-only (gh ${view[*]} --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
