@@ -27,7 +27,7 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
 | UO-13 | **Glass chips show "on" with the glass's own tint** (`.regular.tint(…).interactive()`), not a wash painted inside | Alex, 2026-12-16; h3ckman/forge-ios#268 |
 | UO-14 | **Editors open as full-screen covers** that zoom from their source and close with an X; the tab bar hides only under a modal | Alex, 2026-12-16; forge-ios rule 7 (#266), built in #267 |
 | UO-15 | **With Reduce Motion, a move lands at once or fades,** and decorative loops stop; information keeps updating | Alex, 2026-12-16; forge-ios rule 39 (#266), built in #268 |
-| UO-16 | **The Picker-shaped kit pieces take content** (`HorizontalMenu`, `ChoiceList`, the mode switch, the tool palette), read with Apple's container API. Still to do, in a package of its own | Alex, 2026-12-16; h3ckman/forge-ios#260 |
+| UO-16 | **The Picker-shaped kit pieces take content** (`HorizontalMenu`, `ChoiceList`, the mode switch, the tool palette), read with Apple's container API. Done (h3ckman/forge-ios#271) | Alex, 2026-12-16; h3ckman/forge-ios#260 |
 | UO-17 | **"Layout classes"** for our four breakpoints, which decide density inside a column; Apple's size class decides structure | Alex, 2026-12-16; forge-ios rule 3 (#266), `docs/ui-design.md` |
 | UO-18 | **Follow Apple in spirit:** exact where Apple is exact (how a thing is built, documented behavior, accessibility, nothing lost); within Apple's range where it's loose, naming the example followed | Alex, 2026-12-16; forge-ios rule 52 (h3ckman/forge-ios#269) |
 
@@ -241,7 +241,7 @@ Alex, 2026-12-15: bring the kit and the Gallery in line with the conventions App
    - the docs fixes, merged (#266, and h3ckman/forge#173 here);
    - rule 52, Follow Apple in spirit, merged (#269);
    - Conventions: review fixes: navigation and lists (#267), cards and controls (#270) and glass and motion (#268), all merged;
-   - the Picker-shaped pieces taking content (UO-16), still to do.
+   - the Picker-shaped pieces taking content (UO-16), merged (#271).
 
 **The conventions review:**
 - Alex runs the Gallery and looks at `kit.card`, Browse, and the controls and sheets, in Light and Dark, compact and expanded, and at the largest text size.
@@ -453,7 +453,7 @@ The survey, the pattern groups and their recipes, the flow templates, the conven
   - `NumberEntry` is built on `Stepper`, and the kit takes the tint;
   - only Ember is left, and the HUD toggles are iOS's glass toggle;
   - the app's stores come from the environment, and its tab bar is the Gallery's (done in Conventions: app shell);
-  - the review's fixes are in: Conventions: review fixes merged (h3ckman/forge-ios#267, #270, #268), and UO-16 still to do.
+  - the review's fixes are in: Conventions: review fixes merged (h3ckman/forge-ios#267, #270, #268), and UO-16 (#271).
 - **Baseline: checks:**
   - the registry checks and the no-literals lint, old spellings included, are green;
   - the yearly pass is written down;

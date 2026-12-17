@@ -40,7 +40,7 @@ layout checks are skipped with one [layout-skipped] warning, which --strict leav
   docpath     a docs/… path in backticks, a code comment, a workflow or the Xcode project doesn't exist
               (plans, frozen docs and generated files, marked on their first line after SPDX, skipped)
   sibling     a link into a sibling repo doesn't resolve, when that repo is cloned beside this one
-  rule        a rulebook's rule isn't `### N. Title`, unique, under a `## ` topic, ending with **Check:**
+  rule        a rulebook's rule isn't `### N. Title`, unique (across `<name>-*.md` parts), under a `## ` topic, ending with **Check:**
   rules-index CONVENTIONS.md doesn't list every rulebook in docs/conventions/, or lists something else
   cap         AGENTS.md, CLAUDE.md, CONVENTIONS.md or a rulebook is over its cap (80, 30, 150, 400 lines)
   front-door  CLAUDE.md doesn't start with @AGENTS.md

@@ -49,14 +49,14 @@ Alex wants, before Thingforge is built on it:
 - the same fact lives in two places for tint, sheets and the X, cards, strings and previews;
 - some status lines are stale, and no rule is checked mechanically.
 
-**Pending from #273:** Alex's answers on empty-state weight (G1), the camera scrim (G2), Siri rows and native loading.
+**Answered in #273:** Alex decided empty-state weight (G1), the camera scrim (G2), Siri rows and native loading on 2026-12-16, written into forge-ios rules 23, 33, 51 and 47 (h3ckman/forge-ios#274). The lead shows him each in its area's looks, so he confirms or changes them.
 
 ## Who does what
 One manager, **Manager · Baseline finish**, runs the effort for the director, on a forge-ios integration branch `feat/baseline-finish` cut from `feat/ui-overhaul`. Pull requests into it skip the App workflow. One writer per set of files:
 
 | Session | Role, effort | Owns | Does |
 |---|---|---|---|
-| Reviewer · Conventions (the conventions lead) | Reviewer, High | nothing: reads at a SHA, and looks live on Looks' simulators, taking turns with it, so builds stay at two | Judges every look and every PR against the rules, Apple's sources and the references; verdicts as GitHub entries at exact SHAs. Brings Alex the #273 decisions |
+| Reviewer · Conventions (the conventions lead) | Reviewer, High | nothing: reads at a SHA, and looks live on Looks' simulators, taking turns with it, so builds stay at two | Judges every look and every PR against the rules, Apple's sources and the references; verdicts as GitHub entries at exact SHAs. Shows Alex the looks behind his #273 decisions |
 | Engineer · Looks | Engineer, Medium | the Gallery's launch handling (`Gallery/Sources/Shell/`, opening an entry's page on a variant and state), its settings keys (`Gallery/Sources/Environment/GallerySettings.swift`), a new `tools/gallery-looks/` | **Seeing it fast, first:** launch flags for theme, appearance, variant, state, scene and step, and text size; one script that builds the Gallery once into its own simulator and screenshots each look. Then captures each area's looks on request. Captures; never judges |
 | Engineer · Gallery fixes | Engineer, High | `Packages/ForgeUI`, `Gallery/Sources/Entries`, `Gallery/Sources/Scenes`, `Gallery/Sources/Environment/EnvironmentSheet.swift` | Fixes the lead's must-fixes and the notes Alex accepts, one PR per area, with before and after looks: including #298, the white band, the printer scenes' review state and UI-21's confirmation |
 | Engineer · Rules | Engineer, High | `docs/conventions/*`, `CONVENTIONS.md`, rule text in `docs/ui/*`, `Gallery/Sources/Rules` | The conventions pass, alongside (below) |
@@ -74,7 +74,7 @@ Two build slots, for Looks and Gallery fixes; Rules builds only for #309.
 | 6 | The visual pass: the 10 scenes | h3ckman/forge-ios#260 | not started |
 | 7 | The visual pass: the other sections, in the lead's grouping | h3ckman/forge-ios#260 | not started |
 | 8 | The conventions pass, alongside steps 3–7 | h3ckman/forge-ios#310, #309 | not started |
-| 9 | Alex's gate: a tour per area, his #273 answers, his call | h3ckman/forge-ios#273 | not started |
+| 9 | Alex's gate: a tour per area, his #273 decisions confirmed on the looks, his call | h3ckman/forge-ios#326 | not started |
 | 10 | `feat/baseline-finish` into `feat/ui-overhaul`, through one PR the manager opens and the director merges | h3ckman/forge-ios#326 | not started |
 
 **Each area, as a loop:**
