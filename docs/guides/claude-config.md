@@ -161,7 +161,7 @@ Step 6 of the repo-first config ([h3ckman/forge-ios#297](https://github.com/h3ck
 **What it changes:**
 - **Six repos register the hooks:** forge, forge-ios, forge-android, SlicerKit, ViewportKit and forge-business each get the `hooks` block of [`settings-hooks.json`](../../tools/claude/settings-hooks.json) in their `.claude/settings.json`, and the rest of the file stays. The block is the fragment's four hooks, each run from `"$CLAUDE_PROJECT_DIR/.claude/hooks/…"`; `test.sh` fails if the two differ. Desktop worktree sessions read hooks from the main checkout, where `$CLAUDE_PROJECT_DIR` points ([worktrees](https://code.claude.com/docs/en/worktrees), "What worktrees share with the main checkout"), so the hooks run from the main checkout's copies, which no session can edit.
 - **forge** gets a `.claude/settings.json` of its own, holding only the block. Its `.claude/hooks/`, `rules/`, `agents/` and kit skills stay links into `tools/claude/`: the hooks run the source, and the rules load as project rules because the links point inside the repo ([memory](https://code.claude.com/docs/en/memory), "Share rules across projects with symlinks").
-- **OrcaCore** has no copies, so its sessions run without the kit's hooks and rules. The fragment's permissions and sandbox still hold there, as in any folder.
+- **Every other folder** (OrcaCore, which has no copies, and every repo outside the Forge family on this Mac, such as ui-kit-toolkit, research-skills and 3d-printing-modeling-research) loses the kit's hooks and rules, `guard-bash` included, unless Alex chooses otherwise ("Alex's decision" below). The fragment's permissions and sandbox still hold there.
 - **`~/.claude` loses the kit:** `install.sh --switch-over` removes the five hooks in `~/.claude/hooks/`, the four shared rules in `~/.claude/rules/`, the five role agents, the three kit skills, and the fragment's four hooks from `settings.json`. It backs them up first, to `~/.claude/backups/<time>-switch-over/`, and leaves every personal rule, skill, hook and setting. It refuses while a repo beside forge lacks the block; `--dry-run` shows what it would do.
 - **Afterwards:** forge's `.claude/settings.json` registers the hooks, so `install.sh` merges only the fragment's permissions and sandbox. `install.sh --check` names any kit file or hook left in `~/.claude`, and any repo whose settings lack the block. `sync-check.sh` keeps each block in step with the other copies, and `session-start` warns when a main checkout's block differs.
 
@@ -174,6 +174,14 @@ Step 6 of the repo-first config ([h3ckman/forge-ios#297](https://github.com/h3ck
    ```bash
    ~/Development/forge/tools/claude/sync-check.sh --hooks --to <the session's worktree>
    ```
+   For the settings, that is this merge, which keeps the rest of the file (forge-ios, forge-android, SlicerKit, ViewportKit and forge-business each have one already):
+   ```bash
+   jq --slurpfile b ~/Development/forge/tools/claude/settings-hooks.json '.hooks = $b[0].hooks' <worktree>/.claude/settings.json > <worktree>/.claude/settings.json.new && mv <worktree>/.claude/settings.json.new <worktree>/.claude/settings.json
+   ```
+   forge has none, so it gets a new file, the block itself:
+   ```bash
+   cp ~/Development/forge/tools/claude/settings-hooks.json <forge worktree>/.claude/settings.json
+   ```
    The session reviews `git diff`, commits `.claude/` (and `scripts/check.sh` if it changed) with `Refs h3ckman/forge#185`, and opens its PR with a release note. From the first merge, sessions in that repo run each hook twice (once from `~/.claude`, once from the repo), so steps 3 and 4 follow the last merge closely.
 3. Pull each main checkout, then check that every `.claude/settings.json hooks` line says `same`:
    ```bash
@@ -182,7 +190,7 @@ Step 6 of the repo-first config ([h3ckman/forge-ios#297](https://github.com/h3ck
    ```bash
    ~/Development/forge/tools/claude/sync-check.sh --check
    ```
-4. See what the switch-over removes, then run it:
+4. Once Alex has made the decision below, see what the switch-over removes, then run it:
    ```bash
    ~/Development/forge/tools/claude/install.sh --switch-over --dry-run
    ```
@@ -191,6 +199,12 @@ Step 6 of the repo-first config ([h3ckman/forge-ios#297](https://github.com/h3ck
    ```
 5. Check: in a new session, `/hooks` lists each of the four hooks once, from project settings; `get_usage`'s "Memory files" falls by the four rules; `~/Development/forge/tools/claude/install.sh --check` says everything matches.
 6. Update what still speaks of the `~/.claude` copies: forge's `CLAUDE.md` and `AGENTS.md`, D-64, and the instruction files listed on h3ckman/forge#185.
+
+**Alex's decision, before step 4:** today `guard-bash` and the rules run in every folder on this Mac, because they're installed in `~/.claude`. After the switch-over they run only in the six repos. Two ways:
+- **Keep a user-level `guard-bash`** that steps aside where the repo's own `.claude/settings.json` registers it, so it runs once everywhere. This needs a small follow-up PR: the step-aside check in `guard-bash`, a user-level entry in the fragment, and `--switch-over` leaving that one hook in place. *Recommended:* its checks (builds on a full disk, `GIT_*` variables, `git config` writes, forced worktree removes that lose commits) protect any repo, and the rules, agents and skills, which speak of Forge, still leave `~/.claude`.
+- **Accept the loss:** outside the six repos, sessions keep only the fragment's permissions and sandbox, and this PR's `--switch-over` runs as written.
+
+`--switch-over` doesn't run until Alex picks, so both stay possible.
 
 **To undo it,** copy the backup back, with the command the switch-over prints:
 ```bash

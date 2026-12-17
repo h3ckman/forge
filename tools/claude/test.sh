@@ -752,9 +752,21 @@ deny_case deny  'bash /private/var/folders/ab/T/x.sh'
 deny_case allow './scripts/x.sh'
 # Pushes to main are GitHub's to refuse since its rulesets went on (2026-12-17, forge#185): main
 # takes pull requests only. The stopgap rules are gone; mirrors are still denied.
-deny_case allow 'git push origin HEAD:main'
-deny_case allow 'git push origin HEAD:refs/heads/main --no-verify'
-deny_case allow 'git -C /r push origin main --tags'
+stopgap='["Bash(git push *:refs/heads/main)", "Bash(git push *:main)", "Bash(git push origin main)",
+  "Bash(git push *:refs/heads/main *)", "Bash(git push *:main *)", "Bash(git push origin main *)",
+  "Bash(git -C * push *:refs/heads/main)", "Bash(git -C * push *:main)", "Bash(git -C * push origin main)",
+  "Bash(git -C * push *:refs/heads/main *)", "Bash(git -C * push *:main *)", "Bash(git -C * push origin main *)"]'
+if jq -e --argjson g "$stopgap" '[.permissions.deny[] | select(. as $r | $g | index($r))] == []' "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: the 12 stopgap deny rules on pushes to main are gone"
+else
+  fail "settings fragment: a stopgap deny rule on main is still there"
+fi
+if sed -n '/^retired=/,/^}'"'"'$/p' "$here/install.sh" | sed '1s/^retired=.//; $s/.$//' \
+     | jq -e --argjson g "$stopgap" '($g - .permissions.deny) == []' >/dev/null; then
+  pass "install.sh: each stopgap deny rule on main is on the retired list"
+else
+  fail "install.sh: a stopgap deny rule on main is missing from retired"
+fi
 deny_case deny  'git push --mirror'
 deny_case deny  'git push origin --mirror'
 deny_case deny  'git -C /r push --mirror origin'
