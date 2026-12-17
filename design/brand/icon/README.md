@@ -35,6 +35,7 @@ Run `python3 tools/icons/build.py` (needs ImageMagick 7: `brew install imagemagi
 | `appstore/AppStore-1024.png` | 1024 | App Store Connect (no transparency) |
 | `web/` | 16–512 | `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` |
 | `github/` | 512, 1280×640 | `icon-512.png` (the full icon, shown in the READMEs), `mark-512.png` (anvil and spark on transparency) and `social-preview-1280x640.png` (the forge and forge-ios repos' social preview) |
+| `mark/` | 1024 | The logo on transparency, the anvil, its warm reflection and the spark at the source's own resolution (no resampling), centered by its visible bounds (alpha above 3%). `thingforge-mark-1024.png` (no glow) is for everyday use and for light or busy grounds; `thingforge-mark-glow-1024.png` (the orange glow behind) is for dark grounds and hero spots. `preview.png` shows both on white, gray, graphite and a checkerboard. 1024 is the source's resolution: anything larger is an upscale. `python3 tools/icons/build.py --mark` builds only these |
 | `android/` | 432, 512 | Adaptive-icon foreground, background and monochrome; Play Store icon |
 | `preview/preview.png` | | The icon rounded at 360, 180, 120, 87, 58 and 40 px on light and dark, plus the tinted look |
 | `variants/` | 1024 | The variants below, one folder each, and `variants/preview.png` with all of them beside Thingforge's icon |
