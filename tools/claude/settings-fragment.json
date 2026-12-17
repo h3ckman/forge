@@ -56,18 +56,26 @@
       "Bash(git push * -f)",
       "Bash(git push * -f *)",
       "Bash(git push * +*)",
+      "Bash(git push * --delete *)",
+      "Bash(git push * :*)",
+      "Bash(git remote remove *)",
+      "Bash(git remote set-url *)",
+      "Bash(git clean *)",
+      "Bash(git worktree remove * --force*)",
+      "Bash(git worktree remove --force *)",
+      "Bash(git worktree remove -f *)",
       "Bash(avrdude *)",
       "Bash(xcrun altool *)",
-      "Bash(xcrun notarytool *)"
+      "Bash(xcrun notarytool *)",
+      "Edit(**/.githooks/**)",
+      "Edit(**/scripts/check.sh)",
+      "Edit(**/scripts/check.repo.sh)"
     ],
     "deny": [
       "Edit(~/Development/*/.claude/hooks/**)",
       "Edit(~/Development/*/.mcp.json)",
       "Edit(~/.claude/hooks/**)",
       "Edit(~/Development/*/tools/claude/hooks/**)",
-      "Edit(~/Development/*/.githooks/**)",
-      "Edit(~/Development/*/scripts/check.sh)",
-      "Edit(~/Development/*/scripts/check.repo.sh)",
       "Edit(~/Development/*/tools/github/**)"
     ]
   },
@@ -76,9 +84,9 @@
       "denyWrite": [
         "~/Development/*/.claude/hooks",
         "~/Development/*/.mcp.json",
-        "~/Development/*/.githooks",
-        "~/Development/*/scripts/check.sh",
-        "~/Development/*/scripts/check.repo.sh",
+        "~/Development/**/.githooks",
+        "~/Development/**/scripts/check.sh",
+        "~/Development/**/scripts/check.repo.sh",
         "~/Development/*/tools/github",
         "~/Development/*/tools/claude/hooks"
       ]

@@ -410,13 +410,18 @@ expect allow "$guard" "$tmp/repo" 'git clone --depth 1 https://example.com/x'
 expect allow "$guard" "$tmp/repo" 'git init -q x'
 expect allow "$guard" "$tmp/repo" 'git init --bare x.git'
 
-echo "== guard-bash: force pushes in any spelling"
-for opt in -f -uf -fu -vf --force --force=x; do
-  expect deny "$guard" "$tmp/other" "git push $opt origin x" "Don't force-push"
+echo "== guard-bash: force pushes in a cluster the asks can't see"
+for opt in -uf -fu -vf -fq; do
+  expect deny "$guard" "$tmp/other" "git push $opt origin x" "so Alex can approve it"
 done
+# Plain -f, --force and +refspec are the fragment's asks, so Alex can approve one.
+for opt in -f --force --force=x; do
+  expect allow "$guard" "$tmp/other" "git push $opt origin x"
+done
+expect allow "$guard" "$tmp/other" 'git push origin +x'
 expect deny  "$guard" "$tmp/wt" 'git push -uf origin HEAD:refs/heads/feat/x'
 expect deny  "$guard" "$tmp/repo" 'git -C ../forge push -fu origin feat/x'
-expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager push origin -f feat/x'
+expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager push origin -fv feat/x'
 expect allow "$guard" "$tmp/wt" 'git push --force-with-lease origin HEAD:refs/heads/feat/x'
 expect allow "$guard" "$tmp/wt" 'git push --force-if-includes --force-with-lease origin HEAD:refs/heads/feat/x'
 expect allow "$guard" "$tmp/wt" 'git push -u origin HEAD:refs/heads/feat/x'
@@ -784,8 +789,8 @@ if out=$(env "${install_env[@]}" "$install" --check); then pass "install --check
 # Settings shaped like Alex's of 2026-12-16: only git fetch, pull, push, ls-remote, worktree and
 # remote run outside the sandbox, hooks and .mcp.json are protected in main checkouts only, asks
 # for git config, branch -D, reset --hard and the like, and entries of their own. The install
-# takes out the retired asks and the ** protections of check.sh and .githooks (forge#200), adds
-# their main-checkout denies, and re-blocks nothing; a second run changes nothing.
+# takes out the retired asks (forge#200), keeps check.sh, check.repo.sh and .githooks protected
+# everywhere, adds the asks that came back, and re-blocks nothing; a second run changes nothing.
 cp -R "$inst" "$tmp/inst-shape"
 jq --slurpfile f "$here/settings-fragment.json" '{
   model: "x",
@@ -814,7 +819,7 @@ jq --slurpfile f "$here/settings-fragment.json" '{
 }' -n > "$tmp/inst-shape/settings.json"
 if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes >/dev/null \
    && jq -e --slurpfile f "$here/settings-fragment.json" '
-        .permissions.ask == $f[0].permissions.ask
+        (.permissions.ask | sort) == ($f[0].permissions.ask | sort)
         and (.permissions.deny | index("Read(**/.env*)")) and ($f[0].permissions.deny - .permissions.deny == [])
         and (.sandbox.filesystem.denyWrite | sort) == (.sandbox.filesystem.denyWrite | sort)
         and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",

@@ -26,8 +26,8 @@
 #      branch.<name>.merge...), and git config --edit. Reads pass.
 #   10. git clone -c/--config, and git clone or git init --template: they set keys or install
 #      hooks the command then runs.
-#   11. Force pushes in any spelling: -f, a short cluster with f (-uf), --force (not
-#      --force-with-lease or --force-if-includes), which the fragment's asks can't all match.
+#   11. Force pushes spelled as a short-option cluster with f (-uf, -fu), which the fragment's
+#      asks on -f and --force can't see.
 #  Checks 8 to 11 find git wherever it runs: at a command's start, and after if, then, !, time,
 #  nice, nohup, timeout, xargs, find -exec and the like.
 # Tests: tools/claude/test.sh. GUARD_BASH_GH replaces gh there, and GUARD_BASH_GH_TIMEOUT
@@ -300,9 +300,9 @@ if grep -qE "${gitat}clone([[:space:]][^;&|)]*)?[[:space:]](-c|--config)([[:spac
   deny "Don't pass -c/--config to git clone, or --template to git clone or git init: they set config keys or install hooks that the command runs. Clone or init plainly, then set only the keys sessions may set (check 9). This refusal holds whether or not the sandbox is on: ask Alex if you need more."
 fi
 
-# 11. Force pushes, in any spelling the fragment's asks can't all match: -f, a cluster of short
-#     options with f in it (-uf, -fu), --force and --force=. --force-with-lease and
-#     --force-if-includes pass, as before.
+# 11. Force pushes spelled as a cluster of short options with f in it (-uf, -fu, -vf), which the
+#     fragment's asks can't see. Plain -f, --force and +refspec stay asks, so Alex can approve
+#     one; --force-with-lease and --force-if-includes pass.
 push_segs=$(grep -oE "${gitat}push([[:space:]][^;&|)]*)?" <<<"$gcmd")
 while IFS= read -r seg; do
   [ -n "$seg" ] || continue
@@ -313,8 +313,8 @@ while IFS= read -r seg; do
       [ "$a" = push ] && past=1
       continue
     fi
-    if [[ "$a" =~ ^-[A-Za-z]*f[A-Za-z]*$ ]] || [ "$a" = --force ] || [[ "$a" == --force=* ]]; then
-      deny "Don't force-push: -f, -uf and --force overwrite the remote branch. Push a new commit instead, or use --force-with-lease on your own branch. This refusal holds whether or not the sandbox is on: ask Alex if a force push is really needed."
+    if [[ "$a" =~ ^-[A-Za-z]*f[A-Za-z]*$ ]] && [ "$a" != -f ]; then
+      deny "Write a force push as --force (or -f) on its own, not in a cluster like -uf, so Alex can approve it: the ask on force pushes can't see a cluster. Better still, push a new commit, or use --force-with-lease on your own branch."
     fi
   done
 done <<<"$push_segs"

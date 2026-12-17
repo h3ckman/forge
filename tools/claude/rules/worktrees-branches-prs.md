@@ -8,7 +8,7 @@
   - uncommitted or unpushed work;
   - whether the branch is behind its base.
 - **A session cleans up after itself** (Alex, 2026-12-17): once its PR has merged and its parent says it's done, it deletes its own branch (`git branch -D`) and removes its own worktree (`git worktree remove`).
-  - `--force` only when everything uncommitted in it is a stale copy and nothing is unpushed.
+  - `--force` only when everything uncommitted in it is a stale copy and nothing is unpushed, and it asks Alex first.
   - Never another session's worktree, and never one with unpushed commits.
 
 ## Branches

@@ -19,7 +19,7 @@
   - What the scripts produce, such as screenshots and logs, goes in `$TMPDIR`.
 - **The repo check, `scripts/check.sh`,** runs before a session finishes (`check-before-stop`) and, in its fast `--staged` mode, before each commit (`.githooks/pre-commit`).
   - Fix what it reports. If a failure has nothing to do with the change, say so plainly and stop.
-  - Never weaken the check to get past it. Edits to `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` land only by a reviewed PR from a worktree; a main checkout's can't be edited.
+  - Never weaken the check to get past it. Edits to `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` ask Alex.
   - In the sandbox, forge-ios's check skips its xcode build and says why: the Metal Toolchain the shaders need can't run there. Your own plain `xcodebuild` runs, and the Stop hook's check outside the sandbox, still build it.
 - **Builds need 20 GB free** (`guard-bash`). Below that, don't delete anything; tell your parent.
 - **Long builds and tests run as plain commands in the background** (Alex, 2026-12-15): the Bash tool with `run_in_background`, then wait for its notice instead of polling. A plain `xcodebuild` or `swift` runs outside the sandbox, simulator included, so nothing stops for Alex.
