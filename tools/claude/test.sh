@@ -919,7 +919,11 @@ if ! grep -q 'origin/main\|CLAUDE_CONFIG_FORGE' "$start"; then pass "session-sta
 rm -rf "$main_ios/.claude" "$main_ios/scripts"
 
 echo "== install.sh"
-install="$here/install.sh"
+# The install before the switch-over, from a copy of the kit in a checkout whose settings register
+# no hooks: forge's own settings register them, which would make it the install after it.
+mkdir -p "$tmp/inst-forge/tools"
+cp -R "$here" "$tmp/inst-forge/tools/claude"
+install="$tmp/inst-forge/tools/claude/install.sh"
 inst="$tmp/inst"
 mkdir -p "$inst/hooks" "$tmp/repos"
 echo '# mine' > "$inst/hooks/guard-bash.sh"
