@@ -13,7 +13,7 @@
         "alpha": 1,
         "hex": "#e0531b"
       },
-      "$description": "Forge's brand accent (ember): primary actions, selection, links.",
+      "$description": "Forge's brand accent (ember), the app's tint: controls, selection, symbols, and tinted text the system draws (the selected tab, toolbar buttons, links). Never the fill behind words: that's accentFill.",
       "$extensions": {
         "forge.modes": {
           "dark": {
@@ -49,6 +49,53 @@
         }
       }
     },
+    "accentFill": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8784,
+          0.3255,
+          0.1059
+        ],
+        "alpha": 1,
+        "hex": "#e0531b"
+      },
+      "$description": "The ember behind words: every prominent fill (prominent and glass-prominent buttons, filled badges and chips), with onAccent (white) on it. Darker than the accent in dark mode and with Increase Contrast, so white reaches 3.9:1 (bold labels) and 5.9:1 (HIG, Accessibility); the accent stays light there for tinted text.",
+      "$extensions": {
+        "forge.modes": {
+          "dark": {
+            "colorSpace": "srgb",
+            "components": [
+              0.8784,
+              0.3255,
+              0.1059
+            ],
+            "alpha": 1,
+            "hex": "#e0531b"
+          },
+          "lightIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.702,
+              0.2392,
+              0.0431
+            ],
+            "alpha": 1,
+            "hex": "#b33d0b"
+          },
+          "darkIncreasedContrast": {
+            "colorSpace": "srgb",
+            "components": [
+              0.702,
+              0.2392,
+              0.0431
+            ],
+            "alpha": 1,
+            "hex": "#b33d0b"
+          }
+        }
+      }
+    },
     "accentText": {
       "$value": {
         "colorSpace": "srgb",
@@ -60,7 +107,7 @@
         "alpha": 1,
         "hex": "#c2410c"
       },
-      "$description": "The accent for small text and links, where the accent itself is too light on white (5.2:1 here; the accent is 3.9:1). The same as the accent in dark mode and in Increase Contrast; use the accent for fills, symbols, and large or bold text.",
+      "$description": "The accent for small text and links: on white the accent is 3.9:1, this is 5.2:1. The same as the accent in dark mode and in Increase Contrast; use the accent for controls, symbols and large or bold text.",
       "$extensions": {
         "forge.modes": {
           "dark": {
@@ -107,18 +154,18 @@
         "alpha": 1,
         "hex": "#ffffff"
       },
-      "$description": "Text and symbols on the accent and on status fills.",
+      "$description": "Text and symbols on accentFill: white in every appearance. Not for status fills, which choose their own label color.",
       "$extensions": {
         "forge.modes": {
           "dark": {
             "colorSpace": "srgb",
             "components": [
-              0.102,
-              0.0314,
-              0.0
+              1.0,
+              1.0,
+              1.0
             ],
             "alpha": 1,
-            "hex": "#1a0800"
+            "hex": "#ffffff"
           },
           "lightIncreasedContrast": {
             "colorSpace": "srgb",
@@ -133,12 +180,12 @@
           "darkIncreasedContrast": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              1.0,
+              1.0,
+              1.0
             ],
             "alpha": 1,
-            "hex": "#000000"
+            "hex": "#ffffff"
           }
         }
       }
