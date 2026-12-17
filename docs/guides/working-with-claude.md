@@ -63,5 +63,10 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 - **The repo check:** every repo's `scripts/check.sh` checks what a branch changed (docs, secrets, files that must parse, builds, and the repo's own layer). The pre-commit hook runs its fast mode and a Stop hook the whole of it before a session finishes; Claude Code's other hooks deny mistakes that have already happened, with the fix ([`claude-config.md`](claude-config.md)).
 - **The claude.ai Project** holds the same docs for chat sessions. After a large doc change in a repo, sync the Project (or ask a chat session to).
 
+## Keep going; Alex is the bottleneck
+Act without waiting where it's reversible (Alex, 2026-12-11): merge PRs once their checks pass (auto-merge is on in every public repo, [`github.md`](github.md)), fix and re-run CI, start parallel sessions for the obvious next features, decide small things and note them. Fail fast and fix. Only the list below waits for Alex.
+
+**Releases (Alex, 2026-12-11):** library and asset releases are routine: SlicerKit, ViewportKit, OrcaCore cores, engine and Rust binaries, the AI model and other GitHub release assets. Publish them without asking once their tests pass.
+
 ## Ask Alex first (every repo)
-Flashing firmware; editing `printer.cfg` or `moonraker.conf` on the real printer; anything that moves the printer or starts a print; spending on paid APIs; creating GitHub repos; publishing releases; contacting the OrcaSlicer or PrusaSlicer maintainers or opening upstream PRs; changing licenses or public API names after 0.1.0.
+Posting anything public (Reddit, forums); shipping an app to the public: App Store, TestFlight or Google Play builds and submissions, store listings, public app downloads and announcements; flashing firmware; editing `printer.cfg` or `moonraker.conf` on the real printer; anything that moves the printer or starts a print; spending on paid APIs; creating GitHub repos; contacting the OrcaSlicer or PrusaSlicer maintainers or opening upstream PRs; changing licenses or public API names after 0.1.0.

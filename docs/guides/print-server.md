@@ -2,6 +2,9 @@
 
 _**Path A, Klipper on the V1.1.5** (decided, D-03) · **Path B, OctoPrint on Marlin** (fallback only if flashing fails) · **Path C, forge-hub as a Moonraker agent** (Phase 3). The Pi stores no print projects; they live in iCloud Drive (D-12). Commands are starting points; verify against the upstream docs linked in `research/landscape.md`._
 
+## The printer
+Alex's Creality Ender 3 Pro: 235 × 235 × 250 mm. Creality V1.1.5 "silent" board (8-bit ATmega1284P, TMC2208 standalone) running Klipper MCU firmware, with the Marlin `.hex` kept for rollback. Bowden with a metal extruder drive and Capricorn tubing, an all-metal hotend, an upgraded part-cooling fan, a 0.4 mm nozzle (may change), a glass bed and manual leveling. Default material PLA+. It prints D&D minis at 0.12 mm: accuracy and reliability over speed. Keep 16× microstepping, the 8-bit board's step budget.
+
 ## Hardware checklist
 - Raspberry Pi 5 (4–8 GB) preferred; Pi 4 (4 GB+) fine. Official power supply. A2 microSD or SSD.
 - The printer board's USB cable (data-capable).

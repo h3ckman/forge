@@ -8,7 +8,9 @@ loose = ["README.md", "roadmap.md", "architecture.md", "content-policy.md", "dat
 folders = ["conventions", "decisions", "guides", "plans", "reports", "research", "templates"]
 assets = ["docs/research/images"]
 
-fail = []
+# Checks named here fail; the rest warn.
+fail = ["loose", "folder", "area", "depth", "name", "dated", "stutter", "docpath", "sibling", "rule",
+        "rules-index", "cap", "front-door", "frozen"]
 
 [exempt]
 name = ["docs/decisions/D-*.md"]
@@ -18,6 +20,3 @@ depth = ["docs/plans/*/*/*"]
 docpath = ["docs/decisions/*", "docs/roadmap.md",
            # Its header names the claude-config plan by its old path; the hook is edited only by a tools/claude/hooks PR.
            "tools/claude/hooks/session-start.sh"]
-# forge has no AGENTS.md: its CLAUDE.md is the instructions themselves.
-cap = ["CLAUDE.md"]
-front-door = ["CLAUDE.md"]

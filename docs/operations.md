@@ -4,15 +4,15 @@ _Status: proposed (2026-12-09). Where things run, how they're secured, and what 
 
 ## Deployment
 - **Mac:** three repos side by side in `~/Development`: `forge`, `forge-ios`, and `SlicerKit`; `Forge-dev.xcworkspace` (in `forge-ios`) builds the app against the local `forge` and SlicerKit checkouts (D-21, D-35). Engine build deps in `~/Development/SlicerKit-deps/<engine>` (only needed when building an engine binary); Xcode 27. The Mac helper runs from the Forge build.
-- **Pi:** Raspberry Pi OS Lite 64-bit. Klipper, Moonraker, and Fluidd installed natively by `infra/pi` (first boot or `deploy.sh`, D-34); Crowsnest added when a camera is. forge-hub via Docker Compose; worker capped (`cpus: 1.5`, `mem_limit: 1g`) with `HEAVY_JOBS_WHILE_PRINTING=defer`.
+- **Pi:** Raspberry Pi OS Lite 64-bit. Klipper, Moonraker, and Fluidd installed natively by `infra/pi` (first boot or `deploy.sh`, D-34); Crowsnest added when a camera is. forge-hub via Docker Compose; worker capped (`cpus: 1.5`, `mem_limit: 1g`) with `HEAVY_JOBS_WHILE_PRINTING=defer`, because Klipper's host is timing-sensitive.
 - **Backups:** a copy of `~/printer_data/config` + Klipper config versioned (templated, no secrets) in `infra/pi`; nightly copy of the hub's data. Projects: iCloud Drive syncs but isn't a backup; Time Machine on the Mac covers the Forge folder when it's kept downloaded.
 - Runbook: `guides/print-server.md`.
 
 ## Security model
 - No port forwarding. Tailscale MagicDNS + HTTPS (`tailscale serve`) for remote access, or the home VPN.
 - Moonraker: API key for the app; `trusted_clients` limited to the LAN and Tailscale range; CORS limited to local and Tailscale hostnames.
-- Hub: revocable device tokens (phone, Mac helper); job sandbox (no network, temp dir, timeouts, memory caps, non-root); LLM/APNs keys in `.env`.
-- iOS: Keychain; ATS allows local networking only; HTTPS for Tailscale names; Local Network permission; iCloud container entitlement; security-scoped bookmarks for a chosen folder.
+- Hub: revocable device tokens (phone, Mac helper); job sandbox (no network, temp dir, timeouts, memory caps, non-root); LLM and APNs keys in `.env` or Docker secrets, on the hub only, never in the app binary.
+- iOS: secrets in the Keychain only; ATS allows local networking only; HTTPS for Tailscale names; Local Network permission; iCloud container entitlement; security-scoped bookmarks for a chosen folder.
 - Public repos: secret scanning in pre-commit + CI; local-only config for signing and network details (D-14).
 
 ## Failure modes and safety
