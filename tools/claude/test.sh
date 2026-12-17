@@ -336,38 +336,81 @@ kit_repo() {  # <folder> <origin>
   done
   git -C "$d" switch -q main
 }
-kit_repo "$tmp/kit" https://github.com/h3ckman/forge.git
+# kit is a main checkout in ~/Development, where the settings' denyWrite applies; kit-other isn't.
+kit=$HOME/Development/kit
+mkdir -p "$HOME/Development"
+kit_repo "$kit" https://github.com/h3ckman/forge.git
 kit_repo "$tmp/kit-other" git@github.com:someone/else.git
 off='{"dangerouslyDisableSandbox": true}'
 for c in 'git switch hooks' 'git switch --detach origin/agents' 'git checkout skills' 'git checkout -b x settings' \
          'git checkout hooks -- .claude/hooks' 'git merge agents' 'git rebase skills' 'git rebase --onto hooks main' \
          'git reset --hard settings' 'git reset --keep hooks' 'git switch --orphan fresh'; do
-  for d in kit kit-other; do
-    expect_guard deny  "$guard" "$tmp/$d" "$c" 'Re-run the same command with the sandbox off'
-    expect_guard allow "$guard" "$tmp/$d" "$c" '' "$off"
+  for d in "$kit" "$tmp/kit-other"; do
+    expect_guard deny  "$guard" "$d" "$c" 'Re-run the same command with the sandbox off'
+    expect_guard allow "$guard" "$d" "$c" '' "$off"
   done
 done
-expect_guard deny "$guard" "$tmp/repo" "git -C $tmp/kit switch hooks" '.claude/hooks/h.sh'
+expect_guard deny "$guard" "$tmp/repo" "git -C $kit switch hooks" '.claude/hooks/h.sh'
 # A branch only on origin, which git switch makes a local branch of.
-git -C "$tmp/kit" update-ref refs/remotes/origin/remote-only hooks
-expect_guard deny  "$guard" "$tmp/kit" 'git switch remote-only' '.claude/hooks/h.sh'
+git -C "$kit" update-ref refs/remotes/origin/remote-only hooks
+expect_guard deny  "$guard" "$kit" 'git switch remote-only' '.claude/hooks/h.sh'
 # - is the last branch, docscheck in both repos.
-expect_guard deny  "$guard" "$tmp/kit" 'git switch -' 'scripts/docs-check/c.py'
-expect_guard deny  "$guard" "$tmp/kit" 'git checkout -' 'scripts/docs-check/c.py'
+expect_guard deny  "$guard" "$kit" 'git switch -' 'scripts/docs-check/c.py'
+expect_guard deny  "$guard" "$kit" 'git checkout -' 'scripts/docs-check/c.py'
 expect_guard allow "$guard" "$tmp/kit-other" 'git switch -'
-expect_guard deny "$guard" "$tmp/kit" 'git status && git merge --no-ff -m "x" settings' '.claude/settings.local.json'
+expect_guard deny "$guard" "$kit" 'git status && git merge --no-ff -m "x" settings' '.claude/settings.local.json'
 for c in 'git switch checksh' 'git checkout docscheck' 'git merge checksh' 'git rebase docscheck' 'git reset --hard checksh'; do
-  expect_guard deny  "$guard" "$tmp/kit" "$c" 'scripts/'
-  expect_guard allow "$guard" "$tmp/kit" "$c" '' "$off"
+  expect_guard deny  "$guard" "$kit" "$c" 'scripts/'
+  expect_guard allow "$guard" "$kit" "$c" '' "$off"
   expect_guard allow "$guard" "$tmp/kit-other" "$c"
 done
 # Targets that change none of these files, and commands that write no files, pass.
 for c in 'git switch docs' 'git switch rules' 'git checkout docs' 'git checkout -b y' 'git switch -c y main' 'git merge docs' \
          'git rebase docs' 'git reset --hard docs' 'git reset --soft hooks' 'git reset hooks' 'git reset hooks -- .claude' \
          'git switch nosuchbranch' 'git merge --abort' 'git rebase --continue' 'git switch --detach' 'git checkout hooks -- docs'; do
-  expect_guard allow "$guard" "$tmp/kit" "$c"
+  expect_guard allow "$guard" "$kit" "$c"
 done
 expect_guard allow "$guard" "$HOME" 'git switch hooks'
+
+echo "== guard-bash: the crossing covers every repo path the settings' denyWrite protects (check 7)"
+# frag is a main checkout in ~/Development with someone else's origin, and deep a repo nested
+# in it, as a worktree is. For each ~/Development entry of the fragment's denyWrite, a branch
+# writes that path: ~/Development/*/ entries apply to the main checkout only, **/ ones at any depth.
+frag=$HOME/Development/frag
+deep=$frag/.claude/worktrees/deep
+for r in "$frag" "$deep"; do
+  git init -q "$r"
+  git -C "$r" remote add origin https://github.com/someone/else.git
+  git -C "$r" commit -q --allow-empty -m base
+done
+n=0
+while IFS= read -r entry; do
+  rel=${entry#\~/Development/}
+  [ "$rel" != "$entry" ] || continue
+  scope=${rel%%/*}
+  rel=${rel#*/}
+  name=${rel##*/}
+  case "${name#.}" in *.*) file=$rel ;; *) file=$rel/x ;; esac
+  for r in "$frag" "$deep"; do
+    for f in "$file" "sub/$file"; do
+      n=$((n + 1))
+      git -C "$r" switch -q -c "frag$n" main
+      mkdir -p "$r/$(dirname "$f")"
+      echo "$n" > "$r/$f"
+      git -C "$r" add -- "$f"
+      git -C "$r" commit -q -m "frag$n"
+      git -C "$r" switch -q main
+      # Refused: a **/ entry anywhere; a */ entry at a main checkout's top; .claude/ files, which
+      # Claude Code protects in every repo, at any repo's top.
+      if [ "$scope" = '**' ] || { [ "$f" = "$file" ] && { [ "$r" = "$frag" ] || [[ "$f" == .claude/* ]]; }; }; then
+        expect_guard deny "$guard" "$r" "git switch frag$n" "$f"
+      else
+        expect_guard allow "$guard" "$r" "git switch frag$n"
+      fi
+    done
+  done
+done < <(jq -r '.sandbox.filesystem.denyWrite[]' "$here/settings-fragment.json")
+if [ "$n" -ge 20 ]; then pass "check 7: tried $n denyWrite paths from the settings fragment"; else fail "check 7: only $n denyWrite paths read from the settings fragment"; fi
 
 echo "== guard-bash: uncommitted work (check 8)"
 git init -q "$tmp/work"
@@ -392,7 +435,7 @@ expect_guard deny  "$guard" "$tmp/repo" "cd $tmp/work && git reset --hard" 'a.tx
 expect_guard deny  "$guard" "$tmp/repo" 'cd ../work; git checkout -- a.txt' 'a.txt'
 expect_guard deny  "$guard" "$HOME" 'cd $W && git reset --hard' 'git -C <folder>'
 expect_guard allow "$guard" "$tmp/work" "cd $tmp/repo && git reset --hard"
-expect_guard deny  "$guard" "$HOME" "cd $tmp/kit && git switch hooks" 'sandbox off'
+expect_guard deny  "$guard" "$HOME" "cd $kit && git switch hooks" 'sandbox off'
 for c in 'git checkout -- b.txt' 'git restore b.txt' 'git restore --staged a.txt' 'git reset' 'git reset --soft HEAD~1' \
          'git reset --mixed HEAD' 'git checkout HEAD -- b.txt' 'git stash push -m keep-a' 'git diff a.txt'; do
   expect_guard allow "$guard" "$tmp/work" "$c"
@@ -460,17 +503,17 @@ for c in 'grep -n "ask on git\|git config ask\|git -c ask\|asks" tools/claude/ho
          'git config --get core.hooksPath; git add .worktreeinclude && git commit -m "x" -- .worktreeinclude .gitignore && git log --oneline -3' \
          '~/Development/forge/tools/claude/sync-check.sh --check --to /tmp/x' 'python3 ~/Development/forge/tools/docs/check.py . --strict' \
          'git switch --no-track -c chore/claude-config-sync-3 origin/docs' 'git switch --detach' 'git switch --detach origin/rules'; do
-  expect_guard allow "$guard" "$tmp/kit" "$c"
+  expect_guard allow "$guard" "$kit" "$c"
 done
 # #202's crossings, from h3ckman/forge#202's log, are refused inside the sandbox.
 for c in 'git switch --no-track -c chore/merge-main-claude-sync origin/hooks' 'git switch --detach origin/skills' \
-         "git switch --detach $(git -C "$tmp/kit" rev-parse agents)" "git switch --no-track -c x $(git -C "$tmp/kit" rev-parse settings)"; do
-  expect_guard deny "$guard" "$tmp/kit" "$c" 'sandbox off'
+         "git switch --detach $(git -C "$kit" rev-parse agents)" "git switch --no-track -c x $(git -C "$kit" rev-parse settings)"; do
+  expect_guard deny "$guard" "$kit" "$c" 'sandbox off'
 done
-printf 'half\n' > "$tmp/kit/.claude/hooks/h.sh"
-expect_guard deny "$guard" "$tmp/kit" 'git checkout --theirs -- .claude/hooks/h.sh .claude/rules/r.md' '.claude/hooks/h.sh'
-expect_guard deny "$guard" "$tmp/kit" 'git checkout -- .claude/hooks/h.sh' '.claude/hooks/h.sh' "$off"
-git -C "$tmp/kit" checkout -q -- .claude/hooks/h.sh
+printf 'half\n' > "$kit/.claude/hooks/h.sh"
+expect_guard deny "$guard" "$kit" 'git checkout --theirs -- .claude/hooks/h.sh .claude/rules/r.md' '.claude/hooks/h.sh'
+expect_guard deny "$guard" "$kit" 'git checkout -- .claude/hooks/h.sh' '.claude/hooks/h.sh' "$off"
+git -C "$kit" checkout -q -- .claude/hooks/h.sh
 # The research's incidents, for the checks in scope.
 printf 'edit\n' >> "$tmp/work/a.txt"
 expect_guard deny "$guard" "$tmp/work" 'git reset --hard' 'no commit holds'

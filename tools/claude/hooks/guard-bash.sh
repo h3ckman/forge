@@ -15,15 +15,16 @@
 #   6. Pushes the asks can't see: a force push in a short-option cluster (-uf), and a remote
 #      branch delete written as :<branch> or -d.
 #   7. The crossing: a git switch, checkout, merge, rebase or reset run inside the sandbox whose
-#      target changes .claude/agents, hooks, skills or settings*.json. Claude Code protects
-#      those, so git would stop halfway; with the sandbox off it runs.
+#      target changes a file the sandbox won't write: Claude Code's .claude/agents, hooks,
+#      skills and settings*.json, and the settings' denyWrite paths (crossing_re below). Git
+#      would stop halfway; with the sandbox off it runs.
 #   8. Uncommitted work: git reset --hard, checkout [<ref>] -- <path>, restore, or stash
 #      drop/clear when they'd discard changes no commit holds.
 # Forge checks, for h3ckman repos (two):
 #   9. gh pr merge --admin, which skips CI, on a PR that changes more than docs. Keyed on the
 #      PR's repo: --repo/-R, GH_REPO or a PR URL, else the folder's origin.
-#  10. Check 7 for scripts/check.sh and scripts/docs-check/, where the folder's origin is an
-#      h3ckman repo.
+#  10. Check 7 for scripts/docs-check/, the kit's pinned docs check, where the folder's origin
+#      is an h3ckman repo.
 # Each check reads the line's simple commands by their leading words: the line is split at
 # ; & | ( ) ` and newlines outside quotes, heredoc bodies are skipped and quotes dropped, so
 # text inside a quoted argument or a heredoc never starts a command (h3ckman/forge#206). The
@@ -299,17 +300,35 @@ commit_of() {
 }
 head_or_empty() { gitq rev-parse -q --verify 'HEAD^{commit}' || echo "$EMPTY_TREE"; }
 
+# The files the sandbox won't let git write in this repo, keyed as the sandbox applies them:
+# - every repo: Claude Code's own protected paths, .claude/agents, hooks, skills, settings*.json;
+# - a repo anywhere under ~/Development: the fragment's ~/Development/**/ denyWrite entries,
+#   .githooks/, scripts/check.sh and scripts/check.repo.sh, at any depth;
+# - a main checkout, ~/Development/<repo>: its ~/Development/*/ entries, .mcp.json,
+#   tools/github/ and tools/claude/hooks/ (.claude/hooks and settings are already above);
+# - check 10, an h3ckman origin: scripts/docs-check/, the kit's pinned docs check (D-66).
+# The source is forge's tools/claude/settings-fragment.json, sandbox.filesystem.denyWrite; a
+# test.sh case fails when it gains a repo path this list misses. .git/config is in no diff.
+crossing_re() {
+  local top re='^\.claude/(agents|hooks|skills)/|^\.claude/settings[^/]*\.json$'
+  top=$(gitq rev-parse --show-toplevel)
+  case "$top/" in
+    "$HOME/Development/"*)
+      re="$re|(^|/)\.githooks/|(^|/)scripts/check(\.repo)?\.sh$"
+      [ "${top%/*}" = "$HOME/Development" ] && re="$re|^\.mcp\.json$|^tools/github/|^tools/claude/hooks/" ;;
+  esac
+  h3ckman_origin && re="$re|^scripts/docs-check/"
+  echo "$re"
+}
 # add_crossing <commit>... [-- <path>...] adds the protected files that differ between two
 # commits, or between one and the working tree (none: the index), to $crossing.
-protected_re='^\.claude/(agents|hooks|skills)/|^\.claude/settings[^/]*\.json$'
-forge_re='^scripts/check\.sh$|^scripts/docs-check/'
 crossing=
 add_crossing() {
-  local names re=$protected_re refs=()
+  local names re refs=()
   while [ "$#" -gt 0 ] && [ "$1" != -- ]; do refs+=("$1"); shift; done
   [ "$#" -gt 0 ] && shift
-  [ "$#" -gt 0 ] || set -- ':(top).claude' ':(top)scripts'
-  h3ckman_origin && re="$re|$forge_re"
+  [ "$#" -gt 0 ] || set -- ':(top).claude' ':(top,glob)**/scripts/**' ':(top,glob)**/.githooks/**' ':(top).mcp.json' ':(top)tools'
+  re=$(crossing_re)
   names=$(gitq diff --no-ext-diff --no-relative --name-only ${refs[@]+"${refs[@]}"} -- "$@") || return 0
   crossing+=$(grep -E "$re" <<<"$names")$'\n'
 }
@@ -434,7 +453,7 @@ check_tree() {
   [ -z "$lost" ] || deny "This git $sub would discard uncommitted changes in ${lost% }, which no commit holds, so it's refused (guard-bash check 8). $keep_work"
   [ "$sandbox_off" = true ] && return 0
   crossing=$(grep -v '^$' <<<"$crossing" | sort -u | head -5 | tr '\n' ' ')
-  [ -z "$crossing" ] || deny "This git $sub changes files Claude Code protects inside the sandbox (${crossing% }), so git would stop halfway and leave them at the old content (guard-bash checks 7 and 10). Re-run the same command with the sandbox off (dangerouslyDisableSandbox: true)."
+  [ -z "$crossing" ] || deny "This git $sub changes files Claude Code protects inside the sandbox (${crossing% }), so git would stop halfway and leave them at the old content (guard-bash checks 7 and 10). Re-run the same command with the sandbox off (dangerouslyDisableSandbox: true), or ask Alex."
 }
 
 # ---- Forge checks ----
@@ -476,7 +495,7 @@ check_admin() {
   code=$(grep -vE '\.md$|(^|/)docs/' <<<"$files" | head -3 | tr '\n' ' ')
   [ -z "$code" ] || deny "--admin skips CI, so it's only for docs-only PRs (.md files and anything under docs/). This PR also changes ${code% }. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
 }
-# 10 is check 7's Forge paths: forge_re, added where h3ckman_origin holds.
+# 10 is check 7's Forge path, scripts/docs-check/, added by crossing_re where h3ckman_origin holds.
 
 scan "$cmd"
 exit 0
