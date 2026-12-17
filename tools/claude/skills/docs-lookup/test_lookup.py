@@ -4,6 +4,7 @@
 
 Run: python3 tools/claude/skills/docs-lookup/test_lookup.py (tools/claude/test.sh runs it)."""
 import contextlib
+import http.client
 import io
 import os
 import subprocess
@@ -116,6 +117,14 @@ class AppleTests(unittest.TestCase):
         self.assertTrue(lookup.apple_url("swiftui/view/swipeactions(edge:allowsfullswipe:content:)")
                         .endswith("swipeactions(edge:allowsfullswipe:content:).md"))
 
+    def test_long_page_stays_under_the_cap(self):
+        page = "# Long\n\n" + "A sentence of Apple's prose that goes on.\n" * 1000
+        for tokens in (2000, 500):
+            out = lookup.cmd_apple("swiftui/view/some(long:path:with:labels:)", max_tokens=tokens, get=Recorder(page))
+            self.assertLessEqual(len(out), tokens * 4)
+            self.assertIn("[cut at", out)
+            self.assertIn("Source: https://developer.apple.com/documentation/", out)
+
     def test_bad_paths_refused(self):
         for path in ("", "../etc", "swiftui view", "a?b=c", "x@evil.com/y", "swiftui/#x"):
             with self.assertRaises(lookup.LookupError_, msg=path):
@@ -154,11 +163,22 @@ class FetchTests(unittest.TestCase):
 
         def urlopen(request, timeout=None):
             seen["headers"] = dict(request.header_items())
+            seen["request"] = request
             return FakeResponse(b"ok")
 
         with mock.patch("urllib.request.urlopen", urlopen):
             self.assertEqual(lookup.fetch("https://context7.com/api/v2/x", key), "ok")
+        self.request = seen["request"]
         return seen["headers"]
+
+    def test_key_not_sent_on_redirect(self):
+        self.request_for(FAKE_KEY)
+        self.assertNotIn("Authorization", self.request.headers, "an ordinary header follows redirects")
+        for target in ("https://elsewhere.example/x", "https://context7.com/api/v2/y"):
+            redirected = urllib.request.HTTPRedirectHandler().redirect_request(
+                self.request, io.BytesIO(b""), 302, "Found", {}, target)
+            self.assertNotIn("Authorization", dict(redirected.header_items()), target)
+            self.assertEqual(dict(redirected.header_items()).get("X-context7-benchmark"), "skip")
 
     def test_benchmark_skip_always_and_key_only_when_there_is_one(self):
         headers = self.request_for(None)
@@ -190,6 +210,18 @@ class FetchTests(unittest.TestCase):
         self.check_error(self.http_error(500), "HTTP 500")
         self.check_error(urllib.error.URLError("no route"), "network error")
         self.check_error(TimeoutError("timed out"), "network error")
+
+    def test_cut_off_response_is_one_line(self):
+        class CutOff(FakeResponse):
+            def read(self, *a):
+                raise http.client.IncompleteRead(b"partial", 500)
+
+        with mock.patch("urllib.request.urlopen", lambda request, timeout=None: CutOff(b"")):
+            with self.assertRaises(lookup.LookupError_) as ctx:
+                lookup.fetch("https://context7.com/api/v2/x", FAKE_KEY)
+        self.assertIn("network error", str(ctx.exception))
+        self.assertNotIn("\n", str(ctx.exception))
+        self.assertNotIn(FAKE_KEY, str(ctx.exception))
 
 
 class KeyTests(unittest.TestCase):

@@ -13,6 +13,7 @@ printed, logged or written. Tokens are estimated as characters / 4. Standard lib
 """
 import argparse
 import html
+import http.client
 import json
 import re
 import subprocess
@@ -50,9 +51,10 @@ def api_key():
 def fetch(url, key=None):
     """GET url and return the body as text; raise LookupError_ with one line on failure."""
     headers = {"X-Context7-Benchmark": "skip", "User-Agent": "docs-lookup/1"}
-    if key:
-        headers["Authorization"] = "Bearer " + key
     request = urllib.request.Request(url, headers=headers)
+    if key:
+        # Unredirected: urllib copies ordinary headers to a redirect's target, whatever its host.
+        request.add_unredirected_header("Authorization", "Bearer " + key)
     host = urllib.parse.urlsplit(url).netloc
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
@@ -66,8 +68,8 @@ def fetch(url, key=None):
         if e.code == 404:
             raise LookupError_(f"not found (404) at {host}: {not_found_hint(url)}") from None
         raise LookupError_(f"{host} answered HTTP {e.code}") from None
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        reason = getattr(e, "reason", e)
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError) as e:
+        reason = getattr(e, "reason", None) or type(e).__name__
         raise LookupError_(f"network error reaching {host}: {reason}") from None
 
 
@@ -132,9 +134,9 @@ def drop_repeated_code(chunk, seen):
     return "".join(parts)
 
 
-def cap(chunks, max_tokens):
+def cap(chunks, max_tokens, reserve=0):
     """Join chunks within max_tokens (characters / 4), cutting at a chunk or line boundary."""
-    budget = max_tokens * CHARS_PER_TOKEN - 24  # room for sized()'s line
+    budget = max_tokens * CHARS_PER_TOKEN - 24 - reserve  # room for sized()'s line and what follows
     note_room = 160
     out, used = [], 0
     for i, chunk in enumerate(chunks):
@@ -211,7 +213,8 @@ def tidy_apple(text):
 def cmd_apple(path, max_tokens=MAX_TOKENS, get=None):
     url = apple_url(path)
     text = tidy_apple((get or fetch)(url, None))
-    return sized(cap([unescape_prose(text)], max_tokens) + f"\n\nSource: {url[:-3]}")
+    source = f"\n\nSource: {url[:-3]}"
+    return sized(cap([unescape_prose(text)], max_tokens, reserve=len(source)) + source)
 
 
 def unescape_prose(text):
