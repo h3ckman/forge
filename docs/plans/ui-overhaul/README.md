@@ -177,7 +177,7 @@ In total that's **about 8–10 forge-ios PRs, so 8–10 macOS runs.** One PR per
   - tracking-only changes;
   - forge PRs (forge's only required check is the release note).
 
-  Use `gh pr merge --admin --squash <n>` after the local docs check (`tools/docs/check.py`). Do it during the session, not left for the end.
+  Use `gh pr merge <n> --admin --squash` after the local docs check (`tools/docs/check.py`). Do it during the session, not left for the end.
 - **Batch across repos:**
   - one forge PR per session;
   - SlicerKit and ViewportKit release once per wave;

@@ -10,7 +10,8 @@
 #   2. Starting a build when the disk is nearly full.
 #   3. Pushing from a worktree without an explicit HEAD:refs/heads/<branch> refspec,
 #      or pushing to a branch that isn't named feat/, fix/, docs/, chore/... (h3ckman repos).
-#   4. gh pr merge --merge or --rebase: merges are squash merges (h3ckman repos).
+#   4. gh pr merge --rebase, or --merge without --match-head-commit or with main as the base:
+#      merges are squash merges, except main into an umbrella or integration branch (h3ckman repos).
 #   5. Running a script through bash, sh or zsh by an absolute or ~/ path, which the
 #      ./scripts/* allow rule doesn't cover, so it stops for the user's approval.
 #   6. gh pr merge --admin, which skips CI, on a PR that changes more than docs: .md files
@@ -33,6 +34,9 @@ input=$(cat)
 cmd=$(jq -r '.tool_input.command // empty' <<<"$input" 2>/dev/null) || exit 0
 cwd=$(jq -r '.cwd // empty' <<<"$input" 2>/dev/null)
 [ -z "$cmd" ] && exit 0
+# One line for every check: a backslash line break and a tab become a space, and a newline, which
+# separates commands, becomes "; ", so a flag on a continued line or after a tab is still seen.
+cmd=$(printf '%s' "$cmd" | perl -0777 -pe 's/\\\n/ /g; s/\t/ /g; s/\n/; /g')
 if [ -n "$cwd" ]; then cd "$cwd" 2>/dev/null || true; fi
 
 deny() {
@@ -41,7 +45,7 @@ deny() {
 }
 
 is_h3ckman() {  # $1 = command segment (for --repo/-R), else the origin remote of cwd
-  grep -qE '(--repo[ =]|-R )h3ckman/' <<<"$1" && return 0
+  grep -qE '(--repo[ =]|-R ?)h3ckman/' <<<"$1" && return 0
   git remote get-url origin 2>/dev/null | grep -qE 'github\.com[:/]h3ckman/'
 }
 
@@ -89,9 +93,73 @@ if [ -n "$seg" ] && is_h3ckman "$seg" && ! grep -qE '(^| )(--delete|-d|--tags|--
 fi
 
 # 4. Merges are squash merges: one commit on main titled "<PR title> (#N)" (h3ckman repos only).
-merge_seg=$(grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' <<<"$cmd" | head -1 | sed -E 's/^[;&|( ]*//')
-if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )(--merge|-m|--rebase|-r)( |$)' <<<"$merge_seg"; then
-  deny "Merges are squash merges, and the repo settings turn the others off. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>. A docs-only PR (.md files and docs/) uses gh pr merge <N> --admin --squash."
+#    One exception: a PR that merges main into an umbrella or integration branch uses --merge,
+#    so the branch records main as a parent. It must name the reviewed head
+#    (--match-head-commit <hex SHA>), and the PR's base, read from GitHub, mustn't be main.
+#    Checks 4 and 6 read the command with quotes and backslashes deleted, like checks 7 and 8,
+#    and check 4 counts --merge=true, --rebase=true and short clusters with m or r (-dm).
+merge_seg=$(tr -d "'\"\\\\" <<<"$cmd" | grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' | head -1 | sed -E 's/^[;&|( ]*//')
+# The PR the merge names and its --repo, as "gh pr view" arguments. The PR has a fixed place: the
+# first word after gh pr merge, all digits. No other word is ever taken for it, so a number in a
+# --subject or --body can't be looked up instead, and without one gh would merge the current
+# branch's PR. --merge and --admin, which look the PR up, need it.
+# repo is the --repo or -R value when it names owner/repo: a merge commit needs one, so its base
+# is read from that repo and not from whichever folder the command runs in.
+view=()
+pr=
+repo=
+if [ -n "$merge_seg" ]; then
+  read -ra words <<<"$merge_seg"
+  [[ "${words[3]:-}" =~ ^[0-9]+$ ]] && pr=${words[3]}
+  repo_flag=()
+  i=3
+  while [ "$i" -lt "${#words[@]}" ]; do
+    w=${words[$i]}
+    case "$w" in
+      -R|--repo) repo_flag=("$w" "${words[$((i + 1))]:-}"); repo=${words[$((i + 1))]:-}; i=$((i + 1)) ;;
+      --repo=*) repo_flag=("$w"); repo=${w#--repo=} ;;
+      -R?*) repo_flag=("$w"); repo=${w#-R} ;;
+    esac
+    i=$((i + 1))
+  done
+  [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || repo=
+  view=(pr view "$pr" ${repo_flag[@]+"${repo_flag[@]}"})
+fi
+unclear_pr="A merge commit or an --admin merge must name the PR number right after gh pr merge: gh pr merge <N> ... The hook looks that PR up on GitHub, and takes the PR from that place only."
+pr_is_clear() {
+  [ -n "$pr" ]
+}
+# gh pr view <PR> --json <field>, limited to GUARD_BASH_GH_TIMEOUT seconds: a slow GitHub mustn't
+# let the hook time out, which would let the merge through (perl's alarm, since macOS has no
+# timeout command).
+gh_view() {
+  perl -e 'alarm shift; exec @ARGV or exit 127' "${GUARD_BASH_GH_TIMEOUT:-10}" \
+    "${GUARD_BASH_GH:-gh}" "${view[@]}" --json "$1" --jq "$2" 2>/dev/null
+}
+squash_only="Merges are squash merges, and the repo settings turn the others off. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>. A docs-only PR (.md files and docs/) uses gh pr merge <N> --admin --squash. The one exception, a PR that merges main into an umbrella or integration branch, uses gh pr merge <N> --merge --match-head-commit <the SHA you reviewed>."
+if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg"; then
+  if grep -qE '(^| )(--rebase(=[^ ]*)?|-[a-z]*r[^ ]*)( |$)' <<<"$merge_seg"; then
+    deny "$squash_only"
+  fi
+  if grep -qE '(^| )(--merge(=[^ ]*)?|-[a-z]*m[^ ]*)( |$)' <<<"$merge_seg"; then
+    # A squash flag beside a merge flag names two methods (gh refuses that too), or the merge
+    # flag came from quoted text: either way the command isn't the exception's form.
+    if grep -qE '(^| )(--squash(=[^ ]*)?|-[a-z]*s[^ ]*)( |$)' <<<"$merge_seg"; then
+      deny "$squash_only"
+    fi
+    if ! grep -qE '(^| )--match-head-commit[ =][0-9a-f]{7,40}( |$)' <<<"$merge_seg"; then
+      deny "$squash_only"
+    fi
+    pr_is_clear || deny "$unclear_pr"
+    [ -n "$repo" ] || deny "A merge commit must name its repo: gh pr merge <N> --repo <owner/repo> --merge --match-head-commit <the SHA you reviewed>. The hook reads the PR's base from that repo, not from the folder the command runs in."
+    base=$(gh_view baseRefName .baseRefName)
+    if [ -z "$base" ]; then
+      deny "Couldn't read the PR's base branch in time (gh ${view[*]} --json baseRefName), so a merge commit can't be allowed. Re-run the command, or ask Alex."
+    fi
+    if [ "$base" = main ]; then
+      deny "This PR's base is main, which takes squash merges only: a merge commit is only for main into an umbrella or integration branch. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
+    fi
+  fi
 fi
 
 # 5. A script run through bash, sh or zsh by an absolute or ~/ path, flags allowed before it.
@@ -105,27 +173,8 @@ fi
 # 6. --admin skips the required checks, so it's only for PRs CI has nothing to check: every
 #    changed file is a .md file or under docs/ (h3ckman repos only).
 if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)' <<<"$merge_seg"; then
-  # The PR the command names (number, branch or URL) and its --repo, for gh pr view.
-  read -ra words <<<"$merge_seg"
-  pr=()
-  repo_flag=()
-  i=3
-  while [ "$i" -lt "${#words[@]}" ]; do
-    w=${words[$i]}
-    case "$w" in
-      -R|--repo) repo_flag=("$w" "${words[$((i + 1))]:-}"); i=$((i + 1)) ;;
-      --repo=*) repo_flag=("$w") ;;
-      --match-head-commit|--subject|-t|--body|-b|--body-file|-F|--author-email|-A) i=$((i + 1)) ;;
-      -*) ;;
-      *) [ "${#pr[@]}" -eq 0 ] && pr=("$w") ;;
-    esac
-    i=$((i + 1))
-  done
-  view=(pr view ${pr[@]+"${pr[@]}"} ${repo_flag[@]+"${repo_flag[@]}"})
-  # A slow GitHub mustn't let the hook time out, which would let the merge through: gh gets
-  # GUARD_BASH_GH_TIMEOUT seconds (perl's alarm, since macOS has no timeout command).
-  files=$(perl -e 'alarm shift; exec @ARGV or exit 127' "${GUARD_BASH_GH_TIMEOUT:-10}" \
-    "${GUARD_BASH_GH:-gh}" "${view[@]}" --json files --jq '.files[].path' 2>/dev/null)
+  pr_is_clear || deny "$unclear_pr"
+  files=$(gh_view files '.files[].path')
   if [ -z "$files" ]; then
     deny "Couldn't read the PR's changed files in time to check that it's docs-only (gh ${view[*]} --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
   fi

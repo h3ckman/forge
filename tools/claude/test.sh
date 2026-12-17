@@ -34,11 +34,20 @@ git -C "$tmp/other" remote add origin https://github.com/someone/else.git
 sed 's/^MIN_FREE_GB=.*/MIN_FREE_GB=1000000/' "$guard" > "$tmp/guard-full-disk.sh"
 chmod +x "$tmp/guard-full-disk.sh"
 
-# A stand-in for gh: PR 240 changes docs only, 241 changes code, anything else fails. It
-# records its arguments.
+# A stand-in for gh: PR 240 changes docs only, 241 changes code, anything else fails. For a
+# base lookup, 316's base is feat/ui-overhaul and 317's is main. It records its arguments.
 cat > "$tmp/bin/gh" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$*" > "$(dirname "$0")/gh-args"
+case " $* " in
+  *" baseRefName "*)
+    case " $* " in
+      *" 316 "*) echo feat/ui-overhaul ;;
+      *" 317 "*) echo main ;;
+      *) exit 1 ;;
+    esac
+    exit 0 ;;
+esac
 case " $* " in
   *" 240 "*) printf 'docs/guides/a.md\nREADME.md\n' ;;
   *" 241 "*) printf 'docs/a.md\ntools/claude/check.sh\n' ;;
@@ -112,6 +121,79 @@ expect deny  "$guard" "$tmp/repo" 'gh pr merge 239 --rebase'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 239 -r'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 239 --auto --squash --match-head-commit abc123'
 expect allow "$guard" "$tmp/other" 'gh pr merge 5 --merge'
+# main into an umbrella branch: --merge with the reviewed head is allowed (h3ckman/forge#197).
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --auto --merge --match-head-commit=0123456789abcdef'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --merge' 'gh pr merge <N> --merge --match-head-commit'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 -m --auto'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --rebase --match-head-commit 0123456789abcdef'
+# The head must be a hex SHA, and quoted flags, --merge=true and short clusters count.
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge --match-head-commit ""'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge --match-head-commit HEAD'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 "--merge" --auto'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge=true'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -dm'
+expect deny  "$guard" "$tmp/repo" "gh pr merge 5 '--rebase'"
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --rebase=true'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -dr'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 5 -d --squash --match-head-commit abc1234'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios -dm --match-head-commit 0123456789abcdef'
+# The PR's base, read from GitHub: a merge commit into main is refused, and so is any merge
+# commit whose base can't be read (the stub knows 316 -> feat/ui-overhaul, 317 -> main).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 317 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef' "This PR's base is main"
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 999 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef' "Couldn't read the PR's base branch"
+expect deny  "$guard" "$tmp/repo" '"gh" pr merge 317 --repo h3ckman/forge-ios "--merge" --match-head-commit 0123456789abcdef'
+expect allow "$guard" "$tmp/repo" '"gh" pr merge 316 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
+# Quoted flags and a quoted gh count in checks 4 and 6 (the Verifier).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 "--merge"'
+expect deny  "$guard" "$tmp/repo" '"gh" pr merge 316 --merge'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 "--admin" --squash' 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" '"gh" pr merge 241 --admin --squash'
+# A --subject with spaces can't smuggle in another PR to look up (Reviewer · Conventions).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240" 241' 'right after gh pr merge'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --subject "Merge 316" --merge --match-head-commit 0123456789abcdef 317'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --subject "Fix the thing 2"'
+# Any value or attached cluster counts as --merge or --rebase.
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge=1'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge=T'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --rebase=1'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -mt1'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -mtX'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 317 --repo h3ckman/forge-ios -mt1 --match-head-commit 0123456789abcdef' "This PR's base is main"
+# An attached -Rowner/repo names the repo, for the h3ckman test and for gh pr view.
+expect deny  "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash -Rh3ckman/forge' 'This PR also changes'
+expect deny  "$guard" "$tmp/other" 'gh pr merge 5 --merge -Rh3ckman/forge'
+# A lookup needs the PR number right after gh pr merge: with no number, gh merges the current
+# branch's PR, not the one looked up (both reviewers at 039a870; the director's ruling).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --repo h3ckman/forge-ios --admin --squash --subject "Fix 240"' 'right after gh pr merge'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --repo h3ckman/forge-ios --admin --squash --body "see 240"'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit abc1234 --subject "x 316"'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge feat/x --merge --match-head-commit 0123456789abcdef'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash --repo h3ckman/forge'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash --body-file /tmp/claude-501/body.md'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240"'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit 0123456789abcdef --subject "Merge 316"'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit 0123456789abcdef --body "see 316"'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit 0123456789abcdef' 'right after gh pr merge'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef --subject "two words"'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash --subject "Docs: the guide"'
+# A merge commit names its repo, so the base is read there, not in the folder it runs in.
+expect deny  "$guard" "$tmp/repo" 'cd ../forge-ios && gh pr merge 316 --merge --match-head-commit 0123456789abcdef' 'must name its repo'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567' 'must name its repo'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo forge-ios --merge --match-head-commit 0123456789abcdef' 'must name its repo'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 -Rh3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo=h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
+# A squash with a -m in its quoted subject isn't the exception's form (the Verifier).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 300 --squash --subject "fix -m flag" --match-head-commit 0123456'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --squash --subject "fix -m flag" --match-head-commit 0123456789abcdef'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios -s --merge --match-head-commit 0123456789abcdef'
+# A tab or a backslash line break doesn't hide a flag; a newline separates commands.
+expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 317 --repo h3ckman/forge-ios\t--merge --match-head-commit 0123456789abcdef')" "This PR's base is main"
+expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 241 --squash \\\n  --admin')" 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 317 --repo h3ckman/forge-ios \\\n  --merge --match-head-commit 0123456789abcdef')" "This PR's base is main"
+expect deny  "$guard" "$tmp/repo" "$(printf 'echo hi\nGIT_PAGER=cat git log')"
 
 echo "== guard-bash: --admin only for docs-only PRs"
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'
@@ -120,13 +202,16 @@ expect deny  "$guard" "$tmp/repo" 'gh pr merge 999 --admin --squash' "Couldn't r
 start_s=$SECONDS
 GUARD_BASH_GH_TIMEOUT=1 expect deny "$guard" "$tmp/repo" 'gh pr merge 242 --admin --squash' "in time"
 if [ $((SECONDS - start_s)) -lt 4 ]; then pass "case 6 stops waiting on a slow gh"; else fail "case 6 waited $((SECONDS - start_s)) s for gh"; fi
-expect allow "$guard" "$tmp/other" 'gh pr merge --admin --squash -R h3ckman/forge 240'
+expect allow "$guard" "$tmp/other" 'gh pr merge 240 --admin --squash -R h3ckman/forge'
 if [ "$(cat "$tmp/bin/gh-args")" = "pr view 240 -R h3ckman/forge --json files --jq .files[].path" ]; then
   pass "case 6 asks gh about the PR and repo the command names"
 else
   fail "case 6 asked gh: $(cat "$tmp/bin/gh-args")"
 fi
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --squash --match-head-commit 240 --admin 241' 'This PR also changes'
+# The PR is the first word after gh pr merge, never a number found elsewhere (forge#197 round 3).
+expect deny  "$guard" "$tmp/other" 'gh pr merge --admin --squash -R h3ckman/forge 240' 'right after gh pr merge'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --squash --match-head-commit 240 --admin 241' 'right after gh pr merge'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 --squash --match-head-commit 240 --admin' 'This PR also changes'
 expect allow "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash'
 
