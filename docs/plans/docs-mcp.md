@@ -1,6 +1,6 @@
 # Plan: library docs for sessions, without an MCP server's standing cost ([h3ckman/forge#230](https://github.com/h3ckman/forge/issues/230))
 
-**Status:** decided (Alex, 2026-12-17: "Go with 6b"; [D-68](../decisions/D-68-docs-lookup-without-mcp.md)); the skill is next · **Updated:** 2026-12-17
+**Status:** in progress (Alex, 2026-12-17: "Go with 6b"; [D-68](../decisions/D-68-docs-lookup-without-mcp.md)): the skill is built (h3ckman/forge#238, #244); its release waits for `kit-v1.1.0` · **Updated:** 2026-12-17
 
 **Goal:** sessions look up current library docs, including Apple's iOS 27 frameworks, by question and in a few thousand tokens, without every session paying for tools it doesn't use, and without sending anything private.
 
@@ -87,9 +87,9 @@ Add `"MAX_MCP_OUTPUT_TOKENS": "8000"` to the `env` of Alex's settings to cap eac
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | Alex chooses an option ([D-68](../decisions/D-68-docs-lookup-without-mcp.md)) and applies the user settings above | forge#230 | done except the settings: option 6b chosen and the key stored (2026-12-17); turning the plugin off and removing its allow rule are still Alex's |
-| 2 | An engineer builds the `docs-lookup` skill, its script, tests and the rule line in `tools/claude/` | forge#230 | not started |
-| 3 | Kit release; Alex installs it | forge#230 | not started |
+| 1 | Alex chooses an option ([D-68](../decisions/D-68-docs-lookup-without-mcp.md)) and applies the user settings above | forge#230 | done: option 6b chosen; Alex's settings done, the plugin off and the key stored (2026-12-17) |
+| 2 | An engineer builds the `docs-lookup` skill, its script, tests and the rule line in `tools/claude/` | forge#230 | done (h3ckman/forge#238, #244) |
+| 3 | Kit release; Alex installs it | forge#230 | waits for `kit-v1.1.0`, held until the baseline is tagged |
 | 4 | One week later: count the lookups and their sizes in a few sessions, and check whether keyless limits were hit | forge#230 | not started |
 
 ## How we'll know it's done

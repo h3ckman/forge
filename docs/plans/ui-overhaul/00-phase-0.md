@@ -1,6 +1,6 @@
 # 00 · Phase 0 · Baseline
 
-**Status:** In progress. References are done; Phase 0 was re-planned 2026-12-14 around the Gallery (D-63). Baseline: Gallery, themes and patterns, conventions and checks are on forge-ios `feat/ui-overhaul` (h3ckman/forge-ios#302), but the baseline isn't done (Alex, 2026-12-17): most of the Gallery has never been seen rendered. Still to do: **the finish pass** ([phase-0/finish.md](phase-0/finish.md), h3ckman/forge-ios#326), the Gallery seen live area by area and the conventions tightened, then Alex's call · **Updated:** 2026-12-17 · **Part of:** [the UI overhaul](README.md); it runs before Wave 0, and everything after builds on it
+**Status:** In progress. References are done; Phase 0 was re-planned 2026-12-14 around the Gallery (D-63). Baseline: Gallery, themes and patterns, conventions and checks are on forge-ios `feat/ui-overhaul` (h3ckman/forge-ios#302), but the baseline isn't done (Alex, 2026-12-17): most of the Gallery has never been seen rendered. **The finish pass** ([phase-0/finish.md](phase-0/finish.md), h3ckman/forge-ios#326) is in its wrap-up (2026-12-17); Phase 0 ends with Alex's sign-off and the `design/baseline` tag on the signed-off commit · **Updated:** 2026-12-17 · **Part of:** [the UI overhaul](README.md); it runs before Wave 0, and everything after builds on it
 
 **This is the main plan for Phase 0** (Alex, 2026-12-16). The files under "Plan files and references" below fill in its parts; when they disagree, this page and the newest decision win.
 
@@ -89,7 +89,7 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
 - [pattern-catalog.md](phase-0/pattern-catalog.md): the catalog from the survey of other apps, and [pattern-menu.md](phase-0/pattern-menu.md): what it settles for the Gallery and the app.
 - [conventions.md](phase-0/conventions.md): the conventions plan, with the detail behind UO-1 to UO-10, its sessions and its order.
 - [conventions-sessions.md](phase-0/conventions-sessions.md): how every Conventions session works (the mantra, builds and tests, finishing, the don'ts).
-- [finish.md](phase-0/finish.md): Baseline: finish, the Gallery seen live and the conventions tightened before Alex calls the baseline done (in progress).
+- [finish.md](phase-0/finish.md): Baseline: finish, the Gallery seen live and the conventions tightened before Alex calls the baseline done (in progress: wrap-up).
 - The session sub-plans, all finished and moved to [`plans/done/ui-overhaul/`](../done/ui-overhaul/):
   - [themes-and-patterns-finish.md](../done/ui-overhaul/themes-and-patterns-finish.md) and [conventions-docs.md](../done/ui-overhaul/conventions-docs.md), done;
   - [conventions-cards.md](../done/ui-overhaul/conventions-cards.md), [conventions-controls.md](../done/ui-overhaul/conventions-controls.md) and [conventions-app-shell.md](../done/ui-overhaul/conventions-app-shell.md), done;
