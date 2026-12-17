@@ -1,6 +1,6 @@
 # Parallel agents and code state: where many agents and one person should hold code, and how it should move
 
-_Researched 2026-12-17 ([h3ckman/forge#226](https://github.com/h3ckman/forge/issues/226)). Tools change monthly; re-check before relying on it. Refresh in place and update this date. (unverified) marks single-source or second-hand claims. Read without reference to our own setup; the comparison comes after it, in a draft decision._
+_Researched 2026-12-17 ([h3ckman/forge#226](https://github.com/h3ckman/forge/issues/226)). Tools change monthly; re-check before relying on it. Refresh in place and update this date. (unverified) marks single-source or second-hand claims. Read without reference to our own setup; our setup is compared with it at the end, under "What it means for us"._
 
 ## TL;DR
 - **One checkout per agent is universal.** Local tools give each agent a git worktree (Claude Code, the Codex app, Cursor's local agents, nearly every open-source orchestrator); cloud agents give each task a VM or container with its own clone (Codex cloud, Copilot, Jules, Devin, Cursor's cloud agents). Worktrees isolate files, not the runtime: ports, databases, dependencies and build caches are each tool's or each team's problem.
@@ -164,5 +164,22 @@ Every tool isolates with one worktree (or container) per agent and hands back on
 | Tokens and money | 15× tokens (Anthropic); about $20,000 for the C compiler |
 
 ## What it means for us
-- The comparison with our setup, the options and the recommendation follow in a draft decision (TBD).
+Our setup, read after the research above: the session rules and skills in `tools/claude/`, [`guides/github.md`](../guides/github.md), [`guides/claude-config.md`](../guides/claude-config.md), D-02, D-64, D-65, D-66, the friction log ([h3ckman/forge#202](https://github.com/h3ckman/forge/issues/202)) and the live state on 2026-12-17. The incident numbers are D-67's.
+
+| Practice (section above) | What we do | The gap | Incidents |
+|---|---|---|---|
+| One checkout per agent, never moved to another branch (1, 2) | One app worktree per writing session; reviewer and verifier sessions sometimes move an existing worktree between branches | A worktree that changes branch crosses whatever differs, protected `.claude` files included | 1 |
+| Cut from the default branch or local `HEAD`; "You can't set `worktree.baseRef` to a branch name" (2) | The app cuts each worktree from `origin/main`; the child then switches it to a wave branch (`git switch -c x origin/feat/<wave>`) | Every child starts by crossing from `main` to an integration branch inside the sandbox | 1, 3 |
+| One session, one branch, one PR; archived at merge (2) | Children with "work after merge", unarchived by their parent | Fights auto-archive; an unarchived session comes back on its old scratch branch | 2 |
+| Short-lived branches into trunk, two days at most (7) | Engineer branch → wave branch (`feat/baseline-finish`) → umbrella (`feat/ui-overhaul`) → `main`. On 2026-12-17 the umbrella was 11 squashed waves and 585 files ahead of `main`, and the wave branch 9 commits ahead of the umbrella | Two long-lived shared branches. Kit releases, fixes and `main` must each be merged into both, and local copies of them drift | 1, 3, 6, 9 |
+| Test the combined result before it lands (7, 8) | PRs into wave branches skip the app build; the umbrella's PR into `main` runs it once per project (UI overhaul, UO-9) | Conflicts between waves surface once, at the end; `main`'s nightly is the first full run | 6 |
+| Review and evidence tied to the head SHA (8) | "Approved at <SHA>" entries, voided by a new push | Pictures and other evidence carry no SHA | 7 |
+| One coordinator over workers; writes single-threaded (9) | Up to three session levels below the director; managers relay | Each level adds a message queue and, today, a branch | 4, 9 |
+| Messages carry findings; state lives in files (2) | State in issues and briefs; instructions also sent by message | Instructions cross in queues | 4 |
+| Build caches: share, pool or cap them (10) | Xcode's default DerivedData per worktree; two build slots; folders deleted when a session is archived | Six forge-ios DerivedData folders of about 2.2 GB each, and 13 GB of forge-ios worktrees, on 2026-12-17 | 5 |
+| The main checkout is the configuration root, not a workspace (2) | The director pulls it by hand, since desktop sessions read hooks and settings from it | A chained `cd … && git pull` ran in the sandbox | 8 |
+| Merge queue (7) | None. GitHub offers it for public repos owned by an organization, not by a personal account ([changelog, 2023-07-12](https://blog.github.com/changelog/2023-07-12-pull-request-merge-queue-is-now-generally-available/)); `h3ckman` is a personal account | No batched test of the combined result | 6 |
+| Native stacked PRs, "available on all github.com plans" (7) | Our own stacking rule, retargeted by hand | — | 9 |
+
+The options and the recommendation are in [D-67](../decisions/D-67-one-layer-into-main.md).
 - Licenses, if a tool were adopted: the table's MIT and Apache-2.0 tools are compatible with D-23; claude-squad is AGPL-3.0 (run as a separate tool only). We propose adopting none.
