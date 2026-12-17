@@ -1,6 +1,6 @@
 # 01 · Design system from code
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 (Foundation) · **Size:** L
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 (Foundation) · **Size:** L
 
 **Goal:** One source of truth in code (tokens, components, specs) that every screen uses and every platform generates from. Anyone can browse it: Alex, a design model, or a Figma file.
 

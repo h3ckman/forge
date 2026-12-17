@@ -1,6 +1,6 @@
 # 15 · Screens kit and design hand-off
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 sets it up; every session uses it · **Size:** S
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 sets it up; every session uses it · **Size:** S
 
 **Goal:** At any time, one command produces a zip of every screen, in every variant, with an index. Alex, a design model or another session can review it, and every Wave 2 session shows a before-and-after.
 

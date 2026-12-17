@@ -1,6 +1,6 @@
 # 07 · Discover and Search
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S4 Discover (Wave 2; the model page once S3's lands) · **Size:** L
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S4 Discover (Wave 2; the model page once S3's lands) · **Size:** L
 
 **Goal:** Discover is different every day. It shows real prints, puts categories on the page, works without an account wherever a site allows that, and its model page answers "will this print well on *my* printer?"
 

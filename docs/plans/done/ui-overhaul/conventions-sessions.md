@@ -1,6 +1,8 @@
 # Conventions sessions: how every one works
 
-**Status:** In use, with [the conventions plan](conventions.md) · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../00-phase-0.md)
+**Status:** done (2026-12-16) · **Updated:** 2026-12-17 · **Part of:** [Phase 0](00-phase-0.md)
+
+**Outcome:** every Conventions session worked this way, and all merged (see [the conventions plan](conventions.md)). Later phases take how sessions work from forge's session rules (`tools/claude/rules/`) and the `start-child` skill, and their own plan.
 
 Every Conventions session reads this page and its own sub-plan before anything else. The sub-plan says what to do; this page says how. The work is the baseline: the kit (ForgeUI) and the Gallery. Thingforge's own screens in `App/` aren't touched in Phase 0 (UO-8).
 
@@ -17,8 +19,8 @@ So, for every piece you touch:
 ## Read first
 - The repo's `CLAUDE.md`, and `~/.claude/rules/*.md`.
 - **The plan, on forge `main`.** Read it with `git -C ~/Development/forge show origin/main:<path>`:
-  - `docs/plans/ui-overhaul/00-phase-0.md`: **the main plan** for Phase 0. Its "Plan files and references" section lists every plan file and Apple design doc;
-  - `docs/plans/ui-overhaul/phase-0/conventions.md`: the conventions plan, with the decisions' detail (the decisions themselves, UO-1 to UO-18, are in the main plan);
+  - `docs/plans/done/ui-overhaul/00-phase-0.md`: **the main plan** for Phase 0. Its "Plan files and references" section lists every plan file and Apple design doc;
+  - `docs/plans/done/ui-overhaul/conventions.md`: the conventions plan, with the decisions' detail (the decisions themselves, UO-1 to UO-18, are in the main plan);
   - your sub-plan, beside the conventions plan, or in `docs/plans/done/ui-overhaul/` once finished.
 - **Apple's design, as we've written it down:**
   - forge `docs/research/apple-tutorials.md`: what Apple's tutorials and samples teach, with links;

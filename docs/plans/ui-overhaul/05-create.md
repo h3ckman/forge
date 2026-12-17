@@ -1,6 +1,6 @@
 # 05 · Create, rebuilt
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S2 Create and templates: GeneratorKit from Wave 1, the Create UI once S1 merges · **Size:** XL
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S2 Create and templates: GeneratorKit from Wave 1, the Create UI once S1 merges · **Size:** XL
 
 **Goal:** Every way into Create ends in a **3D preview of a real, printable part**, made on the device, within one screen of starting. Inputs combine into one draft, and every input visibly does something.
 

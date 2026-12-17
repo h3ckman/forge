@@ -1,6 +1,6 @@
 # 03 · Type, icons, motion and feel
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 · **Size:** M
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 · **Size:** M
 
 **Goal:** Text has a clear hierarchy, numbers read like instruments, icons explain at a glance, and every action feels answered.
 

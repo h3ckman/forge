@@ -1,6 +1,6 @@
 # 06 · Library and the model page
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S3 Files and 3D (Wave 2; uses P3's ViewportKit release) · **Size:** L
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S3 Files and 3D (Wave 2; uses P3's ViewportKit release) · **Size:** L
 
 **Goal:** Library is the Files app that understands 3D printing:
 - tapping a file opens it;

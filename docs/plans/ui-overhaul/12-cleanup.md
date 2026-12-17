@@ -1,6 +1,6 @@
 # 12 · Clean-up
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 (UI duplicates), S3 (RealityKit and plumbing), S7 (docs) · **Size:** M
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 (UI duplicates), S3 (RealityKit and plumbing), S7 (docs) · **Size:** M
 
 **Goal:** Remove the code that no longer earns its place, merge the duplicates into ForgeUI and shared packages, and bring the docs back in line with the code.
 

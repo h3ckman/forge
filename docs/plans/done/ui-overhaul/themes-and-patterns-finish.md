@@ -1,6 +1,6 @@
 # Themes and patterns: finish · to the themes and patterns review
 
-**Status:** Done: #239 merged into `feat/gallery-0a`, and h3ckman/forge-ios#236 took Baseline: Gallery and Baseline: themes and patterns to `main` · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../../ui-overhaul/00-phase-0.md), Baseline: themes and patterns; how sessions work: [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md)
+**Status:** Done: #239 merged into `feat/gallery-0a`, and h3ckman/forge-ios#236 took Baseline: Gallery and Baseline: themes and patterns to `main` · **Updated:** 2026-12-16 · **Part of:** [Phase 0](00-phase-0.md), Baseline: themes and patterns; how sessions work: [conventions-sessions.md](conventions-sessions.md)
 
 **Outcome:** The trimmed snapshot matrix, #239 merged at the themes and patterns review, and h3ckman/forge-ios#236 took both Baseline steps to `main`.
 
@@ -11,7 +11,7 @@
 
 **Goal:** the themes and patterns review is ready for Alex. The Gallery step's trimmed matrix is merged in and the themes and patterns step's own pictures are trimmed the same way, the matrix is confirmed, and #239's body and the review report are written. The themes and patterns step's extra pictures then never reach `main`'s history.
 
-Every rule in [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) applies, the mantra first: Browse, the scenes and every entry keep working as they do now.
+Every rule in [conventions-sessions.md](conventions-sessions.md) applies, the mantra first: Browse, the scenes and every entry keep working as they do now.
 
 ## Read first
 - The run-2 hand-off and its update at archive on #234 (https://github.com/h3ckman/forge-ios/issues/234#issuecomment-7751533420 and the comments after it).

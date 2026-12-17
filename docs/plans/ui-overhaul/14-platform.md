@@ -1,6 +1,6 @@
 # 14 · Platform features: now, next, later
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S6 for "now"; the rest become `after-polish` issues
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S6 for "now"; the rest become `after-polish` issues
 
 Everything here works without our own server unless marked. The research is from 2026-12-14 (WWDC25 and WWDC26).
 

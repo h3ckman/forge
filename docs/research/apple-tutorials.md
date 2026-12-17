@@ -1,12 +1,12 @@
 # Research: what Apple's tutorials teach about building an iOS app
 
-**Status:** Finished research, 2026-12-15, corrected after the review against Apple's guidelines (h3ckman/forge-ios#260); the basis of Baseline: conventions ([plan](../plans/ui-overhaul/phase-0/conventions.md)) and of forge-ios `docs/conventions/swiftui.md` · **Updated:** 2026-12-16 · **Part of:** [the UI overhaul](../plans/ui-overhaul/README.md)
+**Status:** Finished research, 2026-12-15, corrected after the review against Apple's guidelines (h3ckman/forge-ios#260); the basis of Baseline: conventions ([plan](../plans/done/ui-overhaul/conventions.md)) and of forge-ios `docs/conventions/swiftui.md` · **Updated:** 2026-12-16 · **Part of:** [the UI overhaul](../plans/ui-overhaul/README.md)
 
 **Question:** which conventions does Apple teach for structuring a SwiftUI app (stacks, lists, cards, navigation, editing, data flow, theming, accessibility), and where does Thingforge's code depart from them?
 
 **Method:** three read-only passes on 2026-12-15: Apple's tutorial sites (read through their DocC JSON), six of Apple's sample projects (Scrumdinger's steps in SwiftUI, Today's list view in UIKit), and forge-ios at the head of Baseline: themes and patterns (`6d4f818`).
 
-**Answer in short:** our shells, task sheets, the shape of our style protocols, per-item colors and data flow in the Gallery already follow Apple, in today's APIs. The departures were cards (one surface drawn four ways), lists drawn by hand, routes typed as a bare `String` or `Int`, styles that didn't read their configuration and environment, and the app's code from before the kit. The review against Apple's guidelines (h3ckman/forge-ios#260) qualified the verdicts below, and its fixes closed all but the app's code, which waits for Phase 1. The conventions below are what forge-ios now follows; the work is [Baseline: conventions](../plans/ui-overhaul/phase-0/conventions.md).
+**Answer in short:** our shells, task sheets, the shape of our style protocols, per-item colors and data flow in the Gallery already follow Apple, in today's APIs. The departures were cards (one surface drawn four ways), lists drawn by hand, routes typed as a bare `String` or `Int`, styles that didn't read their configuration and environment, and the app's code from before the kit. The review against Apple's guidelines (h3ckman/forge-ios#260) qualified the verdicts below, and its fixes closed all but the app's code, which waits for Phase 1. The conventions below are what forge-ios now follows; the work is [Baseline: conventions](../plans/done/ui-overhaul/conventions.md).
 
 ## Sources
 | Source | State | Use |
@@ -87,7 +87,7 @@ Apple's documentation marks these as deprecated, but most are soft deprecations 
 | About two dozen styles with short forms | Follows in shape; their use of the configuration and environment was fixed in h3ckman/forge-ios#270 and #268 (#260, 4.4–4.6) |
 | The Gallery's data flow; `IdentityColor` (the `Theme` shape) | Follows |
 | Today's APIs (no `foregroundColor`, `NavigationLink(destination:)`, `PreviewProvider`, `ObservableObject`) | Follows. The five `.cornerRadius` left are Swift Charts' own modifier, which is current; 28 destination links remain, against our rule rather than a deprecation (audit, h3ckman/forge-ios#255) |
-| Cards: one surface drawn four ways | Fixed: Apple's two containers (UO-1 in [the main plan](../plans/ui-overhaul/00-phase-0.md), h3ckman/forge-ios#254) |
+| Cards: one surface drawn four ways | Fixed: Apple's two containers (UO-1 in [the main plan](../plans/done/ui-overhaul/00-phase-0.md), h3ckman/forge-ios#254) |
 | Lists drawn by hand (Browse's list mode, `CardRow`, `.linkRow`) | Fixed: they're `List`s (h3ckman/forge-ios#254, #261) |
 | `RowsCard` | Not a departure: rule 51's card exception, built on `Group(subviews:)` (h3ckman/forge-ios#258) |
 | The app: 12 singletons held in `@State`, its own card, text-button sheets | Departs |

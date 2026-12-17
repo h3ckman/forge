@@ -1,6 +1,6 @@
 # 16 · The docs pass
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S7 Docs pass (Wave 4, last) · **Size:** M
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S7 Docs pass (Wave 4, last) · **Size:** M
 
 **Goal:** When the UI overhaul ends, every doc in every repo and every help page inside the app describe Thingforge as it actually is. Old facts are gone, the details are filled in, the new docs exist, and every link works.
 

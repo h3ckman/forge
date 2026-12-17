@@ -1,6 +1,6 @@
 # Conventions: audit · what's still off Apple's conventions
 
-**Status:** Done: read-only; its findings are on h3ckman/forge-ios#255 · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](../../ui-overhaul/phase-0/conventions.md); from [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) only "Read first" and the don'ts apply, since it builds nothing
+**Status:** Done: read-only; its findings are on h3ckman/forge-ios#255 · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](conventions.md); from [conventions-sessions.md](conventions-sessions.md) only "Read first" and the don'ts apply, since it builds nothing
 
 **Outcome:** 16 quick fixes, 2 for the lints, 2 for Ship and 10 to leave (h3ckman/forge-ios#255); the quick fixes became Conventions: follow-ups.
 

@@ -1,6 +1,6 @@
 # 13 · ViewportKit and scenes
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** P3 (the ViewportKit repo, beside S1), then S3 to use it in the app · **Size:** L
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** P3 (the ViewportKit repo, beside S1), then S3 to use it in the app · **Size:** L
 
 **Goal:** Every 3D view in Thingforge uses one camera, one gesture set and one renderer. Models look like the thing you'll print, in a scene that suits the moment: the plate for printing, the studio for thumbnails and print cards, a desk or outdoors for fun.
 

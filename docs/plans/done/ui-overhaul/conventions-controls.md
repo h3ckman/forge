@@ -1,6 +1,6 @@
 # Conventions: controls · Controls and sheets
 
-**Status:** Done: merged into `feat/phase-0c` (h3ckman/forge-ios#256). Step 4 was dropped: the `.cornerRadius` calls are Swift Charts' own, current API (audit, h3ckman/forge-ios#255) · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](../../ui-overhaul/phase-0/conventions.md); how sessions work: [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md)
+**Status:** Done: merged into `feat/phase-0c` (h3ckman/forge-ios#256). Step 4 was dropped: the `.cornerRadius` calls are Swift Charts' own, current API (audit, h3ckman/forge-ios#255) · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](conventions.md); how sessions work: [conventions-sessions.md](conventions-sessions.md)
 
 **Outcome:** `NumberEntry` is built on `Stepper`, the kit takes the tint, sheets close as rule 16 said, only Ember is left, and iOS's glass toggle replaced the HUD toggle (h3ckman/forge-ios#256).
 
@@ -54,7 +54,7 @@
    - `docs/roadmap.md`: Baseline: checks is verification *before* Phase 1, not beside it, cut to the checks that run in seconds (lints and registry checks).
 
    Commit.
-8. **Tests, then finish** as [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) says, with no snapshot runs (UO-9): build the Gallery and Forge schemes; ForgeUI's package tests; the `Unit` plan once (the registry tests and orphan check are in it).
+8. **Tests, then finish** as [conventions-sessions.md](conventions-sessions.md) says, with no snapshot runs (UO-9): build the Gallery and Forge schemes; ForgeUI's package tests; the `Unit` plan once (the registry tests and orphan check are in it).
 
 ## Done when
 - [ ] `NumberEntry` is built on `Stepper` and `TextField(value:format:)`, with every feature it had, listed in the PR

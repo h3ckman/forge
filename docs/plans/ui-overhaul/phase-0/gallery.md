@@ -1,6 +1,6 @@
 # The Gallery: Thingforge's kit, in an app
 
-**Status:** Current for Phase 0: built in Baseline: Gallery and Baseline: themes and patterns; its quick checks are in Baseline: checks, the rest wait for Ship · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../00-phase-0.md) and [D-63](../../../decisions/D-63-design-systems-live-in-the-repos.md)
+**Status:** Current for Phase 0: built in Baseline: Gallery and Baseline: themes and patterns; its quick checks are in Baseline: checks, the rest wait for Ship · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../../done/ui-overhaul/00-phase-0.md) and [D-63](../../../decisions/D-63-design-systems-live-in-the-repos.md)
 
 The Gallery is a small app in forge-ios that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them;
@@ -454,7 +454,7 @@ Demo screens built only from kit pieces, with Thingforge sample data, live and i
 
 ## Checks generated from the registry
 Baseline: Gallery starts these, and Baseline: checks completes them.
-- **Snapshots:** every entry, variant and state in a lean matrix (trimmed in Baseline: themes and patterns, [00-phase-0.md](../00-phase-0.md), that step's item 10):
+- **Snapshots:** every entry, variant and state in a lean matrix (trimmed in Baseline: themes and patterns, [00-phase-0.md](../../done/ui-overhaul/00-phase-0.md), that step's item 10):
   - iPhone, Light, System theme: each entry's default look, and each other variant and state once;
   - iPhone, Dark, Thingforge: each entry's default look;
   - iPad, Light, Thingforge: only where the entry's layout branches at the regular width, and iPad-only entries.

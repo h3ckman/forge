@@ -1,6 +1,6 @@
 # Conventions: app shell · The app's shell and stores
 
-**Status:** Done: merged into `feat/phase-0c` (h3ckman/forge-ios#248), with Alex's go for UO-4; its app checks wait for Phase 1 (UO-8) · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](../../ui-overhaul/phase-0/conventions.md); how sessions work: [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md)
+**Status:** Done: merged into `feat/phase-0c` (h3ckman/forge-ios#248), with Alex's go for UO-4; its app checks wait for Phase 1 (UO-8) · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](conventions.md); how sessions work: [conventions-sessions.md](conventions-sessions.md)
 
 **Outcome:** The app's views read its shared stores from the SwiftUI environment, and its tab bar is the Gallery's (h3ckman/forge-ios#248). Its app checks wait for Phase 1.
 
@@ -51,7 +51,7 @@ Not yours: `Packages/`, `Gallery/`, other docs.
    - **Check:** on iPhone and iPad, through the app's tests and pictures (not the Simulator panel), that every tab opens, Search opens from its circle and from a deep link, and the print bar shows while printing in demo mode. Commit.
 4. **Discover's `.orange`** (`CatalogCards.swift`, line 114) becomes the warning status color from ForgeTokens. Commit.
 5. **Docs:** `docs/ios-app.md`'s shell lines, if it describes the tab bar. Commit.
-6. **Tests, then finish** as [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) says:
+6. **Tests, then finish** as [conventions-sessions.md](conventions-sessions.md) says:
    - the `Forge` scheme builds;
    - the `Unit` plan passes;
    - every app snapshot suite your changes touch runs with `-only-testing:ForgeTests/<Suite>`; re-record only what changed, and look at each picture;

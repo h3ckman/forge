@@ -1,6 +1,6 @@
 # 08 · Sharing and links
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S3 Files and 3D (importing catalogue pages through the share sheet lands with S4) · **Size:** M
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S3 Files and 3D (importing catalogue pages through the share sheet lands with S4) · **Size:** M
 
 **Goal:** Anything in Thingforge can go out, and anything 3D can come in. Links open the right page, between your devices and from the web.
 

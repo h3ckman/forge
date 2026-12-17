@@ -1,6 +1,6 @@
 # 10 · Data
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S3 builds the package and uses it; S5 adds the printers table · **Size:** M
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S3 builds the package and uses it; S5 adds the printers table · **Size:** M
 
 **Goal:** A small local database makes Library fast and searchable, keeps print history across printers, and remembers per-printer choices. The project folders stay the truth (D-12), and Android can share the schema.
 

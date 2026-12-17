@@ -1,6 +1,6 @@
 # Phase 0 · The pattern menu: what the survey found
 
-**Status:** In use, a part of [the Phase 0 plan](../00-phase-0.md) · **Updated:** 2026-12-17 · **Part of:** [the UI overhaul](../README.md)
+**Status:** In use, a part of [the Phase 0 plan](../../done/ui-overhaul/00-phase-0.md) · **Updated:** 2026-12-17 · **Part of:** [the UI overhaul](../README.md)
 
 **The survey is done.** It drew on:
 - 532 of your iPhone screenshots across 39 Apple apps, sorted in `Design/References/` with an `INDEX.md`;
@@ -34,7 +34,7 @@ It became the catalog, [pattern-catalog.md](pattern-catalog.md). That holds:
 | Glance | none captured; built from our own list below | — |
 
 **How a pattern gets built:**
-- Kit first ([the main plan](../00-phase-0.md), "Kit first"): in ForgeUI, with a Gallery entry, from the screenshots it cites.
+- Kit first ([the main plan](../../done/ui-overhaul/00-phase-0.md), "Kit first"): in ForgeUI, with a Gallery entry, from the screenshots it cites.
 - Baseline: themes and patterns builds the starter set; the rest come as screens need them.
 - The reference screenshots stay private.
 

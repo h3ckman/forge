@@ -1,6 +1,6 @@
 # 02 · Themes, colour and appearance
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 · **Size:** M
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 · **Size:** M
 
 **Goal:** In Ember, Thingforge looks like itself. In System, it looks exactly like iOS. Light and dark both look designed, and people choose.
 

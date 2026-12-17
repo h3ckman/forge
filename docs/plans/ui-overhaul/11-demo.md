@@ -1,6 +1,6 @@
 # 11 · Demo mode
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S6 Finish (Wave 3) · **Size:** S–M
+**Status:** Planned; rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S6 Finish (Wave 3) · **Size:** S–M
 
 **Goal:** Anyone can try all of Thingforge in a minute without a printer or an account. It's what you show friends, what the screenshots are made from, and a gentle first step for new people.
 
