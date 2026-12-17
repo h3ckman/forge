@@ -129,6 +129,15 @@ class AppleTests(unittest.TestCase):
         self.assertNotIn("preciseIdentifier", out)
         self.assertIn("Source: https://developer.apple.com/documentation/swiftui/view/swipeactionscontainer()", out)
         self.assertIsNone(get.calls[0][1], "Apple never gets the Context7 key")
+        self.assertIn("Copyright \u00a9", out)
+        self.assertNotIn("&copy;", out)
+        self.assertRegex(out, r"\(~\d+ tokens\)$")
+
+    def test_entities_in_code_stay(self):
+        page = "# T\n\nA &amp; B\n\n```\nlet s = \"&amp;\"\n```\n"
+        out = lookup.cmd_apple("swiftui/t", get=Recorder(page))
+        self.assertIn("A & B", out)
+        self.assertIn('"&amp;"', out)
 
 
 class FakeResponse(io.BytesIO):

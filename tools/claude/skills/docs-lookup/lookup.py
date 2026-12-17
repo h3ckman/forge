@@ -12,6 +12,7 @@ context7-api-key, raises the rate limit; without one the lookups still work. The
 printed, logged or written. Tokens are estimated as characters / 4. Standard library only.
 """
 import argparse
+import html
 import json
 import re
 import subprocess
@@ -133,7 +134,7 @@ def drop_repeated_code(chunk, seen):
 
 def cap(chunks, max_tokens):
     """Join chunks within max_tokens (characters / 4), cutting at a chunk or line boundary."""
-    budget = max_tokens * CHARS_PER_TOKEN
+    budget = max_tokens * CHARS_PER_TOKEN - 24  # room for sized()'s line
     note_room = 160
     out, used = [], 0
     for i, chunk in enumerate(chunks):
@@ -166,7 +167,7 @@ def cmd_docs(library_id, question, version=None, max_tokens=MAX_TOKENS, get=None
     chunks = drop_repeats(body)
     if not chunks:
         return f"Context7 has nothing on that question in {library_id}."
-    return cap(chunks, max_tokens)
+    return sized(cap(chunks, max_tokens))
 
 
 APPLE_PATH = re.compile(r"^[A-Za-z0-9_.~()/:,+\-]+$")
@@ -210,7 +211,24 @@ def tidy_apple(text):
 def cmd_apple(path, max_tokens=MAX_TOKENS, get=None):
     url = apple_url(path)
     text = tidy_apple((get or fetch)(url, None))
-    return cap([text], max_tokens) + f"\n\nSource: {url[:-3]}"
+    return sized(cap([unescape_prose(text)], max_tokens) + f"\n\nSource: {url[:-3]}")
+
+
+def unescape_prose(text):
+    """Turn HTML entities (&copy;) back into characters outside code fences."""
+    parts = FENCE_LINE.split(text)
+    in_code = False
+    for i in range(0, len(parts), 2):
+        if not in_code:
+            parts[i] = html.unescape(parts[i])
+        if i + 1 < len(parts):
+            in_code = not in_code
+    return "".join(parts)
+
+
+def sized(text):
+    """End with the answer's size, so a session sees what it spent."""
+    return f"{text}\n\n(~{(len(text) + CHARS_PER_TOKEN - 1) // CHARS_PER_TOKEN} tokens)"
 
 
 def main(argv=None):

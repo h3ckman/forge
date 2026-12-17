@@ -4,9 +4,9 @@ description: Look up current library docs (Apple's frameworks, Swift packages, a
 ---
 Run from the repo or worktree root, never after a `cd` (D-68):
 
-- `python3 .claude/skills/docs-lookup/lookup.py apple <framework>/<symbol path>`: Apple's page for a symbol you can name, such as `swiftui/view/swipeactionscontainer()`. The cheapest exact answer; use it first for Apple APIs.
+- `python3 .claude/skills/docs-lookup/lookup.py apple "<framework>/<symbol path>"`: Apple's page for a symbol you can name, such as `"swiftui/view/swipeactionscontainer()"` (quote it: zsh reads `()` as a glob). The cheapest exact answer; use it first for Apple APIs.
 - `python3 .claude/skills/docs-lookup/lookup.py find <library> ["<question>"]`: the top five Context7 library IDs, with trust score and last update.
-- `python3 .claude/skills/docs-lookup/lookup.py docs <library-id> "<question>" [--version V]`: Context7's answer, repeats dropped, cut at 2,000 tokens (it says when it cut). `--max-tokens` can only lower that.
+- `python3 .claude/skills/docs-lookup/lookup.py docs <library-id> "<question>" [--version V]`: Context7's answer, repeats dropped, cut at 2,000 tokens (it says when it cut; `--max-tokens` can only lower that). Each answer ends with its size.
 
 **How to use it:**
 - **Apple's page first** when you know the symbol; otherwise `find`, then `docs`. For a known library you may skip `find`: `/websites/developer_apple_swiftui` is SwiftUI.
