@@ -200,11 +200,7 @@ Step 6 of the repo-first config ([h3ckman/forge-ios#297](https://github.com/h3ck
 5. Check: in a new session, `/hooks` lists each of the four hooks once, from project settings; `get_usage`'s "Memory files" falls by the four rules; `~/Development/forge/tools/claude/install.sh --check` says everything matches.
 6. Update what still speaks of the `~/.claude` copies: forge's `CLAUDE.md` and `AGENTS.md`, D-64, and the instruction files listed on h3ckman/forge#185.
 
-**Alex's decision, before step 4:** today `guard-bash` and the rules run in every folder on this Mac, because they're installed in `~/.claude`. After the switch-over they run only in the six repos. Two ways:
-- **Keep a user-level `guard-bash`** that steps aside where the repo's own `.claude/settings.json` registers it, so it runs once everywhere. This needs a small follow-up PR: the step-aside check in `guard-bash`, a user-level entry in the fragment, and `--switch-over` leaving that one hook in place. *Recommended:* its checks (builds on a full disk, `GIT_*` variables, `git config` writes, forced worktree removes that lose commits) protect any repo, and the rules, agents and skills, which speak of Forge, still leave `~/.claude`.
-- **Accept the loss:** outside the six repos, sessions keep only the fragment's permissions and sandbox, and this PR's `--switch-over` runs as written.
-
-`--switch-over` doesn't run until Alex picks, so both stay possible.
+**Alex's decision, before step 4:** after the switch-over, `guard-bash` and the rules run only in the six repos; the user-level guard for every other folder is decided in [h3ckman/forge#217](https://github.com/h3ckman/forge/issues/217), and `--switch-over` waits for it.
 
 **To undo it,** copy the backup back, with the command the switch-over prints. It restores the whole `settings.json` as it was before the switch-over, so any change made to it since is lost; compare the two first if there might be one:
 ```bash
