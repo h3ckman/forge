@@ -228,6 +228,11 @@ expect deny  "$guard" "$tmp/repo" 'declare -x GIT_PAGER=cat'
 expect deny  "$guard" "$tmp/repo" 'typeset -x GIT_SSH_COMMAND=x'
 expect deny  "$guard" "$tmp/repo" 'f() { local -x GIT_PAGER=cat; }'
 expect allow "$guard" "$tmp/repo" 'export LANG=C'
+# Any option word after a setter, command or exec; exec -a NAME is skipped with its value.
+expect deny  "$guard" "$tmp/repo" 'export -- GIT_PAGER=cat; git log'
+expect deny  "$guard" "$tmp/repo" 'export -- GIT_CONFIG_COUNT=1; git log'
+expect deny  "$guard" "$tmp/repo" 'command -p git -c core.pager=cat log'
+expect deny  "$guard" "$tmp/repo" 'exec -a x git -c core.pager=cat log'
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"

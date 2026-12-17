@@ -148,8 +148,10 @@ gcmd=$(tr -d "'\"\\\\" <<<"$cmd")
 # env's options; those that take a value (-u NAME, -C DIR) are skipped with it. -S takes the
 # rest of the line as the command, so what follows it is checked as one.
 envopts='(([[:space:]]+(-u|-C|--unset|--chdir)[[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]*))*'
-setters='(export|declare|typeset|local)([[:space:]]+-[A-Za-z]+)*'
-shells='([^[:space:];&|]*/)?(bash|sh|zsh|dash|ksh)([[:space:]]+-[A-Za-z]+)*'
+setters='(export|declare|typeset|local)([[:space:]]+-[^[:space:]]*)*'
+shells='([^[:space:];&|]*/)?(bash|sh|zsh|dash|ksh)([[:space:]]+-[^[:space:]]*)*'
+# command and exec with their options; exec -a NAME is skipped with its value.
+runners='(command([[:space:]]+-[^[:space:]]*)*|exec(([[:space:]]+-a[[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]*))*)'
 boundary='(^|[;&|({`]|&&|\|\||\$\()[[:space:]]*'
 vars='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
 assign="${boundary}((env${envopts}|eval|${setters}|${shells})[[:space:]]+)?${vars}"
@@ -163,7 +165,7 @@ fi
 # 8. git -c or --config-env among git's own options, before the subcommand: the git -c asks
 #    match by prefix, so an option before it (--no-pager, --git-dir=x, -C x) hides it.
 gitopt='(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
-if grep -qE "${boundary}((env${envopts}|command|exec|eval|${shells})[[:space:]]+)?${vars}([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)" <<<"$gcmd"; then
+if grep -qE "${boundary}((env${envopts}|${runners}|eval|${shells})[[:space:]]+)?${vars}([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)" <<<"$gcmd"; then
   deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, past the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
 fi
 
