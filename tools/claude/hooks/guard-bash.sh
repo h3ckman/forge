@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Claude Code PreToolUse hook for Bash (h3ckman/forge#128), installed at
 # ~/.claude/hooks/guard-bash.sh by tools/claude/install.sh.
-# Turns seven mistakes that have happened or that a review found into an instant, explained denial
+# Turns eight mistakes that have happened or that a review found into an instant, explained denial
 # instead of a permission prompt or a silent failure. Everything else passes through
 # (exit 0 with no output = no decision; normal permission rules still apply).
 #
@@ -139,17 +139,23 @@ fi
 #    ; & | ( && || or a newline), after env and its options, after export, or after other
 #    assignments in the same prefix. The same name inside an argument isn't an assignment.
 #    GIT_CONFIG_* is refused on any command line; the other GIT_* names where git runs.
-assign='(^|[;&|(]|&&|\|\|)[[:space:]]*((env|export)([[:space:]]+-[^[:space:]]*)*[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
-runs_git='(^|[[:space:];&|(/"'"'"'\\])git([[:space:]]|["'"'"']|$)'
-if grep -qE "${assign}GIT_CONFIG[A-Za-z0-9_]*=" <<<"$cmd" \
-   || { grep -qE "${assign}GIT_[A-Za-z0-9_]*=" <<<"$cmd" && grep -qE "$runs_git" <<<"$cmd"; }; then
+#    Checks 7 and 8 read the command with a quoted git ("git", '/usr/bin/git') unquoted, and
+#    every other quoted string as one word, so text inside quotes is never taken as a command.
+gcmd=$(sed -E -e "s/\"(([^\"[:space:]]*\\/)?git)\"/\\1/g" -e "s/'(([^'[:space:]]*\\/)?git)'/\\1/g" \
+  -e "s/\"[^\"]*\"/Q/g" -e "s/'[^']*'/Q/g" <<<"$cmd")
+# env's options, those that take a value (-u NAME, -C DIR, -S STRING) skipped with it.
+envopts='(([[:space:]]+(-u|-C|-S|--unset|--chdir|--split-string)[[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]*))*'
+assign="(^|[;&|(]|&&|\\|\\|)[[:space:]]*((env|export)${envopts}[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*"
+runs_git='(^|[[:space:];&|(/\\])git([[:space:]]|$)'
+if grep -qE "${assign}GIT_CONFIG[A-Za-z0-9_]*=" <<<"$gcmd" \
+   || { grep -qE "${assign}GIT_[A-Za-z0-9_]*=" <<<"$gcmd" && grep -qE "$runs_git" <<<"$gcmd"; }; then
   deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS), and so skip the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex."
 fi
 
 # 8. git -c or --config-env among git's own options, before the subcommand: the git -c asks
 #    match by prefix, so an option before it (--no-pager, --git-dir=x, -C x) hides it.
 gitopt='(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
-if grep -qE "(^|[;&|(]|&&|\|\|)[[:space:]]*((env|command|exec)([[:space:]]+-[^[:space:]]*)*[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*\\\\?([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)" <<<"$cmd"; then
+if grep -qE "(^|[;&|(]|&&|\|\|)[[:space:]]*((env|command|exec)${envopts}[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*\\\\?([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)" <<<"$gcmd"; then
   deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, past the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex."
 fi
 

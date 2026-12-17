@@ -178,6 +178,28 @@ expect allow "$guard" "$tmp/repo" 'git log -c --stat'
 expect allow "$guard" "$tmp/repo" 'git --no-pager log -1'
 expect allow "$guard" "$tmp/repo" 'grep -n "git -c" docs/guides/claude-config.md'
 
+echo "== guard-bash: quotes, env options and the header (h3ckman/forge#195)"
+# The header names as many checks as it lists.
+said=$(sed -n 's/^# Turns \([a-z]*\) mistakes.*/\1/p' "$guard")
+listed=$(grep -cE '^#   [0-9]+\. ' "$guard")
+case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; *) n=0 ;; esac
+if [ "$n" = "$listed" ]; then pass "guard-bash: the header says $said checks and lists $listed"; else fail "guard-bash: the header says '$said' but lists $listed"; fi
+# Quoted text is one word, not a command: a ; GIT_X= inside it is no assignment.
+expect allow "$guard" "$tmp/repo" 'git commit -m "fix it; GIT_PAGER=cat was the cause"'
+expect allow "$guard" "$tmp/repo" "echo 'a && GIT_CONFIG_COUNT=1 git log'"
+expect deny  "$guard" "$tmp/repo" 'git commit -m "a; b" && GIT_PAGER=cat git log'
+# env options that take a value are skipped with it.
+expect deny  "$guard" "$tmp/repo" 'env -u FOO GIT_PAGER=cat git log'
+expect deny  "$guard" "$tmp/repo" 'env -C /tmp GIT_SSH_COMMAND=x git fetch'
+expect deny  "$guard" "$tmp/repo" 'env -i -u HOME GIT_CONFIG_COUNT=1 git status'
+expect deny  "$guard" "$tmp/repo" 'env -u FOO git -c core.pager=cat log'
+# A quoted git is git.
+expect deny  "$guard" "$tmp/repo" '"git" -c core.pager=cat log' '-c or --config-env'
+expect deny  "$guard" "$tmp/repo" "'git' -c core.pager=cat log"
+expect deny  "$guard" "$tmp/repo" '"/usr/bin/git" --no-pager -c a=b log'
+expect deny  "$guard" "$tmp/repo" 'GIT_PAGER=cat "git" log'
+expect allow "$guard" "$tmp/repo" 'echo "git" is a word'
+
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
 # ag_expect <role> <deny|allow> <tool> <input key> <input value>: the agent works in $tmp/wt.
