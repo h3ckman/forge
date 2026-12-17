@@ -319,18 +319,28 @@ expect deny  "$guard" "$tmp/repo" 'export -- GIT_CONFIG_COUNT=1; git log'
 expect deny  "$guard" "$tmp/repo" 'command -p git -c core.pager=cat log'
 expect deny  "$guard" "$tmp/repo" 'exec -a x git -c core.pager=cat log'
 
-echo "== guard-bash: git config keys that run programs"
-# One per key family, in every scope; then reads and ordinary keys, which pass.
+echo "== guard-bash: git config writes only to listed keys"
+# Only a short list of keys may be written; every other write, in every scope, is refused.
+for key in user.name user.email pull.rebase pull.ff push.default push.autoSetupRemote init.defaultBranch \
+           branch.feat/x.remote branch.v1.2.merge core.autocrlf fetch.prune; do
+  expect allow "$guard" "$tmp/repo" "git config $key x"
+done
 for key in core.fsmonitor core.hooksPath core.sshCommand core.pager core.editor core.askPass core.gitProxy \
            include.path includeIf.gitdir:~/x/.path alias.st filter.lfs.clean pager.log \
            diff.x.textconv diff.external merge.x.driver credential.helper credential.https://x.helper \
-           sequence.editor gpg.program gpg.ssh.program ssh.variant protocol.ext.allow protocol.allow; do
-  expect deny "$guard" "$tmp/repo" "git config $key ./x" 'make git run a program'
+           sequence.editor gpg.program gpg.ssh.program ssh.variant protocol.ext.allow protocol.allow \
+           diff.x.command mergetool.x.cmd difftool.x.cmd core.alternateRefsCommand uploadpack.packObjectsHook \
+           remote.origin.uploadpack remote.origin.receivepack trailer.x.command trailer.x.cmd \
+           submodule.x.update gpg.ssh.defaultKeyCommand sendemail.toCmd sendemail.smtpServer \
+           init.templateDir man.x.cmd browser.x.cmd branch.x.description user.signingKey; do
+  expect deny "$guard" "$tmp/repo" "git config $key ./x" 'ask Alex to set this key'
 done
 for scope in --global --system --local --worktree "--file x" --file=x "-f x" "--type=path" "--add" "--replace-all"; do
-  expect deny "$guard" "$tmp/repo" "git config $scope core.hooksPath /dev/null"
+  expect deny  "$guard" "$tmp/repo" "git config $scope core.hooksPath /dev/null"
+  expect allow "$guard" "$tmp/repo" "git config $scope pull.rebase false"
 done
 expect deny  "$guard" "$tmp/repo" 'git config CORE.HOOKSPATH x'
+expect allow "$guard" "$tmp/repo" 'git config USER.NAME x'
 expect deny  "$guard" "$tmp/repo" 'git config set core.fsmonitor ./x'
 expect deny  "$guard" "$tmp/repo" 'git config set --global alias.x "!sh"'
 expect deny  "$guard" "$tmp/repo" 'git -C ../forge config core.fsmonitor ./x'
@@ -350,11 +360,14 @@ expect deny  "$guard" "$tmp/repo" 'git config'
 expect deny  "$guard" "$tmp/repo" 'git config nodot x'
 expect deny  "$guard" "$tmp/repo" 'git config --rename-section x core'
 expect deny  "$guard" "$tmp/repo" 'git config --remove-section alias'
-expect allow "$guard" "$tmp/repo" 'git config user.name "Alex"'
-expect allow "$guard" "$tmp/repo" 'git config --global pull.rebase false'
-expect allow "$guard" "$tmp/repo" 'git config set --local push.default current'
+expect deny  "$guard" "$tmp/repo" 'git config --remove-section branch.old'
 expect allow "$guard" "$tmp/repo" 'git config --unset branch.x.merge'
-expect allow "$guard" "$tmp/repo" 'git config core.autocrlf false'
+expect allow "$guard" "$tmp/repo" 'git config unset --global pull.rebase'
+expect deny  "$guard" "$tmp/repo" 'git config --unset core.hooksPath'
+expect deny  "$guard" "$tmp/repo" 'git config --unset-all credential.helper'
+expect deny  "$guard" "$tmp/repo" 'git config unset include.path'
+expect allow "$guard" "$tmp/repo" 'git config user.name "Alex"'
+expect allow "$guard" "$tmp/repo" 'git config set --local push.default current'
 expect allow "$guard" "$tmp/repo" 'git config --get core.hooksPath'
 expect allow "$guard" "$tmp/repo" 'git config core.hooksPath'
 expect allow "$guard" "$tmp/repo" 'git config --get-all include.path'
@@ -364,7 +377,6 @@ expect allow "$guard" "$tmp/repo" 'git config --global --list'
 expect allow "$guard" "$tmp/repo" 'git config get core.fsmonitor'
 expect allow "$guard" "$tmp/repo" 'git config list --show-scope'
 expect allow "$guard" "$tmp/repo" 'git -C ../SlicerKit config core.hooksPath'
-expect allow "$guard" "$tmp/repo" 'git config --remove-section branch.old'
 expect allow "$guard" "$tmp/repo" 'grep -n "git config core.pager" docs/x.md'
 
 echo "== agent-guard"
