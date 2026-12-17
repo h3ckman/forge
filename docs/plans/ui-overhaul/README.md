@@ -1,6 +1,6 @@
 # Plan: The UI overhaul, one Thingforge before anything new
 
-**Status:** In progress: Phase 0 started 2026-12-14 ([h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132); the Gallery [#133](https://github.com/h3ckman/forge/issues/133), themes and patterns [#134](https://github.com/h3ckman/forge/issues/134)). Sections 01–16 are rewritten on the Phase 0 baseline before Phase 3; until then, 00's table "What Phase 0 changes" governs · **Updated:** 2026-12-17
+**Status:** In progress: Phase 0 · Baseline is done (Alex, 2026-12-16; h3ckman/forge-ios#302); [Phase 1 · Pilot](phase-1.md) is planned and waits for Alex's approval ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)). Sections 01–15 are rewritten on the Phase 0 baseline, with what Phase 1 taught, before their wave in Phase 2, and 16 before Phase 3; until then, [Phase 0's table](../done/ui-overhaul/00-phase-0.md#what-phase-0-changes-in-each-section-of-the-ui-overhaul-plan) "What Phase 0 changes" governs · **Updated:** 2026-12-17
 
 **Goal:** Every screen looks, reads and behaves like one app: Apple's structure with Thingforge's character, in light and dark, on iPhone and iPad.
 - Create, Library and Discover are rebuilt around what people actually do.
@@ -66,7 +66,7 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 4. **Nothing half-built on screen.** If it doesn't work yet, it isn't shown (a feature flag). It isn't a disabled button with an excuse.
 5. **Show the thing:** real thumbnails, real photos of prints, and a 3D preview before anything is saved.
 6. **A matrix, not a happy path.** Every screen is checked in both themes, light and dark, compact and expanded, and with the largest accessibility text.
-7. **The design system is a kit in code, shown in the Gallery app** (D-63, [Phase 0](00-phase-0.md)). iOS's own controls are the base; our components and patterns live in ForgeUI; one rules page; every new piece goes into the kit and the Gallery first. Apple's kit stays private, and iOS mock-ups use it in Sketch, built and checked by Claude Code. Figma or Penpot can mirror the system, but never own it.
+7. **The design system is a kit in code, shown in the Gallery app** (D-63, [Phase 0](../done/ui-overhaul/00-phase-0.md)). iOS's own controls are the base; our components and patterns live in ForgeUI; one rules page; every new piece goes into the kit and the Gallery first. Apple's kit stays private, and iOS mock-ups use it in Sketch, built and checked by Claude Code. Figma or Penpot can mirror the system, but never own it.
 
 ## Ideas worth noticing (building on Alex's)
 - **Filament theme:** the accent follows the colour of the filament loaded in your printer ([02](02-themes-and-appearance.md)).
@@ -95,7 +95,8 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 ## Sub-plans
 | # | Sub-plan | In short | Size |
 |---|---|---|---|
-| 00 | [Phase 0 · Baseline](00-phase-0.md) | Runs first. The Gallery app ([its spec](phase-0/gallery.md)): every native control, the themes and complexions, twenty-two starter patterns, ten scenes, symbols and motion, and checks generated from one registry. It also sets the phases the rest follow | XL |
+| 00 | [Phase 0 · Baseline](../done/ui-overhaul/00-phase-0.md) | Done (2026-12-16). The Gallery app ([its spec](phase-0/gallery.md)): every native control, the themes and complexions, twenty-two starter patterns, ten scenes, symbols and motion, and checks generated from one registry. It also set the phases the rest follow | XL |
+| P1 | [Phase 1 · Pilot](phase-1.md) | The Printer tab rebuilt only from the kit; what it teaches goes back into the rules and the kit | M |
 | 01 | [Design system from code](01-design-system.md) | Tokens with themes (the DTCG resolver), one ForgeUI component set, a live gallery and a generated design-system site; Figma optional | L |
 | 02 | [Themes, colour and appearance](02-themes-and-appearance.md) | Ember wired in, the System theme, the appearance setting, contrast, status colours, app icons | M |
 | 03 | [Type, icons, motion and feel](03-type-icons-motion.md) | Type roles everywhere, instrument numbers, our domain icons, the lock icon back, haptics and transitions | M |
@@ -119,7 +120,7 @@ One name for the project, **the UI overhaul** (Alex, 2026-12-16), with these par
 - **Sessions** are named for their step and task: **Conventions: docs**, **Conventions: cards**, **Conventions: controls**, **Conventions: app shell**, **Conventions: audit**, **Conventions: follow-ups**, **Conventions: review** (the review against Apple's guidelines) and **Conventions: review fixes** (three packages: navigation and lists; cards and controls; glass and motion). Their sub-plans are named the same way.
 - **Later phases:** **Phase 1 · Pilot**, **Phase 2 · Build** and **Phase 3 · Docs**, then **Ship**: `feat/ui-overhaul` → `main`.
 - **Phase 2 · Build** runs in **waves**: **Wave 0** (this plan into forge), **Wave 1** (the foundation), **Wave 2** (Files and 3D, Discover, Printers), **Wave 3** (finish) and **Wave 4** (the docs pass). Their sessions are **S1** to **S7**, plus **P1** (SlicerKit) and **P3** (ViewportKit), as in "Waves" below.
-- **Decisions** are **UO-1** and on, in [Phase 0's table](00-phase-0.md#decisions), so they don't clash with forge's D-xx.
+- **Decisions** are **UO-1** and on, in [Phase 0's table](../done/ui-overhaul/00-phase-0.md#decisions), so they don't clash with forge's D-xx.
 - **Branches** keep the codes they were cut with: `feat/gallery-0a` was Baseline: Gallery's, `feat/gallery-0b` Baseline: themes and patterns', and `feat/phase-0c` is Baseline: conventions' integration branch. Each later phase or wave gets an integration branch named for it.
 
 The old codes, for reading issues, PRs and commits from before 2026-12-16:
@@ -163,10 +164,20 @@ The old codes, for reading issues, PRs and commits from before 2026-12-16:
   - **Wave 2 sessions:** the folders of their area, named in each sub-plan.
 
 ### Phases come first
-The waves below are Phase 2 (Build, area by area) of [00 · Phase 0](00-phase-0.md), "The phases". Before them:
+The waves below are Phase 2 (Build, area by area) of [00 · Phase 0](../done/ui-overhaul/00-phase-0.md), "The phases". Before them:
 - **Phase 0 · Baseline, the baseline that guides Thingforge,** in forge-ios, in four steps: **Gallery**; **themes and patterns** (themes, complexions, patterns and scenes); **conventions** (Apple's); and **checks**. Phase 1 starts when Alex calls the baseline done.
 - **Phase 1 · Pilot:** the Printer tab, rebuilt only from the kit.
 - **After the waves:** **Phase 3 · Docs**, then **Ship**, where `feat/ui-overhaul` goes to `main` after a snapshot pass, full CI and Alex's review (UO-9).
+
+Where things stand (2026-12-17):
+
+| Phase | What | Gate for Alex | State |
+|---|---|---|---|
+| **0 · Baseline** | The Gallery and the kit on Apple's conventions, in four steps ([plan](../done/ui-overhaul/00-phase-0.md)) | Each step's review | Done: merged into `feat/ui-overhaul` as h3ckman/forge-ios#302, tagged `design/baseline` |
+| **1 · Pilot** | The Printer tab rebuilt only from the kit; what it teaches goes back into the rules and the kit ([plan](phase-1.md)) | Its images, and a device pass | Planned, for Alex to approve |
+| **2 · Build** | The waves below, area by area, kit first | Each wave's before-and-after images | Not started |
+| **3 · Docs** | The docs pass and the in-app help ([16](16-docs-pass.md)) | A one-page summary | Not started |
+| **Ship** | `feat/ui-overhaul` → `main`: the snapshot pass (h3ckman/forge-ios#251), full CI, and what Phase 0 left for it: the audits and interaction tests, contact sheets on demand, the CI change, measured (UO-9) | Alex's review | Not started |
 
 Every wave works kit first: a piece a screen needs that isn't in the Gallery goes into the kit and the Gallery before the screen uses it.
 

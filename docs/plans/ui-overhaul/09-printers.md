@@ -1,6 +1,6 @@
 # 09 · Printers
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S5 Printers (Wave 2, after P1's SlicerKit release and S3's index) · **Size:** L
+**Status:** Planned. Its section "The Printer tab" is Phase 1's pilot ([phase-1.md](phase-1.md)); the rest is rewritten on the Phase 0 baseline, with what Phase 1 taught, before its wave in Phase 2 · **Part of:** [the UI overhaul](README.md) · **Session:** S5 Printers (Wave 2, after P1's SlicerKit release and S3's index) · **Size:** L
 
 **Goal:**
 - Adding a printer takes at most four steps, and knows which printer it is.
