@@ -31,7 +31,7 @@ Repos sit side by side in `~/Development` (D-02). One session per repo: read a s
 - **Boundaries ([`docs/architecture.md`](docs/architecture.md)):** dependencies point down; `ForgeCore`, `PrinterKit` and `ProjectFormat` stay Foundation-only; only the app imports engines; no slicer setting names in Thingforge code.
 - **Reuse, don't rebuild:** printers through their own APIs, slicing through SlicerKit, capture through Object Capture, models from templates on Manifold; we write glue and UX. Klipper config, updates and logs open Fluidd in an in-app browser.
 - **Contracts first (D-29):** file formats have schemas in `spec/`; hub API changes start in `api/openapi.yaml`, then the client, then the code.
-- **Slicer changes happen in SlicerKit:** build them together in forge-ios's `Forge-dev.xcworkspace`, tag a release, then move forge-ios's pin.
+- **Slicer changes happen in SlicerKit:** read SlicerKit's `CLAUDE.md` first, build them together in forge-ios's `Forge-dev.xcworkspace`, tag a release, then move forge-ios's pin. Thingforge-specific logic (profiles, provenance, printer upload) stays in the app repos.
 - **Track the work (D-37):** an issue before the work, `Refs`/`Fixes h3ckman/<repo>#N` in commits, a closing comment with what was learned; no session log (D-46). Steps: [`docs/guides/github.md`](docs/guides/github.md).
 - **Branches and merges:** `feat/`, `fix/`, `docs/`, `chore/`; squash merges titled with the PR title ([`docs/guides/github.md`](docs/guides/github.md)).
 - **A release note in every PR (D-57):** [`docs/guides/releases.md`](docs/guides/releases.md).
@@ -42,8 +42,8 @@ Repos sit side by side in `~/Development` (D-02). One session per repo: read a s
 - **Keep going; Alex is the bottleneck:** act without waiting where it's reversible; library and asset releases are routine; ask Alex first for the list in [`docs/guides/working-with-claude.md`](docs/guides/working-with-claude.md), *Ask Alex first*.
 
 ## Hard constraints
-- **Millimeters and Z-up** everywhere inside; convert Object Capture's Y-up meters before writing STL (D-15).
-- **Licenses (D-23):** an SPDX line first in every source file; check every dependency, snippet, asset and model against D-23 before it lands; MPL code never takes AGPL code; third-party code sits in `third_party/` with its license; no App Store builds until D-38 settles a route. Klipper, Moonraker and Fluidd (GPL-3.0) run as separate processes; Mobileraker is reference only (D-18); SF Symbols are for Apple platforms only.
+- **Millimeters and Z-up** everywhere inside; Object Capture writes Y-up meters: check `metersPerUnit`, then scale ×1000 and rotate −90° about X before writing STL (D-15).
+- **Licenses (D-23):** an SPDX line first in every source file; check every dependency, snippet, asset and model against D-23 before it lands; MPL code never takes AGPL code; third-party code sits in `third_party/` with its license; no App Store builds until D-38 settles a route. Klipper, Moonraker and Fluidd (GPL-3.0) run as separate processes; Mobileraker is reference only (D-18); SF Symbols are for Apple platforms only, and cross-platform icons are our own SVGs; the in-app Licenses screen includes each engine package's `NOTICE.md`.
 - **No Claude attribution** in commits, PRs or issues.
 - **Nothing secret or personal in git:** keys, signing identity, network details; `.example` files with local overrides; gitleaks runs before commit and in CI, and a finding is fixed, never bypassed ([`docs/operations.md`](docs/operations.md), *Security model*).
 - **Alex's project files:** never moved, renamed or deleted; Thingforge writes only `forge.json` and its own subfolders (D-12).
