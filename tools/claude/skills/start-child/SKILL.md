@@ -6,7 +6,7 @@ argument-hint: "[--dry-run] <role> <keyword> [keyword]"
 
 # Start a child
 
-Starts one child session the way the roles in `~/.claude/rules/coordinating-sessions.md` need: a role-first title, a brief from the role's template, the role's model and effort, and the limits checked first. Do the steps in order, and stop where a step says so. After the steps come the rules a parent keeps while its children work.
+Starts one child session the way the roles in `.claude/rules/coordinating-sessions.md` need: a role-first title, a brief from the role's template, the role's model and effort, and the limits checked first. Do the steps in order, and stop where a step says so. After the steps come the rules a parent keeps while its children work.
 
 **Roles:** `manager`, `engineer`, `architect`, `reviewer`, `verifier` and `researcher`, one template each in [`templates/`](templates/). There's no director template: the director has no brief, because Alex directs it (below, "The director and managers").
 

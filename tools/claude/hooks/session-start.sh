@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# Claude Code SessionStart hook (h3ckman/forge#128, plan docs/plans/claude-config.md decision 6),
-# installed at ~/.claude/hooks/session-start.sh by tools/claude/install.sh.
+# Claude Code SessionStart hook (h3ckman/forge#128; guide docs/guides/claude-config.md). Each
+# Forge repo carries it in .claude/hooks/session-start.sh, a copy of forge's tools/claude/hooks/.
 #
 # It delays the session's start, so it stays fast, and what it prints reaches Claude as
 # context, so each warning is one line that says what to do. It only reads the repo's files:
@@ -11,13 +11,13 @@
 # In h3ckman repos:
 #   - sets core.hooksPath to .githooks where the repo has that folder and nothing is set;
 #   - fetches origin in the background, with git hooks off;
-#   - in a new worktree, copies the gitignored files that .worktreeinclude lists from the main
-#     checkout when they're missing;
-#   - says when ~/.claude differs from forge's tools/claude (origin/main), so Alex reinstalls;
+#   - says when the main checkout's .claude/ copies differ from forge's tools/claude on
+#     origin/main, as tools/claude/sync-check.sh --check compares them;
 #   - iOS (a .xcodeproj at the root): warns when the simulator named in scripts/check.repo.sh
 #     isn't there, or the Metal toolchain the repo's shaders need is missing;
 #   - Rust: warns when a rust-toolchain.toml's toolchain isn't installed;
 #   - Android (a gradlew at the root): warns when there's no JDK or Android SDK.
+# Claude Code copies .worktreeinclude's files into the worktrees it creates, so this doesn't.
 # Tests: tools/claude/test.sh. These variables are for them: CLAUDE_SESSION_START_MIN_FREE_GB,
 # CLAUDE_SESSION_START_NO_FETCH=1, CLAUDE_CONFIG_FORGE (forge's folder).
 set -u
@@ -58,65 +58,55 @@ if [ "${CLAUDE_SESSION_START_NO_FETCH:-}" != 1 ]; then
   ( git -c core.hooksPath=/dev/null -c gc.auto=0 -c maintenance.auto=false fetch --quiet origin </dev/null >/dev/null 2>&1 & )
 fi
 
-# New worktrees: the gitignored files .worktreeinclude lists (gitignore patterns, without
-# negation or **), copied from the main checkout when they're missing here.
-if [ "$root" != "$main" ] && [ -f .worktreeinclude ]; then
-  copied=()
-  while IFS= read -r pattern || [ -n "$pattern" ]; do
-    pattern=${pattern%%#*}
-    pattern=$(printf '%s' "$pattern" | sed -e 's/[[:space:]]*$//' -e 's/^[[:space:]]*//' -e 's#^/##')
-    case "$pattern" in ""|!*|*..*|*'**'*) continue ;; esac
-    # The pattern's glob expands, but a space in it doesn't split it.
-    old_ifs=$IFS
-    IFS=$'\n'
-    for src in "$main"/$pattern; do
-      [ -f "$src" ] || continue
-      rel=${src#"$main"/}
-      [ -e "$rel" ] && continue
-      git -C "$main" check-ignore -q -- "$rel" || continue
-      mkdir -p "$(dirname "$rel")" && cp -p "$src" "$rel" && copied+=("$rel")
-    done
-    IFS=$old_ifs
-  done < .worktreeinclude
-  [ ${#copied[@]} -gt 0 ] && warn "Copied from the main checkout (.worktreeinclude): ${copied[*]}."
-fi
-
-# Drift between ~/.claude and forge's tools/claude on origin/main: the hooks, the rules, the
-# agents, the skills, and every entry of the settings fragment.
+# Drift: the main checkout's .claude/ copies, which sessions load hooks, agents and skills from,
+# against forge's tools/claude on origin/main. The files are those sync-check.sh copies, compared
+# by blob and executable bit, and the hooks block in .claude/settings.json once it has one. forge's
+# .claude/ links into tools/claude/, so only its settings are compared. Two git calls, not one per file.
+name=$(basename "$(git remote get-url origin)" .git)
 forge=${CLAUDE_CONFIG_FORGE:-}
 if [ -z "$forge" ]; then
-  case "$(git remote get-url origin)" in
-    *h3ckman/forge.git|*h3ckman/forge) forge=$main ;;
-    *) forge="$main/../forge" ;;
-  esac
+  if [ "$name" = forge ]; then forge=$main; else forge="$main/../forge"; fi
 fi
-if [ -d "$forge" ] && git -C "$forge" rev-parse -q --verify origin/main:tools/claude/hooks >/dev/null 2>&1; then
+case "$name" in
+  forge|forge-ios|forge-android|SlicerKit|ViewportKit|forge-business) has_kit=1 ;;
+  *) has_kit=0 ;;
+esac
+if [ "$has_kit" = 1 ] && git -C "$forge" rev-parse -q --verify origin/main:tools/claude/hooks >/dev/null 2>&1; then
   drift=()
-  while IFS= read -r path; do
-    rel=${path#tools/claude/}
-    case "$rel" in
-      hooks/*|rules/*|agents/*|skills/*) ;;
-      *) continue ;;
-    esac
-    if ! git -C "$forge" show "origin/main:$path" 2>/dev/null | cmp -s - "$HOME/.claude/$rel"; then
-      drift+=("$rel")
+  if [ "$name" != forge ]; then
+    rels=()
+    shas=()
+    while read -r mode _ sha path; do
+      rel=${path#tools/claude/}
+      case "$rel" in
+        hooks/*.sh|rules/*.md|agents/*.md|skills/start-child/*|skills/child-handback/*|skills/track-work/*) ;;
+        *) continue ;;
+      esac
+      copy="$main/.claude/$rel"
+      if [ ! -f "$copy" ] || { [ "$mode" = 100755 ] && [ ! -x "$copy" ]; } || { [ "$mode" != 100755 ] && [ -x "$copy" ]; }; then
+        drift+=("$rel")
+      else
+        rels+=("$rel")
+        shas+=("$sha")
+      fi
+    done < <(git -C "$forge" ls-tree -r origin/main -- tools/claude/hooks tools/claude/rules tools/claude/agents tools/claude/skills)
+    if [ ${#rels[@]} -gt 0 ]; then
+      i=0
+      while IFS= read -r got; do
+        [ "$got" = "${shas[$i]}" ] || drift+=("${rels[$i]}")
+        i=$((i + 1))
+      done < <(for rel in "${rels[@]}"; do printf '%s\n' "$main/.claude/$rel"; done | git hash-object --no-filters --stdin-paths)
     fi
-  done < <(git -C "$forge" ls-tree -r --name-only origin/main -- tools/claude/hooks tools/claude/rules tools/claude/agents tools/claude/skills)
-  fragment=$(git -C "$forge" show origin/main:tools/claude/settings-fragment.json 2>/dev/null)
-  if [ -n "$fragment" ]; then
-    missing=$(jq -r --argjson f "$fragment" '
-      . as $s
-      | ([["permissions","allow"], ["permissions","ask"], ["permissions","deny"],
-          ["sandbox","filesystem","denyWrite"], ["sandbox","excludedCommands"]][]
-         | . as $p
-         | select(((($f | getpath($p)) // []) - (($s | getpath($p)) // [])) | length > 0)
-         | join(".")),
-        ($f.hooks // {} | keys[] | select($f.hooks[.] != ($s.hooks[.] // null)) | "hooks." + .)
-      ' "$HOME/.claude/settings.json" 2>/dev/null) || missing="settings.json"
-    while IFS= read -r m; do [ -n "$m" ] && drift+=("$m"); done <<<"$missing"
+  fi
+  settings="$main/.claude/settings.json"
+  if jq -e 'has("hooks")' "$settings" >/dev/null 2>&1; then
+    block=$(git -C "$forge" show origin/main:tools/claude/settings-hooks.json 2>/dev/null)
+    if [ -n "$block" ] && ! jq -e --argjson b "$block" '.hooks == $b.hooks' "$settings" >/dev/null 2>&1; then
+      drift+=("settings.json hooks")
+    fi
   fi
   if [ ${#drift[@]} -gt 0 ]; then
-    warn "Claude Code config: ~/.claude differs from forge's tools/claude on origin/main (${drift[*]}). Tell Alex to run: cd ~/Development/forge && git pull && ./tools/claude/install.sh"
+    warn "Claude Code config: $name's .claude/ differs from forge's tools/claude on origin/main (${drift[*]}). If the main checkout is behind origin, pull it; otherwise tell the director the copies need ./tools/claude/sync-check.sh and a PR in $name."
   fi
 fi
 

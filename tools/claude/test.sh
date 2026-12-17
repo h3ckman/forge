@@ -420,31 +420,24 @@ session_start() {  # session_start <folder> [VAR=value ...]: the hook's output
   jq -nc --arg d "$dir" '{cwd: $d, source: "startup", hook_event_name: "SessionStart"}' | env "$@" "$start"
 }
 # A repo laid out like forge-ios: git hooks, a gitignored local config, and a worktree.
-git init -q "$tmp/ios"
-git -C "$tmp/ios" remote add origin https://github.com/h3ckman/forge-ios.git
-mkdir -p "$tmp/ios/.githooks" "$tmp/ios/Config"
-printf '#!/bin/sh\n' > "$tmp/ios/.githooks/pre-commit"
-printf 'Config/*.local.xcconfig\n' > "$tmp/ios/.gitignore"
-printf '# Local settings\nConfig/Signing.local.xcconfig\n/Config/Catalog.local.xcconfig\nConfig/My Notes.local.xc*\n../escape\n' > "$tmp/ios/.worktreeinclude"
-git -C "$tmp/ios" add -A && git -C "$tmp/ios" commit -q -m init
-echo "TEAM = X" > "$tmp/ios/Config/Signing.local.xcconfig"
-echo "CATALOG = Y" > "$tmp/ios/Config/Catalog.local.xcconfig"
-echo "NOTES = Z" > "$tmp/ios/Config/My Notes.local.xcconfig"
-git -C "$tmp/ios" worktree add -q -b feat/y "$tmp/ios-wt"
+git init -q "$tmp/ss-ios"
+git -C "$tmp/ss-ios" remote add origin https://github.com/h3ckman/forge-ios.git
+mkdir -p "$tmp/ss-ios/.githooks" "$tmp/ss-ios/Config"
+printf '#!/bin/sh\n' > "$tmp/ss-ios/.githooks/pre-commit"
+printf 'Config/*.local.xcconfig\n' > "$tmp/ss-ios/.gitignore"
+printf 'Config/Signing.local.xcconfig\n' > "$tmp/ss-ios/.worktreeinclude"
+git -C "$tmp/ss-ios" add -A && git -C "$tmp/ss-ios" commit -q -m init
+echo "TEAM = X" > "$tmp/ss-ios/Config/Signing.local.xcconfig"
+git -C "$tmp/ss-ios" worktree add -q -b feat/y "$tmp/ss-ios-wt"
 
-out=$(session_start "$tmp/ios-wt" CLAUDE_CONFIG_FORGE="$tmp/none")
-if [ "$(git -C "$tmp/ios" config core.hooksPath)" = .githooks ]; then pass "session-start: sets core.hooksPath"; else fail "session-start: core.hooksPath is '$(git -C "$tmp/ios" config core.hooksPath)'"; fi
-if cmp -s "$tmp/ios/Config/Signing.local.xcconfig" "$tmp/ios-wt/Config/Signing.local.xcconfig" \
-   && cmp -s "$tmp/ios/Config/Catalog.local.xcconfig" "$tmp/ios-wt/Config/Catalog.local.xcconfig" \
-   && cmp -s "$tmp/ios/Config/My Notes.local.xcconfig" "$tmp/ios-wt/Config/My Notes.local.xcconfig"; then
-  pass "session-start: copies .worktreeinclude's files into a new worktree"
+out=$(session_start "$tmp/ss-ios-wt" CLAUDE_CONFIG_FORGE="$tmp/none" CLAUDE_SESSION_START_MIN_FREE_GB=0)
+if [ "$(git -C "$tmp/ss-ios" config core.hooksPath)" = .githooks ]; then pass "session-start: sets core.hooksPath"; else fail "session-start: core.hooksPath is '$(git -C "$tmp/ss-ios" config core.hooksPath)'"; fi
+# Claude Code copies .worktreeinclude's files into the worktrees it creates (forge#185, fix 3).
+if [ ! -e "$tmp/ss-ios-wt/Config/Signing.local.xcconfig" ] && [ -z "$out" ]; then
+  pass "session-start: leaves .worktreeinclude to Claude Code"
 else
-  fail "session-start: .worktreeinclude's files weren't copied"
+  fail "session-start: copied .worktreeinclude's files or said: $out"
 fi
-if grep -q 'Copied from the main checkout' <<<"$out"; then pass "session-start: says what it copied"; else fail "session-start: said: $out"; fi
-echo "TEAM = mine" > "$tmp/ios-wt/Config/Signing.local.xcconfig"
-session_start "$tmp/ios-wt" CLAUDE_CONFIG_FORGE="$tmp/none" >/dev/null
-if grep -q mine "$tmp/ios-wt/Config/Signing.local.xcconfig"; then pass "session-start: leaves a worktree's own copy alone"; else fail "session-start: overwrote a worktree's copy"; fi
 
 git init -q "$tmp/plain"
 git -C "$tmp/plain" remote add origin https://github.com/someone/else.git
@@ -468,35 +461,61 @@ fi
 out=$(session_start "$tmp/plain" CLAUDE_SESSION_START_MIN_FREE_GB=0)
 if [ -z "$out" ]; then pass "session-start: says nothing when all is well"; else fail "session-start: said: $out"; fi
 
-# Drift: a forge whose origin/main holds a hook, a rule, an agent and a settings fragment.
+# Drift (forge#185, fix 1): forge's origin/main holds the kit; a forge-ios main checkout holds
+# its .claude/ copies, and a session in its worktree is told when the main checkout's differ.
 git init -q "$tmp/forge"
 git -C "$tmp/forge" remote add origin https://github.com/h3ckman/forge.git
-mkdir -p "$tmp/forge/tools/claude/hooks" "$tmp/forge/tools/claude/rules" "$tmp/forge/tools/claude/agents"
-echo 'echo hook' > "$tmp/forge/tools/claude/hooks/a.sh"
+mkdir -p "$tmp/forge/tools/claude/hooks" "$tmp/forge/tools/claude/rules" "$tmp/forge/tools/claude/agents" \
+  "$tmp/forge/tools/claude/skills/track-work" "$tmp/forge/tools/claude/skills/other"
+printf '#!/bin/sh\necho hook\n' > "$tmp/forge/tools/claude/hooks/a.sh"
+chmod +x "$tmp/forge/tools/claude/hooks/a.sh"
 echo '# rule' > "$tmp/forge/tools/claude/rules/r.md"
 echo '# agent' > "$tmp/forge/tools/claude/agents/g.md"
-echo '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}, "permissions": {"allow": ["Bash(x)"]}}' > "$tmp/forge/tools/claude/settings-fragment.json"
+echo '# skill' > "$tmp/forge/tools/claude/skills/track-work/SKILL.md"
+echo '# not copied' > "$tmp/forge/tools/claude/skills/other/SKILL.md"
+echo '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}}' > "$tmp/forge/tools/claude/settings-hooks.json"
 git -C "$tmp/forge" add -A && git -C "$tmp/forge" commit -q -m tools
 git -C "$tmp/forge" update-ref refs/remotes/origin/main HEAD
-mkdir -p "$HOME/.claude/hooks" "$HOME/.claude/rules"
-echo 'echo old' > "$HOME/.claude/hooks/a.sh"
-echo '{"permissions": {"allow": ["Bash(mine)"]}}' > "$HOME/.claude/settings.json"
-out=$(session_start "$tmp/forge" CLAUDE_CONFIG_FORGE="$tmp/forge" CLAUDE_SESSION_START_MIN_FREE_GB=0)
-if grep -q 'hooks/a.sh' <<<"$out" && grep -q 'rules/r.md' <<<"$out" && grep -q 'permissions.allow' <<<"$out" \
-   && grep -q 'hooks.Stop' <<<"$out" && grep -q 'install.sh' <<<"$out"; then
-  pass "session-start: names what drifted and asks for the install"
+copies="$tmp/ss-ios/.claude"
+mkdir -p "$copies/hooks" "$copies/agents" "$copies/skills/track-work"
+printf '#!/bin/sh\necho old\n' > "$copies/hooks/a.sh"
+chmod +x "$copies/hooks/a.sh"
+cp "$tmp/forge/tools/claude/agents/g.md" "$copies/agents/g.md"
+cp "$tmp/forge/tools/claude/skills/track-work/SKILL.md" "$copies/skills/track-work/SKILL.md"
+echo '{"permissions": {"deny": ["x"]}}' > "$copies/settings.json"
+# ~/.claude is no longer compared: a stale copy there says nothing.
+mkdir -p "$HOME/.claude/hooks" && echo 'echo stale' > "$HOME/.claude/hooks/a.sh"
+ss_env=(CLAUDE_CONFIG_FORGE="$tmp/forge" CLAUDE_SESSION_START_MIN_FREE_GB=0)
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if grep -q 'hooks/a.sh' <<<"$out" && grep -q 'rules/r.md' <<<"$out" && grep -q 'sync-check.sh' <<<"$out" \
+   && ! grep -q 'agents/g.md\|track-work\|skills/other\|settings.json\|~/.claude' <<<"$out"; then
+  pass "session-start: names the main checkout's copies that differ or are missing, and says to run sync-check"
 else
   fail "session-start: drift report: $out"
 fi
-if grep -q 'agents/g.md' <<<"$out"; then pass "session-start: names a drifted agent"; else fail "session-start: missed the agent: $out"; fi
-mkdir -p "$HOME/.claude/agents"
-cp "$tmp/forge/tools/claude/hooks/a.sh" "$HOME/.claude/hooks/a.sh"
-cp "$tmp/forge/tools/claude/rules/r.md" "$HOME/.claude/rules/r.md"
-cp "$tmp/forge/tools/claude/agents/g.md" "$HOME/.claude/agents/g.md"
-echo '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}, "permissions": {"allow": ["Bash(mine)", "Bash(x)"]}}' > "$HOME/.claude/settings.json"
-out=$(session_start "$tmp/forge" CLAUDE_CONFIG_FORGE="$tmp/forge" CLAUDE_SESSION_START_MIN_FREE_GB=0)
-if [ -z "$out" ]; then pass "session-start: no drift once installed"; else fail "session-start: reported: $out"; fi
-rm -rf "$HOME/.claude"
+cp "$tmp/forge/tools/claude/hooks/a.sh" "$copies/hooks/a.sh"
+chmod -x "$copies/hooks/a.sh"
+mkdir -p "$copies/rules" && cp "$tmp/forge/tools/claude/rules/r.md" "$copies/rules/r.md"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if grep -q 'hooks/a.sh' <<<"$out" && ! grep -q 'rules/r.md' <<<"$out"; then pass "session-start: names a hook copied without its executable bit"; else fail "session-start: missed the executable bit: $out"; fi
+chmod +x "$copies/hooks/a.sh"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if [ -z "$out" ]; then pass "session-start: no drift once the copies match (a settings.json without hooks isn't compared)"; else fail "session-start: reported: $out"; fi
+echo '{"permissions": {"deny": ["x"]}, "hooks": {"Stop": []}}' > "$copies/settings.json"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if grep -q 'settings.json hooks' <<<"$out"; then pass "session-start: names a hooks block that differs from settings-hooks.json"; else fail "session-start: missed the hooks block: $out"; fi
+jq --slurpfile b "$tmp/forge/tools/claude/settings-hooks.json" '.hooks = $b[0].hooks' "$copies/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$copies/settings.json"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if [ -z "$out" ]; then pass "session-start: no drift once the hooks block matches"; else fail "session-start: reported: $out"; fi
+# forge links its .claude/ into tools/claude/, so only its settings are compared.
+mkdir -p "$tmp/forge/.claude" && echo '{"hooks": {}}' > "$tmp/forge/.claude/settings.json"
+out=$(session_start "$tmp/forge" "${ss_env[@]}")
+if grep -q 'settings.json hooks' <<<"$out" && ! grep -q 'hooks/a.sh\|rules/r.md' <<<"$out"; then
+  pass "session-start: in forge, compares only the settings"
+else
+  fail "session-start: forge's drift report: $out"
+fi
+rm -rf "$tmp/forge/.claude" "$HOME/.claude"
 
 echo "== install.sh"
 install="$here/install.sh"
@@ -731,14 +750,11 @@ deny_case deny  'python /private/var/folders/ab/T/x.py'
 deny_case deny  'python3 /private/var/folders/ab/T/x.py'
 deny_case deny  'bash /private/var/folders/ab/T/x.sh'
 deny_case allow './scripts/x.sh'
-# Pushes to main, with flags before or after the refspec, and mirrors.
-deny_case deny  'git push origin HEAD:main'
-deny_case deny  'git push origin HEAD:main --force'
-deny_case deny  'git push origin HEAD:refs/heads/main --no-verify'
-deny_case deny  'git push origin main -u'
-deny_case deny  'git -C /r push origin HEAD:main --force'
-deny_case deny  'git -C /r push origin HEAD:refs/heads/main --no-verify'
-deny_case deny  'git -C /r push origin main --tags'
+# Pushes to main are GitHub's to refuse since its rulesets went on (2026-12-17, forge#185): main
+# takes pull requests only. The stopgap rules are gone; mirrors are still denied.
+deny_case allow 'git push origin HEAD:main'
+deny_case allow 'git push origin HEAD:refs/heads/main --no-verify'
+deny_case allow 'git -C /r push origin main --tags'
 deny_case deny  'git push --mirror'
 deny_case deny  'git push origin --mirror'
 deny_case deny  'git -C /r push --mirror origin'
@@ -756,6 +772,41 @@ if grep -qxF 'retired  settings.json permissions.deny: Bash(bash /tmp/*)' <<<"$o
   pass "install: retires the deny rules another rule covers"
 else
   fail "install: retired deny rules left in settings.json: $out"
+fi
+# The install takes the stopgap rules on pushes to main out of settings.json, and --check names any left.
+cp -R "$inst" "$tmp/inst-main"
+jq '.permissions.deny += ["Bash(git push *:refs/heads/main)", "Bash(git -C * push origin main *)"]' "$inst/settings.json" > "$tmp/inst-main/settings.json"
+out=$(CLAUDE_INSTALL_HOME="$tmp/inst-main" FORGE_REPOS_DIR="$tmp/repos" "$install" --check)
+if grep -qxF 'retired  settings.json permissions.deny: Bash(git push *:refs/heads/main)' <<<"$out" \
+   && grep -qxF 'retired  settings.json permissions.deny: Bash(git -C * push origin main *)' <<<"$out" \
+   && CLAUDE_INSTALL_HOME="$tmp/inst-main" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes >/dev/null \
+   && jq -e '[.permissions.deny[] | select(test("main"))] == []' "$tmp/inst-main/settings.json" >/dev/null; then
+  pass "install: retires the stopgap deny rules on pushes to main"
+else
+  fail "install: stopgap deny rules on main left in settings.json: $out"
+fi
+# Each repo's .claude/settings.json registers the hooks after the switch-over: settings-hooks.json
+# is the fragment's hooks with the scripts in the repo's .claude/hooks/, so the two can't drift.
+if jq -e --slurpfile f "$here/settings-fragment.json" '
+     .hooks == ($f[0].hooks | walk(if type == "string" then sub("\\$HOME/\\.claude/hooks/"; "$CLAUDE_PROJECT_DIR/.claude/hooks/") else . end))
+     and (keys == ["hooks"])' "$here/settings-hooks.json" >/dev/null; then
+  pass "settings-hooks.json: the fragment's hooks, run from \$CLAUDE_PROJECT_DIR/.claude/hooks/"
+else
+  fail "settings-hooks.json differs from the fragment's hooks"
+fi
+missing_hooks=""
+while IFS= read -r c; do
+  h=${c#*/.claude/hooks/}
+  h=${h%\"}
+  [ -x "$hooks/$h" ] || missing_hooks+=" $h"
+done < <(jq -r '.hooks[][].hooks[].command' "$here/settings-hooks.json")
+if [ -z "$missing_hooks" ]; then pass "settings-hooks.json: each command names an executable hook in tools/claude/hooks/"; else fail "settings-hooks.json names missing hooks:$missing_hooks"; fi
+# Once the repos' settings register the hooks, a session mustn't rewrite them in a main checkout.
+if jq -e '(.permissions.deny | index("Edit(~/Development/*/.claude/settings.json)"))
+          and (.sandbox.filesystem.denyWrite | index("~/Development/*/.claude/settings.json"))' "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: a main checkout's .claude/settings.json is protected like its .claude/hooks"
+else
+  fail "settings fragment: .claude/settings.json isn't protected in main checkouts"
 fi
 # .worktreeinclude never copies .claude/settings.local.json into a new worktree. Its patterns are
 # gitignore patterns, so git check-ignore reads them, here on forge's own file and on a bad one.
@@ -878,7 +929,7 @@ echo changed >> "$tmp/ios/.claude/rules/plan-and-docs-passes.md"
 sync_case "--check sees a changed rule" 1 'grep -q "^differs  forge-ios  .claude/rules/plan-and-docs-passes.md" "$tmp/sync-out"' --check
 "$sync" --check --to "$here/../.." > "$tmp/sync-forge" 2>&1
 got=$?
-if [ "$got" = 0 ] && grep -q '^same     forge  scripts/check.sh$' "$tmp/sync-forge" && ! grep -q '\.claude/' "$tmp/sync-forge"; then
+if [ "$got" = 0 ] && grep -q '^same     forge  scripts/check.sh$' "$tmp/sync-forge" && ! grep -v 'settings.json hooks$' "$tmp/sync-forge" | grep -q '\.claude/'; then
   pass "sync-check: forge gets no .claude/ copies (it links to tools/claude/)"
 else
   fail "sync-check: forge gets no .claude/ copies (exit $got): $(cat "$tmp/sync-forge")"
@@ -901,6 +952,88 @@ if [ "$got" = 0 ] && ! grep -q 'scripts/check.sh' "$tmp/sync-sk" && ! grep -qv '
   pass "sync-check: --check --no-check-script ignores a missing scripts/check.sh"
 else
   fail "sync-check: --check --no-check-script ignores a missing scripts/check.sh (exit $got): $(cat "$tmp/sync-sk")"
+fi
+
+# sync-check and the hooks block: left alone where settings.json has no hooks, added with
+# --hooks (keeping the file's other keys), and kept in step once it's there.
+echo '{"permissions": {"deny": ["mcp__x"]}}' > "$tmp/ios/.claude/settings.json"
+sync_case "--check leaves a settings.json without hooks out" 1 '! grep -q "settings.json" "$tmp/sync-out"' --check
+sync_case "--hooks --check lists the hooks block as missing" 1 'grep -q "^missing  forge-ios  .claude/settings.json hooks" "$tmp/sync-out"' --check --hooks
+sync_case "--hooks writes the block and keeps the other keys" 0 'jq -e --slurpfile b "$here/settings-hooks.json" ".hooks == \$b[0].hooks and .permissions.deny == [\"mcp__x\"]" "$tmp/ios/.claude/settings.json" >/dev/null' --hooks
+jq '.hooks.Stop = []' "$tmp/ios/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$tmp/ios/.claude/settings.json"
+sync_case "--check sees a hooks block that differs" 1 'grep -q "^differs  forge-ios  .claude/settings.json hooks" "$tmp/sync-out"' --check
+sync_case "brings a hooks block back in step without --hooks" 0 'grep -q "^copied   forge-ios  .claude/settings.json hooks" "$tmp/sync-out" && jq -e --slurpfile b "$here/settings-hooks.json" ".hooks == \$b[0].hooks" "$tmp/ios/.claude/settings.json" >/dev/null'
+
+echo "== install.sh --switch-over"
+# A forge checkout with this kit, forge-ios and OrcaCore beside it, and a home with the kit
+# installed, one personal rule and one personal hook.
+so="$tmp/so"
+mkdir -p "$so/forge/tools"
+cp -R "$here" "$so/forge/tools/claude"
+for r in forge forge-ios OrcaCore; do
+  [ -d "$so/$r" ] || mkdir -p "$so/$r"
+  git init -q "$so/$r"
+  git -C "$so/$r" remote add origin "https://github.com/h3ckman/$r.git"
+done
+so_home="$tmp/so-home"
+mkdir -p "$so_home/rules"
+echo '# mine' > "$so_home/rules/mine.md"
+echo '{"model": "x", "hooks": {"Notification": [{"hooks": [{"type": "command", "command": "n"}]}]}}' > "$so_home/settings.json"
+so_install() { CLAUDE_INSTALL_HOME="$so_home" FORGE_REPOS_DIR="$so" "$so/forge/tools/claude/install.sh" "$@"; }
+so_install --yes >/dev/null 2>&1
+cp -R "$so_home" "$tmp/so-before"
+if out=$(so_install --switch-over --yes 2>&1); then
+  fail "install --switch-over: ran while the repos' settings lack the hooks"
+elif grep -q 'forge (' <<<"$out" && grep -q 'forge-ios (' <<<"$out" && ! grep -q OrcaCore <<<"$out" \
+     && diff -r "$tmp/so-before" "$so_home" >/dev/null; then
+  pass "install --switch-over: refuses, naming each repo without the hooks block (not OrcaCore), and changes nothing"
+else
+  fail "install --switch-over: refusal: $out"
+fi
+"$so/forge/tools/claude/sync-check.sh" --hooks --no-check-script --to "$so/forge" --to "$so/forge-ios" >/dev/null
+out=$(so_install --switch-over --dry-run 2>&1)
+if grep -q '^remove   ~/.claude/hooks/guard-bash.sh$' <<<"$out" && grep -q '^remove   ~/.claude/rules/coordinating-sessions.md$' <<<"$out" \
+   && grep -q '^remove   ~/.claude/skills/start-child/SKILL.md$' <<<"$out" && ! grep -q 'mine.md' <<<"$out" \
+   && grep -q 'nothing changed' <<<"$out" && diff -r "$tmp/so-before" "$so_home" >/dev/null; then
+  pass "install --switch-over --dry-run: lists the kit's copies and the settings change, and changes nothing"
+else
+  fail "install --switch-over --dry-run: $out"
+fi
+if so_install --switch-over < /dev/null >/dev/null 2>&1; then fail "install --switch-over: ran without a terminal or --yes"; else pass "install --switch-over: asks first"; fi
+out=$(so_install --switch-over --yes 2>&1)
+backup=$(sed -n 's/^install --switch-over: done; what it removed is in //p' <<<"$out")
+if [ ! -e "$so_home/hooks" ] && [ ! -e "$so_home/agents" ] && [ ! -e "$so_home/skills" ] \
+   && [ -f "$so_home/rules/mine.md" ] && [ ! -e "$so_home/rules/coordinating-sessions.md" ] \
+   && jq -e '.model == "x" and (.hooks | keys) == ["Notification"] and (.permissions.deny | index("Bash(bash /*)"))' "$so_home/settings.json" >/dev/null \
+   && [ -n "$backup" ] && [ -f "$backup/hooks/guard-bash.sh" ] && [ -f "$backup/settings.json" ]; then
+  pass "install --switch-over: removes the kit's copies and hooks, keeps your own and the permissions, backs up first"
+else
+  fail "install --switch-over: $out $(cd "$so_home" && find . -type f | tr '\n' ' ')"
+fi
+if out=$(so_install --check); then pass "install --check: matches after the switch-over"; else fail "install --check after the switch-over: $out"; fi
+out=$(so_install --yes 2>&1)
+if [ ! -e "$so_home/hooks" ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.json")" = '["Notification"]' ] && grep -q 'already matches' <<<"$out"; then
+  pass "install: after the switch-over, copies nothing and adds no hooks"
+else
+  fail "install after the switch-over: $out"
+fi
+mkdir -p "$so_home/hooks" && cp "$here/hooks/guard-bash.sh" "$so_home/hooks/guard-bash.sh"
+out=$(so_install --check)
+if grep -q '^leftover ~/.claude/hooks/guard-bash.sh' <<<"$out"; then pass "install --check: names a copy left in ~/.claude after the switch-over"; else fail "install --check: missed a leftover: $out"; fi
+rm -rf "$so_home/hooks"
+jq '.hooks = {}' "$so/forge-ios/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$so/forge-ios/.claude/settings.json"
+out=$(so_install --check)
+if grep -q '^hooks    forge-ios: .claude/settings.json' <<<"$out"; then pass "install --check: names a repo whose settings don't register the hooks"; else fail "install --check: missed forge-ios's settings: $out"; fi
+out=$(so_install --switch-over --yes 2>&1)
+if grep -q 'forge-ios (' <<<"$out"; then pass "install --switch-over: a second run still checks the repos"; else fail "install --switch-over: second run: $out"; fi
+"$so/forge/tools/claude/sync-check.sh" --no-check-script --to "$so/forge-ios" >/dev/null
+out=$(so_install --switch-over --yes 2>&1)
+if grep -q 'nothing to do' <<<"$out"; then pass "install --switch-over: a second run changes nothing"; else fail "install --switch-over: second run: $out"; fi
+cp -Rp "$backup/." "$so_home/"
+if diff -r -x backups "$tmp/so-before" "$so_home" >/dev/null; then
+  pass "install --switch-over: its undo command puts back what it removed"
+else
+  fail "install --switch-over: the undo left $(diff -r -x backups "$tmp/so-before" "$so_home")"
 fi
 
 if [ "$failed" -ne 0 ]; then

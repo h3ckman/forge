@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# Claude Code PreToolUse hook for Bash (h3ckman/forge#128), installed at
-# ~/.claude/hooks/guard-bash.sh by tools/claude/install.sh.
+# Claude Code PreToolUse hook for Bash (h3ckman/forge#128), each Forge repo's
+# .claude/hooks/guard-bash.sh.
 # Turns seven mistakes that need logic a permission rule can't express into an instant, explained
 # denial. GitHub's rulesets and the settings fragment's deny rules hold the rest; the guide's
 # "Where each guard lives" maps them (docs/guides/claude-config.md).
