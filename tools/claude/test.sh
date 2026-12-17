@@ -430,13 +430,25 @@ git -C "$tmp/ss-ios" add -A && git -C "$tmp/ss-ios" commit -q -m init
 echo "TEAM = X" > "$tmp/ss-ios/Config/Signing.local.xcconfig"
 git -C "$tmp/ss-ios" worktree add -q -b feat/y "$tmp/ss-ios-wt"
 
-out=$(session_start "$tmp/ss-ios-wt" CLAUDE_CONFIG_FORGE="$tmp/none" CLAUDE_SESSION_START_MIN_FREE_GB=0)
+# A user-level guard-bash, so the guard's warning stays out of the cases that aren't about it.
+mkdir -p "$HOME/.claude/hooks"
+printf '#!/bin/sh\nexit 0\n' > "$HOME/.claude/hooks/guard-bash.sh"
+chmod +x "$HOME/.claude/hooks/guard-bash.sh"
+ss_env=(CLAUDE_SESSION_START_MIN_FREE_GB=0)
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
 if [ "$(git -C "$tmp/ss-ios" config core.hooksPath)" = .githooks ]; then pass "session-start: sets core.hooksPath"; else fail "session-start: core.hooksPath is '$(git -C "$tmp/ss-ios" config core.hooksPath)'"; fi
 # Claude Code copies .worktreeinclude's files into the worktrees it creates (forge#185, fix 3).
-if [ ! -e "$tmp/ss-ios-wt/Config/Signing.local.xcconfig" ] && [ -z "$out" ]; then
+if [ ! -e "$tmp/ss-ios-wt/Config/Signing.local.xcconfig" ]; then
   pass "session-start: leaves .worktreeinclude to Claude Code"
 else
-  fail "session-start: copied .worktreeinclude's files or said: $out"
+  fail "session-start: copied .worktreeinclude's files"
+fi
+# Before the first kit release reaches a repo it has no kit.json: one line, and nothing blocks.
+if [ "$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out" | wc -l | tr -d ' ')" = 1 ] \
+   && grep -q 'forge-ios has no .claude/kit.json yet' <<<"$out"; then
+  pass "session-start: says in one line that a kit repo has no pin yet"
+else
+  fail "session-start: no-pin line: $out"
 fi
 
 git init -q "$tmp/plain"
@@ -446,10 +458,10 @@ session_start "$tmp/plain" >/dev/null
 if [ -z "$(git -C "$tmp/plain" config core.hooksPath)" ]; then pass "session-start: leaves other people's repos alone"; else fail "session-start: set core.hooksPath outside h3ckman"; fi
 
 # The hook puts /usr/bin first, so a stand-in xcrun can't run; check the order in the source.
-if awk '/xcrun --kill-cache/ { k = NR } /xcrun metal -v/ { m = NR } END { exit !(k && m && k <= m) }' "$start"; then
+if awk '/xcrun --kill-cache/ { k = NR } /xcrun metal/ { m = NR } END { exit !(k && m && k <= m) }' "$start"; then
   pass "session-start: clears xcrun's cache before it looks for Metal"
 else
-  fail "session-start: xcrun --kill-cache doesn't come before xcrun metal -v"
+  fail "session-start: xcrun --kill-cache doesn't come before the Metal probe"
 fi
 
 out=$(session_start "$tmp/plain" CLAUDE_SESSION_START_MIN_FREE_GB=1000000)
@@ -458,64 +470,64 @@ if grep -q 'Disk: only' <<<"$out" && jq -e '.hookSpecificOutput.additionalContex
 else
   fail "session-start: no disk warning: $out"
 fi
-out=$(session_start "$tmp/plain" CLAUDE_SESSION_START_MIN_FREE_GB=0)
+out=$(session_start "$tmp/plain" "${ss_env[@]}")
 if [ -z "$out" ]; then pass "session-start: says nothing when all is well"; else fail "session-start: said: $out"; fi
 
-# Drift (forge#185, fix 1): forge's origin/main holds the kit; a forge-ios main checkout holds
-# its .claude/ copies, and a session in its worktree is told when the main checkout's differ.
-git init -q "$tmp/forge"
-git -C "$tmp/forge" remote add origin https://github.com/h3ckman/forge.git
-mkdir -p "$tmp/forge/tools/claude/hooks" "$tmp/forge/tools/claude/rules" "$tmp/forge/tools/claude/agents" \
-  "$tmp/forge/tools/claude/skills/track-work" "$tmp/forge/tools/claude/skills/other"
-printf '#!/bin/sh\necho hook\n' > "$tmp/forge/tools/claude/hooks/a.sh"
-chmod +x "$tmp/forge/tools/claude/hooks/a.sh"
-echo '# rule' > "$tmp/forge/tools/claude/rules/r.md"
-echo '# agent' > "$tmp/forge/tools/claude/agents/g.md"
-echo '# skill' > "$tmp/forge/tools/claude/skills/track-work/SKILL.md"
-echo '# not copied' > "$tmp/forge/tools/claude/skills/other/SKILL.md"
-echo '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}}' > "$tmp/forge/tools/claude/settings-hooks.json"
-git -C "$tmp/forge" add -A && git -C "$tmp/forge" commit -q -m tools
-git -C "$tmp/forge" update-ref refs/remotes/origin/main HEAD
-copies="$tmp/ss-ios/.claude"
-mkdir -p "$copies/hooks" "$copies/agents" "$copies/skills/track-work"
-printf '#!/bin/sh\necho old\n' > "$copies/hooks/a.sh"
-chmod +x "$copies/hooks/a.sh"
-cp "$tmp/forge/tools/claude/agents/g.md" "$copies/agents/g.md"
-cp "$tmp/forge/tools/claude/skills/track-work/SKILL.md" "$copies/skills/track-work/SKILL.md"
-echo '{"permissions": {"deny": ["x"]}}' > "$copies/settings.json"
-# ~/.claude is no longer compared: a stale copy there says nothing.
-mkdir -p "$HOME/.claude/hooks" && echo 'echo stale' > "$HOME/.claude/hooks/a.sh"
-ss_env=(CLAUDE_CONFIG_FORGE="$tmp/forge" CLAUDE_SESSION_START_MIN_FREE_GB=0)
+# guard-bash (D-65): the record install.sh writes names the script and its blob.
+gb="$HOME/.claude/hooks/guard-bash.sh"
+jq -n --arg p "$gb" --arg b "$(git hash-object --no-filters "$gb")" \
+  '{version: "1.0.0", commit: "c", registration: "user", guard: {path: $p, blob: $b}, fragment: "f"}' > "$HOME/.claude/kit-install.json"
+out=$(session_start "$tmp/plain" "${ss_env[@]}")
+if [ -z "$out" ]; then pass "session-start: a guard-bash matching its record says nothing"; else fail "session-start: guard matching its record: $out"; fi
+echo '# replaced' >> "$gb"
+out=$(session_start "$tmp/plain" "${ss_env[@]}")
+if grep -q "guard-bash: $gb differs from the one install.sh put there (kit-v1.0.0)" <<<"$out"; then pass "session-start: warns when guard-bash differs from its record"; else fail "session-start: missed a replaced guard-bash: $out"; fi
+chmod -x "$gb"
+out=$(session_start "$tmp/plain" "${ss_env[@]}")
+if grep -q 'missing or not executable, so every Bash command is refused' <<<"$out"; then pass "session-start: warns when guard-bash isn't executable"; else fail "session-start: missed an unexecutable guard-bash: $out"; fi
+rm -f "$gb"
+out=$(session_start "$tmp/plain" "${ss_env[@]}")
+if grep -q 'missing or not executable, so every Bash command is refused' <<<"$out"; then pass "session-start: warns when guard-bash is missing"; else fail "session-start: missed a missing guard-bash: $out"; fi
+rm -f "$HOME/.claude/kit-install.json"
+out=$(session_start "$tmp/plain" "${ss_env[@]}" CLAUDE_MANAGED_DIR="$tmp/no-managed")
+if grep -q "guard-bash isn't installed for this user" <<<"$out"; then pass "session-start: with no record, warns when no guard-bash is installed"; else fail "session-start: missed an absent guard-bash: $out"; fi
+printf '#!/bin/sh\nexit 0\n' > "$gb" && chmod +x "$gb"
+
+# The pin (D-66): the main checkout's copies against its .claude/kit.json, by mode and blob, and
+# settings.json's hooks against the release's block.
+main_ios="$tmp/ss-ios"
+mkdir -p "$main_ios/.claude/hooks" "$main_ios/.claude/rules" "$main_ios/scripts"
+printf '#!/bin/sh\necho hook\n' > "$main_ios/.claude/hooks/a.sh" && chmod +x "$main_ios/.claude/hooks/a.sh"
+echo '# rule' > "$main_ios/.claude/rules/r.md"
+echo '# check' > "$main_ios/scripts/check.sh"
+echo '{"Stop": [{"hooks": [{"type": "command", "command": "a"}]}]}' > "$tmp/ss-block.json"
+jq -n --arg a "$(git hash-object --no-filters "$main_ios/.claude/hooks/a.sh")" --arg r "$(git hash-object --no-filters "$main_ios/.claude/rules/r.md")" \
+  --arg c "$(git hash-object --no-filters "$main_ios/scripts/check.sh")" --slurpfile h "$tmp/ss-block.json" \
+  '{version: "1.2.3", commit: "c", files: {".claude/hooks/a.sh": {mode: "100755", blob: $a}, ".claude/rules/r.md": {mode: "100644", blob: $r},
+    "scripts/check.sh": {mode: "100644", blob: $c}}, hooks: $h[0]}' > "$main_ios/.claude/kit.json"
+jq -n --slurpfile h "$tmp/ss-block.json" '{permissions: {deny: ["x"]}, hooks: $h[0]}' > "$main_ios/.claude/settings.json"
 out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
-if grep -q 'hooks/a.sh' <<<"$out" && grep -q 'rules/r.md' <<<"$out" && grep -q 'sync-check.sh' <<<"$out" \
-   && ! grep -q 'agents/g.md\|track-work\|skills/other\|settings.json\|~/.claude' <<<"$out"; then
-  pass "session-start: names the main checkout's copies that differ or are missing, and says to run sync-check"
+if [ -z "$out" ]; then pass "session-start: no warning once the main checkout matches its pin"; else fail "session-start: pinned and matching, but said: $out"; fi
+echo changed >> "$main_ios/.claude/rules/r.md"
+chmod -x "$main_ios/.claude/hooks/a.sh"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if grep -q 'differs from its pin, kit 1.2.3 (.claude/hooks/a.sh .claude/rules/r.md)' <<<"$out" && grep -q 'kit release' <<<"$out" \
+   && ! grep -q 'scripts/check.sh\|settings.json' <<<"$out"; then
+  pass "session-start: names a changed copy and one without its executable bit, against the pin"
 else
-  fail "session-start: drift report: $out"
+  fail "session-start: drift against the pin: $out"
 fi
-cp "$tmp/forge/tools/claude/hooks/a.sh" "$copies/hooks/a.sh"
-chmod -x "$copies/hooks/a.sh"
-mkdir -p "$copies/rules" && cp "$tmp/forge/tools/claude/rules/r.md" "$copies/rules/r.md"
+echo '# rule' > "$main_ios/.claude/rules/r.md" && chmod +x "$main_ios/.claude/hooks/a.sh"
+rm "$main_ios/scripts/check.sh"
+jq '.hooks.Stop = []' "$main_ios/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$main_ios/.claude/settings.json"
 out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
-if grep -q 'hooks/a.sh' <<<"$out" && ! grep -q 'rules/r.md' <<<"$out"; then pass "session-start: names a hook copied without its executable bit"; else fail "session-start: missed the executable bit: $out"; fi
-chmod +x "$copies/hooks/a.sh"
+if grep -q '(scripts/check.sh settings.json hooks)' <<<"$out"; then pass "session-start: names a missing copy and a hooks block that differs from the pin"; else fail "session-start: missing copy or hooks block: $out"; fi
+echo '{' > "$main_ios/.claude/kit.json"
 out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
-if [ -z "$out" ]; then pass "session-start: no drift once the copies match (a settings.json without hooks isn't compared)"; else fail "session-start: reported: $out"; fi
-echo '{"permissions": {"deny": ["x"]}, "hooks": {"Stop": []}}' > "$copies/settings.json"
-out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
-if grep -q 'settings.json hooks' <<<"$out"; then pass "session-start: names a hooks block that differs from settings-hooks.json"; else fail "session-start: missed the hooks block: $out"; fi
-jq --slurpfile b "$tmp/forge/tools/claude/settings-hooks.json" '.hooks = $b[0].hooks' "$copies/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$copies/settings.json"
-out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
-if [ -z "$out" ]; then pass "session-start: no drift once the hooks block matches"; else fail "session-start: reported: $out"; fi
-# forge links its .claude/ into tools/claude/, so only its settings are compared.
-mkdir -p "$tmp/forge/.claude" && echo '{"hooks": {}}' > "$tmp/forge/.claude/settings.json"
-out=$(session_start "$tmp/forge" "${ss_env[@]}")
-if grep -q 'settings.json hooks' <<<"$out" && ! grep -q 'hooks/a.sh\|rules/r.md' <<<"$out"; then
-  pass "session-start: in forge, compares only the settings"
-else
-  fail "session-start: forge's drift report: $out"
-fi
-rm -rf "$tmp/forge/.claude" "$HOME/.claude"
+if grep -q '(.claude/kit.json' <<<"$out"; then pass "session-start: names a kit.json that doesn't parse"; else fail "session-start: broken kit.json: $out"; fi
+# forge's origin/main is no longer read: a session in a pinned repo needs no forge beside it.
+if ! grep -q 'origin/main\|CLAUDE_CONFIG_FORGE' "$start"; then pass "session-start: reads no forge checkout"; else fail "session-start: still reads forge's origin/main"; fi
+rm -rf "$main_ios/.claude" "$main_ios/scripts"
 
 echo "== install.sh"
 install="$here/install.sh"
@@ -798,40 +810,70 @@ else
   fail "install: stopgap deny rules on main left in settings.json: $out"
 fi
 # Each repo's .claude/settings.json registers the hooks after the switch-over: settings-hooks.json
-# is the fragment's hooks with the scripts in the repo's .claude/hooks/, so the two can't drift.
-# guard-bash's entry fails closed: a missing or unexecutable copy denies the command (exit 2),
-# where a plain path would exit 126 or 127, which doesn't block.
-guard_entry='g="$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.sh"; [ -x "$g" ] || { echo "guard-bash.sh is missing or not executable at $g, so the command is denied" >&2; exit 2; }; exec "$g"'
-if jq -e --slurpfile f "$here/settings-fragment.json" --arg guard "$guard_entry" '
-     .hooks == ($f[0].hooks
-                | walk(if type == "string" then sub("\\$HOME/\\.claude/hooks/"; "$CLAUDE_PROJECT_DIR/.claude/hooks/") else . end)
-                | .PreToolUse[0].hooks[0].command = $guard)
-     and (keys == ["hooks"])' "$here/settings-hooks.json" >/dev/null; then
-  pass "settings-hooks.json: the fragment's hooks, run from \$CLAUDE_PROJECT_DIR/.claude/hooks/, guard-bash failing closed"
+# is the fragment's hooks with the scripts in the repo's .claude/hooks/, so the two can't drift,
+# except guard-bash, which install.sh registers once, for the user (D-65).
+if jq -e --slurpfile f "$here/settings-fragment.json" '
+     .hooks == ($f[0].hooks | del(.PreToolUse)
+                | walk(if type == "string" then sub("\\$HOME/\\.claude/hooks/"; "$CLAUDE_PROJECT_DIR/.claude/hooks/") else . end))
+     and (keys == ["hooks"])' "$here/settings-hooks.json" >/dev/null \
+   && ! grep -q 'guard-bash' "$here/settings-hooks.json"; then
+  pass "settings-hooks.json: the fragment's hooks but guard-bash, run from \$CLAUDE_PROJECT_DIR/.claude/hooks/"
 else
-  fail "settings-hooks.json differs from the fragment's hooks"
+  fail "settings-hooks.json differs from the fragment's hooks, or registers guard-bash"
 fi
 missing_hooks=""
 while IFS= read -r c; do
   h=$(sed -nE 's#.*/\.claude/hooks/([A-Za-z0-9_-]+\.sh).*#\1#p' <<<"$c")
   { [ -n "$h" ] && [ -x "$hooks/$h" ]; } || missing_hooks+=" [$c]"
-done < <(jq -r '.hooks[][].hooks[].command' "$here/settings-hooks.json")
-if [ -z "$missing_hooks" ]; then pass "settings-hooks.json: each command names an executable hook in tools/claude/hooks/"; else fail "settings-hooks.json names missing hooks:$missing_hooks"; fi
-# Run the guard-bash entry as Claude Code does (sh -c): without the copy it denies with exit 2 and
-# a reason; with it, the hook gets the input and answers.
-guard_cmd=$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$here/settings-hooks.json")
-mkdir -p "$tmp/entry-empty" "$tmp/entry-repo/.claude/hooks"
-err=$(echo '{}' | CLAUDE_PROJECT_DIR="$tmp/entry-empty" sh -c "$guard_cmd" 2>&1 >/dev/null)
+done < <(jq -r '.hooks[][].hooks[].command' "$here/settings-hooks.json" "$here/settings-fragment.json")
+if [ -z "$missing_hooks" ]; then pass "settings: each hook command names an executable hook in tools/claude/hooks/"; else fail "settings name missing hooks:$missing_hooks"; fi
+# guard-bash's user entry fails closed (D-65): "onFailure": "block" covers a crash or a timeout,
+# which a test can't run, and the wrapper denies with exit 2 when the script is missing or not
+# executable, where a plain path would exit 126 or 127. Run it as Claude Code does (sh -c).
+guard_hook=$(jq -c '.hooks.PreToolUse' "$here/settings-fragment.json")
+if jq -e 'length == 1 and .[0].matcher == "Bash" and (.[0].hooks | length == 1)
+          and .[0].hooks[0].onFailure == "block" and .[0].hooks[0].timeout == 20 and .[0].hooks[0].type == "command"
+          and (.[0].hooks[0].command | startswith("g=\"$HOME/.claude/hooks/guard-bash.sh\"; [ -x \"$g\" ] || {"))' <<<"$guard_hook" >/dev/null; then
+  pass "settings fragment: guard-bash's entry is Bash only, timeout 20, \"onFailure\": \"block\", behind the exit-2 wrapper"
+else
+  fail "settings fragment: guard-bash's entry: $guard_hook"
+fi
+guard_cmd=$(jq -r '.[0].hooks[0].command' <<<"$guard_hook")
+mkdir -p "$tmp/entry-empty" "$tmp/entry-home/.claude/hooks"
+err=$(echo '{}' | HOME="$tmp/entry-empty" sh -c "$guard_cmd" 2>&1 >/dev/null)
 rc=$?
-if [ "$rc" = 2 ] && grep -q 'is denied' <<<"$err"; then pass "settings-hooks.json: guard-bash's entry denies when the copy is missing"; else fail "settings-hooks.json: missing guard-bash gave exit $rc: $err"; fi
-cp "$guard" "$tmp/entry-repo/.claude/hooks/guard-bash.sh"
-chmod -x "$tmp/entry-repo/.claude/hooks/guard-bash.sh"
-echo '{}' | CLAUDE_PROJECT_DIR="$tmp/entry-repo" sh -c "$guard_cmd" >/dev/null 2>&1
+if [ "$rc" = 2 ] && grep -q 'is denied' <<<"$err"; then pass "settings fragment: guard-bash's entry denies when the script is missing"; else fail "settings fragment: missing guard-bash gave exit $rc: $err"; fi
+cp "$guard" "$tmp/entry-home/.claude/hooks/guard-bash.sh"
+chmod -x "$tmp/entry-home/.claude/hooks/guard-bash.sh"
+echo '{}' | HOME="$tmp/entry-home" sh -c "$guard_cmd" >/dev/null 2>&1
 rc=$?
-if [ "$rc" = 2 ]; then pass "settings-hooks.json: guard-bash's entry denies when the copy isn't executable"; else fail "settings-hooks.json: unexecutable guard-bash gave exit $rc"; fi
-chmod +x "$tmp/entry-repo/.claude/hooks/guard-bash.sh"
-out=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "GIT_DIR=x git status"}, cwd: $d}' | CLAUDE_PROJECT_DIR="$tmp/entry-repo" sh -c "$guard_cmd")
-if grep -q '"permissionDecision":"deny"' <<<"$out"; then pass "settings-hooks.json: guard-bash's entry runs the copy with the hook's input"; else fail "settings-hooks.json: guard-bash's entry didn't run the copy: $out"; fi
+if [ "$rc" = 2 ]; then pass "settings fragment: guard-bash's entry denies when the script isn't executable"; else fail "settings fragment: unexecutable guard-bash gave exit $rc"; fi
+chmod +x "$tmp/entry-home/.claude/hooks/guard-bash.sh"
+out=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "GIT_DIR=x git status"}, cwd: $d}' | HOME="$tmp/entry-home" sh -c "$guard_cmd")
+if grep -q '"permissionDecision":"deny"' <<<"$out"; then pass "settings fragment: guard-bash's entry runs the script with the hook's input"; else fail "settings fragment: guard-bash's entry didn't run the script: $out"; fi
+# The install records the release, where guard-bash went and its blob, for --check and session-start.
+if jq -e --arg p "$inst/hooks/guard-bash.sh" --arg b "$(git hash-object --no-filters "$guard")" \
+     '.version == null and .registration == "user" and .guard.path == $p and .guard.blob == $b and (.fragment | length == 40)' \
+     "$inst/kit-install.json" >/dev/null 2>&1; then
+  pass "install: records the user registration, guard-bash's path and blob in kit-install.json"
+else
+  fail "install: kit-install.json is $(cat "$inst/kit-install.json" 2>/dev/null)"
+fi
+cp -R "$inst" "$tmp/inst-guard"
+echo '# replaced' >> "$tmp/inst-guard/hooks/guard-bash.sh"
+out=$(CLAUDE_INSTALL_HOME="$tmp/inst-guard" FORGE_REPOS_DIR="$tmp/repos" "$install" --check)
+if [ $? = 1 ] && grep -q "^guard    $tmp/inst-guard/hooks/guard-bash.sh differs from the one install.sh recorded" <<<"$out"; then
+  pass "install --check: names a guard-bash that differs from its record"
+else
+  fail "install --check: missed a replaced guard-bash: $out"
+fi
+rm "$tmp/inst-guard/hooks/guard-bash.sh"
+out=$(CLAUDE_INSTALL_HOME="$tmp/inst-guard" FORGE_REPOS_DIR="$tmp/repos" "$install" --check)
+if grep -q 'guard-bash.sh is missing or not executable, so every Bash command is refused' <<<"$out"; then
+  pass "install --check: names a missing guard-bash"
+else
+  fail "install --check: missed a missing guard-bash: $out"
+fi
 # Once the repos' settings register the hooks, a session mustn't rewrite them, or the local
 # settings that can add hooks or set disableAllHooks, in a main checkout.
 if jq -e '(.permissions.deny | index("Edit(~/Development/*/.claude/settings.json)"))
@@ -915,7 +957,11 @@ check_case 0 "--staged leaves the layer out" --staged --only tests
 check_case 2 "an unknown option is a usage error" --nope
 
 # xcode: stand-ins for xcodebuild and the process tools, and two DerivedData folders for the
-# project, the older-looking one built last.
+# project, the older-looking one built last. plutil and PlistBuddy are macOS's, so on Linux (the
+# release workflow's check job) these cases are skipped by name.
+if [ "$(uname)" != Darwin ]; then
+  echo "skip  check.sh: the xcode cases (macOS only: plutil, PlistBuddy)"
+else
 stubs="$tmp/stubs"
 mkdir -p "$stubs" "$tmp/chk/App.xcodeproj/xcshareddata/xcschemes" "$tmp/chk/Sources"
 printf '<Scheme><BuildableReference BuildableName = "App.app"/></Scheme>\n' > "$tmp/chk/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme"
@@ -941,68 +987,225 @@ xcode_case "xcode builds in the DerivedData folder built last" 'grep -q -- "-der
 touch "$tmp/busy"
 xcode_case "xcode skips while a build for this checkout runs" '[ ! -f "$tmp/xcodebuild-args" ] && grep -q "skip  xcode" "$tmp/check-out"'
 rm -f "$tmp/busy"
+fi
 
-# sync-check.sh: a forge-ios clone gets the kit's copies, and --check sees each difference.
+# sync-check.sh: a forge-ios clone gets the kit's copies and its pin, and --check sees each difference.
 sync="$here/sync-check.sh"
 git init -q "$tmp/ios"
 git -C "$tmp/ios" remote add origin git@github.com:h3ckman/forge-ios.git
-mkdir -p "$tmp/ios/.claude/skills/mockups"
+mkdir -p "$tmp/ios/.claude/skills/mockups" "$tmp/ios/.claude/hooks"
 echo own > "$tmp/ios/.claude/skills/mockups/SKILL.md"
+# The repos' own guard-bash copy from before D-65, which the release takes out.
+cp "$guard" "$tmp/ios/.claude/hooks/guard-bash.sh"
 sync_case() {  # sync_case <name> <expected exit> <test on the output> <sync-check args...>
   local name=$1 want=$2 test=$3; shift 3
   "$sync" "$@" --to "$tmp/ios" > "$tmp/sync-out" 2>&1
   local got=$?
   if [ "$got" = "$want" ] && eval "$test"; then pass "sync-check: $name"; else fail "sync-check: $name (exit $got): $(cat "$tmp/sync-out")"; fi
 }
-sync_case "--check lists a fresh repo's copies as missing" 1 'grep -q "^missing  forge-ios  .claude/rules/coordinating-sessions.md" "$tmp/sync-out" && grep -q "^missing  forge-ios  .claude/skills/track-work/SKILL.md" "$tmp/sync-out" && grep -q "^missing  forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out"' --check
-sync_case "writes every copy" 0 '[ -x "$tmp/ios/.claude/hooks/guard-bash.sh" ] && [ ! -x "$tmp/ios/.claude/rules/coordinating-sessions.md" ] && cmp -s "$here/agents/reviewer.md" "$tmp/ios/.claude/agents/reviewer.md"'
-sync_case "--check finds them the same, and leaves the repo's own skills out" 0 '! grep -qv "^same " "$tmp/sync-out" && ! grep -q mockups "$tmp/sync-out" && grep -q "^same     forge-ios  .claude/skills/start-child/SKILL.md" "$tmp/sync-out"' --check
-chmod -x "$tmp/ios/.claude/hooks/guard-bash.sh"
-sync_case "--check sees a hook without its executable bit" 1 'grep -q "^differs  forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out"' --check
+blob_of() { git hash-object --no-filters "$1"; }
+sync_case "--check lists a fresh repo's copies, the docs check and the pin as missing, and guard-bash to remove" 1 \
+  'grep -q "^missing  forge-ios  .claude/rules/coordinating-sessions.md" "$tmp/sync-out" && grep -q "^missing  forge-ios  .claude/skills/track-work/SKILL.md" "$tmp/sync-out" \
+   && grep -q "^missing  forge-ios  scripts/docs-check/check.py" "$tmp/sync-out" && grep -q "^missing  forge-ios  scripts/docs-check/checks/core.py" "$tmp/sync-out" \
+   && grep -q "^missing  forge-ios  .claude/kit.json" "$tmp/sync-out" && grep -q "^remove   forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out" \
+   && ! grep -q "missing.*guard-bash" "$tmp/sync-out" && [ -f "$tmp/ios/.claude/hooks/guard-bash.sh" ]' --check
+sync_case "without --version, refuses to write from a checkout that isn't a kit tag" 2 \
+  'grep -q "isn.t a kit-vX.Y.Z tag" "$tmp/sync-out" && [ ! -e "$tmp/ios/.claude/kit.json" ] && [ ! -e "$tmp/ios/scripts/check.sh" ]'
+sync_case "--version takes X.Y.Z only" 2 '[ ! -e "$tmp/ios/.claude/kit.json" ]' --version 1.2
+sync_case "writes every copy, the docs check and the pin, and removes the repo's guard-bash" 0 \
+  '[ -x "$tmp/ios/.claude/hooks/agent-guard.sh" ] && [ ! -x "$tmp/ios/.claude/rules/coordinating-sessions.md" ] && cmp -s "$here/agents/reviewer.md" "$tmp/ios/.claude/agents/reviewer.md" \
+   && cmp -s "$here/../docs/check.py" "$tmp/ios/scripts/docs-check/check.py" && [ ! -e "$tmp/ios/scripts/docs-check/tests" ] \
+   && [ ! -e "$tmp/ios/.claude/hooks/guard-bash.sh" ] && grep -q "^removed  forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out"' --version 1.2.3
+if jq -e --arg c "$(blob_of "$here/check.sh")" --arg r "$(blob_of "$here/rules/coordinating-sessions.md")" --arg d "$(blob_of "$here/../docs/checks/core.py")" '
+     .version == "1.2.3" and (.commit | test("^[0-9a-f]{40}(-dirty)?$"))
+     and .files["scripts/check.sh"] == {mode: "100755", blob: $c}
+     and .files[".claude/rules/coordinating-sessions.md"] == {mode: "100644", blob: $r}
+     and .files["scripts/docs-check/checks/core.py"].blob == $d
+     and (.files | has(".claude/hooks/guard-bash.sh") | not) and (.files | has(".claude/skills/mockups/SKILL.md") | not)
+     and (has("hooks") | not)' "$tmp/ios/.claude/kit.json" >/dev/null; then
+  pass "sync-check: kit.json names the version, forge's commit and each copy's mode and blob, and no hooks block where settings.json has none"
+else
+  fail "sync-check: kit.json is $(cat "$tmp/ios/.claude/kit.json")"
+fi
+sync_case "--check finds them the same, and leaves the repo's own skills out" 0 \
+  '! grep -qv "^same " "$tmp/sync-out" && ! grep -q mockups "$tmp/sync-out" && grep -q "^same     forge-ios  .claude/skills/start-child/SKILL.md" "$tmp/sync-out" \
+   && grep -q "^same     forge-ios  .claude/kit.json (1.2.3)" "$tmp/sync-out"' --check
+chmod -x "$tmp/ios/.claude/hooks/agent-guard.sh"
+sync_case "--check sees a hook without its executable bit" 1 'grep -q "^differs  forge-ios  .claude/hooks/agent-guard.sh" "$tmp/sync-out"' --check
 echo changed >> "$tmp/ios/.claude/rules/plan-and-docs-passes.md"
 sync_case "--check sees a changed rule" 1 'grep -q "^differs  forge-ios  .claude/rules/plan-and-docs-passes.md" "$tmp/sync-out"' --check
-"$sync" --check --to "$here/../.." > "$tmp/sync-forge" 2>&1
+# A file an earlier release wrote and this one doesn't is removed.
+echo '# old' > "$tmp/ios/.claude/rules/retired-rule.md"
+jq '.files[".claude/rules/retired-rule.md"] = {mode: "100644", blob: "x"}' "$tmp/ios/.claude/kit.json" > "$tmp/k.json" && mv "$tmp/k.json" "$tmp/ios/.claude/kit.json"
+sync_case "--check lists a file the release dropped to remove" 1 'grep -q "^remove   forge-ios  .claude/rules/retired-rule.md" "$tmp/sync-out"' --check
+sync_case "removes a file the release dropped, and puts the copies back" 0 \
+  '[ ! -e "$tmp/ios/.claude/rules/retired-rule.md" ] && [ -x "$tmp/ios/.claude/hooks/agent-guard.sh" ] && ! jq -e ".files | has(\".claude/rules/retired-rule.md\")" "$tmp/ios/.claude/kit.json" >/dev/null' --version 1.2.3
+
+# forge pins itself like the others (D-66): its links into tools/claude/ become copies, the links'
+# targets stay as they were, and it gets no scripts/docs-check/ (it runs tools/docs/).
+fg="$tmp/fg"
+git init -q "$fg"
+git -C "$fg" remote add origin https://github.com/h3ckman/forge.git
+mkdir -p "$fg/elsewhere/track-work" "$fg/.claude/rules" "$fg/.claude/skills"
+echo '# the link target' > "$fg/elsewhere/rule.md"
+echo '# the skill target' > "$fg/elsewhere/track-work/SKILL.md"
+ln -s ../../elsewhere/rule.md "$fg/.claude/rules/coordinating-sessions.md"
+ln -s ../../elsewhere/track-work "$fg/.claude/skills/track-work"
+"$sync" --check --to "$fg" > "$tmp/sync-fg" 2>&1
 got=$?
-if [ "$got" = 0 ] && grep -q '^same     forge  scripts/check.sh$' "$tmp/sync-forge" && ! grep -v 'settings.json hooks$' "$tmp/sync-forge" | grep -q '\.claude/'; then
-  pass "sync-check: forge gets no .claude/ copies (it links to tools/claude/)"
+if [ "$got" = 1 ] && grep -q '^differs  forge  .claude/rules/coordinating-sessions.md (a link; a release writes a copy)' "$tmp/sync-fg" \
+   && grep -q '^differs  forge  .claude/skills/track-work/SKILL.md (a link' "$tmp/sync-fg" && ! grep -q 'docs-check' "$tmp/sync-fg"; then
+  pass "sync-check: --check names forge's links as differing, and gives forge no docs-check copy"
 else
-  fail "sync-check: forge gets no .claude/ copies (exit $got): $(cat "$tmp/sync-forge")"
+  fail "sync-check: forge's links (exit $got): $(cat "$tmp/sync-fg")"
+fi
+"$sync" --version 1.2.3 --to "$fg" > "$tmp/sync-fg" 2>&1
+got=$?
+if [ "$got" = 0 ] && [ ! -L "$fg/.claude/rules/coordinating-sessions.md" ] && [ ! -L "$fg/.claude/skills/track-work" ] \
+   && cmp -s "$here/rules/coordinating-sessions.md" "$fg/.claude/rules/coordinating-sessions.md" \
+   && cmp -s "$here/skills/track-work/SKILL.md" "$fg/.claude/skills/track-work/SKILL.md" \
+   && [ "$(cat "$fg/elsewhere/rule.md")" = '# the link target' ] && [ "$(cat "$fg/elsewhere/track-work/SKILL.md")" = '# the skill target' ] \
+   && [ ! -e "$fg/scripts/docs-check" ] && [ -x "$fg/scripts/check.sh" ] && jq -e '.version == "1.2.3"' "$fg/.claude/kit.json" >/dev/null; then
+  pass "sync-check: forge's links become copies, their targets untouched, with a pin and no docs-check copy"
+else
+  fail "sync-check: forge as copies (exit $got): $(cat "$tmp/sync-fg")"
 fi
 
-# --no-check-script: a repo without the repo check gets the kit, and no scripts/check.sh.
+# --no-check-script: a repo without the repo check gets the kit, and neither scripts/check.sh
+# nor the docs check.
 git init -q "$tmp/sk"
 git -C "$tmp/sk" remote add origin https://github.com/h3ckman/SlicerKit.git
-"$sync" --no-check-script --to "$tmp/sk" > "$tmp/sync-sk" 2>&1
+"$sync" --no-check-script --version 1.2.3 --to "$tmp/sk" > "$tmp/sync-sk" 2>&1
 got=$?
-if [ "$got" = 0 ] && [ -f "$tmp/sk/.claude/rules/coordinating-sessions.md" ] && [ -x "$tmp/sk/.claude/hooks/guard-bash.sh" ] \
-   && [ ! -e "$tmp/sk/scripts/check.sh" ] && ! grep -q 'scripts/check.sh' "$tmp/sync-sk"; then
-  pass "sync-check: --no-check-script writes the kit and no scripts/check.sh"
+if [ "$got" = 0 ] && [ -f "$tmp/sk/.claude/rules/coordinating-sessions.md" ] && [ -x "$tmp/sk/.claude/hooks/session-start.sh" ] \
+   && [ ! -e "$tmp/sk/scripts" ] && ! grep -q 'scripts/' "$tmp/sync-sk"; then
+  pass "sync-check: --no-check-script writes the kit and no scripts/"
 else
-  fail "sync-check: --no-check-script writes the kit and no scripts/check.sh (exit $got): $(cat "$tmp/sync-sk")"
+  fail "sync-check: --no-check-script writes the kit and no scripts/ (exit $got): $(cat "$tmp/sync-sk")"
 fi
 "$sync" --check --no-check-script --to "$tmp/sk" > "$tmp/sync-sk" 2>&1
 got=$?
-if [ "$got" = 0 ] && ! grep -q 'scripts/check.sh' "$tmp/sync-sk" && ! grep -qv '^same ' "$tmp/sync-sk"; then
-  pass "sync-check: --check --no-check-script ignores a missing scripts/check.sh"
+if [ "$got" = 0 ] && ! grep -q 'scripts/' "$tmp/sync-sk" && ! grep -qv '^same ' "$tmp/sync-sk"; then
+  pass "sync-check: --check --no-check-script ignores missing scripts/"
 else
-  fail "sync-check: --check --no-check-script ignores a missing scripts/check.sh (exit $got): $(cat "$tmp/sync-sk")"
+  fail "sync-check: --check --no-check-script ignores missing scripts/ (exit $got): $(cat "$tmp/sync-sk")"
 fi
 
 # sync-check and the hooks block: left alone where settings.json has no hooks, added with
-# --hooks (keeping the file's other keys), and kept in step once it's there.
+# --hooks (keeping the file's other keys), kept in step once it's there, and recorded in the pin.
 echo '{"permissions": {"deny": ["mcp__x"]}}' > "$tmp/ios/.claude/settings.json"
-sync_case "--check leaves a settings.json without hooks out" 1 '! grep -q "settings.json" "$tmp/sync-out"' --check
+sync_case "--check leaves a settings.json without hooks out" 0 '! grep -q "settings.json" "$tmp/sync-out"' --check
 sync_case "--hooks --check lists the hooks block as missing" 1 'grep -q "^missing  forge-ios  .claude/settings.json hooks" "$tmp/sync-out"' --check --hooks
-sync_case "--hooks writes the block and keeps the other keys" 0 'jq -e --slurpfile b "$here/settings-hooks.json" ".hooks == \$b[0].hooks and .permissions.deny == [\"mcp__x\"]" "$tmp/ios/.claude/settings.json" >/dev/null' --hooks
+sync_case "--hooks writes the block, keeps the other keys, and pins the block" 0 \
+  'jq -e --slurpfile b "$here/settings-hooks.json" ".hooks == \$b[0].hooks and .permissions.deny == [\"mcp__x\"]" "$tmp/ios/.claude/settings.json" >/dev/null \
+   && jq -e --slurpfile b "$here/settings-hooks.json" ".hooks == \$b[0].hooks" "$tmp/ios/.claude/kit.json" >/dev/null' --hooks --version 1.2.3
 jq '.hooks.Stop = []' "$tmp/ios/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$tmp/ios/.claude/settings.json"
 sync_case "--check sees a hooks block that differs" 1 'grep -q "^differs  forge-ios  .claude/settings.json hooks" "$tmp/sync-out"' --check
 cp "$tmp/ios/.claude/settings.json" "$tmp/ios-settings.json"
 echo '{' > "$tmp/ios/.claude/settings.json"
 sync_case "--check names a settings.json that doesn't parse" 1 'grep -q "^invalid  forge-ios  .claude/settings.json" "$tmp/sync-out"' --check
 cp "$tmp/ios-settings.json" "$tmp/ios/.claude/settings.json"
-jq '.hooks.Notification = [{"hooks": [{"type": "command", "command": "own"}]}]' "$tmp/ios/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$tmp/ios/.claude/settings.json"
-sync_case "brings a hooks block back in step without --hooks" 0 'grep -q "^copied   forge-ios  .claude/settings.json hooks" "$tmp/sync-out" && jq -e --slurpfile b "$here/settings-hooks.json" ".hooks.Stop == \$b[0].hooks.Stop" "$tmp/ios/.claude/settings.json" >/dev/null'
+# A repo-level guard-bash entry from before D-65, beside the repo's own event.
+jq '.hooks.Notification = [{"hooks": [{"type": "command", "command": "own"}]}]
+    | .hooks.PreToolUse = [{"matcher": "Bash", "hooks": [{"type": "command", "command": "g=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.sh\"; exec \"$g\""}]}]' \
+  "$tmp/ios/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$tmp/ios/.claude/settings.json"
+sync_case "--check sees a repo-level guard-bash entry" 1 'grep -q "^differs  forge-ios  .claude/settings.json hooks" "$tmp/sync-out"' --check
+sync_case "brings a hooks block back in step without --hooks, and drops a repo-level guard-bash entry" 0 \
+  'grep -q "^copied   forge-ios  .claude/settings.json hooks" "$tmp/sync-out" && jq -e --slurpfile b "$here/settings-hooks.json" ".hooks.Stop == \$b[0].hooks.Stop and (.hooks | has(\"PreToolUse\") | not)" "$tmp/ios/.claude/settings.json" >/dev/null' --version 1.2.3
 sync_case "keeps a repo's own hook events" 0 'jq -e ".hooks.Notification[0].hooks[0].command == \"own\"" "$tmp/ios/.claude/settings.json" >/dev/null && grep -q "^same     forge-ios  .claude/settings.json hooks" "$tmp/sync-out"' --check
+
+# --targets: each public kit repo's main and the branches its "Shared branches" ruleset names that
+# exist; a pattern there fails. A stand-in gh answers from files.
+tg="$tmp/targets"
+mkdir -p "$tg"
+cat > "$tg/gh" <<'EOF'
+#!/bin/bash
+d=$(dirname "$0")
+case "$2" in
+  repos/h3ckman/*/branches) r=${2#repos/h3ckman/}; r=${r%/branches}; cat "$d/branches-$r" 2>/dev/null || echo main ;;
+  repos/h3ckman/forge/rulesets) echo 7 ;;
+  repos/h3ckman/forge-ios/rulesets) [ -f "$d/fail" ] && exit 1; echo 9 ;;
+  repos/h3ckman/*/rulesets) ;;
+  repos/h3ckman/forge/rulesets/7) printf 'refs/heads/feat/ui-overhaul\nrefs/heads/feat/gone\n' ;;
+  repos/h3ckman/forge-ios/rulesets/9) cat "$d/ios-include" ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$tg/gh"
+printf 'main\nfeat/ui-overhaul\nclaude/x\n' > "$tg/branches-forge"
+printf 'main\nfeat/ui-overhaul\nfeat/baseline-finish\n' > "$tg/branches-forge-ios"
+printf 'refs/heads/feat/ui-overhaul\nrefs/heads/feat/baseline-finish\n' > "$tg/ios-include"
+out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>"$tmp/targets-err")
+want='[{"repo":"SlicerKit","branch":"main"},{"repo":"ViewportKit","branch":"main"},{"repo":"forge","branch":"feat/ui-overhaul"},{"repo":"forge","branch":"main"},{"repo":"forge-android","branch":"main"},{"repo":"forge-ios","branch":"feat/baseline-finish"},{"repo":"forge-ios","branch":"feat/ui-overhaul"},{"repo":"forge-ios","branch":"main"}]'
+if [ "$(jq -c 'sort_by(.repo, .branch)' <<<"$out")" = "$(jq -c 'sort_by(.repo, .branch)' <<<"$want")" ] && grep -q 'no branch feat/gone' "$tmp/targets-err"; then
+  pass "sync-check: --targets lists each repo's main and its Shared branches that exist"
+else
+  fail "sync-check: --targets gave $out $(cat "$tmp/targets-err")"
+fi
+printf 'refs/heads/feat/*\n' > "$tg/ios-include"
+if out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>&1); then fail "sync-check: --targets passed a pattern: $out"; elif grep -q 'names a pattern' <<<"$out"; then pass "sync-check: --targets fails on a pattern in Shared branches"; else fail "sync-check: --targets on a pattern: $out"; fi
+touch "$tg/fail"
+if out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>&1); then fail "sync-check: --targets passed when GitHub didn't answer"; else pass "sync-check: --targets fails when GitHub doesn't answer"; fi
+
+echo "== check.sh: the docs check from the pin, and the kit check"
+# A repo laid out with docs reads its docs check from the kit release; without one it fails,
+# naming the fix, and never falls back to a forge beside it (D-66).
+kc="$tmp/kc"
+git init -q "$kc"
+git -C "$kc" remote add origin https://github.com/h3ckman/forge-android.git
+mkdir -p "$kc/docs" "$tmp/forge/tools/docs"
+echo '# Docs' > "$kc/docs/README.md"
+cp "$here/../docs/check.py" "$tmp/forge/tools/docs/check.py"
+git -C "$kc" add -A && git -C "$kc" commit -q -m init
+kit_check() {  # kit_check <want exit> <name> <args...>
+  local want=$1 name=$2 out rc
+  shift 2
+  out=$(cd "$kc" && "$check" "$@" 2>&1)
+  rc=$?
+  printf '%s\n' "$out" > "$tmp/kc-out"
+  if [ "$rc" = "$want" ]; then pass "check.sh: $name"; else fail "check.sh: $name (exit $rc, want $want): $out"; fi
+}
+kit_check 1 "docs fails in a repo with docs and no docs check" --only docs --all
+if grep -q 'FAIL  docs' "$tmp/kc-out" && grep -q 'take the latest kit release' "$tmp/kc-out"; then
+  pass "check.sh: the docs failure names the fix, with forge beside the repo all the same"
+else
+  fail "check.sh: docs failure: $(cat "$tmp/kc-out")"
+fi
+FORGE_DOCS_CHECK="$here/../docs/check.py" kit_check 1 "FORGE_DOCS_CHECK is no way round it" --only docs --all
+kit_check 0 "kit is a note, not a failure, before the first release" --only kit --all
+if grep -q 'skip  kit .*no .claude/kit.json yet' "$tmp/kc-out"; then pass "check.sh: says the repo has no pin yet"; else fail "check.sh: no-pin note: $(cat "$tmp/kc-out")"; fi
+# A release's files: what the workflow's per-target check runs.
+"$here/sync-check.sh" --hooks --version 1.2.3 --to "$kc" >/dev/null 2>&1
+git -C "$kc" add -A && git -C "$kc" commit -q -m "Kit 1.2.3"
+kit_check 0 "docs and kit pass on a release's files (the workflow's check)" --only docs,kit --all
+if grep -q 'ok    docs' "$tmp/kc-out" && grep -q 'ok    kit       copies match kit 1.2.3' "$tmp/kc-out"; then
+  pass "check.sh: runs the pinned docs check and the kit check"
+else
+  fail "check.sh: pinned run: $(cat "$tmp/kc-out")"
+fi
+echo edited >> "$kc/.claude/rules/coordinating-sessions.md"
+chmod -x "$kc/.claude/hooks/session-start.sh"
+kit_check 1 "kit fails on an edited copy and a lost executable bit" --only kit --all
+if grep -q '.claude/rules/coordinating-sessions.md: error: differs from kit 1.2.3' "$tmp/kc-out" \
+   && grep -q '.claude/hooks/session-start.sh: error: differs from kit 1.2.3 (want 100755' "$tmp/kc-out" && grep -q 'never edit them here' "$tmp/kc-out"; then
+  pass "check.sh: kit names each copy that differs, and the fix"
+else
+  fail "check.sh: kit failure: $(cat "$tmp/kc-out")"
+fi
+kit_check 0 "kit --staged reads what's staged, not the working tree" --staged --only kit
+git -C "$kc" add .claude/rules/coordinating-sessions.md
+kit_check 1 "kit --staged fails on an edited copy once it's staged" --staged --only kit
+git -C "$kc" reset -q --hard
+rm "$kc/scripts/docs-check/checks/core.py"
+kit_check 1 "kit fails on a missing copy" --only kit --all
+git -C "$kc" checkout -q -- scripts
+jq '.hooks.Stop = []' "$kc/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$kc/.claude/settings.json"
+kit_check 1 "kit fails when settings.json's hooks differ from the pin" --only kit --all
+git -C "$kc" checkout -q -- .claude/settings.json
+echo '{' > "$kc/.claude/kit.json"
+kit_check 1 "kit fails on a kit.json that doesn't parse" --only kit --all
+git -C "$kc" checkout -q -- .claude/kit.json
+kit_check 0 "kit passes again once the copies are back" --only kit --all
 
 echo "== install.sh --switch-over"
 # A forge checkout with this kit, forge-ios and OrcaCore beside it, and a home with the kit
@@ -1030,30 +1233,31 @@ elif grep -q 'forge (' <<<"$out" && grep -q 'forge-ios (' <<<"$out" && ! grep -q
 else
   fail "install --switch-over: refusal: $out"
 fi
-"$so/forge/tools/claude/sync-check.sh" --hooks --no-check-script --to "$so/forge" --to "$so/forge-ios" >/dev/null
+"$so/forge/tools/claude/sync-check.sh" --hooks --no-check-script --version 1.0.0 --to "$so/forge" --to "$so/forge-ios" >/dev/null
 out=$(so_install --switch-over --dry-run 2>&1)
-if grep -q '^remove   ~/.claude/hooks/guard-bash.sh$' <<<"$out" && grep -q '^remove   ~/.claude/rules/coordinating-sessions.md$' <<<"$out" \
+if grep -q '^remove   ~/.claude/hooks/session-start.sh$' <<<"$out" && ! grep -q 'guard-bash.sh' <<<"$out" && grep -q '^remove   ~/.claude/rules/coordinating-sessions.md$' <<<"$out" \
    && grep -q '^remove   ~/.claude/skills/start-child/SKILL.md$' <<<"$out" && ! grep -q 'mine.md' <<<"$out" \
    && grep -q 'nothing changed' <<<"$out" && diff -r "$tmp/so-before" "$so_home" >/dev/null; then
-  pass "install --switch-over --dry-run: lists the kit's copies and the settings change, and changes nothing"
+  pass "install --switch-over --dry-run: lists the kit's copies but guard-bash, and the settings change, and changes nothing"
 else
   fail "install --switch-over --dry-run: $out"
 fi
 if so_install --switch-over < /dev/null >/dev/null 2>&1; then fail "install --switch-over: ran without a terminal or --yes"; else pass "install --switch-over: asks first"; fi
 out=$(so_install --switch-over --yes 2>&1)
 backup=$(sed -n 's/^install --switch-over: done; what it removed is in //p' <<<"$out")
-if [ ! -e "$so_home/hooks" ] && [ ! -e "$so_home/agents" ] && [ ! -e "$so_home/skills/start-child" ] && [ -d "$so_home/skills/drafts" ] \
+if [ "$(ls "$so_home/hooks")" = guard-bash.sh ] && [ ! -e "$so_home/agents" ] && [ ! -e "$so_home/skills/start-child" ] && [ -d "$so_home/skills/drafts" ] \
    && [ -f "$so_home/rules/mine.md" ] && [ ! -e "$so_home/rules/coordinating-sessions.md" ] \
-   && jq -e '.model == "x" and (.hooks | keys) == ["Notification"] and (.permissions.deny | index("Bash(bash /*)"))' "$so_home/settings.json" >/dev/null \
-   && [ -n "$backup" ] && [ -f "$backup/hooks/guard-bash.sh" ] && [ -f "$backup/settings.json" ]; then
-  pass "install --switch-over: removes the kit's copies, hooks and their emptied folders, keeps your own (an empty folder too) and the permissions, backs up first"
+   && jq -e --slurpfile f "$here/settings-fragment.json" '.model == "x" and (.hooks | keys) == ["Notification", "PreToolUse"]
+             and .hooks.PreToolUse == $f[0].hooks.PreToolUse and (.permissions.deny | index("Bash(bash /*)"))' "$so_home/settings.json" >/dev/null \
+   && [ -n "$backup" ] && [ -f "$backup/hooks/session-start.sh" ] && [ ! -e "$backup/hooks/guard-bash.sh" ] && [ -f "$backup/settings.json" ]; then
+  pass "install --switch-over: removes the kit's copies but guard-bash, the hooks but its entry, and their emptied folders; keeps your own (an empty folder too) and the permissions; backs up first"
 else
   fail "install --switch-over: $out $(cd "$so_home" && find . -type f | tr '\n' ' ')"
 fi
 if out=$(so_install --check); then pass "install --check: matches after the switch-over"; else fail "install --check after the switch-over: $out"; fi
 out=$(so_install --yes 2>&1)
-if [ ! -e "$so_home/hooks" ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.json")" = '["Notification"]' ] && grep -q 'already matches' <<<"$out"; then
-  pass "install: after the switch-over, copies nothing and adds no hooks"
+if [ "$(ls "$so_home/hooks")" = guard-bash.sh ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.json")" = '["Notification","PreToolUse"]' ] && grep -q 'already matches' <<<"$out"; then
+  pass "install: after the switch-over, copies only guard-bash and adds only its hook"
 else
   fail "install after the switch-over: $out"
 fi
@@ -1062,7 +1266,7 @@ fi
 jq '.hooks.Notification = [{"hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/own.sh\""}]}]' \
   "$so/forge/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$so/forge/.claude/settings.json"
 so_install --yes >/dev/null 2>&1
-if [ ! -e "$so_home/hooks" ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.json")" = '["Notification"]' ]; then
+if [ "$(ls "$so_home/hooks")" = guard-bash.sh ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.json")" = '["Notification","PreToolUse"]' ]; then
   pass "install: forge's own extra hook doesn't undo the switch-over"
 else
   fail "install: forge's extra hook undid the switch-over: $(cd "$so_home" && find . -path ./backups -prune -o -type f -print | tr '\n' ' ')"
@@ -1070,29 +1274,214 @@ fi
 cp "$so/forge/tools/claude/settings-hooks.json" "$tmp/block-saved.json"
 jq '.hooks.Stop[0].hooks[0].timeout = 901' "$tmp/block-saved.json" > "$so/forge/tools/claude/settings-hooks.json"
 so_install --yes >/dev/null 2>&1
-if [ ! -e "$so_home/hooks" ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.json")" = '["Notification"]' ]; then
+if [ "$(ls "$so_home/hooks")" = guard-bash.sh ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.json")" = '["Notification","PreToolUse"]' ]; then
   pass "install: a changed settings-hooks.json in the checkout doesn't undo the switch-over"
 else
   fail "install: a changed settings-hooks.json undid the switch-over"
 fi
 cp "$tmp/block-saved.json" "$so/forge/tools/claude/settings-hooks.json"
-mkdir -p "$so_home/hooks" && cp "$here/hooks/guard-bash.sh" "$so_home/hooks/guard-bash.sh"
+cp "$here/hooks/session-start.sh" "$so_home/hooks/session-start.sh"
 out=$(so_install --check)
-if grep -q '^leftover ~/.claude/hooks/guard-bash.sh' <<<"$out"; then pass "install --check: names a copy left in ~/.claude after the switch-over"; else fail "install --check: missed a leftover: $out"; fi
-rm -rf "$so_home/hooks"
+if grep -q '^leftover ~/.claude/hooks/session-start.sh' <<<"$out" && ! grep -q '^leftover.*guard-bash' <<<"$out"; then
+  pass "install --check: names a copy left in ~/.claude after the switch-over, and not guard-bash"
+else
+  fail "install --check: missed a leftover: $out"
+fi
+rm -f "$so_home/hooks/session-start.sh"
 jq '.hooks = {}' "$so/forge-ios/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$so/forge-ios/.claude/settings.json"
 out=$(so_install --check)
 if grep -q '^hooks    forge-ios: .claude/settings.json' <<<"$out"; then pass "install --check: names a repo whose settings don't register the hooks"; else fail "install --check: missed forge-ios's settings: $out"; fi
 out=$(so_install --switch-over --yes 2>&1)
 if grep -q 'forge-ios (' <<<"$out"; then pass "install --switch-over: a second run still checks the repos"; else fail "install --switch-over: second run: $out"; fi
-"$so/forge/tools/claude/sync-check.sh" --no-check-script --to "$so/forge-ios" >/dev/null
+"$so/forge/tools/claude/sync-check.sh" --no-check-script --version 1.0.0 --to "$so/forge-ios" >/dev/null
 out=$(so_install --switch-over --yes 2>&1)
 if grep -q 'nothing to do' <<<"$out"; then pass "install --switch-over: a second run changes nothing"; else fail "install --switch-over: second run: $out"; fi
-cp -Rp "$backup/." "$so_home/"
-if diff -r -x backups "$tmp/so-before" "$so_home" >/dev/null; then
+if [ -n "$backup" ] && [ -d "$backup" ] && cp -Rp "$backup/." "$so_home/" && diff -r -x backups "$tmp/so-before" "$so_home" >/dev/null; then
   pass "install --switch-over: its undo command puts back what it removed"
 else
   fail "install --switch-over: the undo left $(diff -r -x backups "$tmp/so-before" "$so_home")"
+fi
+
+echo "== install.sh --release and --managed"
+# A forge with three kit releases: 1.1.0 changes guard-bash, 1.1.1 only a rule. A home to install
+# into, and stand-ins for sudo (it runs the command, but only logs chown) and the managed folder,
+# so nothing touches /Library or needs a password.
+rel="$tmp/rel"
+mkdir -p "$rel/forge/tools"
+cp -R "$here" "$rel/forge/tools/claude"
+cp -R "$here/../docs" "$rel/forge/tools/docs"
+rk="$rel/forge/tools/claude"
+# Until Engineer · Guard's template lands, a stand-in of the agreed shape.
+if [ ! -f "$rk/managed-settings.json" ]; then
+  jq -n '{hooks: {PreToolUse: [{matcher: "Bash", hooks: [{type: "command", timeout: 20, onFailure: "block",
+    command: "g='"'"'/Library/Application Support/ClaudeCode/hooks/guard-bash.sh'"'"'; [ -x \"$g\" ] || { echo \"guard-bash.sh is missing or not executable at $g, so the command is denied\" >&2; exit 2; }; exec \"$g\""}]}]}}' \
+    > "$rk/managed-settings.json"
+fi
+git -C "$rel/forge" init -q
+git -C "$rel/forge" remote add origin https://github.com/h3ckman/forge.git
+git -C "$rel/forge" add -A && git -C "$rel/forge" commit -q -m one && git -C "$rel/forge" tag kit-v1.0.0
+echo '# 1.1.0' >> "$rk/hooks/guard-bash.sh"
+git -C "$rel/forge" commit -q -am two && git -C "$rel/forge" tag kit-v1.1.0
+echo '# 1.1.1' >> "$rk/rules/plan-and-docs-passes.md"
+git -C "$rel/forge" commit -q -am three && git -C "$rel/forge" tag kit-v1.1.1
+rel_home="$tmp/rel-home"
+managed="$tmp/managed"
+cat > "$tmp/fake-sudo" <<EOF
+#!/bin/bash
+printf '%s\n' "\$*" >> "$tmp/sudo-log"
+[ "\$1" = chown ] && exit 0
+exec "\$@"
+EOF
+chmod +x "$tmp/fake-sudo"
+rel_install() {
+  CLAUDE_INSTALL_HOME="$rel_home" FORGE_REPOS_DIR="$rel" CLAUDE_MANAGED_DIR="$managed" CLAUDE_INSTALL_SUDO="$tmp/fake-sudo" \
+    CLAUDE_INSTALL_OWNER="$(id -un)" "$rk/install.sh" "$@"
+}
+mode_of() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }
+tag_blob() { git -C "$rel/forge" rev-parse "$1:tools/claude/$2"; }
+
+# --release installs the tag's files, not the working tree's, and records the version.
+echo '# not released' >> "$rk/hooks/guard-bash.sh"
+if out=$(rel_install --release kit-v1.0.0 --yes 2>&1) \
+   && [ "$(git hash-object --no-filters "$rel_home/hooks/guard-bash.sh")" = "$(tag_blob kit-v1.0.0 hooks/guard-bash.sh)" ] \
+   && jq -e --arg c "$(git -C "$rel/forge" rev-parse kit-v1.0.0)" --arg b "$(tag_blob kit-v1.0.0 hooks/guard-bash.sh)" \
+        '.version == "1.0.0" and .commit == $c and .registration == "user" and .guard.blob == $b' "$rel_home/kit-install.json" >/dev/null; then
+  pass "install --release: installs the tag's guard-bash, not the working tree's, and records kit-v1.0.0"
+else
+  fail "install --release kit-v1.0.0: $out $(cat "$rel_home/kit-install.json" 2>/dev/null)"
+fi
+git -C "$rel/forge" checkout -q -- tools/claude/hooks/guard-bash.sh
+out=$(rel_install --check)
+if [ $? = 1 ] && grep -q '^kit      installed: kit-v1.0.0, guard-bash registered for the user' <<<"$out" \
+   && grep -q '^newer    kit-v1.1.1 changes the user part: run tools/claude/install.sh --release kit-v1.1.1' <<<"$out" \
+   && ! grep -q '^differs' <<<"$out"; then
+  pass "install --check: reports the recorded release, and a newer one that changes the user part"
+else
+  fail "install --check after --release kit-v1.0.0: $out"
+fi
+rel_install --release kit-v1.1.0 --yes >/dev/null 2>&1
+out=$(rel_install --check)
+if [ $? = 0 ] && grep -q '^kit      kit-v1.1.1 is out; it doesn'"'"'t change the user part' <<<"$out"; then
+  pass "install --check: a newer release that leaves the user part alone is a note, not drift"
+else
+  fail "install --check after --release kit-v1.1.0: $out"
+fi
+if out=$(rel_install --release kit-v9.9.9 --yes 2>&1); then fail "install --release: installed a tag that doesn't exist"; elif grep -q 'no tag kit-v9.9.9' <<<"$out"; then pass "install --release: refuses a tag that doesn't exist"; else fail "install --release kit-v9.9.9: $out"; fi
+if rel_install --release v1.0.0 --yes >/dev/null 2>&1; then fail "install --release: took a tag not named kit-vX.Y.Z"; else pass "install --release: takes kit-vX.Y.Z only"; fi
+
+# --managed: the template and the script, root-owned, through sudo; the user copy and entry go.
+: > "$tmp/sudo-log"
+if out=$(rel_install --managed --yes 2>&1); then pass "install --managed --yes"; else fail "install --managed: $out"; fi
+if [ "$(mode_of "$managed/managed-settings.json")" = 644 ] && [ "$(mode_of "$managed/hooks/guard-bash.sh")" = 755 ] \
+   && cmp -s "$rk/hooks/guard-bash.sh" "$managed/hooks/guard-bash.sh" \
+   && grep -qxF "chown root:wheel $managed/managed-settings.json.new" "$tmp/sudo-log" \
+   && grep -qxF "chown root:wheel $managed/hooks/guard-bash.sh.new" "$tmp/sudo-log" \
+   && jq -e --arg g "$managed/hooks/guard-bash.sh" '.hooks.PreToolUse[0].hooks[0] | (.command | contains($g)) and .onFailure == "block"' "$managed/managed-settings.json" >/dev/null \
+   && ! grep -q '/Library' "$managed/managed-settings.json"; then
+  pass "install --managed: writes the file 0644 and the script 0755, owned by root:wheel through sudo, at the managed folder"
+else
+  fail "install --managed: $(ls -l "$managed" "$managed/hooks" 2>&1) $(cat "$tmp/sudo-log")"
+fi
+if [ ! -e "$rel_home/hooks/guard-bash.sh" ] && [ -x "$rel_home/hooks/session-start.sh" ] \
+   && ! grep -q 'guard-bash' "$rel_home/settings.json" && jq -e '.hooks.SessionStart' "$rel_home/settings.json" >/dev/null \
+   && jq -e --arg g "$managed/hooks/guard-bash.sh" '.registration == "managed" and .guard.path == $g' "$rel_home/kit-install.json" >/dev/null \
+   && [ -f "$(cat "$rel_home/backups/managed-last")/none" ]; then
+  pass "install --managed: removes the user copy and entry, keeps the other hooks, records the managed registration, notes there was no file before"
+else
+  fail "install --managed: the user part: $(jq -c . "$rel_home/settings.json") $(cat "$rel_home/kit-install.json")"
+fi
+# The managed entry fails closed like the user one: a missing or unexecutable script denies (exit 2).
+mguard_cmd=$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$managed/managed-settings.json")
+mv "$managed/hooks/guard-bash.sh" "$tmp/mguard"
+err=$(echo '{}' | sh -c "$mguard_cmd" 2>&1 >/dev/null)
+rc=$?
+if [ "$rc" = 2 ] && grep -q 'is denied' <<<"$err"; then pass "install --managed: its entry denies when the script is missing"; else fail "install --managed: missing script gave exit $rc: $err"; fi
+mv "$tmp/mguard" "$managed/hooks/guard-bash.sh"
+chmod -x "$managed/hooks/guard-bash.sh"
+echo '{}' | sh -c "$mguard_cmd" >/dev/null 2>&1
+rc=$?
+if [ "$rc" = 2 ]; then pass "install --managed: its entry denies when the script isn't executable"; else fail "install --managed: unexecutable script gave exit $rc"; fi
+chmod 755 "$managed/hooks/guard-bash.sh"
+out=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "GIT_DIR=x git status"}, cwd: $d}' | sh -c "$mguard_cmd")
+if grep -q '"permissionDecision":"deny"' <<<"$out"; then pass "install --managed: its entry runs the script with the hook's input"; else fail "install --managed: its entry didn't run the script: $out"; fi
+if out=$(rel_install --check); then pass "install --check: a managed registration this user can read and run matches"; else fail "install --check with --managed: $out"; fi
+out=$(CLAUDE_INSTALL_HOME="$rel_home" FORGE_REPOS_DIR="$rel" CLAUDE_MANAGED_DIR="$managed" CLAUDE_INSTALL_OWNER=root "$rk/install.sh" --check)
+if grep -q "^managed  $managed/managed-settings.json is owned by $(id -un), not root" <<<"$out"; then pass "install --check: names managed files not owned by root"; else fail "install --check: missed the owner: $out"; fi
+chmod 000 "$managed/managed-settings.json"
+out=$(rel_install --check)
+if [ "$(id -u)" = 0 ]; then
+  pass "install --check: an unreadable managed file (skipped: root reads everything)"
+elif grep -q "can't be read or doesn't parse; Claude Code skips it" <<<"$out"; then
+  pass "install --check: names a managed file this user can't read (Claude Code would skip it)"
+else
+  fail "install --check: missed an unreadable managed file: $out"
+fi
+chmod 644 "$managed/managed-settings.json"
+: > "$tmp/sudo-log"
+out=$(rel_install --managed --yes 2>&1)
+if grep -q 'already matches' <<<"$out" && [ ! -s "$tmp/sudo-log" ]; then pass "install --managed: a second run needs no sudo"; else fail "install --managed: second run: $out $(cat "$tmp/sudo-log")"; fi
+rel_install --yes >/dev/null 2>&1
+if [ ! -e "$rel_home/hooks/guard-bash.sh" ] && ! grep -q 'guard-bash' "$rel_home/settings.json"; then
+  pass "install: with a managed registration, the plain install doesn't register guard-bash for the user"
+else
+  fail "install: the plain install brought the user guard-bash back beside the managed one"
+fi
+# A release that leaves guard-bash alone needs no sudo; one that changes it replaces the managed copy.
+: > "$tmp/sudo-log"
+rel_install --release kit-v1.1.1 --yes >/dev/null 2>&1
+if [ ! -s "$tmp/sudo-log" ] && jq -e '.version == "1.1.1" and .registration == "managed"' "$rel_home/kit-install.json" >/dev/null; then
+  pass "install --release: no sudo when the release leaves guard-bash alone"
+else
+  fail "install --release kit-v1.1.1 with --managed: $(cat "$tmp/sudo-log")"
+fi
+rel_install --release kit-v1.0.0 --yes >/dev/null 2>&1
+if grep -q 'chown root:wheel' "$tmp/sudo-log" && [ "$(git hash-object --no-filters "$managed/hooks/guard-bash.sh")" = "$(tag_blob kit-v1.0.0 hooks/guard-bash.sh)" ] \
+   && [ "$(mode_of "$managed/hooks/guard-bash.sh")" = 755 ] && ! rel_install --check | grep -q '^guard\|^managed'; then
+  pass "install --release: replaces the managed guard-bash through sudo when the release changes it"
+else
+  fail "install --release kit-v1.0.0 with --managed: $(cat "$tmp/sudo-log") $(rel_install --check)"
+fi
+# --undo with no earlier file removes both, and registers guard-bash for the user again.
+if out=$(rel_install --managed --undo --yes 2>&1) && [ ! -e "$managed/managed-settings.json" ] && [ ! -e "$managed/hooks/guard-bash.sh" ] \
+   && [ -x "$rel_home/hooks/guard-bash.sh" ] && jq -e --slurpfile f "$rk/settings-fragment.json" '.hooks.PreToolUse == $f[0].hooks.PreToolUse' "$rel_home/settings.json" >/dev/null \
+   && jq -e '.registration == "user"' "$rel_home/kit-install.json" >/dev/null; then
+  pass "install --managed --undo: removes the file and the script, and puts the user copy and entry back"
+else
+  fail "install --managed --undo: $out"
+fi
+# With a managed file already there: kept, merged, backed up, and put back exactly by the undo.
+mkdir -p "$managed"
+echo '{"permissions": {"deny": ["Bash(curl *)"]}}' > "$managed/managed-settings.json"
+cp "$managed/managed-settings.json" "$tmp/managed-before.json"
+rel_install --managed --yes >/dev/null 2>&1
+if jq -e '.permissions.deny == ["Bash(curl *)"] and (.hooks.PreToolUse | length == 1)' "$managed/managed-settings.json" >/dev/null; then
+  pass "install --managed: keeps an existing managed file's settings"
+else
+  fail "install --managed: merged file is $(cat "$managed/managed-settings.json")"
+fi
+rel_install --managed --undo --yes >/dev/null 2>&1
+if cmp -s "$tmp/managed-before.json" "$managed/managed-settings.json" && [ ! -e "$managed/hooks/guard-bash.sh" ] && [ -x "$rel_home/hooks/guard-bash.sh" ]; then
+  pass "install --managed --undo: puts the earlier file back as it was, and removes the script it added"
+else
+  fail "install --managed --undo: $(cat "$managed/managed-settings.json"); script: $(ls "$managed/hooks" 2>&1)"
+fi
+# A template that wouldn't fail closed is refused before anything is written.
+rm -f "$managed/managed-settings.json"
+cp "$rk/managed-settings.json" "$tmp/template-saved.json"
+jq 'del(.hooks.PreToolUse[0].hooks[0].onFailure)' "$tmp/template-saved.json" > "$rk/managed-settings.json"
+: > "$tmp/sudo-log"
+if out=$(rel_install --managed --yes 2>&1); then
+  fail "install --managed: wrote a template without onFailure"
+elif grep -q 'onFailure' <<<"$out" && [ ! -e "$managed/managed-settings.json" ] && [ ! -s "$tmp/sudo-log" ]; then
+  pass "install --managed: refuses a template without \"onFailure\": \"block\", and writes nothing"
+else
+  fail "install --managed: broken template: $out"
+fi
+cp "$tmp/template-saved.json" "$rk/managed-settings.json"
+if CLAUDE_INSTALL_HOME="$tmp/no-home" FORGE_REPOS_DIR="$rel" CLAUDE_MANAGED_DIR="$managed" CLAUDE_INSTALL_SUDO="$tmp/fake-sudo" "$rk/install.sh" --managed --undo --yes >/dev/null 2>&1; then
+  fail "install --managed --undo: ran with no backup"
+else
+  pass "install --managed --undo: refuses with no backup from --managed"
 fi
 
 if [ "$failed" -ne 0 ]; then

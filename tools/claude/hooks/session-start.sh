@@ -7,19 +7,22 @@
 # context, so each warning is one line that says what to do. It only reads the repo's files:
 # nothing from a repo runs here, so a session can't change what runs when the next one starts.
 #
-# On this Mac: a warning when the disk has under 25 GB free (guard-bash stops builds at 20).
+# On this Mac:
+#   - a warning when the disk has under 25 GB free (guard-bash stops builds at 20);
+#   - guard-bash (D-65): a warning when the installed script is missing or not executable, or
+#     differs from the one install.sh recorded in ~/.claude/kit-install.json.
 # In h3ckman repos:
 #   - sets core.hooksPath to .githooks where the repo has that folder and nothing is set;
 #   - fetches origin in the background, with git hooks off;
-#   - says when the main checkout's .claude/ copies differ from forge's tools/claude on
-#     origin/main, as tools/claude/sync-check.sh --check compares them;
+#   - says when the main checkout's kit copies differ from its pin, .claude/kit.json (D-66), and
+#     in one line when a kit repo has no pin yet;
 #   - iOS (a .xcodeproj at the root): warns when the simulator named in scripts/check.repo.sh
-#     isn't there, or the Metal toolchain the repo's shaders need is missing;
+#     isn't there, or the Metal toolchain the repo's shaders need can't compile;
 #   - Rust: warns when a rust-toolchain.toml's toolchain isn't installed;
 #   - Android (a gradlew at the root): warns when there's no JDK or Android SDK.
 # Claude Code copies .worktreeinclude's files into the worktrees it creates, so this doesn't.
 # Tests: tools/claude/test.sh. These variables are for them: CLAUDE_SESSION_START_MIN_FREE_GB,
-# CLAUDE_SESSION_START_NO_FETCH=1, CLAUDE_CONFIG_FORGE (forge's folder).
+# CLAUDE_SESSION_START_NO_FETCH=1.
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
@@ -41,6 +44,22 @@ if [ -n "$free_kb" ] && [ "$free_kb" -lt $((min_free_gb * 1024 * 1024)) ]; then
   warn "Disk: only $((free_kb / 1024 / 1024)) GB free; guard-bash refuses builds under 20 GB. Tell the director, which archives merged worktrees; don't delete anything yourself."
 fi
 
+# guard-bash, which runs for every Bash command in every folder (D-65): install.sh records where
+# it put it and its blob. Without the script, every command is refused.
+record="$HOME/.claude/kit-install.json"
+if [ -f "$record" ]; then
+  g=$(jq -r '.guard.path // empty' "$record" 2>/dev/null)
+  want=$(jq -r '.guard.blob // empty' "$record" 2>/dev/null)
+  release=$(jq -r 'if .version then "kit-v\(.version)" else "a checkout" end' "$record" 2>/dev/null)
+  if [ -z "$g" ] || [ ! -f "$g" ] || [ ! -x "$g" ]; then
+    warn "guard-bash: the script install.sh recorded (${g:-none}) is missing or not executable, so every Bash command is refused. Tell Alex: tools/claude/install.sh --check, then install it again."
+  elif [ "$(git hash-object --no-filters "$g" 2>/dev/null)" != "$want" ]; then
+    warn "guard-bash: $g differs from the one install.sh put there ($release); something replaced it. Tell Alex: tools/claude/install.sh --check."
+  fi
+elif [ ! -x "$HOME/.claude/hooks/guard-bash.sh" ] && [ ! -x "${CLAUDE_MANAGED_DIR:-/Library/Application Support/ClaudeCode}/hooks/guard-bash.sh" ]; then
+  warn "guard-bash isn't installed for this user (D-65). Tell Alex: tools/claude/install.sh --release <the latest kit-v tag>."
+fi
+
 root=$(git rev-parse --show-toplevel 2>/dev/null) || finish
 git -C "$root" remote get-url origin 2>/dev/null | grep -qE 'github\.com[:/]h3ckman/' || finish
 cd "$root" || finish
@@ -58,57 +77,49 @@ if [ "${CLAUDE_SESSION_START_NO_FETCH:-}" != 1 ]; then
   ( git -c core.hooksPath=/dev/null -c gc.auto=0 -c maintenance.auto=false fetch --quiet origin </dev/null >/dev/null 2>&1 & )
 fi
 
-# Drift: the main checkout's .claude/ copies, which sessions load hooks, agents and skills from,
-# against forge's tools/claude on origin/main. The files are those sync-check.sh copies, compared
-# by blob and executable bit, and the hooks block in .claude/settings.json once it has one. forge's
-# .claude/ links into tools/claude/, so only its settings are compared. Two git calls, not one per file.
+# The pin (D-66): the main checkout, which sessions load hooks, agents and skills from, holds the
+# files its .claude/kit.json lists, by mode and blob, and settings.json the release's hooks block.
+# One git call for every file.
 name=$(basename "$(git remote get-url origin)" .git)
-forge=${CLAUDE_CONFIG_FORGE:-}
-if [ -z "$forge" ]; then
-  if [ "$name" = forge ]; then forge=$main; else forge="$main/../forge"; fi
-fi
 case "$name" in
-  forge|forge-ios|forge-android|SlicerKit|ViewportKit|forge-business) has_kit=1 ;;
+  forge|forge-ios|forge-android|SlicerKit|ViewportKit|forge-business|OrcaCore) has_kit=1 ;;
   *) has_kit=0 ;;
 esac
-if [ "$has_kit" = 1 ] && git -C "$forge" rev-parse -q --verify origin/main:tools/claude/hooks >/dev/null 2>&1; then
+pin="$main/.claude/kit.json"
+if [ "$has_kit" = 1 ] && [ ! -f "$pin" ]; then
+  warn "Kit: $name has no .claude/kit.json yet, so its kit copies aren't pinned; the first kit release brings it (h3ckman/forge#220)."
+elif [ "$has_kit" = 1 ]; then
   drift=()
-  if [ "$name" != forge ]; then
-    rels=()
-    shas=()
-    while read -r mode _ sha path; do
-      rel=${path#tools/claude/}
-      case "$rel" in
-        hooks/*.sh|rules/*.md|agents/*.md|skills/start-child/*|skills/child-handback/*|skills/track-work/*) ;;
-        *) continue ;;
-      esac
-      copy="$main/.claude/$rel"
-      if [ ! -f "$copy" ] || { [ "$mode" = 100755 ] && [ ! -x "$copy" ]; } || { [ "$mode" != 100755 ] && [ -x "$copy" ]; }; then
+  rels=()
+  shas=()
+  if ! jq -e '.files | type == "object"' "$pin" >/dev/null 2>&1; then
+    drift+=(".claude/kit.json")
+  else
+    while IFS=$'\t' read -r rel mode sha; do
+      copy="$main/$rel"
+      if [ -L "$copy" ] || [ ! -f "$copy" ] || { [ "$mode" = 100755 ] && [ ! -x "$copy" ]; } || { [ "$mode" != 100755 ] && [ -x "$copy" ]; }; then
         drift+=("$rel")
       else
         rels+=("$rel")
         shas+=("$sha")
       fi
-    done < <(git -C "$forge" ls-tree -r origin/main -- tools/claude/hooks tools/claude/rules tools/claude/agents tools/claude/skills)
-    if [ ${#rels[@]} -gt 0 ]; then
-      i=0
-      while IFS= read -r got; do
-        [ "$got" = "${shas[$i]}" ] || drift+=("${rels[$i]}")
-        i=$((i + 1))
-      done < <(for rel in "${rels[@]}"; do printf '%s\n' "$main/.claude/$rel"; done | git hash-object --no-filters --stdin-paths 2>/dev/null)
-      # hash-object stops at a file it can't read: what it didn't hash counts as differing.
-      while [ "$i" -lt ${#rels[@]} ]; do drift+=("${rels[$i]}"); i=$((i + 1)); done
-    fi
+    done < <(jq -r '.files | to_entries[] | [.key, .value.mode, .value.blob] | @tsv' "$pin")
   fi
-  settings="$main/.claude/settings.json"
-  if jq -e 'has("hooks")' "$settings" >/dev/null 2>&1; then
-    block=$(git -C "$forge" show origin/main:tools/claude/settings-hooks.json 2>/dev/null)
-    if [ -n "$block" ] && ! jq -e --argjson b "$block" '.hooks as $h | all($b.hooks | keys[]; $h[.] == $b.hooks[.])' "$settings" >/dev/null 2>&1; then
-      drift+=("settings.json hooks")
-    fi
+  if [ ${#rels[@]} -gt 0 ]; then
+    i=0
+    while IFS= read -r got; do
+      [ "$got" = "${shas[$i]}" ] || drift+=("${rels[$i]}")
+      i=$((i + 1))
+    done < <(for rel in "${rels[@]}"; do printf '%s\n' "$main/$rel"; done | git hash-object --no-filters --stdin-paths 2>/dev/null)
+    # hash-object stops at a file it can't read: what it didn't hash counts as differing.
+    while [ "$i" -lt ${#rels[@]} ]; do drift+=("${rels[$i]}"); i=$((i + 1)); done
+  fi
+  if jq -e 'has("hooks")' "$pin" >/dev/null 2>&1 \
+     && ! jq -e --slurpfile k "$pin" '.hooks as $h | all($k[0].hooks | keys[]; $h[.] == $k[0].hooks[.])' "$main/.claude/settings.json" >/dev/null 2>&1; then
+    drift+=("settings.json hooks")
   fi
   if [ ${#drift[@]} -gt 0 ]; then
-    warn "Claude Code config: $name's .claude/ differs from forge's tools/claude on origin/main (${drift[*]}). If the main checkout is behind origin, pull it; otherwise tell the director the copies need ./tools/claude/sync-check.sh and a PR in $name."
+    warn "Kit: $name's main checkout differs from its pin, kit $(jq -r '.version // "?"' "$pin" 2>/dev/null) (${drift[*]}). If it's behind origin, pull it; otherwise tell the director: these files come only from a kit release."
   fi
 fi
 
