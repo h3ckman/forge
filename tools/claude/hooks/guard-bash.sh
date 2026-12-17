@@ -142,6 +142,11 @@ if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg"; then
     deny "$squash_only"
   fi
   if grep -qE '(^| )(--merge(=[^ ]*)?|-[a-z]*m[^ ]*)( |$)' <<<"$merge_seg"; then
+    # A squash flag beside a merge flag names two methods (gh refuses that too), or the merge
+    # flag came from quoted text: either way the command isn't the exception's form.
+    if grep -qE '(^| )(--squash(=[^ ]*)?|-[a-z]*s[^ ]*)( |$)' <<<"$merge_seg"; then
+      deny "$squash_only"
+    fi
     if ! grep -qE '(^| )--match-head-commit[ =][0-9a-f]{7,40}( |$)' <<<"$merge_seg"; then
       deny "$squash_only"
     fi

@@ -185,6 +185,10 @@ expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --merge --match-head-commit 0
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo forge-ios --merge --match-head-commit 0123456789abcdef' 'must name its repo'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 316 -Rh3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo=h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
+# A squash with a -m in its quoted subject isn't the exception's form (the Verifier).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 300 --squash --subject "fix -m flag" --match-head-commit 0123456'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --squash --subject "fix -m flag" --match-head-commit 0123456789abcdef'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios -s --merge --match-head-commit 0123456789abcdef'
 # A tab or a backslash line break doesn't hide a flag; a newline separates commands.
 expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 317 --repo h3ckman/forge-ios\t--merge --match-head-commit 0123456789abcdef')" "This PR's base is main"
 expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 241 --squash \\\n  --admin')" 'This PR also changes'
