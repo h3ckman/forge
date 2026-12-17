@@ -51,7 +51,7 @@ _The slicer family (history from Skeinforge to Orca's vendor forks, where the al
 | **OrcaSlicer** | CLI documented on the orcaslicer.com wiki and in Printago's detailed third-party reference (71 flags, current to 2.5.3; our notes in `guides/orca-cli.md`); used in production by Printago | **Official aarch64 AppImage and Flatpak** since 2.5.x | **First engine (D-06):** libslic3r on the phone (SlicerKitOrca) + CLI on the hub for estimates. Rich Ender 3 Pro profiles and calibration tools |
 | **Bambu Studio** | Same CLI as Orca (Orca is a fork) | — | No need |
 | **Kiri:Moto** | Browser/JS slicer; everything runs locally; JS slicing APIs | Any (JS) | MIT. Fine for web; weaker FDM results |
-| **libslic3r on iOS** | Embedded C++ inside the app (XCFramework + C API) | n/a | **Core of Phase 2** via SlicerKit's engine packages (own repos, D-21, D-28); the Orca build is documented in SlicerKit's `docs/orca-build-notes.md`. AGPL-3.0 for each engine package and every app that embeds one (D-14) |
+| **libslic3r on iOS** | Embedded C++ inside the app (XCFramework + C API) | n/a | **Core of Phase 2** via SlicerKit's engine packages (own repos, D-21, D-28); the Orca build is documented in SlicerKit's `docs/engines/orca-build-notes.md`. AGPL-3.0 for each engine package and every app that embeds one (D-14) |
 
 **Why not "port Cura"?** The hard part isn't the engine binary, it's Cura's settings system. The CLI path forces you to re-implement the settings resolution. Orca/Prusa CLIs take a complete profile and do everything themselves.
 
@@ -116,7 +116,7 @@ _The slicer family (history from Skeinforge to Orca's vendor forks, where the al
 - **Structured-light desktop scanners** (e.g., Creality's CR-Scan line): the hardware route for minis and fit-critical small parts.
 
 ## J. PalmSlice (prior art; reviewed 2026-12-08, archived 2026-12-09)
-_Kept for history. Forge and SlicerKit no longer depend on it: its full history is archived as a git bundle outside the repos, its build scripts and 2.4.2 patch were adapted into SlicerKitOrca with AGPL notices, and what we learned lives in SlicerKit's `docs/orca-build-notes.md` (SK-03, D-20 superseded)._
+_Kept for history. Forge and SlicerKit no longer depend on it: its full history is archived as a git bundle outside the repos, its build scripts and 2.4.2 patch were adapted into SlicerKitOrca with AGPL notices, and what we learned lives in SlicerKit's `docs/engines/orca-build-notes.md` (SK-03, D-20 superseded)._
 
 **Basics:** by Adam Dickin, AGPL-3.0. 98 commits from 2026-04-12 ("Initial commit of working slicer on ios") to 2026-11-25, built with Claude Code (commits carry Claude co-author trailers). Branches: `main`, `orcaslicer`, `PrusaSlicerVersion`. Targets iOS 16, Xcode 16, Swift 5.9 (XcodeGen project). Hardware-tested on an Ender-3 S1. A build has been uploaded to App Store Connect.
 

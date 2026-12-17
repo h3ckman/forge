@@ -4,7 +4,7 @@
 
 **Why.** Nothing in the slicing engine is Forge-specific, and it's by far the heaviest build in the project (Boost, TBB, CGAL, libslic3r: about an hour from scratch). As its own package it gets a clean, app-agnostic API, its own tests and releases, and other apps can use it. Forge consumes a prebuilt binary, so Forge builds (and Claude Code sessions in Forge) never touch the C++ toolchain.
 
-**Shape** (details in `SlicerKit/docs/design.md` and `docs/engines.md`; updated rev 7):
+**Shape** (details in `SlicerKit/docs/design/overview.md` and `docs/engines.md`; updated rev 7):
 - **The core and the engines are separate repos:** SlicerKit (Swift API, engine ABI, GCodeKit, conformance kit) plus one package per engine (SlicerKitOrca, SlicerKitPrusa), each with a prebuilt binary: libslic3r, its static dependencies, and the ABI shim, as one framework per engine that exports a single symbol. Apps never need the C++ build output.
 - **Swift 6 API in Apple's Kit style:** a `SlicingSession` modeled on RealityKit's `PhotogrammetrySession` (progress, cancellation, memory estimate), each engine's own profiles loaded through the engine, and GCodeKit's G-code model and SwiftUI preview.
 - **Tests live with the packages:** unit tests in the core (against a small C test engine); in each engine package, golden tests against that slicer's desktop version and the shared conformance kit; on-device time/memory runs per engine.
