@@ -480,7 +480,7 @@ fi
 if [ "$(git -C "$tmp/repos/SlicerKit" config core.hooksPath)" = .githooks ]; then pass "install: turns on git hooks beside forge"; else fail "install: core.hooksPath not set"; fi
 if out=$(env "${install_env[@]}" "$install" --check); then pass "install --check: matches after the install"; else fail "install --check: $out"; fi
 # Settings shaped like the ones in use: git runs outside the sandbox (git *), hooks and .mcp.json
-# are protected in main checkouts only, one skip-snapshots ask, git config asks on writes only,
+# are protected in main checkouts only, one skip-snapshots ask, git config always asks,
 # tools/github protected, and entries of their own. The fragment adds nothing to them, so the
 # install neither re-blocks worktrees nor re-adds old asks.
 cp -R "$inst" "$tmp/inst-shape"
@@ -489,9 +489,7 @@ jq --slurpfile f "$here/settings-fragment.json" '{
   hooks: $f[0].hooks,
   permissions: {
     allow: ["Bash(mine)"],
-    ask: ["Bash(git config core.hooksPath*)", "Bash(git config --local core.hooksPath*)",
-          "Bash(git config alias.*)", "Bash(git config --global *)", "Bash(git config --system *)",
-          "Bash(git reset --hard*)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",
+    ask: ["Bash(git config *)", "Bash(git reset --hard*)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",
           "Edit(**/scripts/check.sh)", "Edit(**/scripts/check.repo.sh)", "Edit(**/tools/github/**)"],
     deny: ["Read(**/.env*)", "Edit(~/Development/*/.claude/hooks/**)", "Edit(~/Development/*/.mcp.json)",
            "Edit(~/.claude/hooks/**)", "Edit(~/Development/*/tools/claude/hooks/**)"]
@@ -519,14 +517,28 @@ if jq -e '(.permissions.deny | index("Edit(~/Development/*/tools/claude/hooks/**
 else
   fail "settings fragment: tools/claude/hooks isn't protected in main checkouts"
 fi
-# git config asks only on writes, so a read such as git config --get never stops for Alex.
-if jq -e '(.permissions.ask | index("Bash(git config *)") | not)
-          and (.permissions.ask | index("Bash(git config core.hooksPath*)"))
-          and (.permissions.ask | index("Bash(git config --global *)"))' "$here/settings-fragment.json" >/dev/null; then
-  pass "settings fragment: git config asks on writes only"
-else
-  fail "settings fragment: git config asks aren't writes only"
-fi
+# .worktreeinclude never copies .claude/settings.local.json into a new worktree. Its patterns are
+# gitignore patterns, so git check-ignore reads them, here on forge's own file and on a bad one.
+wti_case() {  # wti_case <name> <file> <want: copies|skips>
+  local repo="$tmp/wti-$RANDOM"
+  git init -q "$repo" && cp "$2" "$repo/.gitignore"
+  if git -C "$repo" check-ignore -q --no-index .claude/settings.local.json; then got=copies; else got=skips; fi
+  if [ "$got" = "$3" ]; then pass "worktreeinclude: $1"; else fail "worktreeinclude: $1 ($got .claude/settings.local.json)"; fi
+}
+wti_case "forge's own file leaves .claude/settings.local.json out" "$here/../../.worktreeinclude" skips
+printf '*.local.*\n' > "$tmp/wti-bad"
+wti_case "a *.local.* pattern would copy .claude/settings.local.json" "$tmp/wti-bad" copies
+# Every git config asks, keys that make git run code included (core.fsmonitor, include.path):
+# a list of keys can't name them all, so the ask stays broad.
+for cmd in "git config core.fsmonitor ./x" "git config include.path ~/x" "git config --worktree core.hooksPath x"; do
+  if jq -e --arg c "$cmd" '[.permissions.ask[] | select(startswith("Bash(") and endswith(")")) | .[5:-1]
+                            | gsub("[.]"; "\\.") | gsub("[*]"; ".*") | "^" + . + "$"] | any(. as $re | $c | test($re))' \
+       "$here/settings-fragment.json" >/dev/null; then
+    pass "settings fragment: asks before $cmd"
+  else
+    fail "settings fragment: $cmd runs without asking"
+  fi
+done
 out=$(env "${install_env[@]}" "$install" --yes)
 if grep -q 'already matches' <<<"$out"; then pass "install: a second run changes nothing"; else fail "install: a second run changed something"; fi
 # A copy that fails halfway: rules/ is a file, so the hooks copied before it are taken out again.
