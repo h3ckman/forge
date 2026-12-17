@@ -4,17 +4,25 @@
 
 **Why:**
 - The switch-over ([h3ckman/forge#185](https://github.com/h3ckman/forge/issues/185), PR [h3ckman/forge#214](https://github.com/h3ckman/forge/pull/214)) moves Claude Code's hooks into the six Forge repos. Every other folder on this Mac would lose `guard-bash`: OrcaCore, ui-kit-toolkit, the research repos, anything new.
-- Almost all of `guard-bash` is generic: six of its seven checks guard against losing work or letting git run a program, in any repo. Only the `--admin` check is Forge's own.
+- Most of `guard-bash` is generic. Of the seven checks it has today, six guard against losing work or letting git run a program, in any repo; only the `--admin` check is Forge's own.
 - The research ([`research/command-guards.md`](../research/command-guards.md)) found three facts that shape the design:
   - Claude Code hooks fail open by default when the script is missing, crashes or times out. Since v2.1.295, `"onFailure": "block"` makes them fail closed; this Mac runs 2.1.351.
   - A project's settings can turn off user-level hooks (`disableAllHooks`). Only a hook registered in managed settings survives that. With no managed settings, a mod can also approve what a hook refused.
   - No open-source guard fits as it stands. dcg's license rider grants no rights to Anthropic and its affiliates, and secguard carries the Commons Clause. The best permissive candidate, cc-safety-net (MIT), fails open by default, needs Node, and refuses commands Forge sessions run on purpose.
 
 **Decision (proposed):**
-- **One guard, one copy.** `guard-bash` stays a single script, `tools/claude/hooks/guard-bash.sh`, installed in `~/.claude/hooks/` by `install.sh`. It has two sections:
-  - **generic checks**, in every folder: builds with under 20 GB free; `GIT_*` variables, `git -c` and `--config-env`, and `git config` writes outside the key list; a forced `git worktree remove` that would lose commits; force-push clusters and `:<branch>` or `-d` deletes;
-  - **Forge checks**, only where `origin` is an `h3ckman` repo: `gh pr merge --admin` only for a docs-only squash merge.
-- **Registered once, in managed settings.** `/Library/Application Support/ClaudeCode/managed-settings.json` holds one entry: the guard on `PreToolUse` for `Bash`, with `"onFailure": "block"`. No project or session can turn it off, and a machine with managed settings no longer lets a mod approve what a hook refused (whether a file that holds only this entry counts is checked in the build). Alex writes the file once with `sudo`, through `install.sh`. If he'd rather not use `sudo`, the same entry goes in `~/.claude/settings.json`: it still fails closed, but a project could turn it off.
+- **One guard, one copy.** `guard-bash` stays a single script, `tools/claude/hooks/guard-bash.sh`. It has two sections:
+  - **generic checks**, in every folder:
+    - builds with under 20 GB free;
+    - `GIT_*` variables, `git -c` and `--config-env`, and `git config` writes outside the key list;
+    - a forced `git worktree remove` that would lose commits;
+    - force-push clusters, and `:<branch>` or `-d` deletes;
+    - the crossing check (D-66, proposed in [h3ckman/forge#221](https://github.com/h3ckman/forge/pull/221)): a `git switch`, `checkout`, `merge`, `rebase` or `reset`, run without `dangerouslyDisableSandbox`, is refused when its target changes `.claude/agents`, `hooks` or `skills`, or `.claude/settings*.json`, with the fix "re-run it with the sandbox off". Claude Code protects those paths in every repo;
+  - **Forge checks**:
+    - `gh pr merge --admin` only for a docs-only squash merge, keyed on the repo the PR belongs to (`--repo`/`-R`, `GH_REPO` or a PR URL, else the folder's `origin`), so a merge run from another folder is still checked;
+    - the crossing check's Forge paths, `scripts/check.sh` and `scripts/docs-check/`, keyed on the folder's `origin` being an `h3ckman` repo.
+- **Registered once, in managed settings.** `/Library/Application Support/ClaudeCode/managed-settings.json` holds the guard on `PreToolUse` for `Bash`, with `"onFailure": "block"`, beside a root-owned copy of the script in `/Library/Application Support/ClaudeCode/hooks/`. Both are written by `install.sh --managed` with `sudo`, root:wheel, the file 0644 and the script 0755, so Alex's user can read and run them but nothing he runs can change them. No project, session or command can then turn the guard off or replace it. A machine with managed settings also stops a mod from approving what a hook refused (the build checks that a file holding only this entry counts).
+- **The user-level fallback:** if Alex would rather not use `sudo`, the same entry goes in `~/.claude/settings.json`, and the script in `~/.claude/hooks/`. It still fails closed. But a project could turn it off, and a command run outside the sandbox could replace the script, so `install.sh --check` and `session-start` compare its hash with the installed release.
 - **The repos don't register it.** The switch-over's repo block keeps `session-start`, `lint-workflows` and `check-before-stop`. It drops `guard-bash`, and the repos drop their copies of it.
 - **It fails closed:** a missing script, a crash, a timeout, bad input or a missing `jq` all block the command.
 - **It's fast:** under 50 ms on the common path, measured by `test.sh`. Today it averages about 21 ms on this Mac. Only the `--admin` and forced-worktree checks call GitHub.
@@ -23,15 +31,17 @@
 
 **Alternatives:**
 - **Adopt an open-source guard** (cc-safety-net): Forge's checks would still need a second guard. It also brings a Node runtime from npm, fails open by default, and refuses `git branch -D` and `reset --hard`, which sessions use to clean up.
-- **A user-level `guard-bash` that steps aside where a repo registers its own** (option A): two registrations and copies that can drift, for the same checks.
+- **A user-level `guard-bash` that steps aside where a repo registers its own:** two registrations and copies that can drift, for the same checks.
 - **User settings only:** this works, but a project's `disableAllHooks` or a mod can switch it off. It's the fallback above.
 - **A plugin from a forge marketplace:** it adds a marketplace, a cache and an update step, and a project can disable it. It gains nothing for one user.
-- **Accept the loss** (option B): other folders keep the deny and ask rules, the sandbox and auto mode's classifier. They lose the hook's six generic checks.
+- **Accept the loss:** other folders keep the deny and ask rules, the sandbox and auto mode's classifier. They lose the hook's generic checks.
 
 **Consequences:**
 - Fresh clones elsewhere and cloud sessions run without the guard. There, GitHub's rulesets and the cloud's push proxy hold what matters. Revisit this when D-64's trigger fires (other people or cloud sessions working in the repos).
 - If the installed script goes missing, every Bash command is refused, in every folder, until `install.sh` puts it back. `install.sh --check` and `session-start` report it.
-- Changing the registration needs `sudo` once; changing the script doesn't.
+- With managed registration, a kit release that changes the guard needs `sudo` to install it (D-66, proposed in [h3ckman/forge#221](https://github.com/h3ckman/forge/pull/221)); a release that doesn't change it needs none.
+- A managed file makes Claude Code ignore the settings an embedding host such as Claude Desktop passes, unless it sets `parentSettingsBehavior: "merge"`. The build checks what the app passes and sets it if needed ([`plans/command-guards.md`](../plans/command-guards.md), step 2).
+- **To undo `--managed`:** `install.sh --managed --undo` restores the backup it made, or with no earlier file, removes the file and the root-owned script with `sudo`. Plain `install.sh` then registers the guard at user level again.
 - Two choices are Alex's, in the PR: managed or user registration, and whether to add a generic check that refuses `reset --hard`, `checkout --`, `restore` or `stash drop`/`clear` when they would discard uncommitted changes. That check is the most common incident in the research, but it hasn't gone wrong here yet (D-64's rule).
 - The build plan, with the gap table and the options compared: [`plans/command-guards.md`](../plans/command-guards.md).
 
