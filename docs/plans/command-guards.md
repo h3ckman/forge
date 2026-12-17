@@ -69,6 +69,14 @@ The Forge layer is a section of the one script, keyed on `origin`. It isn't a fi
 
 Steps 1, 2 and 4 are one engineer's single PR; step 3 joins it once #214 has merged.
 
+**With kit releases ([h3ckman/forge#220](https://github.com/h3ckman/forge/issues/220), D-66 as proposed):**
+- The guard ships in the kit's release tag, and `install.sh` installs it from that tag, so it has the kit's version number.
+- The repos' pinned kit files leave it out, since they carry no copy.
+- D-66's check is a sandboxed `git switch` or `merge` that would cross changed kit files. It goes into this same script:
+  - its `.claude/` paths in the generic section;
+  - `scripts/check.sh` and `scripts/docs-check` in the Forge section.
+- Whoever builds `guard-bash` builds it too, from D-66's spec.
+
 **How each option changes #214's switch-over steps:**
 - **2 with 4 (recommended):** step 2's repo block has no `guard-bash` entry, and the repos carry no copy of it. Step 4's `--switch-over` keeps the guard in `~/.claude/hooks/`. Before step 4, Alex runs `install.sh --managed` once. "Alex's decision, before step 4" is settled.
 - **2 alone:** the same, without `--managed`; the fragment keeps the user-level entry, with `onFailure`.
