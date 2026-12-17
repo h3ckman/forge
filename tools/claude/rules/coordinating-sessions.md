@@ -3,7 +3,7 @@
 Alex runs several Claude Code sessions at once, one family per product. Its root is the **director**; every other session is a child with a role. The director's and managers' procedures are in the `start-child` and `child-handback` skills.
 
 ## Roles
-Your role, which decides your lane, is your brief's "Your role" line. With no brief, check your session's title with `get_session self`: `<product> · Director` means you're the director. Any other session without a brief is a solo session working for Alex directly: it does the task itself and starts no children unless he asks.
+Your role, which decides your lane, is your brief's "Your role" line. With no brief, check your title with `get_session self`: `<product> · Director` means you're the director; if you can't check, you're a solo session. Any other session without a brief is a solo session working for Alex directly: it does the task itself and starts no children unless he asks.
 
 | Role | Does | Never |
 |---|---|---|
@@ -39,4 +39,4 @@ Per family (Alex, 2026-12-16):
 - per session, 4 children working or waiting for input (idle or unread ones don't count) and 6 subagents;
 - 2 sessions building at once (Xcode, Swift, Rust), with 20 GB free.
 
-Need more? Ask your parent; the director asks Alex. CI, Alex's reviews and the disk are the bottleneck.
+Need more? Ask your parent; the director asks Alex. CI, Alex's reviews and the disk are the bottleneck, not the number of sessions.

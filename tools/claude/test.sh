@@ -513,6 +513,7 @@ fi
 rule="$here/rules/coordinating-sessions.md"
 if grep -qF "is your brief's \"Your role\" line" "$rule" && grep -qF '`get_session self`' "$rule" \
    && grep -qF '`<product> · Director` means you'"'"'re the director' "$rule" \
+   && grep -qF "if you can't check, you're a solo session" "$rule" && grep -qF 'are the bottleneck, not the number of sessions' "$rule" \
    && grep -qF 'a solo session working for Alex directly: it does the task itself and starts no children unless he asks' "$rule" \
    && grep -q "^| \*\*Director\*\* |.*| [^|]*starts another session's children |$" "$rule" \
    && [ "$(wc -c < "$rule")" -lt 4096 ]; then
