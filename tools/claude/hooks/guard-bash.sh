@@ -89,16 +89,18 @@ allowed_key() {  # $1 = a git config key; the keys a session may set
 }
 config_refused="Sessions may write only these git config keys, with git config or git -c: user.name, user.email, pull.rebase, pull.ff, push.default, push.autoSetupRemote, init.defaultBranch, branch.<name>.remote, branch.<name>.merge, core.autocrlf and fetch.prune. Many other keys make git run a program. Reads (--get, --list, a key alone) are fine. Ask Alex to set any other key."
 
-# One simple command per line.
+# One simple command per line. A blank inside quotes or after a backslash is written as \x1f,
+# so a quoted word ("/path with spaces") stays one word; check_seg turns it back into a space.
 # shellcheck disable=SC2016
 split_cmd() {
   printf '%s' "$1" | perl -e '
     my $s = do { local $/; <STDIN> }; my ($o, $q, @hd) = ("", "");
+    sub kept { my $c = shift; $c =~ /[ \t\n]/ ? "\x1f" : $c }
     for (my $i = 0; $i < length $s; $i++) {
       my $c = substr($s, $i, 1);
-      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { $o .= substr($s, ++$i, 1) } else { $o .= $c eq "\n" ? " " : $c } next }
+      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { $o .= kept(substr($s, ++$i, 1)) } else { $o .= kept($c) } next }
       if ($c eq "\x27" || $c eq "\"") { $q = $c; next }
-      if ($c eq "\\") { my $d = substr($s, ++$i, 1); $o .= $d eq "\n" ? " " : $d; next }
+      if ($c eq "\\") { my $d = substr($s, ++$i, 1); $o .= $d eq "\n" ? " " : kept($d); next }
       if (substr($s, $i, 3) ne "<<<" && substr($s, $i) =~ /^<<-?[ \t]*([\x27"]?)([^\s\x27"<>;&|()]+)\1/) { push @hd, $2; $o .= " "; $i += length($&) - 1; next }
       if ($c eq "\n") {
         $o .= "\n";
@@ -130,6 +132,7 @@ check_seg() {
   # shellcheck disable=SC2206
   w=($1)
   set +f
+  [ "${#w[@]}" -gt 0 ] && w=("${w[@]//$'\x1f'/ }")
   # Leading assignments and wrappers (env -u X, command, time, nice -n 5, timeout 5...) aren't the command.
   k=0
   wrapped=0
