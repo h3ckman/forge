@@ -509,6 +509,24 @@ if grep -qF 'gh pr view <N> --json reviews,headRefOid' "$here/skills/child-handb
 else
   fail "child-handback or start-child: no review-entry check before merging"
 fi
+# How a session finds its role, and who starts whose children (h3ckman/forge#192).
+rule="$here/rules/coordinating-sessions.md"
+if grep -qF "is your brief's \"Your role\" line" "$rule" && grep -qF '`get_session self`' "$rule" \
+   && grep -qF '`<product> · Director` means you'"'"'re the director' "$rule" \
+   && grep -qF "if you can't check, you're a solo session" "$rule" && grep -qF 'are the bottleneck, not the number of sessions' "$rule" \
+   && grep -qF 'a solo session working for Alex directly: it does the task itself and starts no children unless he asks' "$rule" \
+   && grep -q "^| \*\*Director\*\* |.*| [^|]*starts another session's children |$" "$rule" \
+   && [ "$(wc -c < "$rule")" -lt 4096 ]; then
+  pass "rules/coordinating-sessions.md: a session finds its role by its brief, else its title; under 4 KB"
+else
+  fail "rules/coordinating-sessions.md: the role rule is missing, or the file is 4 KB or more"
+fi
+if grep -qF 'a manager starts its own children: by a card (`start_session`, `own_initiative`) or on Alex'"'"'s word in its session. The director starts only managers and its own direct children.' \
+     "$here/skills/start-child/SKILL.md"; then
+  pass "start-child: a manager starts its own children; the director only managers and its direct children"
+else
+  fail "start-child: who starts whose children is missing"
+fi
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
 if jq -e '.model == "x" and (.permissions.allow == ["Bash(mine)"]) and (.permissions.ask | index("Bash(gh * *skip-snapshots*)"))
           and .hooks.Notification and .hooks.SessionStart and (.permissions.ask | index("Edit(**/scripts/claude-check.sh)") | not)' \
