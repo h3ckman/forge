@@ -151,7 +151,7 @@ expect allow "$guard" "$tmp/repo" "rg 'GIT_CONFIG_KEY_0=' docs"
 expect allow "$guard" "$tmp/repo" 'echo GIT_CONFIG_COUNT is a git variable'
 
 echo "== guard-bash: other GIT_* variables on a git command line"
-expect deny  "$guard" "$tmp/repo" 'GIT_PAGER=cat git log -1' 'GIT_'
+expect deny  "$guard" "$tmp/repo" 'GIT_PAGER=cat git log -1' 'whether or not the sandbox is on, so there'"'"'s no way around it'
 expect deny  "$guard" "$tmp/repo" 'GIT_SSH_COMMAND="ssh -o ProxyCommand=x" git fetch origin'
 expect deny  "$guard" "$tmp/repo" 'GIT_SSH=/tmp/x git fetch'
 expect deny  "$guard" "$tmp/repo" 'env GIT_SSH_COMMAND=x git fetch'
@@ -166,7 +166,7 @@ expect allow "$guard" "$tmp/repo" 'echo set GIT_EDITOR=vim to change it'
 expect allow "$guard" "$tmp/repo" 'LANG=C git log -1'
 
 echo "== guard-bash: git -c and --config-env before the subcommand"
-expect deny  "$guard" "$tmp/repo" 'git --no-pager -c core.pager=./x status' '-c or --config-env'
+expect deny  "$guard" "$tmp/repo" 'git --no-pager -c core.pager=./x status' 'rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex'
 expect deny  "$guard" "$tmp/repo" 'git --git-dir=.git -c core.fsmonitor=./x status'
 expect deny  "$guard" "$tmp/repo" 'git -C ../forge -c core.hooksPath=/dev/null commit -m x'
 expect deny  "$guard" "$tmp/repo" 'git -c core.hooksPath=/dev/null commit -m x'

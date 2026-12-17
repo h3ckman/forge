@@ -143,14 +143,14 @@ assign='(^|[;&|(]|&&|\|\|)[[:space:]]*((env|export)([[:space:]]+-[^[:space:]]*)*
 runs_git='(^|[[:space:];&|(/"'"'"'\\])git([[:space:]]|["'"'"']|$)'
 if grep -qE "${assign}GIT_CONFIG[A-Za-z0-9_]*=" <<<"$cmd" \
    || { grep -qE "${assign}GIT_[A-Za-z0-9_]*=" <<<"$cmd" && grep -qE "$runs_git" <<<"$cmd"; }; then
-  deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS), and so skip the ask on git config and git -c. Run the git command without them; if one really needs setting, ask the user."
+  deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS), and so skip the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex."
 fi
 
 # 8. git -c or --config-env among git's own options, before the subcommand: the git -c asks
 #    match by prefix, so an option before it (--no-pager, --git-dir=x, -C x) hides it.
 gitopt='(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
 if grep -qE "(^|[;&|(]|&&|\|\|)[[:space:]]*((env|command|exec)([[:space:]]+-[^[:space:]]*)*[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*\\\\?([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)" <<<"$cmd"; then
-  deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, past the ask on git config and git -c. Run the git command without them; if a key really needs changing, ask the user."
+  deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, past the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex."
 fi
 
 exit 0
