@@ -149,6 +149,20 @@ expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 "--merge"'
 expect deny  "$guard" "$tmp/repo" '"gh" pr merge 316 --merge'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 "--admin" --squash' 'This PR also changes'
 expect deny  "$guard" "$tmp/repo" '"gh" pr merge 241 --admin --squash'
+# A --subject with spaces can't smuggle in another PR to look up (Reviewer · Conventions).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240" 241' 'more than one word that could be the PR'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --subject "Merge 316" --merge --match-head-commit 0123456789abcdef 317'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --subject "Fix the thing 2"'
+# Any value or attached cluster counts as --merge or --rebase.
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge=1'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge=T'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --rebase=1'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -mt1'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -mtX'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 317 -mt1 --match-head-commit 0123456789abcdef' "This PR's base is main"
+# An attached -Rowner/repo names the repo, for the h3ckman test and for gh pr view.
+expect deny  "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash -Rh3ckman/forge' 'This PR also changes'
+expect deny  "$guard" "$tmp/other" 'gh pr merge 5 --merge -Rh3ckman/forge'
 
 echo "== guard-bash: --admin only for docs-only PRs"
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'

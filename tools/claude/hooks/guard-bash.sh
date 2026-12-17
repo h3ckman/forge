@@ -42,7 +42,7 @@ deny() {
 }
 
 is_h3ckman() {  # $1 = command segment (for --repo/-R), else the origin remote of cwd
-  grep -qE '(--repo[ =]|-R )h3ckman/' <<<"$1" && return 0
+  grep -qE '(--repo[ =]|-R ?)h3ckman/' <<<"$1" && return 0
   git remote get-url origin 2>/dev/null | grep -qE 'github\.com[:/]h3ckman/'
 }
 
@@ -97,7 +97,11 @@ fi
 #    and check 4 counts --merge=true, --rebase=true and short clusters with m or r (-dm).
 merge_seg=$(tr -d "'\"\\\\" <<<"$cmd" | grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' | head -1 | sed -E 's/^[;&|( ]*//')
 # The PR the merge names (number, branch or URL) and its --repo, as "gh pr view" arguments.
+# With quotes deleted, a --subject or --body value with spaces splits into words, and one of them
+# could be taken for the PR: so when a check must look the PR up (--merge, --admin), more than
+# one word that isn't an option or an option's value means the PR is unclear, and it's refused.
 view=()
+positional=0
 if [ -n "$merge_seg" ]; then
   read -ra words <<<"$merge_seg"
   pr=()
@@ -107,15 +111,16 @@ if [ -n "$merge_seg" ]; then
     w=${words[$i]}
     case "$w" in
       -R|--repo) repo_flag=("$w" "${words[$((i + 1))]:-}"); i=$((i + 1)) ;;
-      --repo=*) repo_flag=("$w") ;;
+      --repo=*|-R?*) repo_flag=("$w") ;;
       --match-head-commit|--subject|-t|--body|-b|--body-file|-F|--author-email|-A) i=$((i + 1)) ;;
       -*) ;;
-      *) [ "${#pr[@]}" -eq 0 ] && pr=("$w") ;;
+      *) positional=$((positional + 1)); [ "${#pr[@]}" -eq 0 ] && pr=("$w") ;;
     esac
     i=$((i + 1))
   done
   view=(pr view ${pr[@]+"${pr[@]}"} ${repo_flag[@]+"${repo_flag[@]}"})
 fi
+unclear_pr="This gh pr merge names more than one word that could be the PR, so the hook can't tell which PR it would look up. A --subject or --body with spaces does this: write the PR number once, and leave the subject out or put the body in a file (--body-file)."
 # gh pr view <PR> --json <field>, limited to GUARD_BASH_GH_TIMEOUT seconds: a slow GitHub mustn't
 # let the hook time out, which would let the merge through (perl's alarm, since macOS has no
 # timeout command).
@@ -125,13 +130,14 @@ gh_view() {
 }
 squash_only="Merges are squash merges, and the repo settings turn the others off. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>. A docs-only PR (.md files and docs/) uses gh pr merge <N> --admin --squash. The one exception, a PR that merges main into an umbrella or integration branch, uses gh pr merge <N> --merge --match-head-commit <the SHA you reviewed>."
 if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg"; then
-  if grep -qE '(^| )(--rebase(=true)?|-[a-z]*r[a-z]*)( |$)' <<<"$merge_seg"; then
+  if grep -qE '(^| )(--rebase(=[^ ]*)?|-[a-z]*r[^ ]*)( |$)' <<<"$merge_seg"; then
     deny "$squash_only"
   fi
-  if grep -qE '(^| )(--merge(=true)?|-[a-z]*m[a-z]*)( |$)' <<<"$merge_seg"; then
+  if grep -qE '(^| )(--merge(=[^ ]*)?|-[a-z]*m[^ ]*)( |$)' <<<"$merge_seg"; then
     if ! grep -qE '(^| )--match-head-commit[ =][0-9a-f]{7,40}( |$)' <<<"$merge_seg"; then
       deny "$squash_only"
     fi
+    [ "$positional" -gt 1 ] && deny "$unclear_pr"
     base=$(gh_view baseRefName .baseRefName)
     if [ -z "$base" ]; then
       deny "Couldn't read the PR's base branch in time (gh ${view[*]} --json baseRefName), so a merge commit can't be allowed. Re-run the command, or ask Alex."
@@ -153,6 +159,7 @@ fi
 # 6. --admin skips the required checks, so it's only for PRs CI has nothing to check: every
 #    changed file is a .md file or under docs/ (h3ckman repos only).
 if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)' <<<"$merge_seg"; then
+  [ "$positional" -gt 1 ] && deny "$unclear_pr"
   files=$(gh_view files '.files[].path')
   if [ -z "$files" ]; then
     deny "Couldn't read the PR's changed files in time to check that it's docs-only (gh ${view[*]} --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
