@@ -1,6 +1,6 @@
 # Plan: Baseline: finish, the Gallery seen live and the conventions tightened ([h3ckman/forge-ios#326](https://github.com/h3ckman/forge-ios/issues/326))
 
-**Status:** in progress (started 2026-12-17), agreed with Alex 2026-12-17 · **Updated:** 2026-12-17 · **Part of:** [Phase 0](../00-phase-0.md) of [the UI overhaul](../README.md)
+**Status:** in progress: wrap-up (2026-12-17), agreed with Alex 2026-12-17 · **Updated:** 2026-12-17 · **Part of:** [Phase 0](../00-phase-0.md) of [the UI overhaul](../README.md)
 
 **Goal:** before Thingforge is built on the baseline, every area of the Gallery has been seen live and judged against our conventions (Apple's, or extended properly, with native feel), what's wrong is fixed, the rulebooks are a solid base, and Alex has called the baseline done.
 
@@ -66,15 +66,15 @@ Two build slots, for Looks and Gallery fixes; Rules builds only for #309.
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | This plan, and Phase 0's status corrected | h3ckman/forge-ios#326 | in progress |
-| 2 | `feat/baseline-finish` cut; the children started | h3ckman/forge-ios#326 | not started |
-| 3 | Looks' launch flags and capture script (about a day) | h3ckman/forge-ios#326 | not started |
-| 4 | The visual pass: Glass & overlays | h3ckman/forge-ios#260 | not started |
-| 5 | The visual pass: Presentations & Navigation, live | h3ckman/forge-ios#260 | not started |
-| 6 | The visual pass: the 10 scenes | h3ckman/forge-ios#260 | not started |
-| 7 | The visual pass: the other sections, in the lead's grouping | h3ckman/forge-ios#260 | not started |
-| 8 | The conventions pass, alongside steps 3–7 | h3ckman/forge-ios#310, #309 | not started |
-| 9 | Alex's gate: a tour per area, his #273 decisions confirmed on the looks, his call | h3ckman/forge-ios#326 | not started |
+| 1 | This plan, and Phase 0's status corrected | h3ckman/forge-ios#326 | done |
+| 2 | `feat/baseline-finish` cut; the children started | h3ckman/forge-ios#326 | done |
+| 3 | Looks' launch flags and capture script (about a day) | h3ckman/forge-ios#326 | done |
+| 4 | The visual pass: Glass & overlays | h3ckman/forge-ios#260 | done: merged (#339, lead ok at 785a236), and Alex's nine notes merged (#346, 6dea100, lead ok at eb94734) |
+| 5 | The visual pass: Presentations & Navigation, live | h3ckman/forge-ios#260 | done: merged with Menus & pickers (#344, 72a14a8, lead ok at 451cb94) |
+| 6 | The visual pass: the 10 scenes | h3ckman/forge-ios#260 | in review (#349) |
+| 7 | The visual pass: the other sections, judged in one batch by the lead from the final verifier's full capture | h3ckman/forge-ios#260 | not started |
+| 8 | The conventions pass, alongside steps 3–7 | h3ckman/forge-ios#310, #309 | done (#331, #334, #335, #348) |
+| 9 | Alex's gate: a tour per area, his #273 decisions confirmed on the looks, his call; then the `design/baseline` tag | h3ckman/forge-ios#326 | not started |
 | 10 | `feat/baseline-finish` into `feat/ui-overhaul`, through one PR the manager opens and the director merges | h3ckman/forge-ios#326 | not started |
 
 **Each area, as a loop:**
@@ -94,6 +94,26 @@ VoiceOver and the keyboard get the lead's spot check on the scenes and the float
 - **Right-to-left:** a spot check.
 - **Interaction states:** where an entry has them, through the variant and state flags.
 - **Live behavior** (sheets moving, menus, scrolling): the Simulator tools (Alex allowed them).
+
+## Where it stands (2026-12-17)
+- **The other sections** (step 7, Alex): the lead judges them in one batch from the final verifier's full capture. Must-fixes only for crashes, contrast failures and accessibility breaks; smaller notes go to a Phase 1 list on h3ckman/forge-ios#326.
+- **Live checks:** Verifier · Live ran Presentations and Glass; results and a summary of open items are in `~/Development/thingforge-captures/live/` (local, never committed). It found an iPhone crash, iPad popover and dialog problems, and Glass palette touch problems: each fixed or carried. Its remaining items go to the final verifier.
+- **Alex's decisions today:**
+  - no hold-to-confirm anywhere: every stop confirms with a dialog (h3ckman/forge#239);
+  - rule 16's new wording for a task's pushed step (h3ckman/forge#243, h3ckman/forge-ios#348);
+  - SWIFTUI-49's new search wording;
+  - the capture scene's coaching keeps its glass (G2);
+  - the accent fill (`accentFill`, h3ckman/forge#227) for words on ember.
+- **Snapshots on CI:** the Gallery's alert snapshots fail on CI's macOS 27 runner, because alerts arrive after the snapshot helper stops waiting. `main` marks them a known issue (h3ckman/forge-ios#347); a fix to `TestSupport/Snapshot.swift` is in testing (h3ckman/forge-ios#345). The baseline takes the same fix before the overhaul goes to `main`.
+
+**The wrap-up, in order** (Alex, 2026-12-17):
+1. Merge the scenes PR (#349).
+2. One leftovers PR: the accent fill's forge-ios side; the hold-to-confirm removal, the app's emergency stop included; SWIFTUI-49's wording; the Gallery's search move; the batch's must-fixes.
+3. A final verifier on the combined branch: the checks, a full capture to `~/Development/thingforge-captures/`, the open live items, `PROCESS.md` and a proposed "screen check" standard.
+4. Alex's tour and sign-off.
+5. The annotated tag `design/baseline` on the signed-off commit. An earlier tag of that name was deleted: it claimed a sign-off that hadn't happened.
+6. A showcase: contact sheets as a pre-release on that tag, and a short page in forge-ios `docs/reports/`.
+7. `feat/baseline-finish` into `feat/ui-overhaul`, then to `main` at [D-67](../../../decisions/D-67-one-layer-into-main.md)'s checkpoint.
 
 ## The conventions pass (Engineer · Rules)
 - **h3ckman/forge-ios#310:** the four `swiftui*.md` become numbered `SWIFTUI-n` rules, each three lines at most and ending with a `**Check:**` line; `CONVENTIONS.md`'s table updated; citations "by section" become rule numbers.
