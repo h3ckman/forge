@@ -19,3 +19,4 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [siri-ai.md](siri-ai.md): Siri AI on iOS 27.3: tool intents, app skills and Siri cards over printers, prints and models, with our AI on the device (forge#143), proposed
 - [kit-releases.md](kit-releases.md): the kit and docs check in numbered releases, pinned in every repo and delivered to every live branch by one workflow (D-66, forge#220), accepted; built with D-65
 - [camera-monitoring.md](camera-monitoring.md): cameras from anywhere, linked to any printer: Apple Home, printer hosts, MJPEG and snapshot addresses first (forge#141), proposed
+- [command-guards.md](command-guards.md): one command guard for every folder, generic with a Forge section, registered once and failing closed (D-65, forge#217), decided; Manager · Kit build builds it with D-66
