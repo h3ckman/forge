@@ -11,7 +11,7 @@
 | What | Where |
 |---|---|
 | The pieces and how they fit | [`docs/summary.md`](docs/summary.md), [`docs/architecture.md`](docs/architecture.md) |
-| The iOS app | `forge-ios` (`~/Development/forge-ios`, D-35); its own `AGENTS.md` |
+| The iOS app | `forge-ios` (`~/Development/forge-ios`, D-35), with its own agent instructions |
 | Slicing | SlicerKit (`~/Development/SlicerKit`), one product per engine; Thingforge uses its published releases (D-21, D-27, D-31) |
 | The 3D viewport | ViewportKit (D-52) |
 | Android | `forge-android`, docs only until after 1.0 (D-29, [`docs/platforms.md`](docs/platforms.md)) |
@@ -37,6 +37,7 @@ Repos sit side by side in `~/Development` (D-02). One session per repo: read a s
 - **A release note in every PR (D-57):** [`docs/guides/releases.md`](docs/guides/releases.md).
 - **Decisions:** check [`docs/decisions/`](docs/decisions/README.md) first; a change updates the file and its index row together.
 - **Docs:** one fact, one place; a docs pass at the end of every session; tick [`docs/roadmap.md`](docs/roadmap.md) as tasks land, and respect its gates (no slicing in Thingforge before G1).
+- **Business detail stays private (DOC-11):** pricing, paid plans, partners, detailed rollout and launch timing, legal work and the pitch kit go in `forge-business`; public docs, issues, PRs and commits may name it, never quote it.
 - **Comments in code say how it is and why, or nothing:** history and plans go in commits, issues and docs.
 - **Ship early (D-43):** small public betas over a late 1.0; Claude drafts posts and changelogs, Alex posts.
 - **Keep going; Alex is the bottleneck:** act without waiting where it's reversible; library and asset releases are routine; ask Alex first for the list in [`docs/guides/working-with-claude.md`](docs/guides/working-with-claude.md), *Ask Alex first*.
@@ -47,7 +48,7 @@ Repos sit side by side in `~/Development` (D-02). One session per repo: read a s
 - **No Claude attribution** in commits, PRs or issues.
 - **Nothing secret or personal in git:** keys, signing identity, network details; `.example` files with local overrides; gitleaks runs before commit and in CI, and a finding is fixed, never bypassed ([`docs/operations.md`](docs/operations.md), *Security model*).
 - **Alex's project files:** never moved, renamed or deleted; Thingforge writes only `forge.json` and its own subfolders (D-12).
-- **Printer safety:** remote starts go through the preflight (D-17); never start a print without a user's action; stop with `printer.emergency_stop` (D-04).
+- **Printer safety:** remote starts go through the preflight (D-17); never start a print without a user's action; stop with `printer.emergency_stop`, never a queued `M112` (D-39).
 - **Network:** never expose Moonraker or the hub to the internet; remote access is Tailscale or a VPN ([`docs/operations.md`](docs/operations.md)).
 - **Alex's printer** and its limits: [`docs/guides/print-server.md`](docs/guides/print-server.md), *The printer*.
 

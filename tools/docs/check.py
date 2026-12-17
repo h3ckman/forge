@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Check a repo's docs against the Forge layout (D-46, forge docs/conventions/docs.md, docs/plans/docs-check.md).
+"""Check a repo's docs against the Forge layout (D-46, forge docs/conventions/docs.md, docs/plans/done/docs-check.md).
 
   check.py [REPO_ROOT] [--staged | --since REF] [--strict] [--max-lines 700] [--exempt GLOB ...]
 
