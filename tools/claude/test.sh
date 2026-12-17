@@ -277,8 +277,24 @@ expect deny  "$guard" "$tmp/repo" 'grep -n x f; git -c core.pager=./x log'
 # -c may set the keys check 9 lets a session write, and no others (forge#202).
 expect allow "$guard" "$tmp/repo" 'git -c user.name=Test -c user.email=t@example.com commit -m x'
 expect allow "$guard" "$tmp/repo" 'git -C ../forge -c user.email=t@example.com commit -m x'
-expect allow "$guard" "$tmp/repo" 'git -c user.name="Alex Heck" commit -m x'
 expect allow "$guard" "$tmp/repo" 'git -c USER.EMAIL=t@example.com log -1'
+# The value must be plain: a quoted or escaped space or ; could hide the subcommand or a later -c.
+expect deny  "$guard" "$tmp/repo" 'git -c user.name="Alex Heck" commit -m x' 'plain key=value'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=a\ b -c core.pager=evil log'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=a\; -c core.sshCommand=evil fetch'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name="a b" -c core.sshCommand=evil fetch'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=a\ b push -uf origin feat/x'
+expect deny  "$guard" "$tmp/repo" "git -c user.name=\"a b\" -c alias.z='!touch pwned' z"
+# An allowed -c doesn't hide the subcommand from checks 3, 9, 10 and 11 (the probe on forge#199).
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=x config core.pager evil' 'ask Alex to set this key'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=x config --edit'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=x clone --template=/tmp/t https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=x init --template=/tmp/t'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=x push -uf origin feat/x'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=x push origin :feat/x'
+expect deny  "$guard" "$tmp/wt" 'git -c user.name=x push'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=x push origin HEAD:refs/heads/claude/x'
+expect allow "$guard" "$tmp/wt" 'git -c user.name=x push origin HEAD:refs/heads/feat/x'
 expect deny  "$guard" "$tmp/repo" 'git -c user.name=x -c core.pager=./x log' '-c or --config-env'
 expect deny  "$guard" "$tmp/repo" 'git -c user.email=x --config-env=core.pager=P log'
 expect deny  "$guard" "$tmp/repo" 'git -c "core.pager=less -R" log'
@@ -376,6 +392,23 @@ expect deny  "$guard" "$tmp/repo" "$(printf 'cat <<'"'"'EOF'"'"' | sh\ngit -c co
 expect deny  "$guard" "$tmp/repo" "$(printf 'cat <<EOF\n$(git -c core.pager=./x log)\nEOF')"
 expect deny  "$guard" "$tmp/repo" "$(printf 'python3 - <<'"'"'EOF'"'"'\nimport os; os.system("GIT_PAGER=./x git log")\nEOF')"
 expect deny  "$guard" "$tmp/repo" "$(printf 'cat > x.txt <<'"'"'EOF'"'"'\nhello\nEOF\ngit -c core.pager=./x log')"
+# Where the tokenizer could read the line differently from the shell, it reads it the old way or
+# keeps the text (the probe on forge#199): quotes nested in ${...}, comments, a fake heredoc in a
+# comment, an inert name that is something else (a path, PATH, a function, an alias), a file an
+# inert command wrote and the line then runs, gh config, and $( inside single quotes.
+expect deny  "$guard" "$tmp/repo" 'echo "${x:-"'"'"'"}"; git -c core.sshCommand=evil fetch; echo "'"'"'" #"'
+expect deny  "$guard" "$tmp/repo" "$(printf 'echo hi # '"'"'\ngit -c core.sshCommand=evil fetch\necho hi # '"'"'')"
+expect deny  "$guard" "$tmp/repo" "$(printf 'echo x # <<'"'"'true'"'"'\ngit -c core.sshCommand=evil fetch\ntrue')"
+expect deny  "$guard" "$tmp/repo" "cp /bin/ba?h ./grep; ./grep -c 'git -c core.sshCommand=evil fetch'"
+expect deny  "$guard" "$tmp/repo" "cp /bin/ba?h grep; PATH=.:\$PATH grep -c 'git -c core.sshCommand=evil fetch'"
+expect deny  "$guard" "$tmp/repo" 'grep() { command /bin/ba?h -c "$1"; }; grep "git -c core.sshCommand=evil fetch"'
+expect deny  "$guard" "$tmp/repo" "$(printf 'alias grep="sh -c"\ngrep "git -c core.sshCommand=evil fetch"')"
+expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' > f; command . ./f"
+expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' > f; chmod +x f; PATH=.:\$PATH f"
+expect deny  "$guard" "$tmp/repo" "gh config set browser 'sh -c \"git -c core.sshCommand=evil fetch\"'; gh repo view --web"
+expect deny  "$guard" "$tmp/repo" "[[ 'a[\$(git -c core.sshCommand=evil fetch)]' -eq 0 ]]"
+expect allow "$guard" "$tmp/repo" '/usr/bin/grep -n "git -c x" f'
+expect allow "$guard" "$tmp/repo" 'git commit -m "fix: the forge#199 case, git -c x=y"'
 
 echo "== guard-bash: gh pr merge however it's written (forge#199)"
 # A newline inside a quoted --body doesn't hide the flags after it.

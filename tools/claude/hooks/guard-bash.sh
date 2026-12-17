@@ -68,12 +68,14 @@ my $n = length $s;
 my %INERT = map { $_ => 1 } qw(grep egrep fgrep rg echo printf test [ [[ jq cat head tail wc cut tr ls uniq true false : sed gh git track.py);
 my %FILTER = map { $_ => 1 } qw(grep egrep fgrep rg sed jq cat head tail wc sort uniq cut tr tee less more column nl fold comm paste fmt diff);
 my %SHELL = map { $_ => 1 } qw(bash sh zsh dash ksh fish csh tcsh eval xargs parallel sudo su doas osascript);
-my %RUNNER = (%SHELL, map { $_ => 1 } qw(source . exec));
+my %RUNNER = (%SHELL, map { $_ => 1 } qw(source . exec alias hash enable builtin function));
 my %KEYWORD = map { $_ => 1 } qw(if then else elif do while until ! { } time);
 my %GIT_INERT = map { $_ => 1 } qw(commit log show tag diff stash status add rm mv restore branch describe blame shortlog rev-parse rev-list ls-files ls-tree cat-file for-each-ref merge-base check-ignore notes reflog switch);
-my %GH_RUNS = map { $_ => 1 } qw(alias extension ext codespace cs);
+my %GH_RUNS = map { $_ => 1 } qw(alias extension ext codespace cs config);
 sub old { my $t = shift; $t =~ s/\\\n/ /g; $t =~ s/\t/ /g; $t =~ s/\n/; /g; $t =~ tr/'"\\//d; return $t; }
 sub fallback { my $t = old($s); $t =~ s/ +/ /g; print $t; exit 0; }
+# A function definition can give an inert name to anything: read the line the old way.
+fallback() if $s =~ /(^|[\s;&|({])function\s/ || $s =~ /[\w.:+-]\s*\(\s*\)/;
 sub dq_end {  # index of the " that closes a double-quoted string starting at $_[0]; runs: $( or `
   my ($i, $runs) = (shift, 0);
   while ($i < $n) {
@@ -81,10 +83,26 @@ sub dq_end {  # index of the " that closes a double-quoted string starting at $_
     if ($c eq "\\") { $i += 2; next; }
     return ($i, $runs) if $c eq '"';
     if ($c eq '$' && substr($s, $i + 1, 1) eq '(') { $i = paren_end($i + 1) + 1; $runs = 1; next; }
+    if ($c eq '$' && substr($s, $i + 1, 1) eq '{') { $i = brace_end($i + 1) + 1; $runs = 1; next; }
     if ($c eq '`') { $i = tick_end($i) + 1; $runs = 1; next; }
     $i++;
   }
   die "open quote\n";
+}
+sub brace_end {  # index of the } matching the { at $_[0]; quotes nest inside ${...}
+  my ($i, $depth) = (shift, 0);
+  while ($i < $n) {
+    my $c = substr($s, $i, 1);
+    if ($c eq "\\") { $i += 2; next; }
+    if ($c eq "'") { my $j = index($s, "'", $i + 1); die "open quote\n" if $j < 0; $i = $j + 1; next; }
+    if ($c eq '"') { ($i) = dq_end($i + 1); $i++; next; }
+    if ($c eq '`') { $i = tick_end($i) + 1; next; }
+    if ($c eq '$' && substr($s, $i + 1, 1) eq '(') { $i = paren_end($i + 1) + 1; next; }
+    $depth++ if $c eq '{';
+    if ($c eq '}') { $depth--; return $i if $depth == 0; }
+    $i++;
+  }
+  die "open brace\n";
 }
 sub tick_end { my $i = shift() + 1; while ($i < $n) { my $c = substr($s, $i, 1); return $i if $c eq '`'; $i += $c eq "\\" ? 2 : 1; } die "open backtick\n"; }
 sub paren_end {  # index of the ) matching the ( at $_[0]
@@ -120,7 +138,9 @@ eval {
     }
     if ($c eq '"') { my ($j, $runs) = dq_end($i + 1); addseg($runs ? 'x' : 'd', substr($s, $i + 1, $j - $i - 1)); $i = $j + 1; next; }
     if (($c eq '$' || $c eq '<' || $c eq '>') && $d eq '(') { my $j = paren_end($i + 1); addseg('x', substr($s, $i, $j - $i + 1)); $i = $j + 1; next; }
+    if ($c eq '$' && $d eq '{') { my $j = brace_end($i + 1); addseg('x', substr($s, $i, $j - $i + 1)); $i = $j + 1; next; }
     if ($c eq '`') { my $j = tick_end($i); addseg('x', substr($s, $i, $j - $i + 1)); $i = $j + 1; next; }
+    if ($c eq '#' && !defined $word) { $i++ while $i < $n && substr($s, $i, 1) ne "\n"; next; }
     if ($c eq ' ' || $c eq "\t") { endword(); $i++; next; }
     if ($c eq "\n") {
       sep("\n"); $i++;
@@ -195,8 +215,11 @@ for my $c (@cmds) {  # the command's name, and whether it can run its own argume
   fallback() if grep { $_->[0] eq 'x' } @{$w[$k]};
   fallback() if $name =~ /^\$/ || $RUNNER{base($name)};
   $c->{name} = base($name);
-  fallback() if $name =~ m{/} && !$INERT{$c->{name}};
-  fallback() if !$INERT{$c->{name}} && grep { $SHELL{base(text($_))} } @w;
+  # A path only to the system's own tools, or to forge's track.py.
+  fallback() if $name =~ m{/} && $name !~ m{^(/usr/bin|/bin|/usr/local/bin|/opt/homebrew/bin)/[^/]+$}
+    && $name !~ m{^(~|\$HOME|/Users/[^/]+)/Development/forge/tools/github/track\.py$};
+  fallback() if grep { text($_) =~ /^(PATH|path)\+?=/ } @w;
+  fallback() if !$INERT{$c->{name}} && grep { $RUNNER{base(text($_))} } @w;
 }
 sub quiet {  # a command that doesn't run its arguments
   my $c = shift;
@@ -234,7 +257,7 @@ for my $x (@items) {
   for my $w (@{$x->{words}}) {
     push @r, join '', map {
       my ($t, $v) = @$_;
-      ($x->{quiet} && ($t eq 's' || $t eq 'd') && $v =~ /[\s;&|()<>`]/) ? '_' : old($v)
+      ($x->{quiet} && ($t eq 's' || $t eq 'd') && $v =~ /[\s;&|()<>]/ && $v !~ /['"`]|\$[({]/) ? '_' : old($v)
     } @$w;
   }
   $out .= join ' ', @r;
@@ -280,8 +303,13 @@ if grep -qE '(^|[;&|(]|&&)[[:space:]]*(xcodebuild|swift (build|test)|cargo (buil
   fi
 fi
 
+# git as a word wherever it runs, and its own options before the subcommand, -c <key=value>
+# included (gitat): checks 3 and 8 to 11 find the subcommand past them.
+gitopt='(-C|-c|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
+gitat="(^|[[:space:];&|({\`])([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+"
+
 # 3. git push from a worktree, and branch names (h3ckman repos only).
-seg=$(grep -oE '(^|[;&|(])[[:space:]]*git push[^;&|)]*' <<<"$gcmd" | head -1 | sed -E 's/^[;&|( ]*//')
+seg=$(grep -oE "${gitat}push([[:space:]][^;&|)]*)?" <<<"$gcmd" | head -1 | sed -E "s#^${gitat}#git #")
 if [ -n "$seg" ] && is_h3ckman "$seg" && ! grep -qE '(^| )(--delete|-d|--tags|--dry-run|-n)( |$)' <<<"$seg"; then
   read -ra words <<<"$seg"
   args=()
@@ -446,19 +474,30 @@ allowed_key() {  # $1 = a config key, lowercased
   [[ "$1" =~ ^(user\.(name|email)|pull\.(rebase|ff)|push\.(default|autosetupremote)|init\.defaultbranch|core\.autocrlf|fetch\.prune)$ ]] \
     || [[ "$1" =~ ^branch\..+\.(remote|merge)$ ]]
 }
-gitopt='(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
-gitat="(^|[[:space:];&|({\`])([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+"
 # Each key a -c among git's options sets, one per line; ! for --config-env or a -c with no value.
+# From the first such -c on, every -c and --config-env to the end of the line counts. And each
+# -c in the command as typed must be followed by a plain key=value (letters, digits, . _ @ + -):
+# a quoted or escaped value (user.name="a b", a\ b, a\;) could hide the subcommand or a later -c.
 # shellcheck disable=SC2016
-c_keys=$(perl -ne '
+c_keys=$(RAW=$raw perl -ne '
   while (/(?:^|[\s;&|({`])(?:[^\s;&|]*\/)?git(?=\s|$)/g) {
-    my ($rest) = substr($_, pos) =~ /^([^;&|)]*)/;
+    my $at = pos;
+    my ($rest) = substr($_, $at) =~ /^([^;&|)]*)/;
     my @w = split " ", $rest;
     for (my $j = 0; $j < @w; $j++) {
       my $a = $w[$j];
       if ($a =~ /^(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)$/) { $j++; next; }
-      if ($a eq "-c") { my $v = $w[++$j]; if (defined $v) { my ($k) = $v =~ /^([^=]*)/; print "$k\n"; } else { print "!\n"; } next; }
-      if ($a =~ /^--config-env/) { print "!\n"; next; }
+      if ($a eq "-c" || $a =~ /^--config-env/) {
+        my @all = split " ", substr($_, $at);
+        for (my $k = 0; $k < @all; $k++) {
+          if ($all[$k] eq "-c") { my $v = $all[++$k]; if (defined $v) { my ($key) = $v =~ /^([^=]*)/; print "$key\n"; } else { print "!\n"; } }
+          print "!\n" if $all[$k] =~ /^--config-env/;
+        }
+        while ($ENV{RAW} =~ /(?:^|[\s;&|(`\x27"])-c(?=[\s\x27"\\]|$)[ \t]*(\S*)/g) {
+          print "!\n" unless $1 =~ /^[A-Za-z][A-Za-z0-9._-]*=[A-Za-z0-9._@+-]*$/;
+        }
+        exit;
+      }
       next if $a =~ /^-/;
       last;
     }
@@ -466,7 +505,7 @@ c_keys=$(perl -ne '
 while IFS= read -r k; do
   [ -n "$k" ] || continue
   if [ "$k" = '!' ] || ! allowed_key "$(tr '[:upper:]' '[:lower:]' <<<"$k")"; then
-    deny "Don't pass -c or --config-env to git, except -c with a key sessions may write (user.name, user.email and the others check 9 lists): the rest set config keys for the command, some of which run code. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention in a command that runs it counts too: reword it, or commit from a file with git commit -F <file>."
+    deny "Don't pass -c or --config-env to git, except -c with a plain key=value (no quotes, backslashes or spaces) for a key sessions may write (user.name, user.email and the others check 9 lists): the rest set config keys for the command, some of which run code. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention in a command that runs it counts too: reword it, or commit from a file with git commit -F <file>."
   fi
 done <<<"$c_keys"
 
@@ -488,7 +527,7 @@ while IFS= read -r seg; do
   j=$((j + 1))
   while [ "$j" -lt "${#w[@]}" ] && [ "${w[$j]}" != config ]; do
     case "${w[$j]}" in
-      -C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path) j=$((j + 2)) ;;
+      -C|-c|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path) j=$((j + 2)) ;;
       *) j=$((j + 1)) ;;
     esac
   done
