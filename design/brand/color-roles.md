@@ -1,6 +1,6 @@
 # Colour roles: the cooling palette
 
-_Status: proposed, 2026-12-11. These come from the icon's cooling gradient (ember → bronze → grey → steel). Add them to `design/tokens/color.tokens.json` following that file's existing light/dark structure; don't hard-code them in views._
+_Status: proposed, 2026-12-11. These come from the icon's cooling gradient (ember → bronze → grey → steel). Add them to `design/tokens/color.tokens.json` following that file's existing light/dark structure; don't hard-code them in views. The ember roles shipped there as `color.accent`, `color.accentFill`, `color.accentText` and `color.onAccent`, with Increase Contrast variants (2026-12-17); their values in that file win over the table below._
 
 ## The idea
 The icon's four layers show cooling over time: the newest layer is hottest. The app can use the same scale as a meaning, not just decoration:

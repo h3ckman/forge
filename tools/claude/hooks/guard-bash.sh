@@ -1,45 +1,89 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# Claude Code PreToolUse hook for Bash (h3ckman/forge#128), each Forge repo's
-# .claude/hooks/guard-bash.sh.
-# Turns seven mistakes that need logic a permission rule can't express into an instant, explained
-# denial. GitHub's rulesets and the settings fragment's deny rules hold the rest; the guide's
-# "Where each guard lives" maps them (docs/guides/claude-config.md).
+# guard-bash: Claude Code's PreToolUse hook for Bash, one copy for every folder on this Mac (D-65,
+# h3ckman/forge#217). It's registered once, in user settings or, with install.sh --managed, in
+# managed settings, with "onFailure": "block". It turns mistakes that need logic a permission
+# rule can't express into an instant, explained denial. GitHub's rulesets and the settings' deny
+# rules hold the rest; forge's guide maps them (docs/guides/claude-config.md, "Where each guard
+# lives").
+# Generic checks, in every folder (eight):
 #   1. Starting a build with under 20 GB free.
-#   2. gh pr merge --admin, which skips CI, on a PR that changes more than docs (h3ckman repos).
-#   3. A GIT_* variable set for a command: it sets config keys or programs git runs.
-#   4. git --config-env, or git -c with a key check 5 doesn't allow.
-#   5. git config writes to any key but a short list.
-#   6. A forced git worktree remove that would lose commits no remote has.
-#   7. Pushes the asks can't see: a force push in a short-option cluster (-uf), and a remote
-#      branch delete written as :<branch> or -d, which shared feat/ branches can't take.
+#   2. A GIT_* variable set for a command: it sets config keys or programs git runs.
+#   3. git --config-env, or git -c with a key check 4 doesn't allow.
+#   4. git config writes to any key but a short list.
+#   5. A forced git worktree remove that would lose commits no remote has.
+#   6. Pushes the asks can't see: a force push in a short-option cluster (-uf), and a remote
+#      branch delete written as :<branch> or -d.
+#   7. The crossing: a git switch, checkout, merge, rebase or reset run inside the sandbox whose
+#      target changes a file the sandbox won't write: Claude Code's .claude/agents, hooks,
+#      skills and settings*.json, and the settings' denyWrite paths (crossing_re below). Git
+#      would stop halfway; with the sandbox off it runs.
+#   8. Uncommitted work: git reset --hard, checkout [<ref>] -- <path>, checkout -f,
+#      switch -f/--discard-changes, restore, or stash drop/clear when they'd discard changes
+#      no commit holds.
+# Forge checks, for h3ckman repos (one):
+#   9. gh pr merge --admin, which skips CI, on a PR that changes more than docs. Keyed on the
+#      PR's repo: --repo/-R, GH_REPO or a PR URL, else the folder's origin.
 # Each check reads the line's simple commands by their leading words: the line is split at
 # ; & | ( ) ` and newlines outside quotes, heredoc bodies are skipped and quotes dropped, so
-# text inside a quoted argument or a heredoc never starts a command. The body of sh -c, bash -c
-# and the like, and eval's words, are split and checked the same way.
+# text inside a quoted argument or a heredoc never starts a command (h3ckman/forge#206). The
+# body of sh -c, bash -c and the like, and eval's words, are split and checked the same way.
+# It fails closed: bad input, a missing jq and any internal error exit 2, which refuses the
+# command, with the reason on stderr. A denial is JSON on stdout and exit 0.
+# It runs nothing a repo supplies: its own git calls turn off core.fsmonitor and take no locks.
+# Input: Claude Code sends tool_input.dangerouslyDisableSandbox: true when a call runs outside
+# the sandbox, and leaves it out otherwise (captured from 2.1.351's PreToolUse input on
+# 2026-12-17; the hooks page lists only command, description, timeout and run_in_background).
 # Tests: tools/claude/test.sh. GUARD_BASH_GH replaces gh there, and GUARD_BASH_GH_TIMEOUT
 # (seconds, default 10) limits it.
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
+# Exit 2 refuses the command; any other unplanned exit (an unbound variable, say) becomes one.
+broken() {
+  echo "guard-bash: $1, so the command is refused (the guard fails closed). Tell the user; the guard's tests are forge's tools/claude/test.sh." >&2
+  exit 2
+}
+# shellcheck disable=SC2329  # run by the trap below
+on_exit() {
+  local rc=$?
+  [ "$rc" = 0 ] || [ "$rc" = 2 ] || { trap - EXIT; broken "internal error (exit $rc)"; }
+}
+trap on_exit EXIT
+
 MIN_FREE_GB=20
-input=$(cat)
-cmd=$(jq -r '.tool_input.command // empty' <<<"$input" 2>/dev/null) || exit 0
-cwd=$(jq -r '.cwd // empty' <<<"$input" 2>/dev/null)
+command -v jq >/dev/null 2>&1 || broken "jq is missing (brew install jq)"
+command -v perl >/dev/null 2>&1 || broken "perl is missing"
+# The guard reads lines through pipes and process substitution, never here-strings: bash 3.2
+# writes a here-string to a temp file, and where it can't (a full disk, a folder it can't
+# write) a loop would read nothing and let the command through. This probe proves that works.
+probe=''
+IFS= read -r probe < <(printf 'ok\n') 2>/dev/null
+[ "$probe" = ok ] || broken "it can't read its own lines (process substitution failed)"
+input=$(cat) || broken "couldn't read its input"
+fields=$(printf '%s' "$input" | jq -er '(.tool_input.command | if type == "string" then . else error("no command") end) as $c
+  | @sh "cmd=\($c) cwd=\(.cwd // "" | tostring) sandbox_off=\(.tool_input.dangerouslyDisableSandbox == true)"' 2>/dev/null) \
+  || broken "its input isn't a Bash call it can read (no tool_input.command)"
+cmd='' cwd='' sandbox_off=''
+eval "$fields"
 [ -z "$cmd" ] && exit 0
 if [ -n "$cwd" ]; then cd "$cwd" 2>/dev/null || true; fi
 
 deny() {
-  jq -nc --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
+  jq -nc --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}' \
+    || broken "couldn't write its decision"
   exit 0
 }
 # gh with a time limit: a slow GitHub mustn't let the hook time out and the command through.
 gh_run() {
   perl -e 'alarm shift; exec @ARGV or exit 127' "${GUARD_BASH_GH_TIMEOUT:-10}" "${GUARD_BASH_GH:-gh}" "$@" 2>/dev/null
 }
+# git for the guard's own reads, in the folder the command runs in.
+gitq() { git --no-optional-locks -c core.fsmonitor=false -C "$base_dir" "$@" 2>/dev/null; }
+h3ckman_origin() { gitq remote get-url origin | grep -qiE 'github\.com[:/]h3ckman/'; }
 allowed_key() {  # $1 = a git config key; the keys a session may set
   local k
-  k=$(tr '[:upper:]' '[:lower:]' <<<"$1")
+  k=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
   [[ "$k" =~ ^(user\.(name|email)|pull\.(rebase|ff)|push\.(default|autosetupremote)|init\.defaultbranch|core\.autocrlf|fetch\.prune)$ ]] \
     || [[ "$k" =~ ^branch\.[A-Za-z0-9._/-]+\.(remote|merge)$ ]]
 }
@@ -66,17 +110,26 @@ split_cmd() {
     print $o;'
 }
 
-moved=0
+# moved: a cd came earlier on the line. here_dir follows a cd to a folder it names; lost_dir
+# says one went somewhere it can't tell ($X, -).
+moved=0 here_dir=$PWD lost_dir=0
 scan() {  # checks every simple command in $1
   local seg segs
-  segs=$(split_cmd "$1")
-  while IFS= read -r seg; do check_seg "$seg"; done <<<"$segs"
+  segs=$(split_cmd "$1") || broken "couldn't split the command into simple commands"
+  while IFS= read -r seg; do check_seg "$seg"; done < <(printf '%s\n' "$segs")
 }
 
+# The words of the simple command being checked, and for git: the folder it runs in, its
+# subcommand and the words after it.
+w=() name='' base_dir='' named_dir=0 sub='' args=()
+
 check_seg() {
-  local w k wrapped name i a pr repo files code base_dir named_dir j d kv sub args mode keys
-  local force path refused p wt unpushed kept sha heads left free_kb
-  read -ra w <<<"$1"
+  local k wrapped i a j d kv
+  # Words split at blanks with globbing off: no I/O, so this can't fail open.
+  set -f
+  # shellcheck disable=SC2206
+  w=($1)
+  set +f
   # Leading assignments and wrappers (env -u X, command, time, nice -n 5, timeout 5...) aren't the command.
   k=0
   wrapped=0
@@ -91,11 +144,17 @@ check_seg() {
     esac
     k=$((k + 1))
   done
+  [ "$k" -lt "${#w[@]}" ] || return 0
   w=("${w[@]:$k}")
-  [ "${#w[@]}" -gt 0 ] || return 0
   name=${w[0]##*/}
   case "$name" in
-    cd|pushd) moved=1 ;;
+    cd|pushd)
+      moved=1
+      d=${w[1]:-$HOME}
+      case "$d" in
+        -*|*'$'*|*'`'*) lost_dir=1 ;;
+        *) d=${d/#\~/$HOME}; [[ "$d" == /* ]] || d=$here_dir/$d; here_dir=$d ;;
+      esac ;;
     eval) scan "${w[*]:1}"; return 0 ;;
     bash|sh|zsh|dash|ksh)
       for ((i = 1; i < ${#w[@]}; i++)); do
@@ -108,51 +167,12 @@ check_seg() {
       done ;;
   esac
 
-  # 1. Low disk: refuse to start a build that will fill it.
-  if [[ "$name" == xcodebuild || "${w[*]:0:2}" =~ ^swift\ (build|test)$ || "${w[*]:0:2}" =~ ^cargo\ (build|test|clippy|run|bench|nextest)$ || "${w[0]}" =~ (^|/)scripts/check\.sh$ ]]; then
-    free_kb=$(df -k . 2>/dev/null | awk 'NR==2 {print $4}')
-    if [ -n "$free_kb" ] && [ "$free_kb" -lt $((MIN_FREE_GB * 1024 * 1024)) ]; then
-      deny "Only $((free_kb / 1024 / 1024)) GB free on this disk (minimum $MIN_FREE_GB GB for builds). Don't start the build and don't delete anything yourself. Tell the user the disk is nearly full; the fix is archiving merged worktrees along with their DerivedData and Rust target folders."
-    fi
-  fi
-
-  # 2. --admin skips the required checks, so it's only for a docs-only squash merge: every changed
-  #    file is a .md file or under docs/. The PR is the number right after merge (gh pr -R x
-  #    merge <N> too), and --admin=<anything> counts as --admin.
-  if [ "$name" = gh ] && [ "${w[1]:-}" = pr ] && [[ " ${w[*]} " =~ \ --admin(=[^ ]*)?\  ]]; then
-    pr=
-    repo=
-    merge=0
-    for ((i = 2; i < ${#w[@]}; i++)); do
-      case "${w[$i]}" in
-        -R|--repo) repo=${w[$((i + 1))]:-}; i=$((i + 1)) ;;
-        --repo=*) repo=${w[$i]#--repo=} ;;
-        -R?*) repo=${w[$i]#-R} ;;
-        merge) [ "$merge" = 1 ] || { merge=1; pr=${w[$((i + 1))]:-}; } ;;
-        -*) ;;
-        *) [ "$merge" = 1 ] || return 0 ;;
-      esac
-    done
-    [ "$merge" = 1 ] || return 0
-    [ -n "$repo" ] || repo=$(sed -nE 's/(^|.*[[:space:];&|(])GH_REPO=([^[:space:];&|)]+).*/\2/p' <<<"$cmd" | tail -1)
-    if [ -n "$repo" ]; then
-      [[ "$repo" =~ (^|/)h3ckman/ ]] || return 0
-    elif [ "$moved" = 1 ]; then
-      deny "An --admin merge after a cd must name its repo: gh pr merge <N> --repo <owner/repo> --admin --squash. The hook reads the PR's changed files from that repo, not from the folder it runs in."
-    else
-      git remote get-url origin 2>/dev/null | grep -qE 'github\.com[:/]h3ckman/' || return 0
-    fi
-    [[ "$pr" =~ ^[0-9]+$ ]] || deny "An --admin merge must name the PR number right after gh pr merge: gh pr merge <N> --admin --squash. The hook looks that PR up on GitHub."
-    [[ " ${w[*]} " =~ \ (--squash|-s)\  ]] || deny "An --admin merge is a squash merge: gh pr merge <N> --admin --squash."
-    files=$(gh_run pr view "$pr" ${repo:+-R "$repo"} --json files --jq '.files[].path')
-    [ -n "$files" ] || deny "Couldn't read the PR's changed files in time to check that it's docs-only (gh pr view $pr --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
-    code=$(grep -vE '\.md$|(^|/)docs/' <<<"$files" | head -3 | tr '\n' ' ')
-    [ -z "$code" ] || deny "--admin skips CI, so it's only for docs-only PRs (.md files and anything under docs/). This PR also changes ${code% }. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
-  fi
-
+  check_build
+  [ "$name" = gh ] && check_admin
   [ "$name" = git ] || return 0
-  # git's own options before the subcommand: -C <dir>, and check 4's -c and --config-env.
-  base_dir=$PWD
+
+  # git's own options before the subcommand: -C <dir>, and check 3's -c and --config-env.
+  base_dir=$here_dir
   named_dir=0
   j=1
   while [ "$j" -lt "${#w[@]}" ] && [[ "${w[$j]}" == -* ]]; do
@@ -167,74 +187,339 @@ check_seg() {
     esac
   done
   sub=${w[$j]:-}
-  args=("${w[@]:$((j + 1))}")
+  args=()
+  [ $((j + 1)) -ge "${#w[@]}" ] || args=("${w[@]:$((j + 1))}")
 
-  # 5. git config writes, in any scope, to any key but the short list; --edit and options it
-  #    doesn't know are refused. A key alone, --get, --list and the like are reads.
-  if [ "$sub" = config ]; then
-    mode=
-    keys=()
-    for ((i = 0; i < ${#args[@]}; i++)); do
-      case "${args[$i]}" in
-        --global|--system|--local|--worktree|--includes|--no-includes|--show-origin|--show-scope|--name-only|-z|--null|--bool|--int|--bool-or-int|--path|--expiry-date|--fixed-value|--*=*) ;;
-        --file|-f|--blob|--type|-t|--default|--comment) i=$((i + 1)) ;;
-        --get|--get-all|--get-regexp|--get-urlmatch|--get-color|--get-colorbool|-l|--list|get|list) [ -n "$mode" ] || mode="read" ;;
-        --add|--replace-all|--unset|--unset-all|set|unset) [ -n "$mode" ] || mode="write" ;;
-        -*|edit|rename-section|remove-section) [ "$mode" = read ] || deny "$config_refused" ;;
-        *) keys+=("${args[$i]}") ;;
-      esac
-    done
-    [ "$mode" = read ] && return 0
-    [ "${#keys[@]}" -gt 0 ] || deny "$config_refused"
-    [ -z "$mode" ] && [ "${#keys[@]}" -eq 1 ] && return 0
-    allowed_key "${keys[0]}" || deny "$config_refused"
-  fi
+  case "$sub" in
+    config) check_config ;;
+    worktree) check_worktree_remove ;;
+    push) check_push ;;
+    switch|checkout|merge|rebase|reset|restore|stash) check_tree ;;
+  esac
+}
 
-  # 6. A forced git worktree remove (--force or -f) that would lose commits no remote has. A
-  #    commit counts as kept when it's the head of a merged PR or under one.
-  if [ "$sub" = worktree ] && [ "${args[0]:-}" = remove ]; then
-    force=0
-    path=
-    for a in "${args[@]:1}"; do
-      case "$a" in --f*|-f*) force=1 ;; -*) ;; *) [ -n "$path" ] || path=$a ;; esac
-    done
-    [ "$force" = 1 ] || return 0
-    refused="This forced git worktree remove would lose work, so it's refused (guard-bash check 6)."
-    [ -n "$path" ] || deny "$refused It names no worktree."
-    p=${path/#\~/$HOME}
-    if [[ "$p" != /* ]]; then
-      [ "$moved" = 1 ] && [ "$named_dir" = 0 ] && deny "$refused After a cd, name the worktree by its full path."
-      p=$base_dir/$p
+# ---- Generic checks ----
+
+# 1. Low disk: refuse to start a build that will fill it.
+check_build() {
+  local free_kb
+  if [[ "$name" == xcodebuild || "${w[*]:0:2}" =~ ^swift\ (build|test)$ || "${w[*]:0:2}" =~ ^cargo\ (build|test|clippy|run|bench|nextest)$ || "${w[0]}" =~ (^|/)scripts/check\.sh$ ]]; then
+    free_kb=$(df -k . 2>/dev/null | awk 'NR==2 {print $4}')
+    if [ -n "$free_kb" ] && [ "$free_kb" -lt $((MIN_FREE_GB * 1024 * 1024)) ]; then
+      deny "Only $((free_kb / 1024 / 1024)) GB free on this disk (minimum $MIN_FREE_GB GB for builds). Don't start the build and don't delete anything yourself. Tell the user the disk is nearly full; the fix is archiving merged worktrees along with their DerivedData and Rust target folders."
     fi
-    wt=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null)
-    # Or a worktree named by the end of its path, as git allows.
-    [ -n "$wt" ] || wt=$(git -C "$base_dir" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' | grep -E "(^|/)${path//./\\.}\$" | head -1)
-    [ -n "$wt" ] && [ -d "$wt" ] || deny "$refused Couldn't find the worktree '$path' to check it for unpushed commits."
-    unpushed=$(git -C "$wt" log --format=%H HEAD --not --remotes 2>/dev/null) || deny "$refused Couldn't read its commits."
-    [ -n "$unpushed" ] || return 0
-    # One gh call, the heads of the last 200 merged PRs, keeps the hook inside its 20 s.
-    heads=$(cd "$wt" && gh_run pr list --state merged --limit 200 --json headRefOid --jq '.[].headRefOid') \
-      || deny "$refused Couldn't ask GitHub in time whether its commits on no remote are merged PRs. Push them, or get your parent's call."
-    kept=()
-    for sha in $unpushed; do
-      grep -qx "$sha" <<<"$heads" && kept+=("^$sha")
-    done
-    left=$(git -C "$wt" log --format='%h %s' HEAD ${kept[@]+"${kept[@]}"} --not --remotes 2>/dev/null | head -5 | tr '\n' ';')
-    [ -z "$left" ] || deny "$refused These commits are on no remote and in no merged PR: ${left%;}. Push them (git push origin HEAD:refs/heads/<branch>), or get your parent's call."
   fi
+}
 
-  # 7. Pushes the asks can't see. Plain -f, --force, +<ref> and --delete stay asks, so Alex can
-  #    approve one; --force-with-lease and --force-if-includes pass.
-  if [ "$sub" = push ]; then
-    for a in ${args[@]+"${args[@]}"}; do
-      if [[ "$a" =~ ^-[A-Za-z]*f[A-Za-z]*$ && "$a" != -f ]]; then
-        deny "Write a force push as --force (or -f) on its own, not in a cluster like -uf, so Alex can approve it: the ask on force pushes can't see a cluster. Better still, push a new commit, or use --force-with-lease on your own branch."
-      fi
-      if [[ "$a" =~ ^\+?: || "$a" =~ ^-[A-Za-z]*d[A-Za-z]*$ || ( "$a" == --d* && "$a" != --delete && "$a" != --dry-run ) ]]; then
-        deny "Delete a remote branch with git push <remote> --delete <branch>, which asks Alex: the ask can't see a :<branch> refspec or -d."
-      fi
-    done
+# 4. git config writes, in any scope, to any key but the short list; --edit and options it
+#    doesn't know are refused. A key alone, --get, --list and the like are reads.
+check_config() {
+  local mode='' keys=() i
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    case "${args[$i]}" in
+      --global|--system|--local|--worktree|--includes|--no-includes|--show-origin|--show-scope|--name-only|-z|--null|--bool|--int|--bool-or-int|--path|--expiry-date|--fixed-value|--*=*) ;;
+      --file|-f|--blob|--type|-t|--default|--comment) i=$((i + 1)) ;;
+      --get|--get-all|--get-regexp|--get-urlmatch|--get-color|--get-colorbool|-l|--list|get|list) [ -n "$mode" ] || mode="read" ;;
+      --add|--replace-all|--unset|--unset-all|set|unset) [ -n "$mode" ] || mode="write" ;;
+      -*|edit|rename-section|remove-section) [ "$mode" = read ] || deny "$config_refused" ;;
+      *) keys+=("${args[$i]}") ;;
+    esac
+  done
+  [ "$mode" = read ] && return 0
+  [ "${#keys[@]}" -gt 0 ] || deny "$config_refused"
+  [ -z "$mode" ] && [ "${#keys[@]}" -eq 1 ] && return 0
+  allowed_key "${keys[0]}" || deny "$config_refused"
+}
+
+# 5. A forced git worktree remove (--force or -f) that would lose commits no remote has. A
+#    commit counts as kept when it's the head of a merged PR or under one.
+check_worktree_remove() {
+  local force=0 path='' a refused p wt unpushed heads kept=() sha left
+  [ "${args[0]:-}" = remove ] || return 0
+  for a in "${args[@]:1}"; do
+    case "$a" in --f*|-f*) force=1 ;; -*) ;; *) [ -n "$path" ] || path=$a ;; esac
+  done
+  [ "$force" = 1 ] || return 0
+  refused="This forced git worktree remove would lose work, so it's refused (guard-bash check 5)."
+  [ -n "$path" ] || deny "$refused It names no worktree."
+  p=${path/#\~/$HOME}
+  if [[ "$p" != /* ]]; then
+    [ "$moved" = 1 ] && [ "$named_dir" = 0 ] && deny "$refused After a cd, name the worktree by its full path."
+    p=$base_dir/$p
   fi
+  wt=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null)
+  # Or a worktree named by the end of its path, as git allows.
+  [ -n "$wt" ] || wt=$(gitq worktree list --porcelain | sed -n 's/^worktree //p' | grep -E "(^|/)${path//./\\.}\$" | head -1)
+  [ -n "$wt" ] && [ -d "$wt" ] || deny "$refused Couldn't find the worktree '$path' to check it for unpushed commits."
+  unpushed=$(git -C "$wt" log --format=%H HEAD --not --remotes 2>/dev/null) || deny "$refused Couldn't read its commits."
+  [ -n "$unpushed" ] || return 0
+  # One gh call, the heads of the last 200 merged PRs, keeps the hook inside its 20 s.
+  heads=$(cd "$wt" && gh_run pr list --state merged --limit 200 --json headRefOid --jq '.[].headRefOid') \
+    || deny "$refused Couldn't ask GitHub in time whether its commits on no remote are merged PRs. Push them, or get your parent's call."
+  for sha in $unpushed; do
+    printf '%s\n' "$heads" | grep -qx "$sha" && kept+=("^$sha")
+  done
+  left=$(git -C "$wt" log --format='%h %s' HEAD ${kept[@]+"${kept[@]}"} --not --remotes 2>/dev/null | head -5 | tr '\n' ';')
+  [ -z "$left" ] || deny "$refused These commits are on no remote and in no merged PR: ${left%;}. Push them (git push origin HEAD:refs/heads/<branch>), or get your parent's call."
+}
+
+# 6. Pushes the asks can't see. Plain -f, --force, +<ref> and --delete stay asks, so Alex can
+#    approve one; --force-with-lease and --force-if-includes pass.
+check_push() {
+  local a
+  for a in ${args[@]+"${args[@]}"}; do
+    if [[ "$a" =~ ^-[A-Za-z]*f[A-Za-z]*$ && "$a" != -f ]]; then
+      deny "Write a force push as --force (or -f) on its own, not in a cluster like -uf, so Alex can approve it: the ask on force pushes can't see a cluster. Better still, push a new commit, or use --force-with-lease on your own branch."
+    fi
+    if [[ "$a" =~ ^\+?: || "$a" =~ ^-[A-Za-z]*d[A-Za-z]*$ || ( "$a" == --d* && "$a" != --delete && "$a" != --dry-run ) ]]; then
+      deny "Delete a remote branch with git push <remote> --delete <branch>, which asks Alex: the ask can't see a :<branch> refspec or -d."
+    fi
+  done
+}
+
+# Checks 7 and 8 read the command's target. split_args sorts the words after the
+# subcommand into options (an option's value joined to it with =), words before -- and words
+# after it; $1 is a regex of the options that take the next word as their value.
+opts=() pos=() after=() dashdash=0
+split_args() {
+  local i a
+  opts=() pos=() after=() dashdash=0
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    a=${args[$i]}
+    if [ "$dashdash" = 1 ]; then after+=("$a"); continue; fi
+    case "$a" in
+      --) dashdash=1 ;;
+      -) pos+=("$a") ;;
+      -*) if [[ "$a" =~ ^($1)$ ]]; then i=$((i + 1)); opts+=("$a=${args[$i]:-}"); else opts+=("$a"); fi ;;
+      *) pos+=("$a") ;;
+    esac
+  done
+}
+has_opt() { local o; for o in ${opts[@]+"${opts[@]}"}; do [[ "$o" =~ ^($1)(=.*)?$ ]] && return 0; done; return 1; }
+opt_val() { local o; for o in ${opts[@]+"${opts[@]}"}; do [[ "$o" =~ ^($1)=(.*)$ ]] && { echo "${BASH_REMATCH[2]}"; return 0; }; done; return 1; }
+EMPTY_TREE=4b825dc642cb6eb9a060e54bf8d69288fbee4904
+# The commit a word names, as git switch would read it: a commit, - for the last branch, or a
+# branch on exactly one remote.
+commit_of() {
+  local r=$1 c
+  [ "$r" = - ] && r='@{-1}'
+  c=$(gitq rev-parse -q --verify "$r^{commit}") && { echo "$c"; return 0; }
+  c=$(gitq for-each-ref --format='%(objectname)' "refs/remotes/*/$r")
+  [ -n "$c" ] && [[ "$c" != *$'\n'* ]] && echo "$c"
+}
+head_or_empty() { gitq rev-parse -q --verify 'HEAD^{commit}' || echo "$EMPTY_TREE"; }
+
+# The files the sandbox won't let git write in this repo, keyed as the sandbox applies them:
+# - every repo: Claude Code's own protected paths, .claude/agents, hooks, skills, settings*.json;
+# - a repo anywhere under ~/Development: the fragment's ~/Development/**/ denyWrite entries,
+#   .githooks/, scripts/check.sh, scripts/check.repo.sh and scripts/docs-check/ (the kit's
+#   pinned docs check, D-66), at any depth;
+# - a main checkout, ~/Development/<repo>: its ~/Development/*/ entries, .mcp.json,
+#   tools/github/ and tools/claude/hooks/ (.claude/hooks and settings are already above);
+# The source is forge's tools/claude/settings-fragment.json, sandbox.filesystem.denyWrite; a
+# test.sh case fails when it gains a repo path this list misses. .git/config isn't tracked, so
+# no target's diff can change it; --no-track keeps a switch from writing it.
+crossing_re() {
+  local top re='^\.claude/(agents|hooks|skills)/|^\.claude/settings[^/]*\.json$'
+  top=$(gitq rev-parse --show-toplevel)
+  case "$top/" in
+    "$HOME/Development/"*)
+      re="$re|(^|/)\.githooks/|(^|/)scripts/check(\.repo)?\.sh$|(^|/)scripts/docs-check/"
+      [ "${top%/*}" = "$HOME/Development" ] && re="$re|^\.mcp\.json$|^tools/github/|^tools/claude/hooks/" ;;
+  esac
+  echo "$re"
+}
+# add_crossing <commit>... [-- <path>...] adds the protected files that differ between two
+# commits, or between one and the working tree (none: the index), to $crossing.
+crossing=
+add_crossing() {
+  local names re refs=()
+  # After a cd it can't follow, it can't prove a crossing, so it adds nothing.
+  [ "$lost_dir" = 1 ] && [ "$named_dir" = 0 ] && return 0
+  while [ "$#" -gt 0 ] && [ "$1" != -- ]; do refs+=("$1"); shift; done
+  [ "$#" -gt 0 ] && shift
+  [ "$#" -gt 0 ] || set -- ':(top).claude' ':(top,glob)**/scripts/**' ':(top,glob)**/.githooks/**' ':(top).mcp.json' ':(top)tools'
+  re=$(crossing_re)
+  names=$(gitq diff --no-ext-diff --no-relative --name-only ${refs[@]+"${refs[@]}"} -- "$@") || return 0
+  crossing+=$(printf '%s\n' "$names" | grep -E "$re")$'\n'
+}
+
+# Tracked files with changes no commit holds: --unstaged for changes the index doesn't hold either.
+# Check 8 calls lost_here first: after a cd it can't follow, it refuses rather than guess.
+lost_here() {
+  [ "$lost_dir" = 1 ] && [ "$named_dir" = 0 ] || return 0
+  deny "After a cd to a folder the guard can't read (a variable, cd -), name the repo instead: git -C <folder> $sub ... (guard-bash check 8 reads that repo's uncommitted changes)."
+}
+dirty() {
+  if [ "${1:-}" = --unstaged ]; then shift; gitq diff --no-ext-diff --name-only -- "$@"
+  else gitq status --porcelain --untracked-files=no -- "$@" | cut -c4-; fi
+}
+keep_work="Commit them, or git stash push -m <tag> first, or ask your parent."
+
+# Does the working tree already hold stash entry $1's changes (applied, and maybe committed since)?
+stash_applied() {
+  local s=$1 top f files specs=()
+  top=$(gitq rev-parse --show-toplevel) || return 1
+  files=$(gitq diff --no-ext-diff --name-only "$s^1" "$s") || return 1
+  while IFS= read -r f; do [ -n "$f" ] && specs+=(":(top,literal)$f"); done < <(printf '%s\n' "$files")
+  if [ "${#specs[@]}" -gt 0 ]; then gitq diff --no-ext-diff --quiet "$s" -- "${specs[@]}" || return 1; fi
+  # Untracked files saved with -u sit in a third parent; compare them file by file.
+  gitq rev-parse -q --verify "$s^3" >/dev/null || return 0
+  files=$(gitq ls-tree -r --name-only "$s^3") || return 1
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    [ -f "$top/$f" ] && [ "$(gitq hash-object -- "$top/$f")" = "$(gitq rev-parse "$s^3:$f")" ] || return 1
+  done < <(printf '%s\n' "$files")
+}
+
+# 7 and 8: what a switch, checkout, merge, rebase, reset, restore or stash would overwrite.
+check_tree() {
+  local t c paths lost entries e n head base refs
+  crossing=
+  lost=
+  case "$sub" in
+    switch)
+      split_args '-c|-C|--create|--force-create|--orphan'
+      # --discard-changes (-f) throws away uncommitted changes.
+      if has_opt '-f|--force|--discard-changes'; then lost_here; lost=$(dirty); fi
+      if has_opt '--orphan'; then add_crossing "$(head_or_empty)" "$EMPTY_TREE"
+      elif [ "${#pos[@]}" -gt 0 ]; then t=$(commit_of "${pos[0]}") && [ -n "$t" ] && add_crossing "$(head_or_empty)" "$t"
+      fi ;;
+    checkout)
+      split_args '-b|-B|--orphan|--conflict|--pathspec-from-file'
+      t=
+      paths=()
+      if [ "$dashdash" = 1 ]; then
+        [ "${#pos[@]}" -gt 0 ] && t=${pos[0]}
+        paths=(${after[@]+"${after[@]}"})
+      elif [ "${#pos[@]}" -gt 0 ] && [ -n "$(commit_of "${pos[0]}")" ]; then
+        t=${pos[0]}
+        paths=("${pos[@]:1}")
+      elif [ "$lost_dir" = 1 ] && [ "$named_dir" = 0 ] && [ "${#pos[@]}" -eq 1 ]; then
+        # After a cd it can't follow, one word is read as a branch: it can't tell, and a
+        # branch switch keeps uncommitted changes.
+        t=${pos[0]}
+      else
+        paths=(${pos[@]+"${pos[@]}"})
+      fi
+      has_opt '--pathspec-from-file' && paths=(.)
+      if [ "${#paths[@]}" -gt 0 ]; then
+        # Paths from the index (no ref) lose unstaged changes; from a ref, any.
+        lost_here
+        if [ -n "$t" ]; then
+          lost=$(dirty "${paths[@]}")
+          c=$(commit_of "$t") && [ -n "$c" ] && add_crossing "$c" -- "${paths[@]}"
+        else
+          lost=$(dirty --unstaged "${paths[@]}")
+          add_crossing -- "${paths[@]}"
+        fi
+      else
+        # -f throws away uncommitted changes, with or without a branch.
+        if has_opt '-f|--force'; then lost_here; lost=$(dirty); fi
+        if has_opt '--orphan'; then add_crossing "$(head_or_empty)" "$EMPTY_TREE"
+        elif [ -n "$t" ]; then c=$(commit_of "$t") && [ -n "$c" ] && add_crossing "$(head_or_empty)" "$c"
+        fi
+      fi ;;
+    restore)
+      split_args '-s|--source|--conflict|--pathspec-from-file'
+      paths=(${pos[@]+"${pos[@]}"} ${after[@]+"${after[@]}"})
+      has_opt '--pathspec-from-file' && paths=(.)
+      # --staged alone writes only the index. From the index, only unstaged changes are lost.
+      if has_opt '--staged|-[A-Za-z]*S[A-Za-z]*' && ! has_opt '--worktree|-[A-Za-z]*W[A-Za-z]*'; then return 0; fi
+      [ "${#paths[@]}" -gt 0 ] || return 0
+      lost_here
+      if has_opt '-s|--source|--staged|-[A-Za-z]*S[A-Za-z]*'; then lost=$(dirty "${paths[@]}"); else lost=$(dirty --unstaged "${paths[@]}"); fi ;;
+    merge)
+      split_args '-m|-F|--file|-s|--strategy|-X|--strategy-option|--into-name'
+      has_opt '--abort|--quit|--continue' && return 0
+      refs=(${pos[@]+"${pos[@]}"})
+      [ "${#refs[@]}" -gt 0 ] || refs=('@{upstream}')
+      head=$(head_or_empty)
+      for t in "${refs[@]}"; do
+        c=$(commit_of "$t") && [ -n "$c" ] || continue
+        base=$(gitq merge-base "$head" "$c") || base=$head
+        add_crossing "$base" "$c"
+      done ;;
+    rebase)
+      split_args '--onto|-s|--strategy|-X|--strategy-option|-x|--exec'
+      has_opt '--continue|--abort|--skip|--quit|--edit-todo|--show-current-patch' && return 0
+      head=$(head_or_empty)
+      # Rebasing checks out its base, then the branch it names, before replaying.
+      if t=$(opt_val '--onto'); then :; elif [ "${#pos[@]}" -gt 0 ]; then t=${pos[0]}; elif has_opt '--root'; then t=$EMPTY_TREE; else t='@{upstream}'; fi
+      if [ "$t" = "$EMPTY_TREE" ]; then add_crossing "$head" "$t"; else c=$(commit_of "$t") && [ -n "$c" ] && add_crossing "$head" "$c"; fi
+      if [ "${#pos[@]}" -gt 1 ]; then c=$(commit_of "${pos[1]}") && [ -n "$c" ] && add_crossing "$head" "$c"; fi ;;
+    reset)
+      split_args '--pathspec-from-file'
+      has_opt '--hard|--merge|--keep' || return 0
+      if has_opt '--hard'; then lost_here; lost=$(dirty); fi
+      t=HEAD
+      [ "${#pos[@]}" -gt 0 ] && t=${pos[0]}
+      c=$(commit_of "$t") && [ -n "$c" ] && add_crossing "$c" ;;
+    stash)
+      case "${args[0]:-}" in drop|clear) lost_here ;; esac
+      case "${args[0]:-}" in
+        drop)
+          e='stash@{0}'
+          for a in "${args[@]:1}"; do case "$a" in -*) ;; *) e=$a ;; esac; done
+          [[ "$e" =~ ^[0-9]+$ ]] && e="stash@{$e}"
+          # A SHA isn't a stash entry, and git refuses it; an entry is checked as it is now.
+          c=$(gitq rev-parse -q --verify "$e") || return 0
+          entries=$c ;;
+        clear) entries=$(gitq stash list --format=%H) ;;
+        *) return 0 ;;
+      esac
+      n=0
+      for e in $entries; do
+        n=$((n + 1))
+        stash_applied "$e" || deny "This git stash ${args[0]} would drop a stash entry ($(gitq log -1 --format='%h %s' "$e")) whose changes the working tree doesn't hold, so it's refused (guard-bash check 8). The stash is shared by every worktree of this repo, so it may be another session's. Apply it first (git stash apply <sha>) and drop only that entry, or ask your parent."
+      done
+      return 0 ;;
+  esac
+  lost=$(printf '%s\n' "$lost" | grep -v '^$' | head -5 | tr '\n' ' ')
+  [ -z "$lost" ] || deny "This git $sub would discard uncommitted changes in ${lost% }, which no commit holds, so it's refused (guard-bash check 8). $keep_work"
+  [ "$sandbox_off" = true ] && return 0
+  crossing=$(printf '%s\n' "$crossing" | grep -v '^$' | sort -u | head -5 | tr '\n' ' ')
+  [ -z "$crossing" ] || deny "This git $sub changes files Claude Code protects inside the sandbox (${crossing% }), so git would stop halfway and leave them at the old content (guard-bash check 7). Re-run the same command with the sandbox off (dangerouslyDisableSandbox: true), or ask Alex."
+}
+
+# ---- Forge checks ----
+
+# 9. --admin skips the required checks, so in an h3ckman repo it's only for a docs-only squash
+#    merge: every changed file is a .md file or under docs/. The PR is the word right after
+#    merge (gh pr -R x merge <N> too), a number or a PR URL, and --admin=<anything> counts.
+check_admin() {
+  local pr='' repo='' merge=0 i files code
+  [ "${w[1]:-}" = pr ] && [[ " ${w[*]} " =~ \ --admin(=[^ ]*)?\  ]] || return 0
+  for ((i = 2; i < ${#w[@]}; i++)); do
+    case "${w[$i]}" in
+      -R|--repo) repo=${w[$((i + 1))]:-}; i=$((i + 1)) ;;
+      --repo=*) repo=${w[$i]#--repo=} ;;
+      -R?*) repo=${w[$i]#-R} ;;
+      merge) [ "$merge" = 1 ] || { merge=1; pr=${w[$((i + 1))]:-}; } ;;
+      -*) ;;
+      *) [ "$merge" = 1 ] || return 0 ;;
+    esac
+  done
+  [ "$merge" = 1 ] || return 0
+  if [[ "$pr" =~ ^https?://[^/]+/([^/]+/[^/]+)/pull/([0-9]+)/?$ ]]; then
+    [ -n "$repo" ] || repo=${BASH_REMATCH[1]}
+    pr=${BASH_REMATCH[2]}
+  fi
+  [ -n "$repo" ] || repo=$(printf '%s\n' "$cmd" | sed -nE 's/(^|.*[[:space:];&|(])GH_REPO=([^[:space:];&|)]+).*/\2/p' | tail -1)
+  if [ -n "$repo" ]; then
+    [[ "$repo" =~ (^|/)[Hh]3[Cc][Kk][Mm][Aa][Nn]/ ]] || return 0
+  elif [ "$moved" = 1 ]; then
+    deny "An --admin merge after a cd must name its repo: gh pr merge <N> --repo <owner/repo> --admin --squash. The hook reads the PR's changed files from that repo, not from the folder it runs in."
+  else
+    base_dir=$PWD
+    h3ckman_origin || return 0
+  fi
+  [[ "$pr" =~ ^[0-9]+$ ]] || deny "An --admin merge must name the PR number right after gh pr merge: gh pr merge <N> --admin --squash. The hook looks that PR up on GitHub."
+  [[ " ${w[*]} " =~ \ (--squash|-s)\  ]] || deny "An --admin merge is a squash merge: gh pr merge <N> --admin --squash."
+  files=$(gh_run pr view "$pr" ${repo:+-R "$repo"} --json files --jq '.files[].path')
+  [ -n "$files" ] || deny "Couldn't read the PR's changed files in time to check that it's docs-only (gh pr view $pr --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
+  code=$(printf '%s\n' "$files" | grep -vE '\.md$|(^|/)docs/' | head -3 | tr '\n' ' ')
+  [ -z "$code" ] || deny "--admin skips CI, so it's only for docs-only PRs (.md files and anything under docs/). This PR also changes ${code% }. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
 }
 
 scan "$cmd"

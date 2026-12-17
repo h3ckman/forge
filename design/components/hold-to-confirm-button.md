@@ -5,7 +5,7 @@ _Status: built in forge-ios `ForgeUI` (`HoldToConfirmButton`, [forge-ios#25](htt
 **Purpose:** acting on something that can't be undone, without a stray tap and without a dialog in the way.
 
 **Anatomy:**
-- **Bar:** a capsule with a symbol and a title, the tint at 15 % behind it. While held, a solid tint fills from the leading edge, and the text under the fill turns `color.onAccent`.
+- **Bar:** a capsule with a symbol and a title, the tint at 15 % behind it. While held, a solid `color.accentFill` fills from the leading edge, and the text under the fill turns `color.onAccent` (white).
 - **Ring:** a symbol with a ring that closes while held, for toolbars.
 
 **Behaviour:**

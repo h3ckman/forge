@@ -30,6 +30,26 @@ git -C "$tmp/repo" worktree add -q -b feat/x "$tmp/wt"
 git init -q "$tmp/other"
 git -C "$tmp/other" remote add origin https://github.com/someone/else.git
 
+failed=0
+pass() { printf 'ok    %s\n' "$1"; }
+fail() { printf 'FAIL  %s\n' "$1"; failed=1; }
+
+# expect <deny|allow> <hook> <folder> <command> [text the reason must contain] [more tool_input, as JSON]
+# A JSON deny, or exit 2 with the reason on stderr, is a refusal; anything else is allow.
+expect() {
+  local want=$1 hook=$2 dir=$3 cmd=$4 reason=${5:-} more=${6:-} out got rc
+  [ -n "$more" ] || more='{}'
+  out=$(jq -nc --arg c "$cmd" --arg d "$dir" --argjson m "$more" '{tool_input: ({command: $c} + $m), cwd: $d}' | "$hook" 2>&1)
+  rc=$?
+  if [ "$rc" = 2 ] || grep -q '"permissionDecision":"deny"' <<<"$out"; then got=deny; else got=allow; fi
+  if [ "$got" = "$want" ] && { [ -z "$reason" ] || grep -qF -- "$reason" <<<"$out"; }; then
+    pass "$want  $cmd"
+  else
+    fail "$want  $cmd (got $got: $out)"
+  fi
+}
+
+# ---- Engineer · Guard's block: guard-bash, its fixtures and every case (h3ckman/forge#217) ----
 # The guard with a threshold no disk meets, to test the low-disk case.
 sed 's/^MIN_FREE_GB=.*/MIN_FREE_GB=1000000/' "$guard" > "$tmp/guard-full-disk.sh"
 chmod +x "$tmp/guard-full-disk.sh"
@@ -61,109 +81,106 @@ EOF
 chmod +x "$tmp/bin/gh"
 export GUARD_BASH_GH="$tmp/bin/gh"
 
-failed=0
-pass() { printf 'ok    %s\n' "$1"; }
-fail() { printf 'FAIL  %s\n' "$1"; failed=1; }
-
-# expect <deny|allow> <hook> <folder> <command> [text the reason must contain]
-expect() {
-  local want=$1 hook=$2 dir=$3 cmd=$4 reason=${5:-} out got
-  out=$(jq -nc --arg c "$cmd" --arg d "$dir" '{tool_input: {command: $c}, cwd: $d}' | "$hook")
-  if grep -q '"permissionDecision":"deny"' <<<"$out"; then got=deny; else got=allow; fi
-  if [ "$got" = "$want" ] && { [ -z "$reason" ] || grep -qF -- "$reason" <<<"$out"; }; then
-    pass "$want  $cmd"
-  else
-    fail "$want  $cmd (got $got: $out)"
-  fi
+# Refused cases are kept for the liveness pass at the end of this block.
+: > "$tmp/refused"
+: > "$tmp/refused-raw"
+expect_guard() {
+  local more=${6:-}
+  [ -n "$more" ] || more='{}'
+  [ "$1" = deny ] && printf '%s\0' "$3" "$4" "$more" >> "$tmp/refused"
+  expect "$@"
 }
 
 echo "== guard-bash: the header"
-said=$(sed -n 's/^# Turns \([a-z]*\) mistakes.*/\1/p' "$guard")
-listed=$(grep -cE '^#   [0-9]+\. ' "$guard")
-case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; *) n=0 ;; esac
-if [ "$n" = "$listed" ]; then pass "guard-bash: the header says $said checks and lists $listed"; else fail "guard-bash: the header says '$said' but lists $listed"; fi
+# Each section's heading says how many checks it lists, as in "Generic checks, in every folder (eight):".
+for section in Generic Forge; do
+  said=$(sed -n "s/^# $section checks.*(\([a-z]*\)):\$/\1/p" "$guard")
+  listed=$(awk -v s="# $section checks" 'index($0, s) == 1 { on = 1; next } on && /^# [A-Za-z]/ { exit } on && /^# +[0-9]+\. / { n++ } END { print n + 0 }' "$guard")
+  case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; *) n=0 ;; esac
+  if [ "$n" -gt 0 ] && [ "$n" = "$listed" ]; then pass "guard-bash: its $section section says ($said) and lists $listed"; else fail "guard-bash: its $section section says '$said' but lists $listed"; fi
+done
 
 echo "== guard-bash: checks that moved to GitHub or the fragment's deny rules no longer fire"
 # Scratch scripts, pushes, merge methods, scripts by path, clone options and force-push clusters
 # (the guide's "Where each guard lives").
-expect allow "$guard" "$tmp/repo" 'bash /tmp/run.sh'
-expect allow "$guard" "$tmp/wt" 'git push'
-expect allow "$guard" "$tmp/repo" 'git push origin HEAD:refs/heads/claude/foo'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 239 --auto --merge'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 239 --rebase'
-expect allow "$guard" "$tmp/repo" 'bash ~/Development/forge/scripts/a.sh'
-expect allow "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
+expect_guard allow "$guard" "$tmp/repo" 'bash /tmp/run.sh'
+expect_guard allow "$guard" "$tmp/wt" 'git push'
+expect_guard allow "$guard" "$tmp/repo" 'git push origin HEAD:refs/heads/claude/foo'
+expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 239 --auto --merge'
+expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 239 --rebase'
+expect_guard allow "$guard" "$tmp/repo" 'bash ~/Development/forge/scripts/a.sh'
+expect_guard allow "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
 # Deleting scratch files passes (friction 3.1); main's hook allowed it too.
-expect allow "$guard" "$tmp/repo" 'rm -f $TMPDIR/install-0d7.sh'
-expect allow "$guard" "$tmp/repo" 'rm /tmp/claude-501/a.sh /tmp/claude-501/b.sh'
+expect_guard allow "$guard" "$tmp/repo" 'rm -f $TMPDIR/install-0d7.sh'
+expect_guard allow "$guard" "$tmp/repo" 'rm /tmp/claude-501/a.sh /tmp/claude-501/b.sh'
 
 echo "== guard-bash: quoted text and heredocs never start a command (forge#202)"
-expect allow "$guard" "$tmp/repo" 'grep -n "git -c core.pager=x" docs/guides/claude-config.md'
-expect allow "$guard" "$tmp/repo" "rg -n 'GIT_PAGER=cat git log|git config core.pager x' tools"
-expect allow "$guard" "$tmp/repo" 'git commit -m "fix it; GIT_PAGER=cat was the cause; git config core.pager x"'
-expect allow "$guard" "$tmp/repo" "sed -i '' '69s/.*/git config writes and git -c x=y/' team-rules.md"
-expect allow "$guard" "$tmp/repo" 'gh pr create --draft --title x --body "Run git -c core.pager=cat log; GIT_PAGER=x git fetch"'
-expect allow "$guard" "$tmp/repo" "$(printf 'cat > cases.txt <<'"'"'EOF'"'"'\ngh pr merge 241 --admin --squash\nGIT_PAGER=cat git -c core.pager=x log\nEOF\ngit status')"
-expect allow "$guard" "$tmp/repo" "$(printf 'cat <<-EOF > notes.md\n\tgit config core.pager x\n\tEOF')"
-expect allow "$guard" "$tmp/repo" '~/Development/forge/tools/github/track.py note forge#199 "git -c x=y; GIT_PAGER=cat"'
+expect_guard allow "$guard" "$tmp/repo" 'grep -n "git -c core.pager=x" docs/guides/claude-config.md'
+expect_guard allow "$guard" "$tmp/repo" "rg -n 'GIT_PAGER=cat git log|git config core.pager x' tools"
+expect_guard allow "$guard" "$tmp/repo" 'git commit -m "fix it; GIT_PAGER=cat was the cause; git config core.pager x"'
+expect_guard allow "$guard" "$tmp/repo" "sed -i '' '69s/.*/git config writes and git -c x=y/' team-rules.md"
+expect_guard allow "$guard" "$tmp/repo" 'gh pr create --draft --title x --body "Run git -c core.pager=cat log; GIT_PAGER=x git fetch"'
+expect_guard allow "$guard" "$tmp/repo" "$(printf 'cat > cases.txt <<'"'"'EOF'"'"'\ngh pr merge 241 --admin --squash\nGIT_PAGER=cat git -c core.pager=x log\nEOF\ngit status')"
+expect_guard allow "$guard" "$tmp/repo" "$(printf 'cat <<-EOF > notes.md\n\tgit config core.pager x\n\tEOF')"
+expect_guard allow "$guard" "$tmp/repo" '~/Development/forge/tools/github/track.py note forge#199 "git -c x=y; GIT_PAGER=cat"'
 # A command after a separator, a newline or a heredoc's end is checked.
-expect deny  "$guard" "$tmp/repo" 'grep -n x f; git -c core.pager=./x log'
-expect deny  "$guard" "$tmp/repo" "$(printf 'echo hi\nGIT_PAGER=cat git log')"
-expect deny  "$guard" "$tmp/repo" "$(printf 'cat > x <<EOF\nhello\nEOF\ngit config core.pager x')"
-expect deny  "$guard" "$tmp/repo" 'git commit -m "a; b" && GIT_PAGER=cat git log'
-expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 241 --squash --body "line one\nline two" --admin')" 'This PR also changes'
+expect_guard deny  "$guard" "$tmp/repo" 'grep -n x f; git -c core.pager=./x log'
+expect_guard deny  "$guard" "$tmp/repo" "$(printf 'echo hi\nGIT_PAGER=cat git log')"
+expect_guard deny  "$guard" "$tmp/repo" "$(printf 'cat > x <<EOF\nhello\nEOF\ngit config core.pager x')"
+expect_guard deny  "$guard" "$tmp/repo" 'git commit -m "a; b" && GIT_PAGER=cat git log'
+expect_guard deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 241 --squash --body "line one\nline two" --admin')" 'This PR also changes'
 
 echo "== guard-bash: builds on a nearly full disk"
-expect deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'xcodebuild -scheme Forge build'
-expect deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'cd rust && cargo test -q'
-expect deny  "$tmp/guard-full-disk.sh" "$tmp/repo" './scripts/check.sh --all'
-expect deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'swift build --package-path x'
-expect allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'cargo fmt'
-expect allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'git status'
-expect allow "$guard" "$tmp/repo" 'xcodebuild -scheme Forge build'
+expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'xcodebuild -scheme Forge build'
+expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'cd rust && cargo test -q'
+expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" './scripts/check.sh --all'
+expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'swift build --package-path x'
+expect_guard allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'cargo fmt'
+expect_guard allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'git status'
+expect_guard allow "$guard" "$tmp/repo" 'xcodebuild -scheme Forge build'
 
 echo "== guard-bash: --admin only for docs-only squash merges"
-expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin --squash' 'This PR also changes tools/claude/check.sh'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 999 --admin --squash' "Couldn't read the PR's changed files"
+expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'
+expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin --squash' 'This PR also changes tools/claude/check.sh'
+expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge 999 --admin --squash' "Couldn't read the PR's changed files"
 start_s=$SECONDS
-GUARD_BASH_GH_TIMEOUT=1 expect deny "$guard" "$tmp/repo" 'gh pr merge 242 --admin --squash' "in time"
+GUARD_BASH_GH_TIMEOUT=1 expect_guard deny "$guard" "$tmp/repo" 'gh pr merge 242 --admin --squash' "in time"
 if [ $((SECONDS - start_s)) -lt 4 ]; then pass "check 2 stops waiting on a slow gh"; else fail "check 2 waited $((SECONDS - start_s)) s for gh"; fi
-expect allow "$guard" "$tmp/other" 'gh pr merge 240 --admin --squash -R h3ckman/forge'
+expect_guard allow "$guard" "$tmp/other" 'gh pr merge 240 --admin --squash -R h3ckman/forge'
 if [ "$(cat "$tmp/bin/gh-args")" = "pr view 240 -R h3ckman/forge --json files --jq .files[].path" ]; then
   pass "check 2 asks gh about the PR and repo the command names"
 else
   fail "check 2 asked gh: $(cat "$tmp/bin/gh-args")"
 fi
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240"' 'right after gh pr merge'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 240 --admin --merge' 'squash merge'
-expect deny  "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes'
-expect deny  "$guard" "$tmp/repo" 'command gh pr merge 241 --admin --squash' 'This PR also changes'
-expect deny  "$guard" "$tmp/repo" '/opt/homebrew/bin/gh  pr   merge 241   --admin --squash' 'This PR also changes'
-expect deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo'
-expect allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge'
-expect allow "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --match-head-commit abc1234'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin=true --squash' 'This PR also changes'
-expect deny  "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 241 --admin --squash' 'This PR also changes'
-expect allow "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 240 --admin -s'
-expect allow "$guard" "$tmp/repo" 'gh pr view 241 --json files --jq .files'
+expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240"' 'right after gh pr merge'
+expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge 240 --admin --merge' 'squash merge'
+expect_guard deny  "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes'
+expect_guard deny  "$guard" "$tmp/repo" 'command gh pr merge 241 --admin --squash' 'This PR also changes'
+expect_guard deny  "$guard" "$tmp/repo" '/opt/homebrew/bin/gh  pr   merge 241   --admin --squash' 'This PR also changes'
+expect_guard deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo'
+expect_guard allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge'
+expect_guard allow "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash'
+expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --match-head-commit abc1234'
+expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin=true --squash' 'This PR also changes'
+expect_guard deny  "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 241 --admin --squash' 'This PR also changes'
+expect_guard allow "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 240 --admin -s'
+expect_guard allow "$guard" "$tmp/repo" 'gh pr view 241 --json files --jq .files'
 
 echo "== guard-bash: pushes the asks can't see (shared feat/ branches)"
 for opt in -uf -fu -vf -fq; do
-  expect deny "$guard" "$tmp/other" "git push $opt origin HEAD:refs/heads/feat/ui-overhaul" 'so Alex can approve it'
+  expect_guard deny "$guard" "$tmp/other" "git push $opt origin HEAD:refs/heads/feat/ui-overhaul" 'so Alex can approve it'
 done
-expect deny  "$guard" "$tmp/other" 'git push origin :feat/ui-overhaul' 'which asks Alex'
-expect deny  "$guard" "$tmp/other" 'git push origin +:refs/heads/feat/old'
-expect deny  "$guard" "$tmp/other" 'git push origin -d feat/old'
-expect deny  "$guard" "$tmp/other" 'git push origin --del feat/old'
-expect deny  "$guard" "$tmp/repo" 'git -C ../forge push -fu origin feat/x'
-expect deny  "$guard" "$tmp/repo" 'git -C ../forge push origin :feat/x'
-expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager push origin -fv feat/x'
+expect_guard deny  "$guard" "$tmp/other" 'git push origin :feat/ui-overhaul' 'which asks Alex'
+expect_guard deny  "$guard" "$tmp/other" 'git push origin +:refs/heads/feat/old'
+expect_guard deny  "$guard" "$tmp/other" 'git push origin -d feat/old'
+expect_guard deny  "$guard" "$tmp/other" 'git push origin --del feat/old'
+expect_guard deny  "$guard" "$tmp/repo" 'git -C ../forge push -fu origin feat/x'
+expect_guard deny  "$guard" "$tmp/repo" 'git -C ../forge push origin :feat/x'
+expect_guard deny  "$guard" "$tmp/repo" 'cd x && git --no-pager push origin -fv feat/x'
 for c in 'git push -f origin x' 'git push --force origin x' 'git push origin +x' 'git push origin --delete feat/old' \
          'git push --force-with-lease origin HEAD:refs/heads/feat/x' 'git push --dry-run origin x' \
          'git push -u origin HEAD:refs/heads/feat/x' 'git commit -m "use git push origin :x to delete"'; do
-  expect allow "$guard" "$tmp/other" "$c"
+  expect_guard allow "$guard" "$tmp/other" "$c"
 done
 
 echo "== guard-bash: GIT_* variables"
@@ -171,50 +188,50 @@ for c in 'GIT_PAGER=cat git log -1' 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.ho
          'env GIT_SSH_COMMAND=x git fetch' 'env -u FOO GIT_PAGER=cat git log' 'LANG=C GIT_PAGER=cat /usr/bin/git log' \
          'export GIT_SSH_COMMAND=x; git fetch' 'declare -x GIT_PAGER=cat' 'git status && GIT_ASKPASS=./x git push' \
          'bash -c "cd x; GIT_SSH_COMMAND=y git fetch"' 'eval "GIT_PAGER=./x git log"' 'timeout 5 env GIT_PAGER=x git log'; do
-  expect deny "$guard" "$tmp/repo" "$c" 'GIT_'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'GIT_'
 done
-expect allow "$guard" "$tmp/repo" 'grep -rn "GIT_SSH_COMMAND=" tools'
-expect allow "$guard" "$tmp/repo" 'echo set GIT_EDITOR=vim to change it'
-expect allow "$guard" "$tmp/repo" 'LANG=C git log -1'
-expect allow "$guard" "$tmp/repo" 'export LANG=C'
+expect_guard allow "$guard" "$tmp/repo" 'grep -rn "GIT_SSH_COMMAND=" tools'
+expect_guard allow "$guard" "$tmp/repo" 'echo set GIT_EDITOR=vim to change it'
+expect_guard allow "$guard" "$tmp/repo" 'LANG=C git log -1'
+expect_guard allow "$guard" "$tmp/repo" 'export LANG=C'
 
 echo "== guard-bash: git -c and --config-env"
-expect deny  "$guard" "$tmp/repo" 'git --no-pager -c core.pager=./x status' 'Ask Alex to set'
-expect deny  "$guard" "$tmp/repo" 'git -C ../forge -c core.hooksPath=/dev/null commit -m x'
-expect deny  "$guard" "$tmp/repo" 'git --config-env=core.pager=P log' '--config-env'
-expect deny  "$guard" "$tmp/repo" 'git -c user.name=x -c core.pager=./x log'
-expect deny  "$guard" "$tmp/repo" "sh -c 'git -c core.pager=./x log'"
-expect deny  "$guard" "$tmp/repo" 'nice -n 5 git -c core.pager=./x log'
-expect deny  "$guard" "$tmp/repo" 'echo x | xargs git -c core.pager=./x log'
-expect deny  "$guard" "$tmp/repo" '"git" "-c" core.pager=./x log'
-expect allow "$guard" "$tmp/repo" 'git -c user.name=Test -c user.email=t@example.com commit -m x'
-expect allow "$guard" "$tmp/repo" 'git -C ../copy -c user.email=t@example.com commit -m x'
-expect allow "$guard" "$tmp/repo" 'git commit -c HEAD'
-expect allow "$guard" "$tmp/repo" 'git log -c --stat'
+expect_guard deny  "$guard" "$tmp/repo" 'git --no-pager -c core.pager=./x status' 'Ask Alex to set'
+expect_guard deny  "$guard" "$tmp/repo" 'git -C ../forge -c core.hooksPath=/dev/null commit -m x'
+expect_guard deny  "$guard" "$tmp/repo" 'git --config-env=core.pager=P log' '--config-env'
+expect_guard deny  "$guard" "$tmp/repo" 'git -c user.name=x -c core.pager=./x log'
+expect_guard deny  "$guard" "$tmp/repo" "sh -c 'git -c core.pager=./x log'"
+expect_guard deny  "$guard" "$tmp/repo" 'nice -n 5 git -c core.pager=./x log'
+expect_guard deny  "$guard" "$tmp/repo" 'echo x | xargs git -c core.pager=./x log'
+expect_guard deny  "$guard" "$tmp/repo" '"git" "-c" core.pager=./x log'
+expect_guard allow "$guard" "$tmp/repo" 'git -c user.name=Test -c user.email=t@example.com commit -m x'
+expect_guard allow "$guard" "$tmp/repo" 'git -C ../copy -c user.email=t@example.com commit -m x'
+expect_guard allow "$guard" "$tmp/repo" 'git commit -c HEAD'
+expect_guard allow "$guard" "$tmp/repo" 'git log -c --stat'
 
 echo "== guard-bash: git config writes only to listed keys"
 for key in user.name user.email pull.rebase pull.ff push.default push.autoSetupRemote init.defaultBranch \
            branch.feat/x.remote branch.v1.2.merge core.autocrlf fetch.prune; do
-  expect allow "$guard" "$tmp/repo" "git config $key x"
+  expect_guard allow "$guard" "$tmp/repo" "git config $key x"
 done
 for key in core.fsmonitor core.hooksPath core.sshCommand core.pager include.path alias.st credential.helper \
            diff.x.textconv gpg.program remote.origin.uploadpack 'branch.$HOME.merge'; do
-  expect deny "$guard" "$tmp/repo" "git config $key ./x" 'Ask Alex to set'
+  expect_guard deny "$guard" "$tmp/repo" "git config $key ./x" 'Ask Alex to set'
 done
 for scope in --global --system --local --worktree "--file x" --file=x "-f x" "--add"; do
-  expect deny  "$guard" "$tmp/repo" "git config $scope core.hooksPath /dev/null"
-  expect allow "$guard" "$tmp/repo" "git config $scope pull.rebase false"
+  expect_guard deny  "$guard" "$tmp/repo" "git config $scope core.hooksPath /dev/null"
+  expect_guard allow "$guard" "$tmp/repo" "git config $scope pull.rebase false"
 done
 for c in 'git config --edit' 'git config edit' 'git config' 'git config --unknown-option x y' \
          'git config --remove-section alias' 'git config --unset core.hooksPath' 'git config set core.fsmonitor ./x' \
          'git -C ../forge config core.fsmonitor ./x' '/usr/bin/git config core.pager ./x' 'command git config core.editor ./x' \
          'bash -c "git config core.editor ./x"' 'git status; git config alias.x "!sh"'; do
-  expect deny "$guard" "$tmp/repo" "$c"
+  expect_guard deny "$guard" "$tmp/repo" "$c"
 done
 for c in 'git config --get core.hooksPath' 'git config core.hooksPath' 'git config --get-regexp alias' \
          'git config --show-origin -l' 'git config get core.fsmonitor' 'git config list --show-scope' \
          'git config --unset branch.x.merge' 'git config user.name "Alex Heck"' 'git -C ../SlicerKit config core.hooksPath'; do
-  expect allow "$guard" "$tmp/repo" "$c"
+  expect_guard allow "$guard" "$tmp/repo" "$c"
 done
 
 echo "== guard-bash: forced worktree removals that would lose commits"
@@ -231,23 +248,381 @@ git -C "$tmp/wtr-lose" commit -q --allow-empty -m "second unpushed"
 git -C "$tmp/wtr" worktree add -q -b feat/clean "$tmp/wtr-clean" main
 tip=$(git -C "$tmp/wtr-lose" rev-parse HEAD)
 : > "$tmp/bin/merged-heads"
-expect deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" 'second unpushed'
-expect deny  "$guard" "$tmp/wtr" "git worktree remove -f $tmp/wtr-lose" "get your parent's call"
-expect deny  "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove --force wtr-lose"
-expect deny  "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove $tmp/wtr-lose --force"
-expect deny  "$guard" "$tmp/wtr" "git worktree remove -f -f ../wtr-lose"
-expect deny  "$guard" "$tmp/wtr" "git status && git worktree remove --force $tmp/wtr-lose"
-expect deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/nothere" "Couldn't find"
-expect deny  "$guard" "$tmp/wtr" "cd .. && git worktree remove --force wtr-lose" 'full path'
-GUARD_BASH_GH=false expect deny "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" "Couldn't ask GitHub"
-expect allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-clean"
-expect allow "$guard" "$tmp/wtr" "git worktree remove $tmp/wtr-lose"
-expect allow "$guard" "$tmp/wtr" "grep -n 'git worktree remove --force' notes.md"
+expect_guard deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" 'second unpushed'
+expect_guard deny  "$guard" "$tmp/wtr" "git worktree remove -f $tmp/wtr-lose" "get your parent's call"
+expect_guard deny  "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove --force wtr-lose"
+expect_guard deny  "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove $tmp/wtr-lose --force"
+expect_guard deny  "$guard" "$tmp/wtr" "git worktree remove -f -f ../wtr-lose"
+expect_guard deny  "$guard" "$tmp/wtr" "git status && git worktree remove --force $tmp/wtr-lose"
+expect_guard deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/nothere" "Couldn't find"
+expect_guard deny  "$guard" "$tmp/wtr" "cd .. && git worktree remove --force wtr-lose" 'full path'
+GUARD_BASH_GH=false expect_guard deny "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" "Couldn't ask GitHub"
+expect_guard allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-clean"
+expect_guard allow "$guard" "$tmp/wtr" "git worktree remove $tmp/wtr-lose"
+expect_guard allow "$guard" "$tmp/wtr" "grep -n 'git worktree remove --force' notes.md"
 # The tip is a merged PR's head, so it and the commit under it are kept.
 echo "$tip" > "$tmp/bin/merged-heads"
-expect allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose"
-expect allow "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove -f wtr-lose"
+expect_guard allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose"
+expect_guard allow "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove -f wtr-lose"
 : > "$tmp/bin/merged-heads"
+
+echo "== guard-bash: --admin keyed on the PR's repo, from any folder (check 9)"
+expect_guard deny  "$guard" "$tmp/other" 'gh pr merge 241 --repo h3ckman/forge --admin --squash' 'This PR also changes'
+expect_guard allow "$guard" "$tmp/other" 'gh pr merge 240 --repo h3ckman/forge --admin --squash'
+expect_guard deny  "$guard" "$HOME" 'gh pr merge 241 -R H3ckman/forge --admin --squash' 'This PR also changes'
+expect_guard deny  "$guard" "$tmp/other" 'gh pr merge https://github.com/h3ckman/forge/pull/241 --admin --squash' 'This PR also changes'
+if [ "$(cat "$tmp/bin/gh-args")" = "pr view 241 -R h3ckman/forge --json files --jq .files[].path" ]; then
+  pass "check 9 reads the repo and number from a PR URL"
+else
+  fail "check 9 asked gh: $(cat "$tmp/bin/gh-args")"
+fi
+expect_guard allow "$guard" "$tmp/other" 'gh pr merge https://github.com/h3ckman/forge/pull/240 --admin --squash'
+expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 241 --repo someone/else --admin --squash'
+expect_guard allow "$guard" "$tmp/repo" 'gh pr merge https://github.com/someone/else/pull/241 --admin --squash'
+expect_guard deny  "$guard" "$HOME" 'cd /x && GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes'
+
+echo "== guard-bash: it fails closed inside"
+# expect_raw <deny|allow> <hook> <raw input> [text the reason must contain]: exit 2 refuses.
+expect_raw() {
+  local out rc
+  out=$(printf '%s' "$3" | "$2" 2>&1)
+  rc=$?
+  [ "$1" = deny ] && printf '%s\0' "$3" >> "$tmp/refused-raw"
+  if { [ "$1" = deny ] && [ "$rc" = 2 ] && grep -qF -- "${4:-}" <<<"$out"; } || { [ "$1" = allow ] && [ "$rc" = 0 ] && [ -z "$out" ]; }; then
+    pass "$1  raw input $(head -c 60 <<<"$3")"
+  else
+    fail "$1  raw input $(head -c 60 <<<"$3") (exit $rc: $out)"
+  fi
+}
+expect_raw deny  "$guard" 'not json' "isn't a Bash call"
+expect_raw deny  "$guard" '' "isn't a Bash call"
+expect_raw deny  "$guard" '{}' "isn't a Bash call"
+expect_raw deny  "$guard" '{"tool_input":{"command":5}}' "isn't a Bash call"
+expect_raw allow "$guard" '{"tool_input":{"command":""},"cwd":"/"}'
+# A guard that can't find jq, and one that hits an unbound variable before it scans.
+sed 's|^export PATH=.*|export PATH=/nonexistent|' "$guard" > "$tmp/guard-no-jq.sh"
+awk '/^scan "\$cmd"$/ { print "echo \"$no_such_variable\"" } { print }' "$guard" > "$tmp/guard-broken.sh"
+chmod +x "$tmp/guard-no-jq.sh" "$tmp/guard-broken.sh"
+expect_guard deny "$tmp/guard-no-jq.sh" "$tmp/repo" 'git status' 'jq is missing'
+expect_guard deny "$tmp/guard-broken.sh" "$tmp/repo" 'git status' 'internal error'
+# No temp files: bash 3.2 writes here-strings to one, and a guard that read its lines that way
+# let commands through where it couldn't (h3ckman/forge#224's review). With no file writes
+# allowed, or no usable temp folder, it still refuses, from a folder it can't write.
+in_pager=$(jq -nc '{tool_input: {command: "GIT_PAGER=cat git log"}, cwd: "/"}')
+for how in 'ulimit -f 0' 'export TMPDIR=/nonexistent' 'export TMPDIR=/'; do
+  out=$(eval "$how"; printf '%s' "$in_pager" | "$guard" 2>&1)
+  if grep -q '"permissionDecision":"deny"' <<<"$out"; then pass "refuses with $how"; else fail "with $how: $out"; fi
+done
+# A guard whose line reading fails exits 2.
+sed "s/< <(printf 'ok/< <(printf 'no/" "$guard" > "$tmp/guard-no-read.sh"
+chmod +x "$tmp/guard-no-read.sh"
+expect_guard deny "$tmp/guard-no-read.sh" "$tmp/repo" 'git status' "can't read its own lines"
+# Words a check reads past the end of, and commands with nothing after them, still pass.
+for c in git 'git push' 'git stash' 'git switch' 'git checkout' 'git restore' 'git reset' 'git merge' 'git rebase' \
+         'gh' 'gh pr' 'export' 'env' 'FOO=1' 'git worktree remove' 'git -C'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+echo "== guard-bash: the crossing, a sandboxed checkout over protected files (checks 7 and 10)"
+# kit has an h3ckman origin and kit-other someone else's. Each branch changes one kind of file
+# from main; origin/<branch> refs stand in for fetched ones.
+kit_repo() {  # <folder> <origin>
+  local d=$1 b f
+  git init -q "$d"
+  git -C "$d" remote add origin "$2"
+  mkdir -p "$d/.claude/hooks" "$d/.claude/rules" "$d/scripts/docs-check" "$d/docs"
+  for f in .claude/hooks/h.sh .claude/settings.json .claude/rules/r.md scripts/check.sh scripts/docs-check/c.py docs/a.md; do
+    echo base > "$d/$f"
+  done
+  git -C "$d" add -A
+  git -C "$d" commit -q -m base
+  for b in hooks:.claude/hooks/h.sh agents:.claude/agents/e.md skills:.claude/skills/s/SKILL.md \
+           settings:.claude/settings.local.json rules:.claude/rules/r.md docs:docs/a.md \
+           checksh:scripts/check.sh docscheck:scripts/docs-check/c.py; do
+    git -C "$d" switch -q -c "${b%%:*}" main
+    mkdir -p "$d/$(dirname "${b#*:}")"
+    echo "${b%%:*}" > "$d/${b#*:}"
+    git -C "$d" add -A
+    git -C "$d" commit -q -m "${b%%:*}"
+    git -C "$d" update-ref "refs/remotes/origin/${b%%:*}" HEAD
+  done
+  git -C "$d" switch -q main
+}
+# kit is a main checkout in ~/Development, where the settings' denyWrite applies; kit-other isn't.
+kit=$HOME/Development/kit
+mkdir -p "$HOME/Development"
+kit_repo "$kit" https://github.com/h3ckman/forge.git
+kit_repo "$tmp/kit-other" git@github.com:someone/else.git
+off='{"dangerouslyDisableSandbox": true}'
+for c in 'git switch hooks' 'git switch --detach origin/agents' 'git checkout skills' 'git checkout -b x settings' \
+         'git checkout hooks -- .claude/hooks' 'git merge agents' 'git rebase skills' 'git rebase --onto hooks main' \
+         'git reset --hard settings' 'git reset --keep hooks' 'git switch --orphan fresh'; do
+  for d in "$kit" "$tmp/kit-other"; do
+    expect_guard deny  "$guard" "$d" "$c" 'Re-run the same command with the sandbox off'
+    expect_guard allow "$guard" "$d" "$c" '' "$off"
+  done
+done
+expect_guard deny "$guard" "$tmp/repo" "git -C $kit switch hooks" '.claude/hooks/h.sh'
+# A branch only on origin, which git switch makes a local branch of.
+git -C "$kit" update-ref refs/remotes/origin/remote-only hooks
+expect_guard deny  "$guard" "$kit" 'git switch remote-only' '.claude/hooks/h.sh'
+# - is the last branch, docscheck in both repos.
+expect_guard deny  "$guard" "$kit" 'git switch -' 'scripts/docs-check/c.py'
+expect_guard deny  "$guard" "$kit" 'git checkout -' 'scripts/docs-check/c.py'
+expect_guard allow "$guard" "$tmp/kit-other" 'git switch -'
+expect_guard deny "$guard" "$kit" 'git status && git merge --no-ff -m "x" settings' '.claude/settings.local.json'
+for c in 'git switch checksh' 'git checkout docscheck' 'git merge checksh' 'git rebase docscheck' 'git reset --hard checksh'; do
+  expect_guard deny  "$guard" "$kit" "$c" 'scripts/'
+  expect_guard allow "$guard" "$kit" "$c" '' "$off"
+  expect_guard allow "$guard" "$tmp/kit-other" "$c"
+done
+# Targets that change none of these files, and commands that write no files, pass.
+for c in 'git switch docs' 'git switch rules' 'git checkout docs' 'git checkout -b y' 'git switch -c y main' 'git merge docs' \
+         'git rebase docs' 'git reset --hard docs' 'git reset --soft hooks' 'git reset hooks' 'git reset hooks -- .claude' \
+         'git switch nosuchbranch' 'git merge --abort' 'git rebase --continue' 'git switch --detach' 'git checkout hooks -- docs'; do
+  expect_guard allow "$guard" "$kit" "$c"
+done
+expect_guard allow "$guard" "$HOME" 'git switch hooks'
+# git -C <path> for each of the five, from a folder that isn't a repo: crossing and not, inside
+# and outside the sandbox, and a target git can't resolve (let through: nothing to prove).
+for c in 'switch hooks' 'checkout agents' 'merge skills' 'rebase settings' 'reset --hard hooks'; do
+  expect_guard deny  "$guard" "$HOME" "git -C $kit $c" 'sandbox off'
+  expect_guard allow "$guard" "$HOME" "git -C $kit $c" '' "$off"
+done
+for c in 'switch docs' 'checkout docs' 'merge docs' 'rebase docs' 'reset --hard docs' \
+         'switch nosuch' 'checkout nosuch' 'merge nosuch' 'rebase nosuch' 'reset --hard nosuch'; do
+  expect_guard allow "$guard" "$HOME" "git -C $kit $c"
+done
+
+echo "== guard-bash: the crossing covers every repo path the settings' denyWrite protects (check 7)"
+# frag is a main checkout in ~/Development with someone else's origin, and deep a repo nested
+# in it, as a worktree is. For each ~/Development entry of the fragment's denyWrite, a branch
+# writes that path: ~/Development/*/ entries apply to the main checkout only, **/ ones at any depth.
+frag=$HOME/Development/frag
+deep=$frag/.claude/worktrees/deep
+for r in "$frag" "$deep"; do
+  git init -q "$r"
+  git -C "$r" remote add origin https://github.com/someone/else.git
+  git -C "$r" commit -q --allow-empty -m base
+done
+n=0
+while IFS= read -r entry; do
+  rel=${entry#\~/Development/}
+  [ "$rel" != "$entry" ] || continue
+  scope=${rel%%/*}
+  rel=${rel#*/}
+  name=${rel##*/}
+  case "${name#.}" in *.*) file=$rel ;; *) file=$rel/x ;; esac
+  for r in "$frag" "$deep"; do
+    for f in "$file" "sub/$file"; do
+      n=$((n + 1))
+      git -C "$r" switch -q -c "frag$n" main
+      mkdir -p "$r/$(dirname "$f")"
+      echo "$n" > "$r/$f"
+      git -C "$r" add -- "$f"
+      git -C "$r" commit -q -m "frag$n"
+      git -C "$r" switch -q main
+      # Refused: a **/ entry anywhere; a */ entry at a main checkout's top; .claude/ files, which
+      # Claude Code protects in every repo, at any repo's top.
+      if [ "$scope" = '**' ] || { [ "$f" = "$file" ] && { [ "$r" = "$frag" ] || [[ "$f" == .claude/* ]]; }; }; then
+        expect_guard deny "$guard" "$r" "git switch frag$n" "$f"
+      else
+        expect_guard allow "$guard" "$r" "git switch frag$n"
+      fi
+    done
+  done
+done < <(jq -r '.sandbox.filesystem.denyWrite[]' "$here/settings-fragment.json")
+if [ "$n" -ge 20 ]; then pass "check 7: tried $n denyWrite paths from the settings fragment"; else fail "check 7: only $n denyWrite paths read from the settings fragment"; fi
+
+echo "== guard-bash: uncommitted work (check 8)"
+git init -q "$tmp/work"
+printf 'a\n' > "$tmp/work/a.txt"
+printf 'b\n' > "$tmp/work/b.txt"
+git -C "$tmp/work" add -A
+git -C "$tmp/work" commit -q -m base
+git -C "$tmp/work" commit -q --allow-empty -m second
+# A clean tree: everything passes, as sessions clean up with reset --hard.
+for c in 'git reset --hard' 'git reset --hard HEAD~1' 'git checkout -- a.txt' 'git restore .' 'git checkout HEAD -- .' 'git stash clear' \
+         'git checkout -f main' 'git switch --discard-changes main' 'git switch -f main'; do
+  expect_guard allow "$guard" "$tmp/work" "$c"
+done
+# An unstaged edit to a.txt.
+printf 'edit\n' >> "$tmp/work/a.txt"
+for c in 'git reset --hard' 'git reset --hard origin/main' 'git checkout -- a.txt' 'git checkout HEAD -- a.txt' 'git checkout a.txt' \
+         'git checkout .' 'git restore a.txt' 'git restore --worktree a.txt' 'git restore -SW a.txt' 'git restore --source=HEAD~1 .' \
+         'git -C ../work restore a.txt' 'git status; git checkout -f -- a.txt' 'git checkout -f main' 'git checkout -f' \
+         'git checkout --force main' 'git switch -f main' 'git switch --discard-changes main' 'git switch --force HEAD~1'; do
+  expect_guard deny "$guard" "$tmp/work" "$c" 'git stash push -m <tag>'
+done
+# After a cd, the checks read the folder it names.
+expect_guard deny  "$guard" "$tmp/repo" "cd $tmp/work && git reset --hard" 'a.txt'
+expect_guard deny  "$guard" "$tmp/repo" 'cd ../work; git checkout -- a.txt' 'a.txt'
+# After a cd it can't follow, check 8's commands are refused; the rest pass (the crossing
+# refuses only what it can prove).
+for c in 'git reset --hard' 'git checkout -- a.txt' 'git checkout HEAD a.txt' 'git restore a.txt' 'git stash drop' \
+         'git stash clear' 'git checkout -f main' 'git switch --discard-changes main'; do
+  expect_guard deny  "$guard" "$HOME" "cd \$W && $c" 'git -C <folder>'
+done
+for c in 'git switch hooks' 'git checkout hooks' 'git merge hooks' 'git rebase hooks' 'git reset --keep hooks' 'git stash list'; do
+  expect_guard allow "$guard" "$HOME" "cd - && $c"
+done
+expect_guard allow "$guard" "$tmp/work" "cd $tmp/repo && git reset --hard"
+expect_guard deny  "$guard" "$HOME" "cd $kit && git switch hooks" 'sandbox off'
+for c in 'git switch main' 'git checkout main' 'git checkout -- b.txt' 'git restore b.txt' 'git restore --staged a.txt' 'git reset' 'git reset --soft HEAD~1' \
+         'git reset --mixed HEAD' 'git checkout HEAD -- b.txt' 'git stash push -m keep-a' 'git diff a.txt'; do
+  expect_guard allow "$guard" "$tmp/work" "$c"
+done
+# A staged edit to b.txt, the tree matching the index: restoring the tree from the index loses nothing.
+git -C "$tmp/work" checkout -q -- a.txt
+printf 'staged\n' >> "$tmp/work/b.txt"
+git -C "$tmp/work" add b.txt
+expect_guard allow "$guard" "$tmp/work" 'git restore b.txt'
+expect_guard allow "$guard" "$tmp/work" 'git checkout -- b.txt'
+expect_guard deny  "$guard" "$tmp/work" 'git restore --source=HEAD b.txt' 'b.txt'
+expect_guard deny  "$guard" "$tmp/work" 'git restore --staged --worktree b.txt' 'b.txt'
+expect_guard deny  "$guard" "$tmp/work" 'git checkout HEAD -- b.txt' 'b.txt'
+expect_guard deny  "$guard" "$tmp/work" 'git reset --hard' 'b.txt'
+git -C "$tmp/work" reset -q --hard
+
+echo "== guard-bash: stash drop and clear (check 8)"
+# The stack is shared by every worktree: an entry passes once the tree holds its changes.
+printf 'stashed\n' >> "$tmp/work/a.txt"
+git -C "$tmp/work" stash push -q -m one
+for c in 'git stash drop' 'git stash drop stash@{0}' 'git stash drop 0' 'git stash drop -q stash@{0}' 'git stash clear'; do
+  expect_guard deny "$guard" "$tmp/work" "$c" 'Apply it first'
+done
+one=$(git -C "$tmp/work" rev-parse 'stash@{0}')
+git -C "$tmp/work" stash apply -q "$one"
+for c in 'git stash drop' 'git stash drop stash@{0}' 'git stash drop 0' 'git stash clear'; do
+  expect_guard allow "$guard" "$tmp/work" "$c"
+done
+# Applied and committed since: the tree still holds it.
+git -C "$tmp/work" commit -q -am "applied one"
+expect_guard allow "$guard" "$tmp/work" 'git stash drop stash@{0}'
+# A newer entry not applied: dropping the applied one passes, clear doesn't.
+printf 'two\n' >> "$tmp/work/b.txt"
+git -C "$tmp/work" stash push -q -m two
+expect_guard allow "$guard" "$tmp/work" 'git stash drop stash@{1}'
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop' 'Apply it first'
+expect_guard deny  "$guard" "$tmp/work" 'git stash clear' 'Apply it first'
+expect_guard allow "$guard" "$tmp/work" "git stash drop $one"
+expect_guard allow "$guard" "$tmp/work" 'git stash drop stash@{5}'
+# Untracked files saved with -u.
+git -C "$tmp/work" stash drop -q 'stash@{1}'
+git -C "$tmp/work" stash drop -q 'stash@{0}'
+printf 'new\n' > "$tmp/work/u.txt"
+git -C "$tmp/work" stash push -q -u -m untracked
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop' 'Apply it first'
+git -C "$tmp/work" stash apply -q
+expect_guard allow "$guard" "$tmp/work" 'git stash drop'
+printf 'changed\n' > "$tmp/work/u.txt"
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop' 'Apply it first'
+
+echo "== guard-bash: the corpus (h3ckman/forge#202's false positives, the research's incidents)"
+# #202's false positives pass.
+for c in 'grep -n "ask on git\|git config ask\|git -c ask\|asks" tools/claude/hooks/guard-bash.sh; grep -n "skip-snapshots\|git config\|git -c\|\.permissions" tools/claude/test.sh | head -60' \
+         "$(printf 'cat > "$TMPDIR/shape.pl" <<'"'"'EOF'"'"'\ns/x/"Bash(git push --force*)"/\nEOF\nperl -0pi "$TMPDIR/shape.pl" tools/claude/test.sh && echo ok')" \
+         "$(printf 'cat > "$TMPDIR/cases.txt" <<'"'"'EOF'"'"'\ngh pr merge 317 --merge --admin\nEOF')" \
+         'git -C $TMPDIR/copy -c user.email=x@x -c user.name=x commit -qm c' \
+         'rm -f scripts/a.sh $TMPDIR/install-0d7.sh' \
+         "sed -i '' '69s/.*/Sessions refuse \`git config\` writes outside the allowlist and \`git -c\`./' ~/.claude/briefs/x/team-rules.md" \
+         "for c in 'trash /tmp/claude-501/x.sh'; do echo \"\$c\"; done" \
+         "rg -n -F 'GIT_PAGER=cat' tools/claude/" \
+         "perl -pi -e 's/old/git -c core.pager=cat log/' tools/claude/test.sh" \
+         'rm -f scripts/probe.sh; git push origin HEAD:refs/heads/feat/x 2>&1 | tail -3' \
+         '~/Development/forge/tools/github/track.py note 199 "Fixed: git -c is now checked against the key list"' \
+         '~/Development/forge/tools/github/track.py close 195 "GIT_PAGER=cat git log was the cause"' \
+         'git config --get core.hooksPath; git add .worktreeinclude && git commit -m "x" -- .worktreeinclude .gitignore && git log --oneline -3' \
+         '~/Development/forge/tools/claude/sync-check.sh --check --to /tmp/x' 'python3 ~/Development/forge/tools/docs/check.py . --strict' \
+         'git switch --no-track -c chore/claude-config-sync-3 origin/docs' 'git switch --detach' 'git switch --detach origin/rules'; do
+  expect_guard allow "$guard" "$kit" "$c"
+done
+# #202's crossings, from h3ckman/forge#202's log, are refused inside the sandbox.
+for c in 'git switch --no-track -c chore/merge-main-claude-sync origin/hooks' 'git switch --detach origin/skills' \
+         "git switch --detach $(git -C "$kit" rev-parse agents)" "git switch --no-track -c x $(git -C "$kit" rev-parse settings)"; do
+  expect_guard deny "$guard" "$kit" "$c" 'sandbox off'
+done
+printf 'half\n' > "$kit/.claude/hooks/h.sh"
+expect_guard deny "$guard" "$kit" 'git checkout --theirs -- .claude/hooks/h.sh .claude/rules/r.md' '.claude/hooks/h.sh'
+expect_guard deny "$guard" "$kit" 'git checkout -- .claude/hooks/h.sh' '.claude/hooks/h.sh' "$off"
+git -C "$kit" checkout -q -- .claude/hooks/h.sh
+# The research's incidents, for the checks in scope.
+printf 'edit\n' >> "$tmp/work/a.txt"
+expect_guard deny "$guard" "$tmp/work" 'git reset --hard' 'no commit holds'
+expect_guard deny "$guard" "$tmp/work" 'git reset --hard HEAD && git clean -fd' 'no commit holds'
+git -C "$tmp/work" checkout -q -- a.txt
+expect_guard deny "$guard" "$tmp/other" 'git push -fu origin main' 'so Alex can approve it'
+expect_guard deny "$guard" "$tmp/repo" "$(printf 'true; %.0s' $(seq 50))git -c core.pager=less log" 'Ask Alex to set'
+for c in '/usr/bin/git -c core.pager=less log' '\git -c core.pager=less log' 'env FOO=1 git -c core.pager=less log' \
+         "g'i't -c core.pager=less log" '(git -c core.pager=less log)' "sh -c 'git -c core.pager=less log'" 'git -C . push origin :feat/x'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c"
+done
+expect_guard allow "$guard" "$tmp/repo" 'git -c push.default=current push'
+expect_guard allow "$guard" "$tmp/other" 'git push --force-with-lease origin HEAD:refs/heads/feat/x'
+
+echo "== guard-bash: the managed template (install.sh --managed writes it)"
+m="$here/managed-settings.json"
+if jq -e 'keys == ["hooks", "parentSettingsBehavior"] and .parentSettingsBehavior == "merge"
+          and (.hooks | keys) == ["PreToolUse"] and (.hooks.PreToolUse | length) == 1
+          and .hooks.PreToolUse[0].matcher == "Bash" and (.hooks.PreToolUse[0].hooks | length) == 1
+          and (.hooks.PreToolUse[0].hooks[0] | .type == "command" and .timeout == 20 and .onFailure == "block")' "$m" >/dev/null; then
+  pass "managed template: only the guard's Bash entry, blocking on failure, with parentSettingsBehavior merge"
+else
+  fail "managed template: $(jq -c . "$m")"
+fi
+# Its entry runs the root-owned script, and refuses when the script is missing or not executable.
+wrapper=$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$m")
+root_path="/Library/Application Support/ClaudeCode/hooks/guard-bash.sh"
+in_status=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "git status"}, cwd: $d}')
+in_pager=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "GIT_PAGER=cat git log"}, cwd: $d}')
+out=$(printf '%s' "$in_status" | bash -c "${wrapper//"$root_path"/$tmp/none.sh}" 2>&1)
+if [ "$?" = 2 ] && grep -q 'missing or not executable' <<<"$out"; then pass "managed entry: a missing script exits 2"; else fail "managed entry with a missing script: $out"; fi
+out=$(printf '%s' "$in_status" | bash -c "${wrapper//"$root_path"/$m}" 2>&1)
+if [ "$?" = 2 ]; then pass "managed entry: a script that isn't executable exits 2"; else fail "managed entry with a file that isn't executable: $out"; fi
+if [[ "$wrapper" == *"$root_path"* ]] && [ -z "$(printf '%s' "$in_status" | bash -c "${wrapper//"$root_path"/$guard}")" ] \
+   && printf '%s' "$in_pager" | bash -c "${wrapper//"$root_path"/$guard}" | grep -q '"permissionDecision":"deny"'; then
+  pass "managed entry: runs the guard at $root_path"
+else
+  fail "managed entry doesn't run the guard: $wrapper"
+fi
+
+echo "== guard-bash: liveness, every refused case passes with the guard stubbed out"
+printf '#!/bin/bash\ncat > /dev/null\nexit 0\n' > "$tmp/guard-stub.sh"
+chmod +x "$tmp/guard-stub.sh"
+n=0
+dead=''
+while IFS= read -r -d '' d && IFS= read -r -d '' c && IFS= read -r -d '' m; do
+  n=$((n + 1))
+  out=$(jq -nc --arg c "$c" --arg d "$d" --argjson m "$m" '{tool_input: ({command: $c} + $m), cwd: $d}' | "$tmp/guard-stub.sh" 2>&1) \
+    && ! grep -q '"permissionDecision":"deny"' <<<"$out" || dead+=" [$c]"
+done < "$tmp/refused"
+while IFS= read -r -d '' r; do
+  n=$((n + 1))
+  printf '%s' "$r" | "$tmp/guard-stub.sh" > /dev/null 2>&1 || dead+=" [raw $r]"
+done < "$tmp/refused-raw"
+if [ -z "$dead" ] && [ "$n" -gt 100 ]; then pass "liveness: all $n refused cases pass with the guard stubbed out"; else fail "liveness ($n cases):$dead"; fi
+
+echo "== guard-bash: speed on the common path"
+# The average of 10 runs of a plain git line, in ms, best of 5 batches, beside a reference of
+# the tools the guard starts (bash, jq, perl). Other sessions' builds swing a batch on this Mac
+# from about 20 to 75 ms, so a slow reference (over 15 ms; about 7 when idle) means the machine
+# is too busy to time it, and the case only reports. Linux runners vary, so there it reports too.
+input=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "git status && git log -1 --oneline | head -3"}, cwd: $d}')
+best_ms() {  # <command> <stdin>: the best of 5 batches of 10 runs, in ms per run
+  perl -MTime::HiRes=time -e 'my ($g, $in) = @ARGV; my $best;
+    for (1..5) { my $t = time; for (1..10) { open(my $p, "|-", $g) or die; print $p $in; close $p }
+      my $ms = (time - $t) * 100; $best = $ms if !defined $best || $ms < $best }
+    printf "%.0f", $best' "$1" "$2"
+}
+printf '#!/bin/bash\ncat > /dev/null\njq -n 1 > /dev/null\nperl -e 1\n' > "$tmp/guard-reference.sh"
+chmod +x "$tmp/guard-reference.sh"
+ms=$(best_ms "$guard" "$input")
+ref=$(best_ms "$tmp/guard-reference.sh" "$input")
+if [ "$ms" -le 50 ]; then pass "guard-bash averages $ms ms on the common path (limit 50; bash, jq and perl alone $ref ms)"
+elif [ "$(uname -s)" != Darwin ] || [ "$ref" -gt 15 ]; then pass "guard-bash averages $ms ms on the common path, over 50, reported only: bash, jq and perl alone take $ref ms here"
+else fail "guard-bash averages $ms ms on the common path (limit 50)"; fi
+
+# ---- End of the guard block ----
 
 if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$here/settings-fragment.json" >/dev/null; then
   fail "settings fragment: an ask ends in :*, which matches every command with that prefix"
