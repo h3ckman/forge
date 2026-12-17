@@ -54,9 +54,15 @@ trap on_exit EXIT
 MIN_FREE_GB=20
 command -v jq >/dev/null 2>&1 || broken "jq is missing (brew install jq)"
 command -v perl >/dev/null 2>&1 || broken "perl is missing"
+# The guard reads lines through pipes and process substitution, never here-strings: bash 3.2
+# writes a here-string to a temp file, and where it can't (a full disk, a folder it can't
+# write) a loop would read nothing and let the command through. This probe proves that works.
+probe=''
+IFS= read -r probe < <(printf 'ok\n') 2>/dev/null
+[ "$probe" = ok ] || broken "it can't read its own lines (process substitution failed)"
 input=$(cat) || broken "couldn't read its input"
-fields=$(jq -er '(.tool_input.command | if type == "string" then . else error("no command") end) as $c
-  | @sh "cmd=\($c) cwd=\(.cwd // "" | tostring) sandbox_off=\(.tool_input.dangerouslyDisableSandbox == true)"' <<<"$input" 2>/dev/null) \
+fields=$(printf '%s' "$input" | jq -er '(.tool_input.command | if type == "string" then . else error("no command") end) as $c
+  | @sh "cmd=\($c) cwd=\(.cwd // "" | tostring) sandbox_off=\(.tool_input.dangerouslyDisableSandbox == true)"' 2>/dev/null) \
   || broken "its input isn't a Bash call it can read (no tool_input.command)"
 cmd='' cwd='' sandbox_off=''
 eval "$fields"
@@ -77,7 +83,7 @@ gitq() { git --no-optional-locks -c core.fsmonitor=false -C "$base_dir" "$@" 2>/
 h3ckman_origin() { gitq remote get-url origin | grep -qiE 'github\.com[:/]h3ckman/'; }
 allowed_key() {  # $1 = a git config key; the keys a session may set
   local k
-  k=$(tr '[:upper:]' '[:lower:]' <<<"$1")
+  k=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
   [[ "$k" =~ ^(user\.(name|email)|pull\.(rebase|ff)|push\.(default|autosetupremote)|init\.defaultbranch|core\.autocrlf|fetch\.prune)$ ]] \
     || [[ "$k" =~ ^branch\.[A-Za-z0-9._/-]+\.(remote|merge)$ ]]
 }
@@ -110,7 +116,7 @@ moved=0 here_dir=$PWD lost_dir=0
 scan() {  # checks every simple command in $1
   local seg segs
   segs=$(split_cmd "$1") || broken "couldn't split the command into simple commands"
-  while IFS= read -r seg; do check_seg "$seg"; done <<<"$segs"
+  while IFS= read -r seg; do check_seg "$seg"; done < <(printf '%s\n' "$segs")
 }
 
 # The words of the simple command being checked, and for git: the folder it runs in, its
@@ -119,7 +125,11 @@ w=() name='' base_dir='' named_dir=0 sub='' args=()
 
 check_seg() {
   local k wrapped i a j d kv
-  read -ra w <<<"$1"
+  # Words split at blanks with globbing off: no I/O, so this can't fail open.
+  set -f
+  # shellcheck disable=SC2206
+  w=($1)
+  set +f
   # Leading assignments and wrappers (env -u X, command, time, nice -n 5, timeout 5...) aren't the command.
   k=0
   wrapped=0
@@ -247,7 +257,7 @@ check_worktree_remove() {
   heads=$(cd "$wt" && gh_run pr list --state merged --limit 200 --json headRefOid --jq '.[].headRefOid') \
     || deny "$refused Couldn't ask GitHub in time whether its commits on no remote are merged PRs. Push them, or get your parent's call."
   for sha in $unpushed; do
-    grep -qx "$sha" <<<"$heads" && kept+=("^$sha")
+    printf '%s\n' "$heads" | grep -qx "$sha" && kept+=("^$sha")
   done
   left=$(git -C "$wt" log --format='%h %s' HEAD ${kept[@]+"${kept[@]}"} --not --remotes 2>/dev/null | head -5 | tr '\n' ';')
   [ -z "$left" ] || deny "$refused These commits are on no remote and in no merged PR: ${left%;}. Push them (git push origin HEAD:refs/heads/<branch>), or get your parent's call."
@@ -331,7 +341,7 @@ add_crossing() {
   [ "$#" -gt 0 ] || set -- ':(top).claude' ':(top,glob)**/scripts/**' ':(top,glob)**/.githooks/**' ':(top).mcp.json' ':(top)tools'
   re=$(crossing_re)
   names=$(gitq diff --no-ext-diff --no-relative --name-only ${refs[@]+"${refs[@]}"} -- "$@") || return 0
-  crossing+=$(grep -E "$re" <<<"$names")$'\n'
+  crossing+=$(printf '%s\n' "$names" | grep -E "$re")$'\n'
 }
 
 # Tracked files with changes no commit holds: --unstaged for changes the index doesn't hold either.
@@ -351,7 +361,7 @@ stash_applied() {
   local s=$1 top f files specs=()
   top=$(gitq rev-parse --show-toplevel) || return 1
   files=$(gitq diff --no-ext-diff --name-only "$s^1" "$s") || return 1
-  while IFS= read -r f; do [ -n "$f" ] && specs+=(":(top,literal)$f"); done <<<"$files"
+  while IFS= read -r f; do [ -n "$f" ] && specs+=(":(top,literal)$f"); done < <(printf '%s\n' "$files")
   if [ "${#specs[@]}" -gt 0 ]; then gitq diff --no-ext-diff --quiet "$s" -- "${specs[@]}" || return 1; fi
   # Untracked files saved with -u sit in a third parent; compare them file by file.
   gitq rev-parse -q --verify "$s^3" >/dev/null || return 0
@@ -359,7 +369,7 @@ stash_applied() {
   while IFS= read -r f; do
     [ -z "$f" ] && continue
     [ -f "$top/$f" ] && [ "$(gitq hash-object -- "$top/$f")" = "$(gitq rev-parse "$s^3:$f")" ] || return 1
-  done <<<"$files"
+  done < <(printf '%s\n' "$files")
 }
 
 # 7 and 8: what a switch, checkout, merge, rebase, reset, restore or stash would overwrite.
@@ -465,10 +475,10 @@ check_tree() {
       done
       return 0 ;;
   esac
-  lost=$(grep -v '^$' <<<"$lost" | head -5 | tr '\n' ' ')
+  lost=$(printf '%s\n' "$lost" | grep -v '^$' | head -5 | tr '\n' ' ')
   [ -z "$lost" ] || deny "This git $sub would discard uncommitted changes in ${lost% }, which no commit holds, so it's refused (guard-bash check 8). $keep_work"
   [ "$sandbox_off" = true ] && return 0
-  crossing=$(grep -v '^$' <<<"$crossing" | sort -u | head -5 | tr '\n' ' ')
+  crossing=$(printf '%s\n' "$crossing" | grep -v '^$' | sort -u | head -5 | tr '\n' ' ')
   [ -z "$crossing" ] || deny "This git $sub changes files Claude Code protects inside the sandbox (${crossing% }), so git would stop halfway and leave them at the old content (guard-bash check 7). Re-run the same command with the sandbox off (dangerouslyDisableSandbox: true), or ask Alex."
 }
 
@@ -495,7 +505,7 @@ check_admin() {
     [ -n "$repo" ] || repo=${BASH_REMATCH[1]}
     pr=${BASH_REMATCH[2]}
   fi
-  [ -n "$repo" ] || repo=$(sed -nE 's/(^|.*[[:space:];&|(])GH_REPO=([^[:space:];&|)]+).*/\2/p' <<<"$cmd" | tail -1)
+  [ -n "$repo" ] || repo=$(printf '%s\n' "$cmd" | sed -nE 's/(^|.*[[:space:];&|(])GH_REPO=([^[:space:];&|)]+).*/\2/p' | tail -1)
   if [ -n "$repo" ]; then
     [[ "$repo" =~ (^|/)[Hh]3[Cc][Kk][Mm][Aa][Nn]/ ]] || return 0
   elif [ "$moved" = 1 ]; then
@@ -508,7 +518,7 @@ check_admin() {
   [[ " ${w[*]} " =~ \ (--squash|-s)\  ]] || deny "An --admin merge is a squash merge: gh pr merge <N> --admin --squash."
   files=$(gh_run pr view "$pr" ${repo:+-R "$repo"} --json files --jq '.files[].path')
   [ -n "$files" ] || deny "Couldn't read the PR's changed files in time to check that it's docs-only (gh pr view $pr --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
-  code=$(grep -vE '\.md$|(^|/)docs/' <<<"$files" | head -3 | tr '\n' ' ')
+  code=$(printf '%s\n' "$files" | grep -vE '\.md$|(^|/)docs/' | head -3 | tr '\n' ' ')
   [ -z "$code" ] || deny "--admin skips CI, so it's only for docs-only PRs (.md files and anything under docs/). This PR also changes ${code% }. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
 }
 

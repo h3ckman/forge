@@ -305,6 +305,18 @@ awk '/^scan "\$cmd"$/ { print "echo \"$no_such_variable\"" } { print }' "$guard"
 chmod +x "$tmp/guard-no-jq.sh" "$tmp/guard-broken.sh"
 expect_guard deny "$tmp/guard-no-jq.sh" "$tmp/repo" 'git status' 'jq is missing'
 expect_guard deny "$tmp/guard-broken.sh" "$tmp/repo" 'git status' 'internal error'
+# No temp files: bash 3.2 writes here-strings to one, and a guard that read its lines that way
+# let commands through where it couldn't (h3ckman/forge#224's review). With no file writes
+# allowed, or no usable temp folder, it still refuses, from a folder it can't write.
+in_pager=$(jq -nc '{tool_input: {command: "GIT_PAGER=cat git log"}, cwd: "/"}')
+for how in 'ulimit -f 0' 'export TMPDIR=/nonexistent' 'export TMPDIR=/'; do
+  out=$(eval "$how"; printf '%s' "$in_pager" | "$guard" 2>&1)
+  if grep -q '"permissionDecision":"deny"' <<<"$out"; then pass "refuses with $how"; else fail "with $how: $out"; fi
+done
+# A guard whose line reading fails exits 2.
+sed "s/< <(printf 'ok/< <(printf 'no/" "$guard" > "$tmp/guard-no-read.sh"
+chmod +x "$tmp/guard-no-read.sh"
+expect_guard deny "$tmp/guard-no-read.sh" "$tmp/repo" 'git status' "can't read its own lines"
 # Words a check reads past the end of, and commands with nothing after them, still pass.
 for c in git 'git push' 'git stash' 'git switch' 'git checkout' 'git restore' 'git reset' 'git merge' 'git rebase' \
          'gh' 'gh pr' 'export' 'env' 'FOO=1' 'git worktree remove' 'git -C'; do
