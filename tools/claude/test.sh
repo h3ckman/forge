@@ -34,11 +34,20 @@ git -C "$tmp/other" remote add origin https://github.com/someone/else.git
 sed 's/^MIN_FREE_GB=.*/MIN_FREE_GB=1000000/' "$guard" > "$tmp/guard-full-disk.sh"
 chmod +x "$tmp/guard-full-disk.sh"
 
-# A stand-in for gh: PR 240 changes docs only, 241 changes code, anything else fails. It
-# records its arguments.
+# A stand-in for gh: PR 240 changes docs only, 241 changes code, anything else fails. For a
+# base lookup, 316's base is feat/ui-overhaul and 317's is main. It records its arguments.
 cat > "$tmp/bin/gh" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$*" > "$(dirname "$0")/gh-args"
+case " $* " in
+  *" baseRefName "*)
+    case " $* " in
+      *" 316 "*) echo feat/ui-overhaul ;;
+      *" 317 "*) echo main ;;
+      *) exit 1 ;;
+    esac
+    exit 0 ;;
+esac
 case " $* " in
   *" 240 "*) printf 'docs/guides/a.md\nREADME.md\n' ;;
   *" 241 "*) printf 'docs/a.md\ntools/claude/check.sh\n' ;;
@@ -128,7 +137,18 @@ expect deny  "$guard" "$tmp/repo" "gh pr merge 5 '--rebase'"
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --rebase=true'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -dr'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 5 -d --squash --match-head-commit abc1234'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 5 -dm --match-head-commit 0123456789abcdef'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 -dm --match-head-commit 0123456789abcdef'
+# The PR's base, read from GitHub: a merge commit into main is refused, and so is any merge
+# commit whose base can't be read (the stub knows 316 -> feat/ui-overhaul, 317 -> main).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 317 --merge --match-head-commit 0123456789abcdef' "This PR's base is main"
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 999 --merge --match-head-commit 0123456789abcdef' "Couldn't read the PR's base branch"
+expect deny  "$guard" "$tmp/repo" '"gh" pr merge 317 "--merge" --match-head-commit 0123456789abcdef'
+expect allow "$guard" "$tmp/repo" '"gh" pr merge 316 --merge --match-head-commit 0123456789abcdef'
+# Quoted flags and a quoted gh count in checks 4 and 6 (the Verifier).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 "--merge"'
+expect deny  "$guard" "$tmp/repo" '"gh" pr merge 316 --merge'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 "--admin" --squash' 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" '"gh" pr merge 241 --admin --squash'
 
 echo "== guard-bash: --admin only for docs-only PRs"
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'

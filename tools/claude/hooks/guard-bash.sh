@@ -10,8 +10,8 @@
 #   2. Starting a build when the disk is nearly full.
 #   3. Pushing from a worktree without an explicit HEAD:refs/heads/<branch> refspec,
 #      or pushing to a branch that isn't named feat/, fix/, docs/, chore/... (h3ckman repos).
-#   4. gh pr merge --rebase, or --merge without --match-head-commit: merges are squash merges,
-#      except main into an umbrella or integration branch (h3ckman repos).
+#   4. gh pr merge --rebase, or --merge without --match-head-commit or with main as the base:
+#      merges are squash merges, except main into an umbrella or integration branch (h3ckman repos).
 #   5. Running a script through bash, sh or zsh by an absolute or ~/ path, which the
 #      ./scripts/* allow rule doesn't cover, so it stops for the user's approval.
 #   6. gh pr merge --admin, which skips CI, on a PR that changes more than docs: .md files
@@ -90,32 +90,15 @@ if [ -n "$seg" ] && is_h3ckman "$seg" && ! grep -qE '(^| )(--delete|-d|--tags|--
 fi
 
 # 4. Merges are squash merges: one commit on main titled "<PR title> (#N)" (h3ckman repos only).
-merge_seg=$(grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' <<<"$cmd" | head -1 | sed -E 's/^[;&|( ]*//')
 #    One exception: a PR that merges main into an umbrella or integration branch uses --merge,
-#    so the branch records main as a parent; it must name the reviewed head (--match-head-commit).
-#    main's rulesets refuse merge commits on main, so the base branch isn't checked here.
-#    Like checks 7 and 8, it reads the command with quotes and backslashes deleted, and counts
-#    --merge=true, --rebase=true and short clusters with m or r (-dm) as those flags.
-seg4=$(tr -d "'\"\\\\" <<<"$cmd" | grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' | head -1 | sed -E 's/^[;&|( ]*//')
-if [ -n "$seg4" ] && is_h3ckman "$seg4" \
-   && { grep -qE '(^| )(--rebase(=true)?|-[a-z]*r[a-z]*)( |$)' <<<"$seg4" \
-        || { grep -qE '(^| )(--merge(=true)?|-[a-z]*m[a-z]*)( |$)' <<<"$seg4" \
-             && ! grep -qE '(^| )--match-head-commit[ =][0-9a-f]{7,40}( |$)' <<<"$seg4"; }; }; then
-  deny "Merges are squash merges, and the repo settings turn the others off. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>. A docs-only PR (.md files and docs/) uses gh pr merge <N> --admin --squash. The one exception, a PR that merges main into an umbrella or integration branch, uses gh pr merge <N> --merge --match-head-commit <the SHA you reviewed>."
-fi
-
-# 5. A script run through bash, sh or zsh by an absolute or ~/ path, flags allowed before it.
-#    A relative path (bash scripts/x.sh) and reading a script (cat /path/x.sh) pass.
-# shellcheck disable=SC2016
-by_path='(^|[;&|(]|&&|\|\|)[[:space:]]*(bash|sh|zsh)[[:space:]]+(-[A-Za-z]+[[:space:]]+)*["'"'"']?(/|~/|\$HOME/|\$\{HOME\}/)'
-if grep -qE "$by_path" <<<"$cmd"; then
-  deny "Run it from the worktree root as ./scripts/<name>.sh after chmod +x, so the ./scripts/* allow rule covers it."
-fi
-
-# 6. --admin skips the required checks, so it's only for PRs CI has nothing to check: every
-#    changed file is a .md file or under docs/ (h3ckman repos only).
-if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)' <<<"$merge_seg"; then
-  # The PR the command names (number, branch or URL) and its --repo, for gh pr view.
+#    so the branch records main as a parent. It must name the reviewed head
+#    (--match-head-commit <hex SHA>), and the PR's base, read from GitHub, mustn't be main.
+#    Checks 4 and 6 read the command with quotes and backslashes deleted, like checks 7 and 8,
+#    and check 4 counts --merge=true, --rebase=true and short clusters with m or r (-dm).
+merge_seg=$(tr -d "'\"\\\\" <<<"$cmd" | grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' | head -1 | sed -E 's/^[;&|( ]*//')
+# The PR the merge names (number, branch or URL) and its --repo, as "gh pr view" arguments.
+view=()
+if [ -n "$merge_seg" ]; then
   read -ra words <<<"$merge_seg"
   pr=()
   repo_flag=()
@@ -132,10 +115,45 @@ if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)
     i=$((i + 1))
   done
   view=(pr view ${pr[@]+"${pr[@]}"} ${repo_flag[@]+"${repo_flag[@]}"})
-  # A slow GitHub mustn't let the hook time out, which would let the merge through: gh gets
-  # GUARD_BASH_GH_TIMEOUT seconds (perl's alarm, since macOS has no timeout command).
-  files=$(perl -e 'alarm shift; exec @ARGV or exit 127' "${GUARD_BASH_GH_TIMEOUT:-10}" \
-    "${GUARD_BASH_GH:-gh}" "${view[@]}" --json files --jq '.files[].path' 2>/dev/null)
+fi
+# gh pr view <PR> --json <field>, limited to GUARD_BASH_GH_TIMEOUT seconds: a slow GitHub mustn't
+# let the hook time out, which would let the merge through (perl's alarm, since macOS has no
+# timeout command).
+gh_view() {
+  perl -e 'alarm shift; exec @ARGV or exit 127' "${GUARD_BASH_GH_TIMEOUT:-10}" \
+    "${GUARD_BASH_GH:-gh}" "${view[@]}" --json "$1" --jq "$2" 2>/dev/null
+}
+squash_only="Merges are squash merges, and the repo settings turn the others off. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>. A docs-only PR (.md files and docs/) uses gh pr merge <N> --admin --squash. The one exception, a PR that merges main into an umbrella or integration branch, uses gh pr merge <N> --merge --match-head-commit <the SHA you reviewed>."
+if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg"; then
+  if grep -qE '(^| )(--rebase(=true)?|-[a-z]*r[a-z]*)( |$)' <<<"$merge_seg"; then
+    deny "$squash_only"
+  fi
+  if grep -qE '(^| )(--merge(=true)?|-[a-z]*m[a-z]*)( |$)' <<<"$merge_seg"; then
+    if ! grep -qE '(^| )--match-head-commit[ =][0-9a-f]{7,40}( |$)' <<<"$merge_seg"; then
+      deny "$squash_only"
+    fi
+    base=$(gh_view baseRefName .baseRefName)
+    if [ -z "$base" ]; then
+      deny "Couldn't read the PR's base branch in time (gh ${view[*]} --json baseRefName), so a merge commit can't be allowed. Re-run the command, or ask Alex."
+    fi
+    if [ "$base" = main ]; then
+      deny "This PR's base is main, which takes squash merges only: a merge commit is only for main into an umbrella or integration branch. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
+    fi
+  fi
+fi
+
+# 5. A script run through bash, sh or zsh by an absolute or ~/ path, flags allowed before it.
+#    A relative path (bash scripts/x.sh) and reading a script (cat /path/x.sh) pass.
+# shellcheck disable=SC2016
+by_path='(^|[;&|(]|&&|\|\|)[[:space:]]*(bash|sh|zsh)[[:space:]]+(-[A-Za-z]+[[:space:]]+)*["'"'"']?(/|~/|\$HOME/|\$\{HOME\}/)'
+if grep -qE "$by_path" <<<"$cmd"; then
+  deny "Run it from the worktree root as ./scripts/<name>.sh after chmod +x, so the ./scripts/* allow rule covers it."
+fi
+
+# 6. --admin skips the required checks, so it's only for PRs CI has nothing to check: every
+#    changed file is a .md file or under docs/ (h3ckman repos only).
+if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)' <<<"$merge_seg"; then
+  files=$(gh_view files '.files[].path')
   if [ -z "$files" ]; then
     deny "Couldn't read the PR's changed files in time to check that it's docs-only (gh ${view[*]} --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
   fi

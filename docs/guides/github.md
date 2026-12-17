@@ -62,7 +62,7 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 
 **Push when it's ready for CI:** commit as often as you like, but run the tests locally and push a branch when it's ready to be checked, not after every commit. Every push to a PR starts its CI again (cancelling the last run), and macOS runs are slow and shared by forge-ios, SlicerKit, ViewportKit and OrcaCore (five at a time on the free plan). While a PR is still changing, open it as a draft (`gh pr create --draft`): in forge-ios the App tests don't run on drafts and its `App / required` gate fails until `gh pr ready N` (h3ckman/forge-ios#213). Then add auto-merge.
 
-**Merges are squash merges** (Alex, 2026-12-15): one commit on `main` titled "<PR title> (#N)", with the branch's commit messages as its body, so their `Fixes` lines still close issues. Every repo's settings allow squash (and merge commits only for the exception below), take the title from the PR and delete merged branches:
+**Merges are squash merges** (Alex, 2026-12-15): one commit on `main` titled "<PR title> (#N)", with the branch's commit messages as its body, so their `Fixes` lines still close issues. Every repo's settings allow squash, take the title from the PR and delete merged branches:
 ```bash
 gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>
 ```
@@ -72,7 +72,7 @@ gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>
 ```bash
 gh pr merge N --merge --match-head-commit <the SHA you reviewed>
 ```
-Each repo's settings allow merge commits for this, and the "Main" ruleset keeps `main` itself squash only.
+Today only forge-ios allows merge commits, for its `feat/ui-overhaul`, and its "Main" ruleset keeps `main` itself squash only. Turning merge commits on in another repo goes together with a squash-only rule on that repo's `main`. Claude's `guard-bash` also refuses `--merge` when the PR's base is `main`, so a merge commit can't reach `main` from a session.
 
 **Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (as above, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check: in forge-ios it waits for the App build whenever the PR touches the app. Not for drafts, and not for anything on the *Ask Alex before* list.
 
