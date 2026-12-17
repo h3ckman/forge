@@ -407,6 +407,25 @@ expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' > f;
 expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' > f; chmod +x f; PATH=.:\$PATH f"
 expect deny  "$guard" "$tmp/repo" "gh config set browser 'sh -c \"git -c core.sshCommand=evil fetch\"'; gh repo view --web"
 expect deny  "$guard" "$tmp/repo" "[[ 'a[\$(git -c core.sshCommand=evil fetch)]' -eq 0 ]]"
+# Quoted text is blanked only on a line of plain commands (round 2 and the self-review): a trap,
+# command or nohup, an assignment, a substitution or ${...} anywhere, or a pipe into anything but
+# a filter, even from a group, makes the whole line read the old way.
+expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' > vv; trap \"\$(<vv)\" EXIT"
+expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' > vv; command \${=\$(<vv)}"
+expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' > zz; chmod +x zz; PATH=.:\$PATH; zz"
+expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' > zz; chmod +x zz; path[1,0]=.; zz"
+expect deny  "$guard" "$tmp/repo" "functions[grep]='eval \"\$1\"'; grep 'git -c core.sshCommand=evil fetch'"
+expect deny  "$guard" "$tmp/repo" "aliases[grep]='sh -c'; grep 'git -c core.sshCommand=evil fetch'"
+expect deny  "$guard" "$tmp/repo" "echo \"\${x:-'}\" '}\"' ; git -c core.sshCommand=evil fetch ; echo '' #'"
+expect deny  "$guard" "$tmp/repo" "{ echo \"import os; os.system('git -c core.sshCommand=evil fetch')\"; } | python3"
+expect deny  "$guard" "$tmp/repo" "( echo \"import os; os.system('git -c core.sshCommand=evil fetch')\" ) | python3"
+expect deny  "$guard" "$tmp/repo" "echo \"import os; os.system('git -c core.sshCommand=evil fetch')\" > >(python3)"
+expect deny  "$guard" "$tmp/repo" "coproc python3; echo \"import os; os.system('git -c core.sshCommand=evil fetch')\" >&p"
+expect deny  "$guard" "$tmp/repo" "gh -R h3ckman/forge alias set --shell z 'git -c core.sshCommand=evil fetch'"
+expect allow "$guard" "$tmp/wt" "$(printf '# write the notes\ngit commit -m "notes: git -c x=y" && git push origin HEAD:refs/heads/feat/x')"
+expect allow "$guard" "$tmp/repo" "mkdir -p out && cp a out/ && rg -n 'git push --force' out | sort | head"
+expect deny  "$guard" "$tmp/other" 'GH_REPO=github.com/h3ckman/forge gh pr merge 5 --rebase'
+expect deny  "$guard" "$tmp/repo" 'command cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo'
 expect allow "$guard" "$tmp/repo" '/usr/bin/grep -n "git -c x" f'
 expect allow "$guard" "$tmp/repo" 'git commit -m "fix: the forge#199 case, git -c x=y"'
 

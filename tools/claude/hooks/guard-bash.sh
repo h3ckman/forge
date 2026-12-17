@@ -145,7 +145,7 @@ eval {
     if ($c eq '`') { my $j = tick_end($i); addseg('x', substr($s, $i, $j - $i + 1)); $i = $j + 1; next; }
     if ($c eq '#' && !defined $word) {  # a comment: its quotes open nothing, its text stays checked
       my $j = index($s, "\n", $i); $j = $n if $j < 0;
-      addseg('x', substr($s, $i, $j - $i)); endword(); $i = $j; next;
+      addseg('c', substr($s, $i, $j - $i)); endword(); $i = $j; next;
     }
     if ($c eq ' ' || $c eq "\t") { endword(); $i++; next; }
     if ($c eq "\n") {
@@ -213,7 +213,9 @@ my @cmds = grep { $_->{t} eq 'cmd' } @items;
 for my $c (@cmds) {  # the command's name, and whether it can run its own arguments
   my @w = @{$c->{words}};
   my $k = 0;
-  $k++ while $k < @w && (text($w[$k]) =~ /^[A-Za-z_][A-Za-z0-9_]*=/ || $w[$k][0][0] eq 'r' || $KEYWORD{text($w[$k])});
+  $k++ while $k < @w && (text($w[$k]) =~ /^[A-Za-z_][A-Za-z0-9_]*(\[[^\]]*\])?\+?=/ || $w[$k][0][0] eq 'r' || $KEYWORD{text($w[$k])});
+  $c->{assigns} = grep { text($_) =~ /^[A-Za-z_][A-Za-z0-9_]*(\[[^\]]*\])?\+?=/ } @w[0 .. $k - 1];
+  $c->{comment} = !grep { $_->[0][0] ne 'c' } @w;
   $c->{args} = [map { text($_) } @w[$k + 1 .. $#w]] if $k < @w;
   $c->{args} //= [];
   next unless $k < @w;
@@ -234,13 +236,28 @@ sub quiet {  # a command that doesn't run its arguments
   my @a = @{$c->{args}};
   return 0 if $nm eq 'printf' && grep { /^-v/ } @a;
   return 0 if $nm eq 'sed' && grep { sed_runs($_) } @a;
-  if ($nm eq 'gh') { my ($sub) = grep { !/^-/ } @a; return 0 if !defined $sub || $GH_RUNS{$sub}; }
+  return 0 if $nm eq 'gh' && grep { $GH_RUNS{$_} } @a;
   if ($nm eq 'git') {
     my $j = 0;
     while ($j < @a && $a[$j] =~ /^-/) { $j += ($a[$j] =~ /^(-C|-c|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)$/) ? 2 : 1; }
     return 0 unless $j < @a && $GIT_INERT{$a[$j]};
   }
   1;
+}
+# Quoted text is blanked only on a line made of plain commands: every command is on the inert
+# list or a short list of others that don't run text they're given (cd, cp, git, gh, perl with a
+# file...), no word holds a substitution or ${...}, nothing is assigned (PATH=, functions[x]=),
+# and nothing is piped into anything but a plain filter. Any other line is read the old way.
+my %PLAIN = map { $_ => 1 } qw(cd mkdir rmdir rm cp mv chmod touch ln sort tee diff comm paste fmt column nl fold sleep pwd basename dirname realpath mktemp date perl python3 less more);
+my $piped = 0;
+for my $x (@items) {
+  if ($x->{t} eq 'sep') { $piped = $x->{v} eq '|'; next; }
+  next if $x->{comment};
+  my $nm = $x->{name};
+  fallback() unless defined $nm && ($INERT{$nm} || $PLAIN{$nm}) && !$x->{assigns};
+  fallback() if grep { grep { $_->[0] eq 'x' } @$_ } @{$x->{words}};
+  fallback() if $piped && !($FILTER{$nm} && !($nm eq 'sed' && grep { sed_runs($_) } @{$x->{args}}));
+  $piped = 0;
 }
 my @pipe;
 for my $x (@items, { t => 'sep', v => ';' }) {
@@ -351,7 +368,7 @@ merge_seg=$(grep -oE '(^|[[:space:];&|({`])([^[:space:];&|]*/)?gh pr merge[^;&|)
 # means the folder the hook runs in may not be the PR's repo.
 gh_repo=$(grep -oE '(^|[[:space:];&|(])GH_REPO=[^[:space:];&|)]*' <<<"$gcmd" | tail -1 | sed -E 's/^.*GH_REPO=//')
 moved=0
-grep -qE '(^|[;&|({] *)(cd|pushd)( |$)' <<<"${gcmd%%gh pr merge*}" && moved=1
+grep -qE '(^|[;&|({] *)((command|builtin) +)?(cd|pushd)( |$)' <<<"${gcmd%%gh pr merge*}" && moved=1
 # The PR the merge names and its --repo, as "gh pr view" arguments. The PR has a fixed place: the
 # first word after gh pr merge, all digits. No other word is ever taken for it, so a number in a
 # --subject or --body can't be looked up instead, and without one gh would merge the current
@@ -383,7 +400,7 @@ if [ -n "$merge_seg" ]; then
 fi
 # An h3ckman repo: the command names one, the folder's origin is one, or a cd leaves it unknown.
 merge_h3ckman() {
-  is_h3ckman "$merge_seg" || [[ "$gh_repo" == h3ckman/* ]] \
+  is_h3ckman "$merge_seg" || [[ "$gh_repo" =~ ^([^/]+/)?h3ckman/ ]] \
     || { [ "$moved" = 1 ] && [ "${#repo_flag[@]}" -eq 0 ]; }
 }
 unclear_pr="A merge commit or an --admin merge must name the PR number right after gh pr merge: gh pr merge <N> ... The hook looks that PR up on GitHub, and takes the PR from that place only."
