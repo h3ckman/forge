@@ -274,8 +274,14 @@ fi
 # are the release's block (D-66). With --staged it reads what's staged. A repo the first release
 # hasn't reached has no kit.json yet, which is a note, not a failure.
 kit_matches() {
-  local pin=.claude/kit.json path mode blob got bad=0 staged
-  jq -e '.files | type == "object"' "$pin" >/dev/null 2>&1 || { echo "$pin: error: doesn't parse, or has no files"; return 1; }
+  local pin=.claude/kit.json settings=.claude/settings.json path mode blob got bad=0 staged
+  # With --staged, the pin and the settings are read as staged too.
+  if [ "$CHECK_MODE" = staged ]; then
+    pin="$work/kit.json" settings="$work/settings.json"
+    git show :.claude/kit.json > "$pin" 2>/dev/null || : > "$pin"
+    git show :.claude/settings.json > "$settings" 2>/dev/null || : > "$settings"
+  fi
+  jq -e '.files | type == "object"' "$pin" >/dev/null 2>&1 || { echo ".claude/kit.json: error: doesn't parse, or has no files"; return 1; }
   while IFS=$'\t' read -r path mode blob; do
     if [ "$CHECK_MODE" = staged ]; then
       staged=$(git ls-files -s -- "$path")
@@ -292,7 +298,7 @@ kit_matches() {
     fi
   done < <(jq -r '.files | to_entries[] | [.key, .value.mode, .value.blob] | @tsv' "$pin")
   if jq -e 'has("hooks")' "$pin" >/dev/null && ! jq -e --slurpfile k "$pin" '
-       .hooks as $h | all($k[0].hooks | keys[]; $h[.] == $k[0].hooks[.])' .claude/settings.json >/dev/null 2>&1; then
+       .hooks as $h | all($k[0].hooks | keys[]; $h[.] == $k[0].hooks[.])' "$settings" >/dev/null 2>&1; then
     echo ".claude/settings.json: error: its hooks differ from kit $(jq -r .version "$pin")"
     bad=1
   fi

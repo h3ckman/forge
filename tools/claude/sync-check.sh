@@ -274,7 +274,8 @@ for dir in "${targets[@]}"; do
   # What an earlier release wrote and this one doesn't, and the repos' copy of guard-bash (D-65).
   old=()
   [ -f "$dir/.claude/kit.json" ] && while IFS= read -r p; do old+=("$p"); done \
-    < <(jq -r --argjson n "$files" '.files // {} | keys[] | select(. as $p | $n | has($p) | not)' "$dir/.claude/kit.json" 2>/dev/null)
+    < <(jq -r --argjson n "$files" --argjson s "$check_script" '.files // {} | keys[] | select(. as $p | $n | has($p) | not)
+          | select($s == 1 or (startswith("scripts/") | not))' "$dir/.claude/kit.json" 2>/dev/null)
   for rel in ${old[@]+"${old[@]}"} .claude/hooks/guard-bash.sh; do
     [ -e "$dir/$rel" ] || [ -L "$dir/$rel" ] || continue
     if [ "$check" = 1 ]; then

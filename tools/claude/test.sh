@@ -1206,6 +1206,17 @@ echo '{' > "$kc/.claude/kit.json"
 kit_check 1 "kit fails on a kit.json that doesn't parse" --only kit --all
 git -C "$kc" checkout -q -- .claude/kit.json
 kit_check 0 "kit passes again once the copies are back" --only kit --all
+jq '.hooks.Stop = []' "$kc/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$kc/.claude/settings.json"
+kit_check 0 "kit --staged reads settings.json as staged" --staged --only kit
+git -C "$kc" checkout -q -- .claude/settings.json
+# A sync without scripts/ keeps the scripts an earlier full sync wrote.
+"$here/sync-check.sh" --no-check-script --version 1.2.3 --to "$kc" >/dev/null 2>&1
+if [ -f "$kc/scripts/check.sh" ] && [ -f "$kc/scripts/docs-check/check.py" ]; then
+  pass "sync-check: --no-check-script leaves scripts an earlier release wrote"
+else
+  fail "sync-check: --no-check-script removed scripts/"
+fi
+git -C "$kc" checkout -q -- . && git -C "$kc" clean -qfd
 
 echo "== install.sh --switch-over"
 # A forge checkout with this kit, forge-ios and OrcaCore beside it, and a home with the kit
@@ -1311,7 +1322,7 @@ mkdir -p "$rel/forge/tools"
 cp -R "$here" "$rel/forge/tools/claude"
 cp -R "$here/../docs" "$rel/forge/tools/docs"
 rk="$rel/forge/tools/claude"
-# Until Engineer · Guard's template lands, a stand-in of the agreed shape.
+# Without the template, a stand-in of its shape.
 if [ ! -f "$rk/managed-settings.json" ]; then
   jq -n '{hooks: {PreToolUse: [{matcher: "Bash", hooks: [{type: "command", timeout: 20, onFailure: "block",
     command: "g='"'"'/Library/Application Support/ClaudeCode/hooks/guard-bash.sh'"'"'; [ -x \"$g\" ] || { echo \"guard-bash.sh is missing or not executable at $g, so the command is denied\" >&2; exit 2; }; exec \"$g\""}]}]}}' \

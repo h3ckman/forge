@@ -201,11 +201,26 @@ jobs:
             echo "| $repo | $branch | #$number | $result |" >> "$GITHUB_STEP_SUMMARY"
           done < <(jq -r '.[] | "\(.repo) \(.branch)"' <<<"$TARGETS")
 
+      # An App token lasts an hour, and the PRs' checks can take longer.
+      - name: Get a fresh token for the merges
+        id: merge-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.KIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.KIT_APP_PRIVATE_KEY }}
+          owner: h3ckman
+          repositories: forge,forge-ios,forge-android,SlicerKit,ViewportKit
+          permission-contents: write
+          permission-pull-requests: write
+          permission-checks: read
+          permission-statuses: read
+          permission-actions: read
+
       # No auto-merge: GitHub refuses it on a PR that's already mergeable, and shared branches
       # have no required checks to wait for. A PR with no checks at all isn't merged.
       - name: Merge each PR once its checks pass
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ steps.merge-token.outputs.token }}
         run: |
           [ -f "$RUNNER_TEMP/prs" ] || { echo "No target changed." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           { echo; echo "| Repo | Branch | PR | Result |"; echo "|---|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
