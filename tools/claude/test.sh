@@ -40,11 +40,7 @@ cat > "$tmp/bin/gh" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$*" > "$(dirname "$0")/gh-args"
 case " $* " in
-  *" pr list "*)
-    for h in $(cat "$(dirname "$0")/merged-heads" 2>/dev/null); do
-      case " $* " in *" $h "*) echo "$h" ;; esac
-    done
-    exit 0 ;;
+  *" pr list "*) cat "$(dirname "$0")/merged-heads" 2>/dev/null; exit 0 ;;
 esac
 case " $* " in
   *" baseRefName "*)
@@ -97,7 +93,6 @@ expect allow "$guard" "$tmp/repo" 'gh pr merge 239 --auto --merge'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 239 --rebase'
 expect allow "$guard" "$tmp/repo" 'bash ~/Development/forge/scripts/a.sh'
 expect allow "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
-expect allow "$guard" "$tmp/repo" 'git push -uf origin HEAD:refs/heads/feat/x'
 # Deleting scratch files passes (friction 3.1); main's hook allowed it too.
 expect allow "$guard" "$tmp/repo" 'rm -f $TMPDIR/install-0d7.sh'
 expect allow "$guard" "$tmp/repo" 'rm /tmp/claude-501/a.sh /tmp/claude-501/b.sh'
@@ -149,6 +144,27 @@ expect deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squa
 expect allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge'
 expect allow "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --match-head-commit abc1234'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin=true --squash' 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 241 --admin --squash' 'This PR also changes'
+expect allow "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 240 --admin -s'
+expect allow "$guard" "$tmp/repo" 'gh pr view 241 --json files --jq .files'
+
+echo "== guard-bash: pushes the asks can't see (shared feat/ branches)"
+for opt in -uf -fu -vf -fq; do
+  expect deny "$guard" "$tmp/other" "git push $opt origin HEAD:refs/heads/feat/ui-overhaul" 'so Alex can approve it'
+done
+expect deny  "$guard" "$tmp/other" 'git push origin :feat/ui-overhaul' 'which asks Alex'
+expect deny  "$guard" "$tmp/other" 'git push origin +:refs/heads/feat/old'
+expect deny  "$guard" "$tmp/other" 'git push origin -d feat/old'
+expect deny  "$guard" "$tmp/other" 'git push origin --del feat/old'
+expect deny  "$guard" "$tmp/repo" 'git -C ../forge push -fu origin feat/x'
+expect deny  "$guard" "$tmp/repo" 'git -C ../forge push origin :feat/x'
+expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager push origin -fv feat/x'
+for c in 'git push -f origin x' 'git push --force origin x' 'git push origin +x' 'git push origin --delete feat/old' \
+         'git push --force-with-lease origin HEAD:refs/heads/feat/x' 'git push --dry-run origin x' \
+         'git push -u origin HEAD:refs/heads/feat/x' 'git commit -m "use git push origin :x to delete"'; do
+  expect allow "$guard" "$tmp/other" "$c"
+done
 
 echo "== guard-bash: GIT_* variables"
 for c in 'GIT_PAGER=cat git log -1' 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' \
@@ -612,7 +628,8 @@ jq --slurpfile f "$here/settings-fragment.json" '{
     ask: ["Bash(git push --force*)", "Bash(git push -f*)", "Bash(git push * --force*)", "Bash(git push * -f)",
           "Bash(git push * -f *)", "Bash(git push * +*)", "Bash(git push * --delete *)", "Bash(git remote remove *)",
           "Bash(git remote set-url *)", "Bash(git config *)", "Bash(git -c *)", "Bash(git -C * -c *)",
-          "Bash(git worktree remove *)", "Bash(git branch -D *)", "Bash(git branch * -D *)", "Bash(git branch -f *)",
+          "Bash(git worktree remove *)", "Bash(git worktree remove --force *)", "Bash(git -C * worktree remove -f *)",
+          "Bash(git branch -D *)", "Bash(git branch * -D *)", "Bash(git branch -f *)",
           "Bash(git branch --force *)", "Bash(git commit --amend*)", "Bash(git commit * --amend*)",
           "Bash(git reset --hard*)", "Bash(git clean *)", "Bash(avrdude *)", "Bash(xcrun altool *)",
           "Bash(xcrun notarytool *)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",

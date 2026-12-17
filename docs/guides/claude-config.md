@@ -58,7 +58,7 @@ scripts/check.sh --skip xcode     # leave some out
 ## The hooks
 | Hook | Event | What it does |
 |---|---|---|
-| `guard-bash` | before each shell command | Denies six mistakes that need logic a permission rule can't express: a build (`xcodebuild`, `swift build`/`test`, `cargo build`…, `scripts/check.sh`) with under 20 GB free; `gh pr merge --admin` in an h3ckman repo unless it's a squash merge of a PR that changes only `.md` files and `docs/` (it looks the PR up; after a `cd` the command must name `--repo`); a `GIT_*` variable set for a command or exported; `git --config-env`, or `git -c` with a key outside the `git config` list; a `git config` write, in any scope, to any key but `user.name`, `user.email`, `pull.rebase`, `pull.ff`, `push.default`, `push.autoSetupRemote`, `init.defaultBranch`, `branch.<name>.remote`, `branch.<name>.merge`, `core.autocrlf` and `fetch.prune` (reads pass; `--edit` and options it doesn't know are refused); and a forced `git worktree remove` (`--force`/`-f`, plain or `git -C <repo>`) when the worktree has commits on no remote that aren't a merged PR's head or under one (`gh pr list --state merged --search <sha>`), or when the worktree can't be found or GitHub can't answer in time. It reads each command by its first words: the line is split at `;`, `&&`, `\|\|`, `\|`, `&`, parentheses, backticks and newlines outside quotes, wrappers (`env`, `command`, `time`, `nice`, `timeout`, `xargs`…) and assignments are skipped, and heredoc bodies are dropped, so a quoted mention in a grep pattern, a commit message, a `gh --body` or a heredoc fed to `cat` never trips it. The body of `bash -c`, `sh -c` and the like, and `eval`'s words, are checked as commands. Where each of the old checks went is in "Where each guard lives" below |
+| `guard-bash` | before each shell command | Denies seven mistakes that need logic a permission rule can't express: a build (`xcodebuild`, `swift build`/`test`, `cargo build`…, `scripts/check.sh`) with under 20 GB free; `gh pr merge --admin` in an h3ckman repo unless it's a squash merge of a PR that changes only `.md` files and `docs/` (it looks the PR up; after a `cd` the command must name `--repo`); a `GIT_*` variable set for a command or exported; `git --config-env`, or `git -c` with a key outside the `git config` list; a `git config` write, in any scope, to any key but `user.name`, `user.email`, `pull.rebase`, `pull.ff`, `push.default`, `push.autoSetupRemote`, `init.defaultBranch`, `branch.<name>.remote`, `branch.<name>.merge`, `core.autocrlf` and `fetch.prune` (reads pass; `--edit` and options it doesn't know are refused); and a forced `git worktree remove` (`--force`/`-f`, plain or `git -C <repo>`) when the worktree has commits on no remote that aren't a merged PR's head or under one (`gh pr list --state merged --search <sha>`), or when the worktree can't be found or GitHub can't answer in time (one `gh pr list` of the last 200 merged PRs, inside the hook's 20 s); and a push the asks can't see: a force push in a cluster (`-uf`) or a remote branch delete written `:<branch>` or `-d`. It reads each command by its first words: the line is split at `;`, `&&`, `\|\|`, `\|`, `&`, parentheses, backticks and newlines outside quotes, wrappers (`env`, `command`, `time`, `nice`, `timeout`, `xargs`…) and assignments are skipped, and heredoc bodies are dropped, so a quoted mention in a grep pattern, a commit message, a `gh --body` or a heredoc fed to `cat` never trips it. The body of `bash -c`, `sh -c` and the like, and `eval`'s words, are checked as commands. Where each of the old checks went is in "Where each guard lives" below |
 
 | `lint-workflows` | after an Edit or Write | actionlint on an edited GitHub workflow, its errors sent back to Claude |
 | `check-before-stop` | before a session finishes | `scripts/check.sh`, when something other than docs changed and that tree hasn't passed; sends the session back up to three times |
@@ -81,7 +81,7 @@ The rules say which form to write; the hook and GitHub hold what matters.
 
 | Guard (old `guard-bash` check) | Now | How |
 |---|---|---|
-| 1. Scripts run from caches or temp folders | Deny rules | `Bash(/tmp/*)`, `Bash($TMPDIR/*)`, `Bash(/var/folders/*)`, `Bash(~/Library/Caches/*)`, `Bash(python3 /tmp/*)`… |
+| 1. Scripts run from caches or temp folders | Deny rules | Each of `/tmp/`, `/private/tmp/`, `$TMPDIR/`, `${TMPDIR}/`, `"$TMPDIR"/`, `"$TMPDIR/`, `/var/folders/` and `~/Library/Caches/`, run directly or after `source`, `.`, `exec`, `bash`, `sh`, `zsh`, `python` or `python3` |
 | 2. Builds with under 20 GB free | Hook | Reads the free space, which no rule can |
 | 3. A worktree push without a refspec; branch names | Deny rules | `Bash(git push)`, `Bash(git push origin HEAD)`… and `Bash(git push * claude/*)`, each with its `git -C *` form; other names are checked in review |
 | 4. Merge methods (squash only; merge commits only into umbrella branches) | GitHub | `main`'s ruleset allows squash only; merge commits stay on where umbrella branches need them (below) |
@@ -90,8 +90,9 @@ The rules say which form to write; the hook and GitHub hold what matters.
 | 7. `GIT_*` variables | Hook | A deny rule matches past a leading assignment, so it can't see one |
 | 8. `git -c` and `--config-env` | Hook | Allows the keys of check 9, which a deny rule can't carve out |
 | 9. `git config` writes | Hook | A key allowlist |
-| 10. `git clone -c`/`--config`, `--template` | Deny rules | `Bash(git clone *-c *)`, `Bash(git clone *--con*)`, `Bash(git clone *--te*)`, `Bash(git init *--te*)` |
-| 11. Force-push clusters and `:branch` deletes | GitHub | `main`'s ruleset blocks force pushes and deletion for everyone; on a session's own branch neither loses anyone's work, and `-f`/`--force`/`--delete` still ask |
+| 10. `git clone -c`/`--config`, `--template` | Deny rules | `Bash(git clone *-c *)`, `Bash(git clone *--con*)`, `Bash(git clone *--te*)`, `Bash(git init *--te*)`, each with its `git -C *` form |
+| 11. Force-push clusters and `:branch` deletes | Hook (check 7) and GitHub | The hook refuses a cluster with `f` (`-uf`), a `:<branch>` refspec and `-d`, which the asks can't see; `-f`, `--force`, `+<ref>` and `--delete` ask, with their `git -C *` forms. GitHub refuses force pushes and deletion on `main` and the shared `feat/` branches |
+| Pushes to `main` | Deny rules, until GitHub's settings are on | `Bash(git push *:refs/heads/main)`, `Bash(git push origin main)` and their `git -C *` forms |
 | 12. A forced worktree remove that would lose commits | Hook | Compares the worktree's commits with the remotes and merged PRs |
 | The tokenizer for quoted text | Dropped | The hook reads commands by their first words instead |
 
@@ -102,7 +103,10 @@ What each repo should have, so GitHub holds what `guard-bash` checks 4 and 11 he
 - **`main` takes pull requests only, squash only, no force pushes or deletion,** with nobody allowed to bypass. Add a `pull_request` rule with `allowed_merge_methods: ["squash"]` and 0 approvals (see "Reviews on GitHub" above) to each "Protect main" ruleset. forge-ios's "Main" already has it.
 - **The required checks' bypass is for pull requests only,** so `gh pr merge --admin` still merges a docs-only PR, but nobody pushes past CI to `main`: set the "Release note" bypass from `always` to `pull_request`. `guard-bash` keeps `--admin` to docs-only squash merges.
 - **Merge commits** stay on in forge-ios for `main` into `feat/ui-overhaul`: the repo allows them, and only `main`'s ruleset forbids them. Another repo turns them on the same way when it gets an umbrella branch.
-- **OrcaCore** gets the same "Protect main" ruleset.
+- **Shared `feat/` branches** (umbrella and integration branches, today `feat/ui-overhaul` in forge and forge-ios) refuse force pushes and deletion, with no bypass. The ruleset names each one: a pattern over all of `feat/*` would also stop merged branches from being deleted. `guard-bash` check 7 refuses the force-push clusters and `:<branch>` deletes the asks can't see; `-f`, `--force`, `+<ref>` and `--delete` ask Alex.
+- **OrcaCore** takes direct pushes to its `core/<tag>` branches, one topic per commit (SK-21), and its default branch is `core/v2.5.3`. It gets no pull-request or squash rule: its `core/*` branches refuse force pushes and deletion only.
+
+**These go on first.** Until they're applied, `main` in forge, forge-android, SlicerKit and ViewportKit takes direct pushes and any merge method the repo allows. The fragment's deny rules on pushes to `main` (`Bash(git push *:refs/heads/main)`, `Bash(git push origin main)` and their `git -C *` forms) hold the gap for sessions; they stay until Alex has applied these settings and checked them.
 
 Alex applies (each is one call; the ruleset IDs are the ones listed by `gh api repos/h3ckman/<repo>/rulesets`):
 ```bash
@@ -120,16 +124,23 @@ done
 for r in forge:29333054 forge-ios:29333055 forge-android:29333056 SlicerKit:29333057 ViewportKit:29333058; do gh api "repos/h3ckman/${r%%:*}/rulesets/${r##*:}" --jq '.bypass_actors = [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}] | {name, target, enforcement, bypass_actors, conditions, rules}' | gh api -X PUT "repos/h3ckman/${r%%:*}/rulesets/${r##*:}" --input -; done
 ```
 ```bash
+for r in forge forge-ios; do gh api -X POST "repos/h3ckman/$r/rulesets" --input - <<'EOF'
+{"name": "Shared branches", "target": "branch", "enforcement": "active", "bypass_actors": [],
+ "conditions": {"ref_name": {"include": ["refs/heads/feat/ui-overhaul"], "exclude": []}},
+ "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}]}
+EOF
+done
+```
+```bash
 gh api -X POST repos/h3ckman/OrcaCore/rulesets --input - <<'EOF'
-{"name": "Protect main", "target": "branch", "enforcement": "active", "bypass_actors": [],
- "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
- "rules": [{"type": "deletion"}, {"type": "non_fast_forward"},
-   {"type": "pull_request", "parameters": {"allowed_merge_methods": ["squash"], "required_approving_review_count": 0,
-     "dismiss_stale_reviews_on_push": false, "require_code_owner_review": false, "require_last_push_approval": false,
-     "required_review_thread_resolution": false}}]}
+{"name": "Protect core branches", "target": "branch", "enforcement": "active", "bypass_actors": [],
+ "conditions": {"ref_name": {"include": ["refs/heads/core/*"], "exclude": []}},
+ "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}]}
 EOF
 ```
-Check afterwards with `gh api repos/h3ckman/<repo>/rules/branches/main --jq '[.[].type]'`: every repo lists `deletion`, `non_fast_forward` and `pull_request`. A workflow that pushes to `main` itself would then need a bypass entry of its own; none does today, as far as this guide knows, so check a release workflow's first run after the change.
+When a new umbrella or integration branch is cut, add it to "Shared branches": `gh api repos/h3ckman/<repo>/rulesets/<id>`, add `refs/heads/<branch>` to `include`, and PUT it back.
+
+Check afterwards with `gh api repos/h3ckman/<repo>/rules/branches/main --jq '[.[].type]'`: forge, forge-ios, forge-android, SlicerKit and ViewportKit list `deletion`, `non_fast_forward` and `pull_request`; the same call on `feat/ui-overhaul` lists `deletion` and `non_fast_forward`, and on OrcaCore's `core/v2.5.3` too. A workflow that pushes to `main` itself would then need a bypass entry of its own; none does today, as far as this guide knows, so check a release workflow's first run after the change.
 
 ## The roles kit
 Every session has a role (`rules/coordinating-sessions.md`, "Roles"). The kit makes the roles easy to follow:
