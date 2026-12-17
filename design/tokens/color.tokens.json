@@ -154,7 +154,7 @@
         "alpha": 1,
         "hex": "#ffffff"
       },
-      "$description": "Text and symbols on accentFill and on status fills: white in every appearance.",
+      "$description": "Text and symbols on accentFill: white in every appearance. Not for status fills, which choose their own label color.",
       "$extensions": {
         "forge.modes": {
           "dark": {
