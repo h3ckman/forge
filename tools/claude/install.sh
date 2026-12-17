@@ -58,7 +58,10 @@ retired='{
     "Bash(gh * *skip-snapshots*)", "Edit(**/tools/github/**)", "Bash(git push * :*)",
     "Bash(git worktree remove * --force*)", "Bash(git worktree remove --force *)", "Bash(git worktree remove -f *)",
     "Bash(git worktree remove * -f*)", "Bash(git -C * worktree remove *--force*)",
-    "Bash(git -C * worktree remove -f *)", "Bash(git -C * worktree remove * -f)"]},
+    "Bash(git -C * worktree remove -f *)", "Bash(git -C * worktree remove * -f)"],
+    "deny": ["Bash(bash /tmp/*)", "Bash(bash /private/tmp/*)", "Bash(bash /var/folders/*)", "Bash(bash ~/Library/Caches/*)",
+    "Bash(sh /tmp/*)", "Bash(sh /private/tmp/*)", "Bash(sh /var/folders/*)", "Bash(sh ~/Library/Caches/*)",
+    "Bash(zsh /tmp/*)", "Bash(zsh /private/tmp/*)", "Bash(zsh /var/folders/*)", "Bash(zsh ~/Library/Caches/*)"]},
   "sandbox": {"filesystem": {"denyWrite": ["~/Development/**/scripts/claude-check.sh"]}}
 }'
 
@@ -79,7 +82,7 @@ merged_settings() {  # the settings after the merge, on stdout
     .hooks = ((.hooks // {}) + $f.hooks)
     | .permissions.allow = union(.permissions.allow; $f.permissions.allow)
     | .permissions.ask   = union(.permissions.ask;   $f.permissions.ask) - $r.permissions.ask
-    | .permissions.deny  = union(.permissions.deny;  $f.permissions.deny)
+    | .permissions.deny  = union(.permissions.deny;  $f.permissions.deny) - ($r.permissions.deny // [])
     | .sandbox.filesystem.denyWrite = union(.sandbox.filesystem.denyWrite; $f.sandbox.filesystem.denyWrite) - $r.sandbox.filesystem.denyWrite
     | .sandbox.excludedCommands     = union(.sandbox.excludedCommands;     $f.sandbox.excludedCommands)
   ' <<<"$current"
