@@ -112,6 +112,12 @@ expect deny  "$guard" "$tmp/repo" 'gh pr merge 239 --rebase'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 239 -r'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 239 --auto --squash --match-head-commit abc123'
 expect allow "$guard" "$tmp/other" 'gh pr merge 5 --merge'
+# main into an umbrella branch: --merge with the reviewed head is allowed (h3ckman/forge#197).
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --auto --merge --match-head-commit=0123456789abcdef'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --merge' 'gh pr merge <N> --merge --match-head-commit'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 -m --auto'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --rebase --match-head-commit 0123456789abcdef'
 
 echo "== guard-bash: --admin only for docs-only PRs"
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'

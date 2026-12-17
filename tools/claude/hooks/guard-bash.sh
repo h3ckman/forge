@@ -10,7 +10,8 @@
 #   2. Starting a build when the disk is nearly full.
 #   3. Pushing from a worktree without an explicit HEAD:refs/heads/<branch> refspec,
 #      or pushing to a branch that isn't named feat/, fix/, docs/, chore/... (h3ckman repos).
-#   4. gh pr merge --merge or --rebase: merges are squash merges (h3ckman repos).
+#   4. gh pr merge --rebase, or --merge without --match-head-commit: merges are squash merges,
+#      except main into an umbrella or integration branch (h3ckman repos).
 #   5. Running a script through bash, sh or zsh by an absolute or ~/ path, which the
 #      ./scripts/* allow rule doesn't cover, so it stops for the user's approval.
 #   6. gh pr merge --admin, which skips CI, on a PR that changes more than docs: .md files
@@ -90,8 +91,13 @@ fi
 
 # 4. Merges are squash merges: one commit on main titled "<PR title> (#N)" (h3ckman repos only).
 merge_seg=$(grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' <<<"$cmd" | head -1 | sed -E 's/^[;&|( ]*//')
-if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )(--merge|-m|--rebase|-r)( |$)' <<<"$merge_seg"; then
-  deny "Merges are squash merges, and the repo settings turn the others off. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>. A docs-only PR (.md files and docs/) uses gh pr merge <N> --admin --squash."
+#    One exception: a PR that merges main into an umbrella or integration branch uses --merge,
+#    so the branch records main as a parent; it must name the reviewed head (--match-head-commit).
+#    main's rulesets refuse merge commits on main, so the base branch isn't checked here.
+if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" \
+   && { grep -qE '(^| )(--rebase|-r)( |$)' <<<"$merge_seg" \
+        || { grep -qE '(^| )(--merge|-m)( |$)' <<<"$merge_seg" && ! grep -qE '(^| )--match-head-commit[ =][^ ]' <<<"$merge_seg"; }; }; then
+  deny "Merges are squash merges, and the repo settings turn the others off. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>. A docs-only PR (.md files and docs/) uses gh pr merge <N> --admin --squash. The one exception, a PR that merges main into an umbrella or integration branch, uses gh pr merge <N> --merge --match-head-commit <the SHA you reviewed>."
 fi
 
 # 5. A script run through bash, sh or zsh by an absolute or ~/ path, flags allowed before it.
