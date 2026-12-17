@@ -69,10 +69,18 @@ jobs:
             echo "::error::kit-v$VERSION already tags another commit."; exit 1
           fi
 
+      # A dry run may draft from "## Unreleased", so it can run before the entry's PR lands.
       - name: Draft the release notes
         id: notes
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          notes=$(awk -v h="## $VERSION" '$0 == h { on = 1; next } on && /^## / { exit } on' tools/claude/CHANGELOG.md)
+          entry() { awk -v h="## $1" '$0 == h { on = 1; next } on && /^## / { exit } on' tools/claude/CHANGELOG.md; }
+          notes=$(entry "$VERSION")
+          if [ -z "$(tr -d '[:space:]' <<<"$notes")" ] && [ "$DRY_RUN" = true ]; then
+            echo "::warning::tools/claude/CHANGELOG.md has no '## $VERSION' entry yet; the dry run drafts from '## Unreleased'. A release needs the entry."
+            notes=$(entry Unreleased)
+          fi
           if [ -z "$(tr -d '[:space:]' <<<"$notes")" ]; then
             echo "::error::tools/claude/CHANGELOG.md has no '## $VERSION' entry. Land it by a PR first."; exit 1
           fi
