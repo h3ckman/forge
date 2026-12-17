@@ -109,7 +109,7 @@ One word for each thing, on every screen, in help and in Shortcuts (forge-ios#22
 Each kind keeps one symbol: a project `folder`, a model `cube`, a print and slicing `square.stack.3d.up`, a capture `camera`, a new plate `square.dashed`.
 
 ## Components
-The first four are built as specs every platform implements: forge `design/components/` (printer-state badge, slice summary, number entry, hold-to-confirm button).
+The first three are built as specs every platform implements: forge `design/components/` (printer-state badge, slice summary, number entry).
 **Buttons, empty states and tips** follow one rule each, with the platform's own controls: a button's style comes from its role (primary, secondary, text) and its size from whether it fills its column (large) or sits at its own width (one small size; `design/components/buttons.md`), an empty state has one primary button and text buttons (`empty-state.md`), and every tip has one style (`tips.md`).
 Feature views know nothing about where they sit. Containers arrange them per class and mode.
 | Component | Used in | Notes | Android / web later |

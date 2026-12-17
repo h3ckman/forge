@@ -21,7 +21,7 @@ _Status: built in forge-ios `ForgeUI` (`actionButton(_:)`, [forge-ios#221](https
 **Exceptions, each the platform's own convention:**
 - **Over the camera or the plate:** Liquid Glass buttons (`.glass`, `.glassProminent`), sized for the capture screen as Apple's camera does; Create's camera keeps its own.
 - **Toolbars** take the toolbar's size.
-- **Destructive actions that can't be undone** use the hold-to-confirm button (`hold-to-confirm-button.md`).
+- **Destructive actions that can't be undone** use a plain destructive button (`role: .destructive`) that opens a confirmation dialog with that one action and Cancel, the same for touch, VoiceOver and Switch Control (forge-ios UI-21; HIG *Action sheets*). Stopping a print, the printer's emergency stop included, works this way (Alex, 2026-12-17); the stop itself stays immediate once confirmed (D-39).
 
 **Accessibility:** sizes scale with Dynamic Type; at accessibility sizes buttons that sat side by side stack. Every button keeps a 44 pt hit target (the platform's).
 
