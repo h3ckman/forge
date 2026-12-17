@@ -494,12 +494,13 @@ jq --slurpfile f "$here/settings-fragment.json" '{
           "Bash(git reset --hard*)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",
           "Edit(**/scripts/check.sh)", "Edit(**/scripts/check.repo.sh)", "Edit(**/tools/github/**)"],
     deny: ["Read(**/.env*)", "Edit(~/Development/*/.claude/hooks/**)", "Edit(~/Development/*/.mcp.json)",
-           "Edit(~/.claude/hooks/**)"]
+           "Edit(~/.claude/hooks/**)", "Edit(~/Development/*/tools/claude/hooks/**)"]
   },
   sandbox: {
     filesystem: {denyWrite: ["~/Development/*/.claude/hooks", "~/Development/*/.mcp.json",
                              "~/Development/**/.githooks", "~/Development/**/scripts/check.sh",
-                             "~/Development/**/scripts/check.repo.sh", "~/Development/*/tools/github"]},
+                             "~/Development/**/scripts/check.repo.sh", "~/Development/*/tools/github",
+                             "~/Development/*/tools/claude/hooks"]},
     excludedCommands: ["git *", "gh *", "xcodebuild *"]
   }
 }' -n > "$tmp/inst-shape/settings.json"
@@ -509,6 +510,14 @@ if out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$in
   pass "install: settings shaped like the ones in use already match the fragment"
 else
   fail "install: settings shaped like the ones in use: $out"
+fi
+# forge's .claude/hooks/ links into tools/claude/hooks/, so a main checkout's hook sources are
+# protected like the links: no session edits the hooks it runs under.
+if jq -e '(.permissions.deny | index("Edit(~/Development/*/tools/claude/hooks/**)"))
+          and (.sandbox.filesystem.denyWrite | index("~/Development/*/tools/claude/hooks"))' "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: a main checkout's tools/claude/hooks is protected like its .claude/hooks"
+else
+  fail "settings fragment: tools/claude/hooks isn't protected in main checkouts"
 fi
 # git config asks only on writes, so a read such as git config --get never stops for Alex.
 if jq -e '(.permissions.ask | index("Bash(git config *)") | not)

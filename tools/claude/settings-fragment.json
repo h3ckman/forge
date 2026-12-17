@@ -64,7 +64,8 @@
     "deny": [
       "Edit(~/Development/*/.claude/hooks/**)",
       "Edit(~/Development/*/.mcp.json)",
-      "Edit(~/.claude/hooks/**)"
+      "Edit(~/.claude/hooks/**)",
+      "Edit(~/Development/*/tools/claude/hooks/**)"
     ]
   },
   "sandbox": {
@@ -75,7 +76,8 @@
         "~/Development/**/.githooks",
         "~/Development/**/scripts/check.sh",
         "~/Development/**/scripts/check.repo.sh",
-        "~/Development/*/tools/github"
+        "~/Development/*/tools/github",
+        "~/Development/*/tools/claude/hooks"
       ]
     },
     "excludedCommands": [
