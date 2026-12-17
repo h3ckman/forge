@@ -59,17 +59,19 @@ if [ -n "$cwd" ]; then cd "$cwd" 2>/dev/null || true; fi
 # space or a shell metacharacter replaced by _, and its heredoc body dropped. Text that runs keeps
 # being checked: such a command piped into anything but a plain filter, a double-quoted piece or
 # an unquoted heredoc holding $( or a backtick, $(...), ${...}, backticks and <(...) themselves,
-# and any quoted piece holding a quote, $(, ${ or a backtick. A line that runs a shell, eval,
-# xargs, sudo, source, a file by path or a command named by a variable or substitution, or that
-# defines a function or an alias or sets PATH, is read the old way throughout, and so is a line
-# the tokenizer can't parse. A comment's quotes open nothing, as in the shell, but its text is
+# and any quoted piece holding a quote, $(, ${ or a backtick. And it happens only on a line of
+# plain commands: every command is on the inert list or a short list of others (cd, cp, mkdir,
+# git, gh, perl or python3 with a file...), nothing is assigned, no word holds a substitution
+# or ${...}, and nothing is piped into anything but a plain filter. Any other line (one with a
+# shell, eval, xargs, trap, a loop, a function, PATH=...) is read the old way throughout, and
+# so is a line the tokenizer can't parse. A comment's quotes open nothing, as in the shell, but its text is
 # still checked.
 read -r -d '' scrub_pl <<'PERL' || true
 use strict; use warnings;
 my $s = do { local $/; <STDIN> }; $s = '' unless defined $s;
 my $n = length $s;
 my %INERT = map { $_ => 1 } qw(grep egrep fgrep rg echo printf test [ [[ jq cat head tail wc cut tr ls uniq true false : sed gh git track.py);
-my %FILTER = map { $_ => 1 } qw(grep egrep fgrep rg sed jq cat head tail wc sort uniq cut tr tee less more column nl fold comm paste fmt diff);
+my %FILTER = map { $_ => 1 } qw(grep egrep fgrep rg sed jq cat head tail wc sort uniq cut tr tee column nl fold comm paste fmt diff);
 my %SHELL = map { $_ => 1 } qw(bash sh zsh dash ksh fish csh tcsh eval xargs parallel sudo su doas osascript);
 my %RUNNER = (%SHELL, map { $_ => 1 } qw(source . exec alias hash enable builtin function));
 my %KEYWORD = map { $_ => 1 } qw(if then else elif do while until ! { } time);
@@ -247,15 +249,21 @@ sub quiet {  # a command that doesn't run its arguments
 # Quoted text is blanked only on a line made of plain commands: every command is on the inert
 # list or a short list of others that don't run text they're given (cd, cp, git, gh, perl with a
 # file...), no word holds a substitution or ${...}, nothing is assigned (PATH=, functions[x]=),
-# and nothing is piped into anything but a plain filter. Any other line is read the old way.
-my %PLAIN = map { $_ => 1 } qw(cd mkdir rmdir rm cp mv chmod touch ln sort tee diff comm paste fmt column nl fold sleep pwd basename dirname realpath mktemp date perl python3 less more);
+# and nothing is piped into anything but a plain filter: a line with a pipe anywhere holds only
+# inert commands and filters, since a subshell or a newline can carry the pipe on. An option
+# that runs a program (sort --compress-program, rg --pre) sends the line to the old way too.
+# Any other line is read the old way.
+my %PLAIN = map { $_ => 1 } qw(cd mkdir rmdir rm cp mv chmod touch ln sort tee diff comm paste fmt column nl fold sleep pwd basename dirname realpath mktemp date perl python3);
 my $piped = 0;
+my $has_pipe = grep { $_->{t} eq 'sep' && $_->{v} eq '|' } @items;
 for my $x (@items) {
   if ($x->{t} eq 'sep') { $piped = $x->{v} eq '|'; next; }
   next if $x->{comment};
   my $nm = $x->{name};
   fallback() unless defined $nm && ($INERT{$nm} || $PLAIN{$nm}) && !$x->{assigns};
   fallback() if grep { grep { $_->[0] eq 'x' } @$_ } @{$x->{words}};
+  fallback() if $has_pipe && !($INERT{$nm} || $FILTER{$nm});
+  fallback() if grep { text($_) =~ /^--(compress-program|pre|pre-glob)(=|$)/ } @{$x->{words}};
   fallback() if $piped && !($FILTER{$nm} && !($nm eq 'sed' && grep { sed_runs($_) } @{$x->{args}}));
   $piped = 0;
 }

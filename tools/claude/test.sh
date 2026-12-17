@@ -422,6 +422,12 @@ expect deny  "$guard" "$tmp/repo" "( echo \"import os; os.system('git -c core.ss
 expect deny  "$guard" "$tmp/repo" "echo \"import os; os.system('git -c core.sshCommand=evil fetch')\" > >(python3)"
 expect deny  "$guard" "$tmp/repo" "coproc python3; echo \"import os; os.system('git -c core.sshCommand=evil fetch')\" >&p"
 expect deny  "$guard" "$tmp/repo" "gh -R h3ckman/forge alias set --shell z 'git -c core.sshCommand=evil fetch'"
+# A pipe carried on by a subshell or a newline, and options that run a program (round 3).
+expect deny  "$guard" "$tmp/repo" "echo 'system q(git -c core.sshCommand=evil fetch)' | (perl)"
+expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' | tee /dev/null | (perl -ne 'system \$_')"
+expect deny  "$guard" "$tmp/repo" "$(printf 'echo '"'"'system q(git -c core.sshCommand=evil fetch)'"'"' |\nperl')"
+expect deny  "$guard" "$tmp/repo" "printf '%s\\n' 'git -c core.sshCommand=evil fetch' | sort --compress-program=sh -S 1"
+expect deny  "$guard" "$tmp/repo" "echo 'git -c core.sshCommand=evil fetch' > f; rg --pre=sh x f"
 expect allow "$guard" "$tmp/wt" "$(printf '# write the notes\ngit commit -m "notes: git -c x=y" && git push origin HEAD:refs/heads/feat/x')"
 expect allow "$guard" "$tmp/repo" "mkdir -p out && cp a out/ && rg -n 'git push --force' out | sort | head"
 expect deny  "$guard" "$tmp/other" 'GH_REPO=github.com/h3ckman/forge gh pr merge 5 --rebase'
