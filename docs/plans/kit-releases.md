@@ -17,7 +17,7 @@
    - deployment branches: `main` only;
    - environment variable `KIT_APP_CLIENT_ID` (the App's Client ID) and environment secret `KIT_APP_PRIVATE_KEY` (a private key generated on the App's page). Nothing goes in forge's repo-wide secrets or in the other repos, so no other workflow can read the key.
 3. **Nothing else on GitHub:** the App pushes only `kit/…` branches, which no ruleset covers, and its PRs pass the required checks like anyone's ("Bot PRs pass" the release-note check).
-4. **After the first release** (step 8): `~/Development/forge/tools/claude/install.sh --release kit-v1.0.0`, which installs `guard-bash` in `~/.claude/hooks/`. Then D-65's one-time registration (`install.sh --managed`, with sudo) and the switch-over's last steps ([`guides/claude-config.md`](../guides/claude-config.md), "The switch-over").
+4. **After the first release** (step 8): `~/Development/forge/tools/claude/install.sh --release kit-v1.0.0` for the user part. Then D-65's one-time registration (`install.sh --managed`, with sudo), which puts `guard-bash` root-owned in `/Library/Application Support/ClaudeCode/hooks/`. Later releases update it there, and `--release` asks for sudo only when a release changes `guard-bash.sh`. Then the switch-over's last steps ([`guides/claude-config.md`](../guides/claude-config.md), "The switch-over").
 5. **Each release:** approve its run on the workflow run's page, after reading the drafted notes in the run's summary.
 
 **To remove the App:**
