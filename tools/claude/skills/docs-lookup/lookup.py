@@ -60,6 +60,8 @@ def fetch(url, key=None):
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
             return response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
+        # The error holds the response; left open, Python 3.15 warns when it's collected.
+        e.close()
         if e.code == 401:
             raise LookupError_(f"{host} refused the request (401): the key in the Keychain is not accepted; "
                                "delete it or replace it, or the lookups run without one") from None
