@@ -131,9 +131,20 @@ if ls -d ./*.xcodeproj >/dev/null 2>&1 && command -v xcrun >/dev/null 2>&1; then
       warn "iOS: the simulator \"$sim\" that scripts/check.repo.sh builds for isn't installed. Create it with xcrun simctl create \"$sim\" \"$sim\", or tell Alex its runtime is missing."
     fi
   fi
-  # A stale xcrun cache can hide a toolchain that's installed, so it's cleared first.
-  if [ -n "$(git ls-files -- '*.metal' | head -1)" ] && { xcrun --kill-cache >/dev/null 2>&1; ! xcrun metal -v >/dev/null 2>&1; }; then
-    warn "iOS: the Metal toolchain is missing, so the shaders won't build. Ask Alex to run xcodebuild -downloadComponent MetalToolchain."
+  # The same one-line compile as forge-ios's scripts/check.repo.sh: xcrun metal --version can
+  # succeed while compiling fails. A stale xcrun cache can hide a toolchain that's installed, so
+  # it's cleared first.
+  metal_compiles() {
+    local dir rc
+    dir=$(mktemp -d "${TMPDIR:-/tmp}/session-start-metal.XXXXXX") || return 1
+    printf 'kernel void probe() {}\n' > "$dir/probe.metal"
+    xcrun -sdk iphonesimulator metal -c "$dir/probe.metal" -o "$dir/probe.air" >/dev/null 2>&1
+    rc=$?
+    rm -rf "$dir"
+    return $rc
+  }
+  if [ -n "$(git ls-files -- '*.metal' | head -1)" ] && { xcrun --kill-cache >/dev/null 2>&1; ! metal_compiles; }; then
+    warn "iOS: the Metal toolchain can't compile, so the check skips the xcode build in the sandbox. Ask Alex to run xcodebuild -downloadComponent MetalToolchain."
   fi
 fi
 

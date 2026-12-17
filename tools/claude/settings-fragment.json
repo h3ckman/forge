@@ -191,6 +191,7 @@
         "~/Development/**/.githooks",
         "~/Development/**/scripts/check.sh",
         "~/Development/**/scripts/check.repo.sh",
+        "~/Development/**/scripts/docs-check",
         "~/Development/*/tools/github",
         "~/Development/*/tools/claude/hooks"
       ]

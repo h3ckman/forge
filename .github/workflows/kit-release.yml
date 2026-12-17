@@ -18,6 +18,10 @@ on:
         description: Version, X.Y.Z (its entry must be in tools/claude/CHANGELOG.md on main)
         required: true
         type: string
+      issue:
+        description: The release's issue in forge, by number (its commits say Refs h3ckman/forge#N)
+        required: true
+        type: number
       dry_run:
         description: Dry run (check and report; tag, push and open nothing)
         type: boolean
@@ -35,6 +39,7 @@ defaults:
 
 env:
   VERSION: ${{ inputs.version }}
+  ISSUE: ${{ inputs.issue }}
 
 jobs:
   check:
@@ -179,11 +184,13 @@ jobs:
             if (cd "$dir" && scripts/check.sh --only docs,kit --all); then result=pass; else result=fail; fi
             git -C "$dir" switch --quiet -c "$head"
             git -C "$dir" add -A
-            git -C "$dir" commit --quiet -m "Kit $VERSION" -m "From https://github.com/h3ckman/forge/releases/tag/kit-v$VERSION"
+            git -C "$dir" commit --quiet -m "Kit $VERSION" -m "From https://github.com/h3ckman/forge/releases/tag/kit-v$VERSION" -m "Refs h3ckman/forge#$ISSUE"
             # Its own branch per version and target, so a re-run updates the same PR.
             git -C "$dir" push --quiet --force origin "HEAD:refs/heads/$head"
             cat > "$RUNNER_TEMP/body.md" <<EOF
           Kit $VERSION, from [kit-v$VERSION](https://github.com/h3ckman/forge/releases/tag/kit-v$VERSION), written by the [Kit release workflow]($RUN_URL). Its docs and kit checks: $result.
+
+          Refs h3ckman/forge#$ISSUE
 
           ## Release note
           \`\`\`release-note

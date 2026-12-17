@@ -458,10 +458,11 @@ session_start "$tmp/plain" >/dev/null
 if [ -z "$(git -C "$tmp/plain" config core.hooksPath)" ]; then pass "session-start: leaves other people's repos alone"; else fail "session-start: set core.hooksPath outside h3ckman"; fi
 
 # The hook puts /usr/bin first, so a stand-in xcrun can't run; check the order in the source.
-if awk '/xcrun --kill-cache/ { k = NR } /xcrun metal/ { m = NR } END { exit !(k && m && k <= m) }' "$start"; then
-  pass "session-start: clears xcrun's cache before it looks for Metal"
+if awk '/xcrun --kill-cache/ { k = NR } /! metal_compiles/ { m = NR } END { exit !(k && m && k <= m) }' "$start" \
+   && grep -qF 'xcrun -sdk iphonesimulator metal -c "$dir/probe.metal" -o "$dir/probe.air"' "$start"; then
+  pass "session-start: clears xcrun's cache, then compiles one line of Metal, as forge-ios's check does"
 else
-  fail "session-start: xcrun --kill-cache doesn't come before the Metal probe"
+  fail "session-start: the Metal probe isn't the one-line compile after xcrun --kill-cache"
 fi
 
 out=$(session_start "$tmp/plain" CLAUDE_SESSION_START_MIN_FREE_GB=1000000)
