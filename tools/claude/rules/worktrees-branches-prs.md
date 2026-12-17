@@ -7,10 +7,9 @@
 - **Before starting or briefing a session,** check `git worktree list` and each related worktree's `git status`:
   - uncommitted or unpushed work;
   - whether the branch is behind its base.
-- **Clean up after a merge:**
-  - Delete a merged local branch with `git branch -d`, which refuses unmerged work and runs without asking.
-  - `git worktree remove` and `git branch -D` ask Alex. Batch them: one clean-up per wave, one list of what goes.
-  - Never remove a worktree with uncommitted changes or unpushed commits without Alex's OK.
+- **A session cleans up after itself** (Alex, 2026-12-17): once its PR has merged and its parent says it's done, it deletes its own branch (`git branch -D`) and removes its own worktree (`git worktree remove`).
+  - `--force` only when everything uncommitted in it is a stale copy and nothing is unpushed.
+  - Never another session's worktree, and never one with unpushed commits.
 
 ## Branches
 - **One branch per deliverable,** named for its Conventional Commits type: `feat/…`, `fix/…`, `docs/…`, `chore/…` (`guard-bash`). Name it before the first push.

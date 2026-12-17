@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Claude Code PreToolUse hook for Bash (h3ckman/forge#128), installed at
 # ~/.claude/hooks/guard-bash.sh by tools/claude/install.sh.
-# Turns eight mistakes that have happened or that a review found into an instant, explained denial
+# Turns nine mistakes that have happened or that a review found into an instant, explained denial
 # instead of a permission prompt or a silent failure. Everything else passes through
 # (exit 0 with no output = no decision; normal permission rules still apply).
 #
@@ -18,10 +18,13 @@
 #      and anything under docs/ (h3ckman repos).
 #   7. Setting git's environment for a command: a GIT_CONFIG_* variable anywhere, or any other
 #      GIT_* variable (GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS...)
-#      on a command line that runs git. These set config keys or programs git runs, without the
-#      git config or git -c ask. A name in an argument, such as a grep pattern, passes.
+#      on a command line that runs git. These set config keys or programs git runs, past check 9.
+#      A name in an argument, such as a grep pattern, passes.
 #   8. git -c or --config-env among git's options before the subcommand (git --no-pager -c ...,
-#      git --git-dir=x -c ...), which the git -c asks, matching by prefix, can't see.
+#      git --git-dir=x -c ...): they set config keys for one command, past check 9.
+#   9. git config writes, in any scope, to keys that make git run a program (core.hooksPath,
+#      core.fsmonitor, core.pager, include.*, alias.*, filter.*, credential helpers...), and
+#      git config --edit. Reads and other keys pass.
 # Tests: tools/claude/test.sh. GUARD_BASH_GH replaces gh there, and GUARD_BASH_GH_TIMEOUT
 # (seconds, default 10) limits it.
 set -u
@@ -208,14 +211,90 @@ runs_git='(^|[[:space:];&|(/])git([[:space:]]|$)'
 if grep -qE "${assign}GIT_CONFIG[A-Za-z0-9_]*=" <<<"$gcmd" \
    || grep -qE "${boundary}${setters}[[:space:]]+${vars}GIT_[A-Za-z0-9_]*=" <<<"$gcmd" \
    || { grep -qE "${assign}GIT_[A-Za-z0-9_]*=" <<<"$gcmd" && grep -qE "$runs_git" <<<"$gcmd"; }; then
-  deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS), and so skip the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
+  deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS), and so get past the git config check. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
 fi
 
 # 8. git -c or --config-env among git's own options, before the subcommand: the git -c asks
 #    match by prefix, so an option before it (--no-pager, --git-dir=x, -C x) hides it.
 gitopt='(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
 if grep -qE "${boundary}((env${envopts}|${runners}|eval|${shells})[[:space:]]+)?${vars}([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+(-c|--config-env)([[:space:]]|=|\$)" <<<"$gcmd"; then
-  deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, past the ask on git config and git -c. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
+  deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, which check 9 refuses through git config too. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
 fi
+
+# 9. git config writes, in any scope, to keys that make git run a program: core.fsmonitor,
+#    hooksPath, sshCommand, pager, editor, askPass and gitProxy; include.* and includeIf.*;
+#    alias.*; filter.*; pager.*; diff.*.textconv, diff.external and merge.*.driver; credential
+#    helpers; sequence.editor; gpg programs; ssh.variant; protocol.*.allow. Reads and every other
+#    key pass. It fails closed: --edit, an option it doesn't know (or an abbreviation), and a
+#    key it can't parse are refused. Like checks 7 and 8, it reads the quote-deleted text.
+risky_key() {  # $1 = a config key, lowercased
+  [[ "$1" =~ ^core\.(fsmonitor|hookspath|sshcommand|pager|editor|askpass|gitproxy)$ ]] \
+    || [[ "$1" =~ ^(include|includeif|alias|filter|pager)\. ]] \
+    || [[ "$1" =~ ^diff\.(.+\.textconv|external)$ ]] || [[ "$1" =~ ^merge\..+\.driver$ ]] \
+    || [[ "$1" =~ ^credential\.(.+\.)?helper$ ]] || [[ "$1" =~ ^sequence\.editor$ ]] \
+    || [[ "$1" =~ ^gpg\.(.+\.)?program$ ]] || [[ "$1" =~ ^ssh\.variants?$ ]] \
+    || [[ "$1" =~ ^protocol\.(.+\.)?allow$ ]]
+}
+risky_section() {  # $1 = a section name, lowercased, for --rename-section and --remove-section
+  [[ "$1" =~ ^(core|include|includeif|alias|filter|pager|diff|merge|credential|sequence|gpg|ssh|protocol)(\.|$) ]]
+}
+config_refused="Don't write git config keys that make git run a program (core.hooksPath, core.fsmonitor, core.pager, core.editor, core.sshCommand, include.*, alias.*, filter.*, credential helpers and the like), and don't use git config --edit or options the hook doesn't know. Reads (--get, --list) and other keys are fine. This refusal holds whether or not the sandbox is on: if a key really needs changing, ask Alex."
+config_segs=$(grep -oE "${boundary}((env${envopts}|${runners}|eval|${shells})[[:space:]]+)?${vars}([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+config([[:space:]][^;&|)]*)?" <<<"$gcmd")
+while IFS= read -r seg; do
+  [ -n "$seg" ] || continue
+  read -ra w <<<"$seg"
+  # Past git and its own options to the word config.
+  j=0
+  while [ "$j" -lt "${#w[@]}" ] && ! [[ "${w[$j]}" =~ (^|/)git$ ]]; do j=$((j + 1)); done
+  j=$((j + 1))
+  while [ "$j" -lt "${#w[@]}" ] && [ "${w[$j]}" != config ]; do
+    case "${w[$j]}" in
+      -C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path) j=$((j + 2)) ;;
+      *) j=$((j + 1)) ;;
+    esac
+  done
+  j=$((j + 1))
+  mode=
+  keys=()
+  while [ "$j" -lt "${#w[@]}" ]; do
+    a=${w[$j]}
+    case "$a" in
+      --global|--system|--local|--worktree|--includes|--no-includes|--show-origin|--show-scope|--name-only|-z|--null|--bool|--int|--bool-or-int|--path|--expiry-date|--fixed-value) ;;
+      --file|-f|--blob|--type|-t|--default|--comment) j=$((j + 1)) ;;
+      --file=*|--blob=*|--type=*|--default=*|--comment=*) ;;
+      --get|--get-all|--get-regexp|--get-urlmatch|--get-color|--get-colorbool|-l|--list) mode="read" ;;
+      --add|--replace-all|--unset|--unset-all) mode="write" ;;
+      --rename-section|--remove-section) mode=section ;;
+      -*) deny "$config_refused" ;;
+      *)
+        if [ -z "$mode" ] && [ "${#keys[@]}" -eq 0 ]; then
+          case "$a" in
+            get|list) mode="read"; j=$((j + 1)); continue ;;
+            set|unset) mode="write"; j=$((j + 1)); continue ;;
+            rename-section|remove-section) mode=section; j=$((j + 1)); continue ;;
+            edit) deny "$config_refused" ;;
+          esac
+        fi
+        keys+=("$a") ;;
+    esac
+    j=$((j + 1))
+  done
+  [ "$mode" = read ] && continue
+  if [ -z "$mode" ]; then
+    [ "${#keys[@]}" -eq 0 ] && deny "$config_refused"
+    [ "${#keys[@]}" -eq 1 ] && continue   # a key alone is a read
+    mode="write"
+  fi
+  [ "${#keys[@]}" -gt 0 ] || deny "$config_refused"
+  if [ "$mode" = section ]; then
+    for k in "${keys[@]}"; do
+      risky_section "$(tr "[:upper:]" "[:lower:]" <<<"$k")" && deny "$config_refused"
+    done
+    continue
+  fi
+  key=$(tr "[:upper:]" "[:lower:]" <<<"${keys[0]}")
+  [[ "$key" =~ ^[a-z0-9-]+(\..+)?\.[a-z0-9-]+$ ]] || deny "$config_refused"
+  risky_key "$key" && deny "$config_refused"
+done <<<"$config_segs"
 
 exit 0

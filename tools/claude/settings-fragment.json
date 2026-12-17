@@ -50,20 +50,25 @@
   },
   "permissions": {
     "ask": [
-      "Edit(**/scripts/check.sh)",
-      "Edit(**/scripts/check.repo.sh)",
-      "Edit(**/.githooks/**)",
-      "Bash(gh * *skip-snapshots*)",
-      "Edit(**/tools/github/**)",
-      "Bash(git config *)",
-      "Bash(git -c *)",
-      "Bash(git -C * -c *)"
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+      "Bash(avrdude *)",
+      "Bash(xcrun altool *)",
+      "Bash(xcrun notarytool *)"
     ],
     "deny": [
       "Edit(~/Development/*/.claude/hooks/**)",
       "Edit(~/Development/*/.mcp.json)",
       "Edit(~/.claude/hooks/**)",
-      "Edit(~/Development/*/tools/claude/hooks/**)"
+      "Edit(~/Development/*/tools/claude/hooks/**)",
+      "Edit(~/Development/*/.githooks/**)",
+      "Edit(~/Development/*/scripts/check.sh)",
+      "Edit(~/Development/*/scripts/check.repo.sh)",
+      "Edit(~/Development/*/tools/github/**)"
     ]
   },
   "sandbox": {
@@ -71,9 +76,9 @@
       "denyWrite": [
         "~/Development/*/.claude/hooks",
         "~/Development/*/.mcp.json",
-        "~/Development/**/.githooks",
-        "~/Development/**/scripts/check.sh",
-        "~/Development/**/scripts/check.repo.sh",
+        "~/Development/*/.githooks",
+        "~/Development/*/scripts/check.sh",
+        "~/Development/*/scripts/check.repo.sh",
         "~/Development/*/tools/github",
         "~/Development/*/tools/claude/hooks"
       ]

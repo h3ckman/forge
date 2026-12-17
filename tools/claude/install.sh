@@ -50,8 +50,15 @@ forge_repos="forge forge-ios forge-android SlicerKit ViewportKit OrcaCore forge-
 
 # Entries earlier versions installed, removed from settings.json by the merge.
 retired='{
-  "permissions": {"ask": ["Edit(**/scripts/claude-check.sh)"]},
-  "sandbox": {"filesystem": {"denyWrite": ["~/Development/**/scripts/claude-check.sh"]}}
+  "permissions": {"ask": ["Edit(**/scripts/claude-check.sh)",
+    "Bash(git push * --delete *)", "Bash(git remote remove *)", "Bash(git remote set-url *)",
+    "Bash(git config *)", "Bash(git -c *)", "Bash(git -C * -c *)", "Bash(git worktree remove *)",
+    "Bash(git branch -D *)", "Bash(git branch * -D *)", "Bash(git branch -f *)", "Bash(git branch --force *)",
+    "Bash(git commit --amend*)", "Bash(git commit * --amend*)", "Bash(git reset --hard*)", "Bash(git clean *)",
+    "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)", "Edit(**/scripts/check.sh)",
+    "Edit(**/scripts/check.repo.sh)", "Edit(**/tools/github/**)"]},
+  "sandbox": {"filesystem": {"denyWrite": ["~/Development/**/scripts/claude-check.sh",
+    "~/Development/**/.githooks", "~/Development/**/scripts/check.sh", "~/Development/**/scripts/check.repo.sh"]}}
 }'
 
 # The files to install: "<source> <destination>" pairs, relative to tools/claude and ~/.claude.
