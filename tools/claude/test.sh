@@ -30,6 +30,23 @@ git -C "$tmp/repo" worktree add -q -b feat/x "$tmp/wt"
 git init -q "$tmp/other"
 git -C "$tmp/other" remote add origin https://github.com/someone/else.git
 
+failed=0
+pass() { printf 'ok    %s\n' "$1"; }
+fail() { printf 'FAIL  %s\n' "$1"; failed=1; }
+
+# expect <deny|allow> <hook> <folder> <command> [text the reason must contain]
+expect() {
+  local want=$1 hook=$2 dir=$3 cmd=$4 reason=${5:-} out got
+  out=$(jq -nc --arg c "$cmd" --arg d "$dir" '{tool_input: {command: $c}, cwd: $d}' | "$hook")
+  if grep -q '"permissionDecision":"deny"' <<<"$out"; then got=deny; else got=allow; fi
+  if [ "$got" = "$want" ] && { [ -z "$reason" ] || grep -qF -- "$reason" <<<"$out"; }; then
+    pass "$want  $cmd"
+  else
+    fail "$want  $cmd (got $got: $out)"
+  fi
+}
+
+# ---- Engineer · Guard's block: guard-bash, its fixtures and every case (h3ckman/forge#217) ----
 # The guard with a threshold no disk meets, to test the low-disk case.
 sed 's/^MIN_FREE_GB=.*/MIN_FREE_GB=1000000/' "$guard" > "$tmp/guard-full-disk.sh"
 chmod +x "$tmp/guard-full-disk.sh"
@@ -60,22 +77,6 @@ esac
 EOF
 chmod +x "$tmp/bin/gh"
 export GUARD_BASH_GH="$tmp/bin/gh"
-
-failed=0
-pass() { printf 'ok    %s\n' "$1"; }
-fail() { printf 'FAIL  %s\n' "$1"; failed=1; }
-
-# expect <deny|allow> <hook> <folder> <command> [text the reason must contain]
-expect() {
-  local want=$1 hook=$2 dir=$3 cmd=$4 reason=${5:-} out got
-  out=$(jq -nc --arg c "$cmd" --arg d "$dir" '{tool_input: {command: $c}, cwd: $d}' | "$hook")
-  if grep -q '"permissionDecision":"deny"' <<<"$out"; then got=deny; else got=allow; fi
-  if [ "$got" = "$want" ] && { [ -z "$reason" ] || grep -qF -- "$reason" <<<"$out"; }; then
-    pass "$want  $cmd"
-  else
-    fail "$want  $cmd (got $got: $out)"
-  fi
-}
 
 echo "== guard-bash: the header"
 said=$(sed -n 's/^# Turns \([a-z]*\) mistakes.*/\1/p' "$guard")
@@ -248,6 +249,7 @@ echo "$tip" > "$tmp/bin/merged-heads"
 expect allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose"
 expect allow "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove -f wtr-lose"
 : > "$tmp/bin/merged-heads"
+# ---- End of the guard block ----
 
 if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$here/settings-fragment.json" >/dev/null; then
   fail "settings fragment: an ask ends in :*, which matches every command with that prefix"
