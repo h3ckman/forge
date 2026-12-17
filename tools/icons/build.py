@@ -14,10 +14,11 @@ Outputs, all regenerated (don't edit by hand), under design/brand/icon/export/:
   web/                favicons, apple-touch-icon, PWA and maskable icons
   github/             icon-512.png, mark-512.png (the anvil and spark on transparency) and
                       social-preview-1280x640.png (the repos' social preview: the mark on the background)
-  mark/               the logo on transparency at the source's 1024 px (no resampling), centered by
-                      its visible bounds: thingforge-mark-1024.png (no glow), thingforge-mark-glow-1024.png
-                      (the glow behind) and preview.png (both on white, gray, graphite and a checkerboard;
-                      only these: --mark)
+  mark/               the logo on transparency at the source's pixels (no resampling), centered by its
+                      visible bounds: thingforge-mark-1024.png (no glow) and thingforge-mark-glow-1024.png
+                      (the glow behind) on the 1024 canvas, thingforge-mark-square.png and
+                      thingforge-mark-glow-square.png cropped square with 16 px around, and preview.png
+                      (all four on white, gray, graphite and a checkerboard; only these: --mark)
   android/            adaptive-icon foreground, background and monochrome, and the Play Store icon
   preview/           preview.png: the icon at every size, rounded, plus the tinted look
   motion/             the printed mark's toolpath and its four layers at 512 px (motion.py)
@@ -29,6 +30,7 @@ Needs ImageMagick 7 (`magick`): brew install imagemagick. Run from anywhere: pyt
 """
 from __future__ import annotations
 
+import math
 import shutil
 import subprocess
 import sys
@@ -100,26 +102,48 @@ FONTS = ("/System/Library/Fonts/SFNS.ttf", "/System/Library/Fonts/Helvetica.ttc"
          "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
 
 
-def centered(src: Path, out: Path) -> None:
-    """Moves `src` so its visible bounds sit centered on the canvas, at its own resolution."""
+# Padding around the visible bounds on each side of the tight square crops.
+MARK_PAD = 16
+
+
+def bounds(src: Path) -> tuple[int, int, int, int]:
+    """The visible bounds of `src` (alpha above MARK_ALPHA) as width, height, x, y."""
     box = subprocess.run(["magick", str(src), "-alpha", "extract", "-threshold", MARK_ALPHA, "-format", "%@", "info:"],
                          check=True, capture_output=True, text=True).stdout.strip()  # WxH+X+Y
     size, x, y = box.split("+")
     w, h = map(int, size.split("x"))
-    dx, dy = (SIZE - w) // 2 - int(x), (SIZE - h) // 2 - int(y)
+    return w, h, int(x), int(y)
+
+
+def centered(src: Path, out: Path) -> None:
+    """Moves `src` so its visible bounds sit centered on the 1024 canvas, at its own resolution."""
+    w, h, x, y = bounds(src)
+    dx, dy = (SIZE - w) // 2 - x, (SIZE - h) // 2 - y
     magick("-size", f"{SIZE}x{SIZE}", "xc:none", src, "-geometry", f"{dx:+d}{dy:+d}",
            "-compose", "Over", "-composite", out)
 
 
+def squared(src: Path, out: Path) -> None:
+    """Crops `src` to a square around its visible bounds: the longer edge plus MARK_PAD each side."""
+    w, h, x, y = bounds(src)
+    side = max(w, h) + 2 * MARK_PAD
+    left, top = math.floor(x + (w - side) / 2), math.floor(y + (h - side) / 2)
+    magick(src, "-crop", f"{side}x{side}{left:+d}{top:+d}", "+repage", out)
+
+
 def build_mark(ic: Path, out: Path, tmp: Path) -> int:
-    """The logo on transparency, with and without the glow, and a preview of both; returns the count."""
+    """The logo on transparency, with and without the glow, on the 1024 canvas and cropped square,
+    and a preview of them; returns the count."""
     out.mkdir(parents=True, exist_ok=True)
-    plain, glow = out / "thingforge-mark-1024.png", out / "thingforge-mark-glow-1024.png"
     magick(ic / "anvil.png", ic / "reflection.png", "-composite", ic / "spark.png", "-composite", tmp / "plain.png")
     magick(ic / "glow.png", ic / "anvil.png", "-composite", ic / "reflection.png", "-composite",
            ic / "spark.png", "-composite", tmp / "glow.png")
-    centered(tmp / "plain.png", plain)
-    centered(tmp / "glow.png", glow)
+    marks = []
+    for name in ("thingforge-mark", "thingforge-mark-glow"):
+        src = tmp / ("glow.png" if name.endswith("glow") else "plain.png")
+        centered(src, out / f"{name}-1024.png")
+        squared(out / f"{name}-1024.png", out / f"{name}-square.png")
+        marks += [out / f"{name}-1024.png", out / f"{name}-square.png"]
 
     tile, gap, label = 360, 16, 34
     font = next((f for f in FONTS if Path(f).exists()), None)
@@ -128,7 +152,7 @@ def build_mark(ic: Path, out: Path, tmp: Path) -> int:
                ("checker", ("pattern:checkerboard", "-fill", "#9A9A9E", "-opaque", "black",
                             "-fill", "#6E6E73", "-opaque", "white")))
     rows = []
-    for mark in (plain, glow):
+    for mark in marks:
         cells = []
         for name, ground in grounds:
             cell = tmp / f"{mark.stem}-{name}.png"
@@ -144,7 +168,7 @@ def build_mark(ic: Path, out: Path, tmp: Path) -> int:
                "-splice", f"{gap}x0", "-gravity", "north", "-splice", f"0x{gap}", row)
         rows.append(row)
     magick("-background", "white", *rows, "-append", "-gravity", "south", "-splice", f"0x{gap}", "+repage", out / "preview.png")
-    return 3
+    return len(marks) + 1
 
 
 def main() -> int:
