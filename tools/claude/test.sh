@@ -143,14 +143,14 @@ expect allow "$guard" "$tmp/repo" 'gh pr merge 316 -dm --match-head-commit 01234
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 317 --merge --match-head-commit 0123456789abcdef' "This PR's base is main"
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 999 --merge --match-head-commit 0123456789abcdef' "Couldn't read the PR's base branch"
 expect deny  "$guard" "$tmp/repo" '"gh" pr merge 317 "--merge" --match-head-commit 0123456789abcdef'
-expect deny  "$guard" "$tmp/repo" '"gh" pr merge 316 --merge --match-head-commit 0123456789abcdef'
+expect allow "$guard" "$tmp/repo" '"gh" pr merge 316 --merge --match-head-commit 0123456789abcdef'
 # Quoted flags and a quoted gh count in checks 4 and 6 (the Verifier).
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 "--merge"'
 expect deny  "$guard" "$tmp/repo" '"gh" pr merge 316 --merge'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 "--admin" --squash' 'must name exactly one PR'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 "--admin" --squash' 'This PR also changes'
 expect deny  "$guard" "$tmp/repo" '"gh" pr merge 241 --admin --squash'
 # A --subject with spaces can't smuggle in another PR to look up (Reviewer · Conventions).
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240" 241' 'must name exactly one PR'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240" 241' 'right after gh pr merge'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge --subject "Merge 316" --merge --match-head-commit 0123456789abcdef 317'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --subject "Fix the thing 2"'
 # Any value or attached cluster counts as --merge or --rebase.
@@ -163,9 +163,9 @@ expect deny  "$guard" "$tmp/repo" 'gh pr merge 317 -mt1 --match-head-commit 0123
 # An attached -Rowner/repo names the repo, for the h3ckman test and for gh pr view.
 expect deny  "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash -Rh3ckman/forge' 'This PR also changes'
 expect deny  "$guard" "$tmp/other" 'gh pr merge 5 --merge -Rh3ckman/forge'
-# A lookup needs exactly one bare PR number and no quotes: with no number, gh merges the current
-# branch's PR, not the one looked up (Reviewer · Agent docs at 039a870).
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --repo h3ckman/forge-ios --admin --squash --subject "Fix 240"' 'must name exactly one PR'
+# A lookup needs the PR number right after gh pr merge: with no number, gh merges the current
+# branch's PR, not the one looked up (both reviewers at 039a870; the director's ruling).
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --repo h3ckman/forge-ios --admin --squash --subject "Fix 240"' 'right after gh pr merge'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge --repo h3ckman/forge-ios --admin --squash --body "see 240"'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit abc1234 --subject "x 316"'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash'
@@ -173,6 +173,17 @@ expect deny  "$guard" "$tmp/repo" 'gh pr merge feat/x --merge --match-head-commi
 expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash --repo h3ckman/forge'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash --body-file /tmp/claude-501/body.md'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240"'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit 0123456789abcdef --subject "Merge 316"'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit 0123456789abcdef --body "see 316"'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit 0123456789abcdef' 'right after gh pr merge'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --merge --match-head-commit 0123456789abcdef --subject "two words"'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash --subject "Docs: the guide"'
+# A tab or a backslash line break doesn't hide a flag; a newline separates commands.
+expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 317\t--merge --match-head-commit 0123456789abcdef')" "This PR's base is main"
+expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 241 --squash \\\n  --admin')" 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 317 \\\n  --merge --match-head-commit 0123456789abcdef')" "This PR's base is main"
+expect deny  "$guard" "$tmp/repo" "$(printf 'echo hi\nGIT_PAGER=cat git log')"
 
 echo "== guard-bash: --admin only for docs-only PRs"
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'
@@ -181,13 +192,16 @@ expect deny  "$guard" "$tmp/repo" 'gh pr merge 999 --admin --squash' "Couldn't r
 start_s=$SECONDS
 GUARD_BASH_GH_TIMEOUT=1 expect deny "$guard" "$tmp/repo" 'gh pr merge 242 --admin --squash' "in time"
 if [ $((SECONDS - start_s)) -lt 4 ]; then pass "case 6 stops waiting on a slow gh"; else fail "case 6 waited $((SECONDS - start_s)) s for gh"; fi
-expect allow "$guard" "$tmp/other" 'gh pr merge --admin --squash -R h3ckman/forge 240'
+expect allow "$guard" "$tmp/other" 'gh pr merge 240 --admin --squash -R h3ckman/forge'
 if [ "$(cat "$tmp/bin/gh-args")" = "pr view 240 -R h3ckman/forge --json files --jq .files[].path" ]; then
   pass "case 6 asks gh about the PR and repo the command names"
 else
   fail "case 6 asked gh: $(cat "$tmp/bin/gh-args")"
 fi
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --squash --match-head-commit 240 --admin 241' 'This PR also changes'
+# The PR is the first word after gh pr merge, never a number found elsewhere (forge#197 round 3).
+expect deny  "$guard" "$tmp/other" 'gh pr merge --admin --squash -R h3ckman/forge 240' 'right after gh pr merge'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --squash --match-head-commit 240 --admin 241' 'right after gh pr merge'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 --squash --match-head-commit 240 --admin' 'This PR also changes'
 expect allow "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash'
 
