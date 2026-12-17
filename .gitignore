@@ -28,3 +28,6 @@ design/*.zip
 # Claude Code: personal settings and worktrees stay local; .claude/'s rules, agents, hooks and skills are committed
 .claude/settings.local.json
 .claude/worktrees/
+
+# Session briefs: local only, never committed (D-67)
+docs/briefs/
