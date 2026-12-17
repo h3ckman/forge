@@ -8,7 +8,7 @@
   - uncommitted or unpushed work;
   - whether the branch is behind its base.
 - **A session cleans up after itself** (Alex, 2026-12-17): once its PR has merged and its parent says it's done, it deletes its own branch (`git branch -D`) and removes its own worktree (`git worktree remove`).
-  - `--force` only when everything uncommitted in it is a stale copy and nothing is unpushed, and it asks Alex first.
+  - `--force` only when everything uncommitted in it is a stale copy and nothing is unpushed, and its parent agrees, from the evidence (dirty files compared with `main`, commits compared with merged PRs). `guard-bash` refuses a forced removal that would lose unpushed commits.
   - Never another session's worktree, and never one with unpushed commits.
   - Removing its worktree is its last action, since the session has no folder afterwards: it reports first, and the parent logs the result from `git worktree list`.
   - An empty `.claude/.cc-writes` folder may stay behind (the app's, which the sandbox can't delete). Leave it: the director removes it when archiving the session.

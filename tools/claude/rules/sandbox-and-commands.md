@@ -17,7 +17,7 @@
   - Never switch, check out or merge across changes to the protected `.claude/agents`, `hooks` or `skills` inside the sandbox: git stops halfway, with those files left at the old content. Stop and ask your parent; Alex runs it from a terminal.
   - In zsh, quote `%(…)` formats: `--format='%(refname:short)'`.
 - **Helper scripts live in the worktree's `scripts/` folder,** made executable with `chmod +x` and run from the worktree root as `./scripts/<name>.sh <args>`, never from a cache or temp folder or by an absolute path (`guard-bash`).
-  - Forge's own tools run directly by path: `~/Development/forge/tools/github/track.py …`, `~/Development/forge/tools/claude/sync-check.sh …`. An interpreter plus a path (`bash <path>`) is refused (`guard-bash`), and `python3 <path>` misses the sandbox exclusion that lets `track.py` reach `gh`.
+  - Forge's own tools run directly by path: `~/Development/forge/tools/github/track.py …`, `~/Development/forge/tools/claude/sync-check.sh …`. A shell plus an absolute or `~/` path (`bash|sh|zsh <path>`) is refused (`guard-bash`); `python3 <path>` is fine.
   - One call per command. Loops, variables and pipelines go inside the script, not in the command line.
   - A script worth keeping gets its SPDX line and is committed with the work. A throwaway one is deleted before the step's commit.
   - Where `scripts/` already holds the repo's own scripts (SlicerKit, OrcaCore), never commit a throwaway one there.

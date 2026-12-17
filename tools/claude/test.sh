@@ -40,6 +40,13 @@ cat > "$tmp/bin/gh" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$*" > "$(dirname "$0")/gh-args"
 case " $* " in
+  *" pr list "*)
+    for h in $(cat "$(dirname "$0")/merged-heads" 2>/dev/null); do
+      case " $* " in *" $h "*) echo "$h" ;; esac
+    done
+    exit 0 ;;
+esac
+case " $* " in
   *" baseRefName "*)
     case " $* " in
       *" 316 "*) echo feat/ui-overhaul ;;
@@ -94,6 +101,7 @@ expect allow "$guard" "$tmp/repo" './scripts/shot.sh a b'
 expect allow "$guard" "$tmp/repo" 'rm /tmp/claude-501/a.sh /tmp/claude-501/b.sh'
 expect allow "$guard" "$tmp/repo" 'rm -f "$TMPDIR/a.sh" "$TMPDIR/b.py"'
 expect allow "$guard" "$tmp/repo" 'rm -f /tmp/claude-501/install-0d7.sh'
+expect allow "$guard" "$tmp/repo" 'rm -f $TMPDIR/install-0d7.sh'
 expect allow "$guard" "$tmp/repo" 'trash /tmp/claude-501/x.sh'
 expect deny  "$guard" "$tmp/repo" '/bin/bash /tmp/x.sh'
 expect deny  "$guard" "$tmp/repo" 'rm -f a.sh; /tmp/claude-501/x.sh'
@@ -460,6 +468,38 @@ expect deny  "$guard" "$tmp/other" 'cd ~/Development/forge && gh pr merge 240 --
 expect deny  "$guard" "$tmp/other" 'cd ~/Development/forge && gh pr merge 5 --rebase'
 expect allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge'
 expect deny  "$guard" "$tmp/other" 'cd x && gh pr merge 241 --admin --squash -R h3ckman/forge' 'This PR also changes'
+
+echo "== guard-bash: forced worktree removals that would lose commits"
+# A repo with a remote; worktree "lose" has two commits no remote has, "clean" has none.
+git init -q --bare "$tmp/up.git"
+git init -q "$tmp/wtr"
+git -C "$tmp/wtr" commit -q --allow-empty -m base
+git -C "$tmp/wtr" remote add origin "$tmp/up.git"
+git -C "$tmp/wtr" push -q origin main
+git -C "$tmp/wtr" fetch -q origin
+git -C "$tmp/wtr" worktree add -q -b feat/lose "$tmp/wtr-lose" main
+git -C "$tmp/wtr-lose" commit -q --allow-empty -m "first unpushed"
+git -C "$tmp/wtr-lose" commit -q --allow-empty -m "second unpushed"
+git -C "$tmp/wtr" worktree add -q -b feat/clean "$tmp/wtr-clean" main
+tip=$(git -C "$tmp/wtr-lose" rev-parse HEAD)
+: > "$tmp/bin/merged-heads"
+expect deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" 'second unpushed'
+expect deny  "$guard" "$tmp/wtr" "git worktree remove -f $tmp/wtr-lose" "get your parent's call"
+expect deny  "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove --force wtr-lose"
+expect deny  "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove $tmp/wtr-lose --force"
+expect deny  "$guard" "$tmp/wtr" "git worktree remove -f -f ../wtr-lose"
+expect deny  "$guard" "$tmp/wtr" "git status && git worktree remove --force $tmp/wtr-lose"
+expect deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/nothere" "Couldn't find"
+expect deny  "$guard" "$tmp/wtr" "cd .. && git worktree remove --force wtr-lose" 'full path'
+GUARD_BASH_GH=false expect deny "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" "Couldn't ask GitHub"
+expect allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-clean"
+expect allow "$guard" "$tmp/wtr" "git worktree remove $tmp/wtr-lose"
+expect allow "$guard" "$tmp/wtr" "grep -n 'git worktree remove --force' notes.md"
+# The tip is a merged PR's head, so it and the commit under it are kept.
+echo "$tip" > "$tmp/bin/merged-heads"
+expect allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose"
+expect allow "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove -f wtr-lose"
+: > "$tmp/bin/merged-heads"
 
 echo "== guard-bash: git config writes only to listed keys"
 # Only a short list of keys may be written; every other write, in every scope, is refused.

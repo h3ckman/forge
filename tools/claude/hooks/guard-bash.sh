@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Claude Code PreToolUse hook for Bash (h3ckman/forge#128), installed at
 # ~/.claude/hooks/guard-bash.sh by tools/claude/install.sh.
-# Turns eleven mistakes that have happened or that a review found into an instant, explained denial
+# Turns twelve mistakes that have happened or that a review found into an instant, explained denial
 # instead of a permission prompt or a silent failure. Everything else passes through
 # (exit 0 with no output = no decision; normal permission rules still apply).
 #
@@ -29,6 +29,8 @@
 #      --templ=) and clusters (-qc) included: they set keys or install hooks the command runs.
 #   11. Pushes the fragment's asks can't see: a force push spelled as a short-option cluster
 #      with f (-uf, -fu), and a remote branch delete spelled as a :<branch> refspec.
+#   12. A forced git worktree remove (plain or git -C) that would lose commits no remote has,
+#      unless each is in a merged PR: push them, or get the parent's call.
 #  Checks 8 to 11 find git wherever it runs: at a command's start, and after if, then, !, time,
 #  nice, nohup, timeout, xargs, find -exec and the like. Checks 4 and 6 find gh the same way.
 #  Checks 3, 4 and 6 to 11 read quoted text only where it runs (see gcmd below): a guarded
@@ -631,5 +633,77 @@ while IFS= read -r seg; do
     fi
   done
 done <<<"$push_segs"
+
+# 12. A forced git worktree remove (--force, -f, plain or git -C <repo>) that would lose commits
+#     no remote has: the worktree's HEAD --not --remotes. A commit counts as kept when it is the
+#     head of a merged PR in that repo, or an ancestor of one (gh pr list --state merged --search
+#     <sha>). If gh can't answer in time, or the worktree can't be found, the removal is refused.
+wt_segs=$(grep -oE "${gitat}worktree[[:space:]]+remove([[:space:]][^;&|)]*)?" <<<"$gcmd")
+wt_moved=0
+grep -qE '(^|[;&|({] *)((command|builtin) +)?(cd|pushd)( |$)' <<<"${gcmd%%worktree remove*}" && wt_moved=1
+while IFS= read -r seg; do
+  [ -n "$seg" ] || continue
+  read -ra w <<<"${seg#[;&|(\{\`]}"
+  base_dir=$PWD
+  named_dir=0
+  j=0
+  while [ "$j" -lt "${#w[@]}" ] && ! [[ "${w[$j]}" =~ (^|/)git$ ]]; do j=$((j + 1)); done
+  j=$((j + 1))
+  while [ "$j" -lt "${#w[@]}" ] && [ "${w[$j]}" != worktree ]; do
+    case "${w[$j]}" in
+      -C)
+        d=${w[$((j + 1))]:-}; d=${d/#\~/$HOME}
+        if [[ "$d" == /* ]]; then base_dir=$d; else base_dir=$base_dir/$d; fi
+        named_dir=1; j=$((j + 2)) ;;
+      -c|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path) j=$((j + 2)) ;;
+      *) j=$((j + 1)) ;;
+    esac
+  done
+  force=0
+  path=
+  for a in "${w[@]:$((j + 2))}"; do
+    case "$a" in
+      --f*|-f*) force=1 ;;
+      -*) ;;
+      *) [ -n "$path" ] || path=$a ;;
+    esac
+  done
+  [ "$force" = 1 ] || continue
+  wt_refused="This forced git worktree remove would lose work, so it's refused (guard-bash check 12)."
+  [ -n "$path" ] || deny "$wt_refused It names no worktree."
+  p=${path/#\~/$HOME}
+  if [[ "$p" != /* ]]; then
+    [ "$wt_moved" = 1 ] && [ "$named_dir" = 0 ] && deny "$wt_refused After a cd, name the worktree by its full path, so the hook checks the one git removes."
+    p=$base_dir/$p
+  fi
+  wt=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null)
+  if [ -z "$wt" ]; then
+    # A worktree named by the end of its path, as git allows.
+    wt=$(git -C "$base_dir" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' \
+      | awk -v n="$path" '{ k = length($0) - length(n); if (k >= 0 && substr($0, k + 1) == n && (k == 0 || substr($0, k, 1) == "/")) { print; exit } }')
+  fi
+  if [ -z "$wt" ] || [ ! -d "$wt" ]; then
+    deny "$wt_refused Couldn't find the worktree '$path' to check it for unpushed commits."
+  fi
+  if ! unpushed=$(git -C "$wt" log --format=%H HEAD --not --remotes 2>/dev/null); then
+    deny "$wt_refused Couldn't read the worktree's commits (git -C $wt log HEAD --not --remotes)."
+  fi
+  [ -n "$unpushed" ] || continue
+  if [ "$(wc -l <<<"$unpushed")" -gt 30 ]; then
+    deny "$wt_refused It has more than 30 commits on no remote. Push them (git push origin HEAD:refs/heads/<branch>), or get your parent's call."
+  fi
+  kept=()
+  for sha in $unpushed; do
+    if ! found=$(cd "$wt" && perl -e 'alarm shift; exec @ARGV or exit 127' "${GUARD_BASH_GH_TIMEOUT:-10}" \
+        "${GUARD_BASH_GH:-gh}" pr list --state merged --search "$sha" --json headRefOid --jq '.[].headRefOid' 2>/dev/null); then
+      deny "$wt_refused Couldn't ask GitHub in time whether its commits on no remote are merged PRs (gh pr list --state merged --search <sha>). Push them, or get your parent's call."
+    fi
+    grep -qx "$sha" <<<"$found" && kept+=("^$sha")
+  done
+  left=$(git -C "$wt" log --format='%h %s' HEAD ${kept[@]+"${kept[@]}"} --not --remotes 2>/dev/null | head -5 | tr '\n' ';')
+  if [ -n "$left" ]; then
+    deny "$wt_refused These commits are on no remote and in no merged PR: ${left%;}. Push them (git push origin HEAD:refs/heads/<branch>), or get your parent's call."
+  fi
+done <<<"$wt_segs"
 
 exit 0
