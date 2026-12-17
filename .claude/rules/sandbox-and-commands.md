@@ -1,1 +1,38 @@
-../../tools/claude/rules/sandbox-and-commands.md
+# Commands in Claude's sandbox
+
+- **Each session works from its own folder.**
+  - A child starts with its worktree as its working folder.
+  - **One worktree, one session.** Work that needs a second worktree, even for one commit and push, gets its own session started there. Never work in another worktree through the Terminal panel: every command there runs outside the sandbox and stops for Alex's approval.
+  - **Never `cd`:** name the folder in the command instead (`git -C <path>`, `--package-path <path>`, `-project <path>/…`). The one exception is the director's main-checkout pull below. Git run in another repo or worktree can run that repo's hooks, which prompt even with allow rules.
+  - Read other repos with `git -C <path> log|show|status|diff`. Commits and pushes happen in that repo's own session.
+  - Search with `rg` (built in): this Claude Code build has no Grep tool.
+- **Commands the sandbox leaves out stay plain:** one line, no `cd` before them, and no pipe or redirect after them. These are build and test tools, `gh`, `git fetch`, `pull`, `push` and `worktree`, and `git -C <path> fetch`, `ls-remote` and `worktree` (Alex, 2026-12-17). Only a plain command matches the exclusion, and then it runs outside the sandbox, where SwiftPM's own sandbox works.
+  - Use `swift build --package-path <path>` and `swift test --package-path <path>`.
+  - Use `xcodebuild -project <path>/<Name>.xcodeproj …`, not `cd <dir> && xcodebuild` and not `> build.log`.
+  - Cut output with the tool's own options (`-quiet`, `-resultBundlePath`), not a redirect.
+  - **`gh`:** put a long body in a file, so the command stays one line. An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-501`), so a body file gets a unique name and a full path: `--body-file /tmp/claude-501/<repo>-<issue>-body.md`. A shared name once put one PR's body on another. Inside the sandbox `gh` can't read its config, so `track.py`, which calls `gh`, runs with the sandbox off. Never pipe `gh` (`gh … | jq`): the pipe runs it inside the sandbox, where it can't log in. Shape its output with `--jq` or `--template` instead.
+  - **Updating a main checkout** (the director): `cd` into it in a call of its own, then a plain `git pull --ff-only`. `git -C <path> pull`, `git merge` and `cd … && git pull` run in the sandbox, where a pull that brings changes to the check's protected files stops halfway.
+- **New branches don't track** (`branch.autoSetupMerge=false` in the Forge repos), so `git switch -c <branch> origin/<base>` works in the sandbox, which can't write `.git/config`. Push with `HEAD:refs/heads/<branch>` as always.
+  - `git fetch` before any `git switch`, so the base you cut from is current.
+  - **Crossing a kit release** (D-66): a `git switch`, `checkout`, `merge`, `rebase` or `reset` whose target changes `.claude/agents`, `hooks`, `skills` or `settings*.json`, or `scripts/check.sh` or `scripts/docs-check/`, stops halfway inside the sandbox, with those files left at the old content. `guard-bash` refuses it with the fix: re-run the same command with the sandbox off (`dangerouslyDisableSandbox: true`), or ask Alex. A worktree crosses each release once, when it takes its base afterwards.
+  - In zsh, quote `%(…)` formats: `--format='%(refname:short)'`.
+- **Helper scripts live in the worktree's `scripts/` folder,** made executable with `chmod +x` and run from the worktree root as `./scripts/<name>.sh <args>`, never from a cache or temp folder or by an absolute path (the settings' deny rules).
+  - Forge's own tools run directly by path: `~/Development/forge/tools/github/track.py …`, `~/Development/forge/tools/claude/sync-check.sh …`. A shell plus an absolute or `~/` path (`bash|sh|zsh <path>`) is refused (a deny rule); `python3 <path>` is fine.
+  - One call per command. Loops, variables and pipelines go inside the script, not in the command line.
+  - A script worth keeping gets its SPDX line and is committed with the work. A throwaway one is deleted before the step's commit.
+  - Where `scripts/` already holds the repo's own scripts (SlicerKit, OrcaCore), never commit a throwaway one there.
+  - What the scripts produce, such as screenshots and logs, goes in `$TMPDIR`, and so do scratch copies (a repo exported with `git archive`, files to test against), never `scripts/`.
+- **Who refuses what:** GitHub holds `main`: pull requests only, squash only, no force pushes or deletion (forge `docs/guides/claude-config.md`, *GitHub settings*). The settings' deny rules refuse commands by their first words (scripts in temp folders, a shell plus a path, a bare `git push`, pushes to `claude/`, a mirror push, `git clone -c`/`--template`); `guard-bash` checks what needs logic (builds under 20 GB, `--admin` on a PR that isn't docs-only, `GIT_*` variables, `git -c` and `git config` writes outside a short list, a forced worktree remove that would lose commits, a force push in a cluster like `-uf` and a delete written `:<branch>` or `-d`, a sandboxed checkout over protected files, and a reset, checkout, restore or stash drop that would discard uncommitted work). It reads each command by its first words, so a quoted mention in a grep pattern, a commit message or a heredoc never trips it.
+- **The repo check, `scripts/check.sh`,** runs before a session finishes (`check-before-stop`) and, in its fast `--staged` mode, before each commit (`.githooks/pre-commit`).
+  - Fix what it reports. If a failure has nothing to do with the change, say so plainly and stop.
+  - Never weaken the check to get past it. Edits to `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` ask Alex.
+  - forge-ios's check builds in the sandbox too; inside the sandbox it skips its xcode step when a one-line Metal compile fails (the toolchain's install or its asset lookup), naming the fix (Alex: `xcodebuild -downloadComponent MetalToolchain`); outside the sandbox it always builds.
+  - **Kit files come only from a kit release** (D-66): a repo's `.claude/` kit copies, `scripts/check.sh` and `scripts/docs-check/` change by the release's PR, never by hand. `scripts/check.sh --only kit` names a copy that differs from `.claude/kit.json`.
+- **Builds need 20 GB free** (`guard-bash`). Below that, don't delete anything; tell your parent.
+- **Long builds and tests run as plain commands in the background** (Alex, 2026-12-15): the Bash tool with `run_in_background`, then wait for its notice instead of polling. A plain `xcodebuild` or `swift` runs outside the sandbox, simulator included, so nothing stops for Alex.
+  - The Terminal panel (`run_in_terminal`) only when a command can't run that way; it asks Alex.
+  - No Simulator panel tools unless the brief asks: their first use of a device asks Alex. Look at UI through the snapshot pictures instead.
+  - Use a simulator of your own (`xcrun simctl create`), deleted when you're done, so sessions don't collide.
+- **`open` and `osascript`** fail in the sandbox (error -600). If a task needs them, ask Alex to add `open *` to the sandbox's excluded commands. Never turn on `allowAppleEvents`.
+- **Temporary files** go in `$TMPDIR`.
+- **Sandbox and permission settings are Alex's.** Tell him which limit a command hit and what would fix it; don't change them yourself.
