@@ -118,6 +118,17 @@ expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --auto --merge --match-head-c
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --merge' 'gh pr merge <N> --merge --match-head-commit'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 -m --auto'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --rebase --match-head-commit 0123456789abcdef'
+# The head must be a hex SHA, and quoted flags, --merge=true and short clusters count.
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge --match-head-commit ""'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge --match-head-commit HEAD'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 "--merge" --auto'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge=true'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -dm'
+expect deny  "$guard" "$tmp/repo" "gh pr merge 5 '--rebase'"
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --rebase=true'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -dr'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 5 -d --squash --match-head-commit abc1234'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 5 -dm --match-head-commit 0123456789abcdef'
 
 echo "== guard-bash: --admin only for docs-only PRs"
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'

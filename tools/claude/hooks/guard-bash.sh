@@ -94,9 +94,13 @@ merge_seg=$(grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' <<<"$cmd" | hea
 #    One exception: a PR that merges main into an umbrella or integration branch uses --merge,
 #    so the branch records main as a parent; it must name the reviewed head (--match-head-commit).
 #    main's rulesets refuse merge commits on main, so the base branch isn't checked here.
-if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" \
-   && { grep -qE '(^| )(--rebase|-r)( |$)' <<<"$merge_seg" \
-        || { grep -qE '(^| )(--merge|-m)( |$)' <<<"$merge_seg" && ! grep -qE '(^| )--match-head-commit[ =][^ ]' <<<"$merge_seg"; }; }; then
+#    Like checks 7 and 8, it reads the command with quotes and backslashes deleted, and counts
+#    --merge=true, --rebase=true and short clusters with m or r (-dm) as those flags.
+seg4=$(tr -d "'\"\\\\" <<<"$cmd" | grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' | head -1 | sed -E 's/^[;&|( ]*//')
+if [ -n "$seg4" ] && is_h3ckman "$seg4" \
+   && { grep -qE '(^| )(--rebase(=true)?|-[a-z]*r[a-z]*)( |$)' <<<"$seg4" \
+        || { grep -qE '(^| )(--merge(=true)?|-[a-z]*m[a-z]*)( |$)' <<<"$seg4" \
+             && ! grep -qE '(^| )--match-head-commit[ =][0-9a-f]{7,40}( |$)' <<<"$seg4"; }; }; then
   deny "Merges are squash merges, and the repo settings turn the others off. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>. A docs-only PR (.md files and docs/) uses gh pr merge <N> --admin --squash. The one exception, a PR that merges main into an umbrella or integration branch, uses gh pr merge <N> --merge --match-head-commit <the SHA you reviewed>."
 fi
 
