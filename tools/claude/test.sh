@@ -454,6 +454,19 @@ for c in 'git reset --hard' 'git reset --hard origin/main' 'git checkout -- a.tx
          'git checkout --force main' 'git switch -f main' 'git switch --discard-changes main' 'git switch --force HEAD~1'; do
   expect_guard deny "$guard" "$tmp/work" "$c" 'git stash push -m <tag>'
 done
+# A quoted folder with spaces is one word, for git -C and cd.
+git init -q "$tmp/with space"
+printf 'a\n' > "$tmp/with space/a.txt"
+git -C "$tmp/with space" add -A
+git -C "$tmp/with space" commit -q -m base
+expect_guard allow "$guard" "$HOME" "git -C \"$tmp/with space\" reset --hard"
+printf 'edit\n' >> "$tmp/with space/a.txt"
+expect_guard deny  "$guard" "$HOME" "git -C \"$tmp/with space\" reset --hard" 'a.txt'
+expect_guard deny  "$guard" "$HOME" "git -C '$tmp/with space' checkout -- a.txt" 'a.txt'
+expect_guard deny  "$guard" "$HOME" "cd \"$tmp/with space\" && git restore a.txt" 'a.txt'
+expect_guard deny  "$guard" "$HOME" "git -C $(printf '%s' "$tmp/with space" | sed 's/ /\\ /') reset --hard" 'a.txt'
+expect_guard deny  "$guard" "$tmp/repo" 'FOO="a b" git -c core.pager=./x log' 'Ask Alex to set'
+expect_guard deny  "$guard" "$tmp/repo" 'GIT_PAGER="less -R" git log' 'GIT_'
 # After a cd, the checks read the folder it names.
 expect_guard deny  "$guard" "$tmp/repo" "cd $tmp/work && git reset --hard" 'a.txt'
 expect_guard deny  "$guard" "$tmp/repo" 'cd ../work; git checkout -- a.txt' 'a.txt'
