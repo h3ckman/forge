@@ -853,6 +853,22 @@ if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install"
 else
   fail "install: settings shaped like the ones in use: $(cat "$tmp/inst-shape/settings.json") $out"
 fi
+# --check names each retired entry still in the settings and says they differ, as for
+# Alex's settings of 2026-12-16, which still held the git config asks.
+cp -R "$inst" "$tmp/inst-retired"
+jq '.permissions.ask += ["Bash(git config *)", "Bash(git -C * -c *)"]
+    | .sandbox.filesystem.denyWrite = ((.sandbox.filesystem.denyWrite // []) + ["~/Development/**/scripts/claude-check.sh"])' \
+  "$inst/settings.json" > "$tmp/inst-retired/settings.json"
+if out=$(CLAUDE_INSTALL_HOME="$tmp/inst-retired" FORGE_REPOS_DIR="$tmp/repos" "$install" --check); then
+  fail "install --check: retired entries in settings.json passed as matching"
+elif grep -qxF 'retired  settings.json permissions.ask: Bash(git config *)' <<<"$out" \
+     && grep -qxF 'retired  settings.json permissions.ask: Bash(git -C * -c *)' <<<"$out" \
+     && grep -qxF 'retired  settings.json sandbox.filesystem.denyWrite: ~/Development/**/scripts/claude-check.sh' <<<"$out" \
+     && grep -qF 'install --check: differs' <<<"$out"; then
+  pass "install --check: names each retired entry still in settings.json and says it differs"
+else
+  fail "install --check: retired entries not named: $out"
+fi
 # forge's .claude/hooks/ links into tools/claude/hooks/, so a main checkout's hook sources are
 # protected like the links: no session edits the hooks it runs under.
 if jq -e '(.permissions.deny | index("Edit(~/Development/*/tools/claude/hooks/**)"))
