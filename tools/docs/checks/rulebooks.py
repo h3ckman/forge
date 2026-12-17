@@ -2,7 +2,8 @@
 """Rulebooks, their index, the instruction files' caps, and the length of every other doc.
 
 rule         a rulebook's `### ` headings and Check lines have the shape the Gallery app's Rules tab
-             reads (forge-ios `RulesDocument(markdown:)`)
+             reads (forge-ios `RulesDocument(markdown:)`); a rulebook split into `<name>-<part>.md`
+             files beside `<name>.md` is numbered as one
 rules-index  the index file's first table lists every rulebook in docs/conventions/, one per row
 cap          AGENTS.md, CLAUDE.md, the index and each rulebook stay under their caps
 front-door   CLAUDE.md starts with @AGENTS.md
@@ -29,9 +30,17 @@ CONVENTIONS = "docs/conventions/"
 
 def run(ctx: Context, report: Report) -> None:
     books = rulebooks(ctx)
+    families: dict[str, list[str]] = {}
     for rel in books:
         if not ctx.layout.is_exempt("rule", rel):
-            check_rules(ctx.root / rel, ctx.lines(rel), report)
+            families.setdefault(family(rel, books), []).append(rel)
+    for base, members in families.items():
+        seen: dict[int, tuple[str, int]] = {}
+        for rel in sorted(members, key=lambda r: (r != base, r)):
+            check_rules(ctx.root / rel, ctx.lines(rel), report, seen, rel)
+        for number in range(1, max(seen, default=0) + 1):
+            if number not in seen:
+                report("rule", ctx.root / base, 1, f"rule {number} is missing: a retired rule keeps its heading")
     check_index(ctx, report)
     check_caps(ctx, books, report)
     check_front_door(ctx, report)
@@ -43,6 +52,14 @@ def rulebooks(ctx: Context) -> list[str]:
             and matches(f, ctx.layout.rulebooks)]
 
 
+def family(rel: str, books: list[str]) -> str:
+    """The rulebook a file's rules are numbered in: `ui-layout.md` beside `ui.md` is part of `ui.md`."""
+    folder, name = os.path.split(rel)
+    head = name[:-len(".md")].split("-", 1)[0]
+    base = Path(folder, head + ".md").as_posix()
+    return base if base != rel and base in books else rel
+
+
 def frontmatter_end(lines: list[str]) -> int:
     """How many lines a leading `---` block takes, closing line included (0 when there's none)."""
     if lines and lines[0] == "---":
@@ -52,10 +69,11 @@ def frontmatter_end(lines: list[str]) -> int:
     return 0
 
 
-def check_rules(path: Path, lines: list[str], report: Report) -> None:
+def check_rules(path: Path, lines: list[str], report: Report,
+                seen: dict[int, tuple[str, int]], rel: str) -> None:
+    """One file's rules; `seen` holds the numbers its rulebook has used so far, with file and line."""
     # The app's parser doesn't skip code fences, so neither does this.
     start = frontmatter_end(lines)
-    seen: dict[int, int] = {}
     topic = False
     rule: tuple[int, list[tuple[int, str]]] | None = None  # heading line, the rule's lines
 
@@ -92,18 +110,17 @@ def check_rules(path: Path, lines: list[str], report: Report) -> None:
                 continue
             number = int(m.group(1))
             if number in seen:
-                report("rule", path, n, f"rule {number} is numbered again (first on line {seen[number]}): renumber one")
+                where, first = seen[number]
+                place = f"line {first}" if where == rel else f"{where}, line {first}"
+                report("rule", path, n, f"rule {number} is numbered again (first on {place}): renumber one")
             else:
-                seen[number] = n
+                seen[number] = (rel, n)
             if not topic:
                 report("rule", path, n, "rule comes before any ## topic: put it under one")
             rule = (n, [])
         elif rule is not None:
             rule[1].append((n, line))
     finish()
-    for number in range(1, max(seen, default=0) + 1):
-        if number not in seen:
-            report("rule", path, 1, f"rule {number} is missing: a retired rule keeps its heading")
 
 
 def table_rows(lines: list[str]) -> list[tuple[int, str]]:
