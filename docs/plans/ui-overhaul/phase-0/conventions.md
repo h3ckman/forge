@@ -1,6 +1,6 @@
 # Baseline: conventions
 
-**Status:** Agreed with Alex, 2026-12-15; nearly done on forge-ios `feat/phase-0c`. Baseline: Gallery and Baseline: themes and patterns are on `main`. Every session below has merged into the wave, with Baseline: checks (h3ckman/forge-ios#259); the review against Apple's guidelines (#260) has its docs fixes, rule 52 and its three fix packages merged (#266, #269, #267, #270, #268); the Picker-shaped pieces (UO-16) are still to do · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../00-phase-0.md) of [the UI overhaul](../README.md)
+**Status:** Agreed with Alex, 2026-12-15; merged into forge-ios `feat/ui-overhaul` (h3ckman/forge-ios#302). Every session below merged, with Baseline: checks (#259); the review against Apple's guidelines (#260) has its docs fixes, rule 52, its three fix packages and the Picker-shaped pieces (UO-16) merged (#266, #269, #267, #270, #268, #271). What's left before Alex calls the baseline done is [Baseline: finish](finish.md) · **Updated:** 2026-12-17 · **Part of:** [Phase 0](../00-phase-0.md) of [the UI overhaul](../README.md)
 
 **Goal:** the kit (ForgeUI) and the Gallery follow the conventions Apple teaches, written in today's APIs, so that every Thingforge screen later rebuilt from the kit inherits them.
 
