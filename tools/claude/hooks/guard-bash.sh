@@ -24,10 +24,10 @@
 #      git --git-dir=x -c ...): they set config keys for one command, past check 9.
 #   9. git config writes, in any scope, to any key but a short list (user.name, pull.rebase,
 #      branch.<name>.merge...), and git config --edit. Reads pass.
-#   10. git clone -c/--config, and git clone or git init --template: they set keys or install
-#      hooks the command then runs.
-#   11. Force pushes spelled as a short-option cluster with f (-uf, -fu), which the fragment's
-#      asks on -f and --force can't see.
+#   10. git clone -c/--config, and git clone or git init --template, abbreviations (--conf,
+#      --templ=) and clusters (-qc) included: they set keys or install hooks the command runs.
+#   11. Pushes the fragment's asks can't see: a force push spelled as a short-option cluster
+#      with f (-uf, -fu), and a remote branch delete spelled as a :<branch> refspec.
 #  Checks 8 to 11 find git wherever it runs: at a command's start, and after if, then, !, time,
 #  nice, nohup, timeout, xargs, find -exec and the like.
 # Tests: tools/claude/test.sh. GUARD_BASH_GH replaces gh there, and GUARD_BASH_GH_TIMEOUT
@@ -293,16 +293,17 @@ while IFS= read -r seg; do
 done <<<"$config_segs"
 
 # 10. git clone -c/--config sets config keys in the new repo, and a --template (clone or init)
-#     copies hooks into it that the command itself then runs.
-if grep -qE "${gitat}clone([[:space:]][^;&|)]*)?[[:space:]](-c|--config)([[:space:]]|=|\$)" <<<"$gcmd" \
-   || grep -qE "${gitat}clone([[:space:]][^;&|)]*)?[[:space:]]-c[^[:space:]]" <<<"$gcmd" \
-   || grep -qE "${gitat}(clone|init)([[:space:]][^;&|)]*)?[[:space:]]--template([[:space:]]|=|\$)" <<<"$gcmd"; then
+#     copies hooks into it that the command itself then runs. git takes unique abbreviations of
+#     long options (--conf, --templ=) and clusters of short ones (-qc), so those count too.
+if grep -qE "${gitat}clone([[:space:]][^;&|)]*)?[[:space:]](--con[a-z-]*|-[A-Za-z]*c[^[:space:]]*)([[:space:]]|=|\$)" <<<"$gcmd" \
+   || grep -qE "${gitat}(clone|init)([[:space:]][^;&|)]*)?[[:space:]]--te[a-z-]*([[:space:]]|=|\$)" <<<"$gcmd"; then
   deny "Don't pass -c/--config to git clone, or --template to git clone or git init: they set config keys or install hooks that the command runs. Clone or init plainly, then set only the keys sessions may set (check 9). This refusal holds whether or not the sandbox is on: ask Alex if you need more."
 fi
 
-# 11. Force pushes spelled as a cluster of short options with f in it (-uf, -fu, -vf), which the
-#     fragment's asks can't see. Plain -f, --force and +refspec stay asks, so Alex can approve
-#     one; --force-with-lease and --force-if-includes pass.
+# 11. Pushes the fragment's asks can't see: a force push spelled as a cluster of short options
+#     with f in it (-uf, -fu, -vf), and a remote branch delete spelled as a :<branch> refspec
+#     (an ask on `git push * :*` would match every push). Plain -f, --force, +refspec and
+#     --delete stay asks, so Alex can approve one; --force-with-lease and --force-if-includes pass.
 push_segs=$(grep -oE "${gitat}push([[:space:]][^;&|)]*)?" <<<"$gcmd")
 while IFS= read -r seg; do
   [ -n "$seg" ] || continue
@@ -315,6 +316,9 @@ while IFS= read -r seg; do
     fi
     if [[ "$a" =~ ^-[A-Za-z]*f[A-Za-z]*$ ]] && [ "$a" != -f ]; then
       deny "Write a force push as --force (or -f) on its own, not in a cluster like -uf, so Alex can approve it: the ask on force pushes can't see a cluster. Better still, push a new commit, or use --force-with-lease on your own branch."
+    fi
+    if [[ "$a" =~ ^\+?:.+ ]]; then
+      deny "Delete a remote branch with git push <remote> --delete <branch>, which asks Alex: the ask can't see a :<branch> refspec."
     fi
   done
 done <<<"$push_segs"

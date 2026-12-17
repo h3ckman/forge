@@ -406,6 +406,17 @@ expect deny  "$guard" "$tmp/repo" 'git clone --template ./t https://example.com/
 expect deny  "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
 expect deny  "$guard" "$tmp/repo" 'git init --template=./t x'
 expect deny  "$guard" "$tmp/repo" 'git -C x init --template ./t'
+# git takes unique abbreviations and short-option clusters (checked with real git).
+expect deny  "$guard" "$tmp/repo" 'git clone --conf k=v https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --con=k=v https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone -qc k=v https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone -qck=v https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --templ=./t https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --te ./t https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git init --templ=./t x'
+expect deny  "$guard" "$tmp/repo" 'git init --tem ./t x'
+expect allow "$guard" "$tmp/repo" 'git clone -q --recurse-submodules --depth 1 https://example.com/x'
+expect allow "$guard" "$tmp/repo" 'git clone -b feat/x -o upstream https://example.com/x'
 expect allow "$guard" "$tmp/repo" 'git clone --depth 1 https://example.com/x'
 expect allow "$guard" "$tmp/repo" 'git init -q x'
 expect allow "$guard" "$tmp/repo" 'git init --bare x.git'
@@ -426,6 +437,18 @@ expect allow "$guard" "$tmp/wt" 'git push --force-with-lease origin HEAD:refs/he
 expect allow "$guard" "$tmp/wt" 'git push --force-if-includes --force-with-lease origin HEAD:refs/heads/feat/x'
 expect allow "$guard" "$tmp/wt" 'git push -u origin HEAD:refs/heads/feat/x'
 expect allow "$guard" "$tmp/repo" 'git push --follow-tags origin main'
+# A :<branch> refspec deletes a remote branch past the --delete ask; an ask on `git push * :*`
+# would match every push, so the guard refuses it instead.
+expect deny  "$guard" "$tmp/other" 'git push origin :feat/old' 'which asks Alex'
+expect deny  "$guard" "$tmp/other" 'git push origin :refs/heads/feat/old'
+expect deny  "$guard" "$tmp/other" 'if true; then git push origin +:feat/old; fi'
+expect allow "$guard" "$tmp/other" 'git push origin --delete feat/old'
+expect allow "$guard" "$tmp/wt" 'git push origin HEAD:refs/heads/feat/x'
+if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$here/settings-fragment.json" >/dev/null; then
+  fail "settings fragment: an ask ends in :*, which matches every command with that prefix"
+else
+  pass "settings fragment: no ask ends in :* (the trailing-wildcard form)"
+fi
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
