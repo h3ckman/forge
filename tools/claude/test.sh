@@ -1897,6 +1897,13 @@ else
   pass "install --managed --undo: refuses with no backup from --managed"
 fi
 
+# The docs-lookup skill's script, offline on saved responses (h3ckman/forge#230, D-68).
+if out=$(python3 -B "$here/skills/docs-lookup/test_lookup.py" 2>&1); then
+  pass "docs-lookup: lookup.py's offline tests"
+else
+  fail "docs-lookup: lookup.py's offline tests: $out"
+fi
+
 if [ "$failed" -ne 0 ]; then
   echo "test.sh: failed"
   exit 1

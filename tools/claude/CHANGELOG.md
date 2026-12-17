@@ -4,6 +4,9 @@ What each kit release changes: forge's `tools/claude/` (rules, agents, hooks, ki
 
 **How to write it:** every kit change adds a line under `## Unreleased` in its own PR, in words for the people who work in the repos, saying what changes for them and what they must do. To cut a release, a PR renames `## Unreleased` to the version (`## 1.2.0`) before the workflow runs ([`plans/kit-releases.md`](../../docs/plans/kit-releases.md), "Cutting a release"). **Major:** a repo has to act (a file moves, an agent or skill is renamed, a check fails docs that passed). **Minor:** a new rule, guard, check, agent or skill. **Patch:** fixes only. Say "The user part changes: run `install.sh --release kit-vX.Y.Z`" when `settings-fragment.json` or `hooks/guard-bash.sh` changes, and "Re-run `install.sh --managed`" when `managed-settings.json` does.
 
+## Unreleased
+- **New skill, `docs-lookup`, and a rule for it** (minor; D-68): when a session is unsure of a library's API, it runs `python3 .claude/skills/docs-lookup/lookup.py apple|find|docs …` from the repo root for Apple's `.md` page or Context7's answer, capped at 2,000 tokens, instead of guessing. The new "Library docs" rule in `sandbox-and-commands.md` says when, and what a query may hold. Nothing to do: it needs no MCP server, and a key in the Keychain (`context7-api-key`) is optional.
+
 ## 1.0.0
 The first release, `kit-v1.0.0`: every repo pins the kit instead of running forge live.
 
