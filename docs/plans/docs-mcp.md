@@ -1,6 +1,6 @@
 # Plan: library docs for sessions, without an MCP server's standing cost ([h3ckman/forge#230](https://github.com/h3ckman/forge/issues/230))
 
-**Status:** proposed (2026-12-17), waiting for Alex's call on [D-68](../decisions/D-68-docs-lookup-without-mcp.md) · **Updated:** 2026-12-17
+**Status:** decided (Alex, 2026-12-17: "Go with 6b"; [D-68](../decisions/D-68-docs-lookup-without-mcp.md)); the skill is next · **Updated:** 2026-12-17
 
 **Goal:** sessions look up current library docs, including Apple's iOS 27 frameworks, by question and in a few thousand tokens, without every session paying for tools it doesn't use, and without sending anything private.
 
@@ -28,10 +28,10 @@ Token figures: idle is what a session carries before it looks anything up; a loo
 
 Over a day of, say, 30 sessions and subagents with five lookups between them, option 2 carries about 69,000 tokens of definitions before anyone looks anything up; option 6b carries about 1,800. The prompt cache cuts what those tokens cost, but not the context they take.
 
-## Recommendation: option 6b
+## Recommendation: option 6b (Alex chose it, 2026-12-17)
 A small skill in the kit does what the MCP server does, only when it's needed, with a cap we set and no Node, plugin or sign-in. It keeps Context7's strength, finding the right page by question across a library, and adds Apple's own pages for exact Apple APIs. Option 5 is the fallback if Alex would rather use Upstash's server as it is.
 
-**What the engineer builds** (one kit PR, then a kit release under D-66):
+**What the engineer builds** (one kit PR, then a kit release under D-66, which copies the skill into each repo's `.claude/skills/`):
 - `tools/claude/skills/docs-lookup/SKILL.md`: when to use it, the commands below, and the usage rules.
 - `tools/claude/skills/docs-lookup/lookup.py` (standard library only, with an SPDX line and tests on saved responses):
   - `lookup.py find <library> [<question>]`: the top five library IDs with trust score and last update, in a few lines;
@@ -44,9 +44,9 @@ A small skill in the kit does what the MCP server does, only when it's needed, w
 - Then delete the allow rule `"mcp__plugin_context7_context7__*"`.
 - Also switch it off in the desktop app's plugin manager, which keeps its own copy.
 - Keep `context7.com` and `*.context7.com` in `sandbox.network.allowedDomains`: the script needs them. `developer.apple.com` is already covered by `*.apple.com`.
-- No new permission rule: `python3 ~/.claude/skills/docs-lookup/lookup.py …` already matches `Bash(python3 *)`.
+- No new permission rule: sessions run the skill's copy in their repo, `python3 .claude/skills/docs-lookup/lookup.py …`, from the worktree root (sessions never `cd`). That still matches `Bash(python3 *)`, a prefix rule that takes any arguments. The deny rules on `python3` name only temp and cache folders. The sandbox only blocks writes to `.claude/skills/`, so reading and running the script works.
 - No environment variable: the script caps its own output.
-- Optional, only if keyless rate limits bite: create a key at [context7.com/dashboard](https://context7.com/dashboard?tab=settings), then store it in the Keychain. The command prompts for the key, so it never sits in a file or in shell history:
+- The key: done. Alex stored it in the Keychain under `context7-api-key` on 2026-12-17, with this command, which prompts for the key so it never sits in a file or in shell history:
   ```bash
   security add-generic-password -a "$USER" -s context7-api-key -w
   ```
@@ -58,7 +58,7 @@ A small skill in the kit does what the MCP server does, only when it's needed, w
 
 | Piece | Layer |
 |---|---|
-| The skill and its script | The kit (`tools/claude/skills/`), shipped by a kit release |
+| The skill and its script | The kit (`tools/claude/skills/`), copied into each repo's `.claude/skills/` by a kit release |
 | The usage rule | The kit's rules (`tools/claude/rules/`), three lines |
 | Plugin off, allow rule removed, the network domains | Alex's user settings: personal, not in the kit's public fragment |
 | The key | The macOS Keychain, never a file, an `env` entry or a repo |
@@ -66,7 +66,7 @@ A small skill in the kit does what the MCP server does, only when it's needed, w
 
 **How to check it works:**
 - In a new session, `/context` lists no Context7 tools.
-- `python3 ~/.claude/skills/docs-lookup/lookup.py find swiftui` lists `/websites/developer_apple_swiftui`.
+- From a worktree's root, `python3 .claude/skills/docs-lookup/lookup.py find swiftui` lists `/websites/developer_apple_swiftui`.
 - Asking a session how to coordinate swipe actions in a `ScrollView` makes it load the skill and answer with `swipeActionsContainer()` in under 3,000 tokens of lookups.
 
 **How to remove it:** a kit release that drops the skill and the rule line. If a key was stored:
@@ -87,7 +87,7 @@ Add `"MAX_MCP_OUTPUT_TOKENS": "8000"` to the `env` of Alex's settings to cap eac
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | Alex chooses an option ([D-68](../decisions/D-68-docs-lookup-without-mcp.md)) and applies the user settings above | forge#230 | not started |
+| 1 | Alex chooses an option ([D-68](../decisions/D-68-docs-lookup-without-mcp.md)) and applies the user settings above | forge#230 | done except the settings: option 6b chosen and the key stored (2026-12-17); turning the plugin off and removing its allow rule are still Alex's |
 | 2 | An engineer builds the `docs-lookup` skill, its script, tests and the rule line in `tools/claude/` | forge#230 | not started |
 | 3 | Kit release; Alex installs it | forge#230 | not started |
 | 4 | One week later: count the lookups and their sizes in a few sessions, and check whether keyless limits were hit | forge#230 | not started |
