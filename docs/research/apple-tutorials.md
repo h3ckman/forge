@@ -17,7 +17,7 @@
 | API documentation and the [HIG](https://developer.apple.com/design/human-interface-guidelines) | Current | Spellings, deprecations and design rules |
 | Apple's current apps | Current | Evidence of practice, the third source after the SwiftUI documentation and the HIG (forge-ios rule 52). Alex's reference screenshots are private: cite them by app and screen in words, never the file |
 
-Reading the tutorials with tools: the pages render in the browser, so a plain fetch gets only the title. The content is DocC JSON at `https://developer.apple.com/tutorials/data/tutorials/app-dev-training/<chapter>.json`.
+Reading the tutorials with tools: the pages render in the browser, so a plain fetch gets only the title. The content is DocC JSON at `https://developer.apple.com/tutorials/data/tutorials/app-dev-training/<chapter>.json`. API pages also come as Markdown at `https://developer.apple.com/documentation/<framework>/<symbol>.md`, the cheapest exact form ([`docs-mcp-servers.md`](docs-mcp-servers.md), 2026-12-17).
 
 Licence: Apple's sample code is MIT-licensed (keep its notice if code is ever copied). We take patterns, not code (D-23).
 
