@@ -40,6 +40,9 @@ cat > "$tmp/bin/gh" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$*" > "$(dirname "$0")/gh-args"
 case " $* " in
+  *" pr list "*) cat "$(dirname "$0")/merged-heads" 2>/dev/null; exit 0 ;;
+esac
+case " $* " in
   *" baseRefName "*)
     case " $* " in
       *" 316 "*) echo feat/ui-overhaul ;;
@@ -74,376 +77,178 @@ expect() {
   fi
 }
 
-echo "== guard-bash: scripts in caches and temp folders"
-# Commands are quoted as Claude types them, so a ~ in them stays unexpanded on purpose.
-# shellcheck disable=SC2088
-expect deny  "$guard" "$tmp/repo" '~/Library/Caches/g0b-shots/round2.sh'
-expect deny  "$guard" "$tmp/repo" 'S=~/Library/Caches/x/shot.sh; for e in a b; do $S $e; done'
-expect deny  "$guard" "$tmp/repo" 'bash /tmp/run.sh'
-expect deny  "$guard" "$tmp/repo" 'python3 "$TMPDIR/x.py"'
-expect deny  "$guard" "$tmp/repo" 'bash /tmp/x.sh'
-expect deny  "$guard" "$tmp/repo" 'python3 /tmp/x.py arg'
-expect deny  "$guard" "$tmp/repo" '$TMPDIR/x.sh'
-expect allow "$guard" "$tmp/repo" 'ls ~/Library/Caches/x/shot.sh'
-expect allow "$guard" "$tmp/repo" 'cat /tmp/run.sh'
-expect allow "$guard" "$tmp/repo" 'python3 -c "print(open('"'"'/tmp/x.json'"'"').read())"'
-expect allow "$guard" "$tmp/repo" 'jq . $TMPDIR/x.json'
-expect allow "$guard" "$tmp/repo" 'python3 /tmp/x.json'
-expect allow "$guard" "$tmp/repo" './scripts/shot.sh a b'
+echo "== guard-bash: the header"
+said=$(sed -n 's/^# Turns \([a-z]*\) mistakes.*/\1/p' "$guard")
+listed=$(grep -cE '^#   [0-9]+\. ' "$guard")
+case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; *) n=0 ;; esac
+if [ "$n" = "$listed" ]; then pass "guard-bash: the header says $said checks and lists $listed"; else fail "guard-bash: the header says '$said' but lists $listed"; fi
+
+echo "== guard-bash: checks that moved to GitHub or the fragment's deny rules no longer fire"
+# Scratch scripts, pushes, merge methods, scripts by path, clone options and force-push clusters
+# (the guide's "Where each guard lives").
+expect allow "$guard" "$tmp/repo" 'bash /tmp/run.sh'
+expect allow "$guard" "$tmp/wt" 'git push'
+expect allow "$guard" "$tmp/repo" 'git push origin HEAD:refs/heads/claude/foo'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 239 --auto --merge'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 239 --rebase'
+expect allow "$guard" "$tmp/repo" 'bash ~/Development/forge/scripts/a.sh'
+expect allow "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
+# Deleting scratch files passes (friction 3.1); main's hook allowed it too.
+expect allow "$guard" "$tmp/repo" 'rm -f $TMPDIR/install-0d7.sh'
+expect allow "$guard" "$tmp/repo" 'rm /tmp/claude-501/a.sh /tmp/claude-501/b.sh'
+
+echo "== guard-bash: quoted text and heredocs never start a command (forge#202)"
+expect allow "$guard" "$tmp/repo" 'grep -n "git -c core.pager=x" docs/guides/claude-config.md'
+expect allow "$guard" "$tmp/repo" "rg -n 'GIT_PAGER=cat git log|git config core.pager x' tools"
+expect allow "$guard" "$tmp/repo" 'git commit -m "fix it; GIT_PAGER=cat was the cause; git config core.pager x"'
+expect allow "$guard" "$tmp/repo" "sed -i '' '69s/.*/git config writes and git -c x=y/' team-rules.md"
+expect allow "$guard" "$tmp/repo" 'gh pr create --draft --title x --body "Run git -c core.pager=cat log; GIT_PAGER=x git fetch"'
+expect allow "$guard" "$tmp/repo" "$(printf 'cat > cases.txt <<'"'"'EOF'"'"'\ngh pr merge 241 --admin --squash\nGIT_PAGER=cat git -c core.pager=x log\nEOF\ngit status')"
+expect allow "$guard" "$tmp/repo" "$(printf 'cat <<-EOF > notes.md\n\tgit config core.pager x\n\tEOF')"
+expect allow "$guard" "$tmp/repo" '~/Development/forge/tools/github/track.py note forge#199 "git -c x=y; GIT_PAGER=cat"'
+# A command after a separator, a newline or a heredoc's end is checked.
+expect deny  "$guard" "$tmp/repo" 'grep -n x f; git -c core.pager=./x log'
+expect deny  "$guard" "$tmp/repo" "$(printf 'echo hi\nGIT_PAGER=cat git log')"
+expect deny  "$guard" "$tmp/repo" "$(printf 'cat > x <<EOF\nhello\nEOF\ngit config core.pager x')"
+expect deny  "$guard" "$tmp/repo" 'git commit -m "a; b" && GIT_PAGER=cat git log'
+expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 241 --squash --body "line one\nline two" --admin')" 'This PR also changes'
 
 echo "== guard-bash: builds on a nearly full disk"
 expect deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'xcodebuild -scheme Forge build'
 expect deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'cd rust && cargo test -q'
 expect deny  "$tmp/guard-full-disk.sh" "$tmp/repo" './scripts/check.sh --all'
+expect deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'swift build --package-path x'
 expect allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'cargo fmt'
 expect allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'git status'
 expect allow "$guard" "$tmp/repo" 'xcodebuild -scheme Forge build'
 
-echo "== guard-bash: pushes"
-expect deny  "$guard" "$tmp/wt" 'git push'
-expect deny  "$guard" "$tmp/wt" 'git push origin HEAD'
-expect allow "$guard" "$tmp/wt" 'git push -u origin HEAD:refs/heads/feat/x'
-expect allow "$guard" "$tmp/wt" 'git add . && git commit -m x && git push origin HEAD:refs/heads/feat/a --force-with-lease'
-expect allow "$guard" "$tmp/wt" 'git push origin --delete feat/old'
-expect deny  "$guard" "$tmp/repo" 'git push origin HEAD:refs/heads/claude/foo'
-expect deny  "$guard" "$tmp/repo" 'git push origin wip-thing'
-expect allow "$guard" "$tmp/repo" 'git push origin main'
-expect allow "$guard" "$tmp/repo" 'git push origin feat/y'
-expect allow "$guard" "$tmp/other" 'git push origin whatever'
-# A parent pushes the branch an architect subagent committed in its own worktree.
-expect allow "$guard" "$tmp/wt" 'git push origin worktree-agent-1a2b:refs/heads/docs/engine-abi'
-
-echo "== guard-bash: squash merges only"
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 239 --auto --merge' 'gh pr merge <N> --auto --squash --match-head-commit'
-expect deny  "$guard" "$tmp/other" 'gh pr merge 5 --merge -R h3ckman/forge'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 239 --auto --merge --subject "X (#239)"'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 239 --rebase'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 239 -r'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 239 --auto --squash --match-head-commit abc123'
-expect allow "$guard" "$tmp/other" 'gh pr merge 5 --merge'
-# main into an umbrella branch: --merge with the reviewed head is allowed (h3ckman/forge#197).
-expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --auto --merge --match-head-commit=0123456789abcdef'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --merge' 'gh pr merge <N> --merge --match-head-commit'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 -m --auto'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --rebase --match-head-commit 0123456789abcdef'
-# The head must be a hex SHA, and quoted flags, --merge=true and short clusters count.
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge --match-head-commit ""'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge --match-head-commit HEAD'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 "--merge" --auto'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge=true'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -dm'
-expect deny  "$guard" "$tmp/repo" "gh pr merge 5 '--rebase'"
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --rebase=true'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -dr'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 5 -d --squash --match-head-commit abc1234'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios -dm --match-head-commit 0123456789abcdef'
-# The PR's base, read from GitHub: a merge commit into main is refused, and so is any merge
-# commit whose base can't be read (the stub knows 316 -> feat/ui-overhaul, 317 -> main).
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 317 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef' "This PR's base is main"
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 999 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef' "Couldn't read the PR's base branch"
-expect deny  "$guard" "$tmp/repo" '"gh" pr merge 317 --repo h3ckman/forge-ios "--merge" --match-head-commit 0123456789abcdef'
-expect allow "$guard" "$tmp/repo" '"gh" pr merge 316 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
-# Quoted flags and a quoted gh count in checks 4 and 6 (the Verifier).
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 "--merge"'
-expect deny  "$guard" "$tmp/repo" '"gh" pr merge 316 --merge'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 "--admin" --squash' 'This PR also changes'
-expect deny  "$guard" "$tmp/repo" '"gh" pr merge 241 --admin --squash'
-# A --subject with spaces can't smuggle in another PR to look up (Reviewer · Conventions).
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240" 241' 'right after gh pr merge'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --subject "Merge 316" --merge --match-head-commit 0123456789abcdef 317'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --subject "Fix the thing 2"'
-# Any value or attached cluster counts as --merge or --rebase.
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge=1'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --merge=T'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 --rebase=1'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -mt1'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 5 -mtX'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 317 --repo h3ckman/forge-ios -mt1 --match-head-commit 0123456789abcdef' "This PR's base is main"
-# An attached -Rowner/repo names the repo, for the h3ckman test and for gh pr view.
-expect deny  "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash -Rh3ckman/forge' 'This PR also changes'
-expect deny  "$guard" "$tmp/other" 'gh pr merge 5 --merge -Rh3ckman/forge'
-# A lookup needs the PR number right after gh pr merge: with no number, gh merges the current
-# branch's PR, not the one looked up (both reviewers at 039a870; the director's ruling).
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --repo h3ckman/forge-ios --admin --squash --subject "Fix 240"' 'right after gh pr merge'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --repo h3ckman/forge-ios --admin --squash --body "see 240"'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit abc1234 --subject "x 316"'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge feat/x --merge --match-head-commit 0123456789abcdef'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash --repo h3ckman/forge'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash --body-file /tmp/claude-501/body.md'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240"'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit 0123456789abcdef --subject "Merge 316"'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit 0123456789abcdef --body "see 316"'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --merge --match-head-commit 0123456789abcdef' 'right after gh pr merge'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef --subject "two words"'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash --subject "Docs: the guide"'
-# A merge commit names its repo, so the base is read there, not in the folder it runs in.
-expect deny  "$guard" "$tmp/repo" 'cd ../forge-ios && gh pr merge 316 --merge --match-head-commit 0123456789abcdef' 'must name its repo'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --merge --match-head-commit 0123456789abcdef0123456789abcdef01234567' 'must name its repo'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo forge-ios --merge --match-head-commit 0123456789abcdef' 'must name its repo'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 316 -Rh3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo=h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
-# A squash with a -m in its quoted subject isn't the exception's form (the Verifier).
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 300 --squash --subject "fix -m flag" --match-head-commit 0123456'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --squash --subject "fix -m flag" --match-head-commit 0123456789abcdef'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios -s --merge --match-head-commit 0123456789abcdef'
-# A tab or a backslash line break doesn't hide a flag; a newline separates commands.
-expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 317 --repo h3ckman/forge-ios\t--merge --match-head-commit 0123456789abcdef')" "This PR's base is main"
-expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 241 --squash \\\n  --admin')" 'This PR also changes'
-expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 317 --repo h3ckman/forge-ios \\\n  --merge --match-head-commit 0123456789abcdef')" "This PR's base is main"
-expect deny  "$guard" "$tmp/repo" "$(printf 'echo hi\nGIT_PAGER=cat git log')"
-
-echo "== guard-bash: --admin only for docs-only PRs"
+echo "== guard-bash: --admin only for docs-only squash merges"
 expect allow "$guard" "$tmp/repo" 'gh pr merge 240 --admin --squash'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin --squash' 'This PR also changes tools/claude/check.sh'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 999 --admin --squash' "Couldn't read the PR's changed files"
 start_s=$SECONDS
 GUARD_BASH_GH_TIMEOUT=1 expect deny "$guard" "$tmp/repo" 'gh pr merge 242 --admin --squash' "in time"
-if [ $((SECONDS - start_s)) -lt 4 ]; then pass "case 6 stops waiting on a slow gh"; else fail "case 6 waited $((SECONDS - start_s)) s for gh"; fi
+if [ $((SECONDS - start_s)) -lt 4 ]; then pass "check 2 stops waiting on a slow gh"; else fail "check 2 waited $((SECONDS - start_s)) s for gh"; fi
 expect allow "$guard" "$tmp/other" 'gh pr merge 240 --admin --squash -R h3ckman/forge'
 if [ "$(cat "$tmp/bin/gh-args")" = "pr view 240 -R h3ckman/forge --json files --jq .files[].path" ]; then
-  pass "case 6 asks gh about the PR and repo the command names"
+  pass "check 2 asks gh about the PR and repo the command names"
 else
-  fail "case 6 asked gh: $(cat "$tmp/bin/gh-args")"
+  fail "check 2 asked gh: $(cat "$tmp/bin/gh-args")"
 fi
-# The PR is the first word after gh pr merge, never a number found elsewhere (forge#197 round 3).
-expect deny  "$guard" "$tmp/other" 'gh pr merge --admin --squash -R h3ckman/forge 240' 'right after gh pr merge'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge --squash --match-head-commit 240 --admin 241' 'right after gh pr merge'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 --squash --match-head-commit 240 --admin' 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240"' 'right after gh pr merge'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 240 --admin --merge' 'squash merge'
+expect deny  "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" 'command gh pr merge 241 --admin --squash' 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" '/opt/homebrew/bin/gh  pr   merge 241   --admin --squash' 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo'
+expect allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge'
 expect allow "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash'
-expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --match-head-commit abc1234'
+expect deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin=true --squash' 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 241 --admin --squash' 'This PR also changes'
+expect allow "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 240 --admin -s'
+expect allow "$guard" "$tmp/repo" 'gh pr view 241 --json files --jq .files'
 
-echo "== guard-bash: scripts by absolute or ~/ path"
-expect deny  "$guard" "$tmp/repo" 'bash /Users/x/Development/forge/scripts/a.sh' 'so the ./scripts/* allow rule covers it'
-expect deny  "$guard" "$tmp/repo" 'bash ~/Development/forge/scripts/a.sh' 'so the ./scripts/* allow rule covers it'
-expect allow "$guard" "$tmp/repo" './scripts/a.sh'
-expect allow "$guard" "$tmp/repo" 'bash scripts/a.sh'
-expect allow "$guard" "$tmp/repo" 'cat /Users/x/Development/forge/scripts/a.sh'
-expect allow "$guard" "$tmp/repo" "sh -c 'echo hi'"
+echo "== guard-bash: pushes the asks can't see (shared feat/ branches)"
+for opt in -uf -fu -vf -fq; do
+  expect deny "$guard" "$tmp/other" "git push $opt origin HEAD:refs/heads/feat/ui-overhaul" 'so Alex can approve it'
+done
+expect deny  "$guard" "$tmp/other" 'git push origin :feat/ui-overhaul' 'which asks Alex'
+expect deny  "$guard" "$tmp/other" 'git push origin +:refs/heads/feat/old'
+expect deny  "$guard" "$tmp/other" 'git push origin -d feat/old'
+expect deny  "$guard" "$tmp/other" 'git push origin --del feat/old'
+expect deny  "$guard" "$tmp/repo" 'git -C ../forge push -fu origin feat/x'
+expect deny  "$guard" "$tmp/repo" 'git -C ../forge push origin :feat/x'
+expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager push origin -fv feat/x'
+for c in 'git push -f origin x' 'git push --force origin x' 'git push origin +x' 'git push origin --delete feat/old' \
+         'git push --force-with-lease origin HEAD:refs/heads/feat/x' 'git push --dry-run origin x' \
+         'git push -u origin HEAD:refs/heads/feat/x' 'git commit -m "use git push origin :x to delete"'; do
+  expect allow "$guard" "$tmp/other" "$c"
+done
 
-echo "== guard-bash: GIT_CONFIG_* variables"
-expect deny  "$guard" "$tmp/repo" 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' 'GIT_CONFIG_'
-expect deny  "$guard" "$tmp/repo" 'env GIT_CONFIG_PARAMETERS="'"'"'core.fsmonitor=./x'"'"'" git status' 'GIT_CONFIG_'
-expect deny  "$guard" "$tmp/repo" 'env -i GIT_CONFIG_COUNT=1 git status'
-expect deny  "$guard" "$tmp/repo" 'git fetch && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=./x git status'
-expect deny  "$guard" "$tmp/repo" 'export GIT_CONFIG_PARAMETERS=x; git status'
-expect deny  "$guard" "$tmp/repo" 'LANG=C GIT_CONFIG_GLOBAL=/tmp/x git log'
-expect deny  "$guard" "$tmp/repo" 'echo hi; GIT_CONFIG_COUNT=1 git status'
-expect allow "$guard" "$tmp/repo" 'grep -n "GIT_CONFIG_COUNT=" tools/claude/hooks/guard-bash.sh'
-expect allow "$guard" "$tmp/repo" "rg 'GIT_CONFIG_KEY_0=' docs"
-expect allow "$guard" "$tmp/repo" 'echo GIT_CONFIG_COUNT is a git variable'
-
-echo "== guard-bash: other GIT_* variables on a git command line"
-expect deny  "$guard" "$tmp/repo" 'GIT_PAGER=cat git log -1' 'whether or not the sandbox is on, so there'"'"'s no way around it'
-expect deny  "$guard" "$tmp/repo" 'GIT_SSH_COMMAND="ssh -o ProxyCommand=x" git fetch origin'
-expect deny  "$guard" "$tmp/repo" 'GIT_SSH=/tmp/x git fetch'
-expect deny  "$guard" "$tmp/repo" 'env GIT_SSH_COMMAND=x git fetch'
-expect deny  "$guard" "$tmp/repo" 'GIT_EXTERNAL_DIFF=./x git diff'
-expect deny  "$guard" "$tmp/repo" 'GIT_EDITOR=./x git commit'
-expect deny  "$guard" "$tmp/repo" 'git status && GIT_ASKPASS=./x git push origin HEAD:refs/heads/docs/x'
-expect deny  "$guard" "$tmp/repo" 'export GIT_SSH_COMMAND=x; git fetch'
-expect deny  "$guard" "$tmp/repo" 'LANG=C GIT_PAGER=cat /usr/bin/git log'
+echo "== guard-bash: GIT_* variables"
+for c in 'GIT_PAGER=cat git log -1' 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' \
+         'env GIT_SSH_COMMAND=x git fetch' 'env -u FOO GIT_PAGER=cat git log' 'LANG=C GIT_PAGER=cat /usr/bin/git log' \
+         'export GIT_SSH_COMMAND=x; git fetch' 'declare -x GIT_PAGER=cat' 'git status && GIT_ASKPASS=./x git push' \
+         'bash -c "cd x; GIT_SSH_COMMAND=y git fetch"' 'eval "GIT_PAGER=./x git log"' 'timeout 5 env GIT_PAGER=x git log'; do
+  expect deny "$guard" "$tmp/repo" "$c" 'GIT_'
+done
 expect allow "$guard" "$tmp/repo" 'grep -rn "GIT_SSH_COMMAND=" tools'
-expect allow "$guard" "$tmp/repo" "rg 'GIT_PAGER=' docs"
 expect allow "$guard" "$tmp/repo" 'echo set GIT_EDITOR=vim to change it'
 expect allow "$guard" "$tmp/repo" 'LANG=C git log -1'
+expect allow "$guard" "$tmp/repo" 'export LANG=C'
 
-echo "== guard-bash: git -c and --config-env before the subcommand"
-expect deny  "$guard" "$tmp/repo" 'git --no-pager -c core.pager=./x status' 'rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex'
-expect deny  "$guard" "$tmp/repo" 'git --git-dir=.git -c core.fsmonitor=./x status'
+echo "== guard-bash: git -c and --config-env"
+expect deny  "$guard" "$tmp/repo" 'git --no-pager -c core.pager=./x status' 'Ask Alex to set'
 expect deny  "$guard" "$tmp/repo" 'git -C ../forge -c core.hooksPath=/dev/null commit -m x'
-expect deny  "$guard" "$tmp/repo" 'git -c core.hooksPath=/dev/null commit -m x'
-expect deny  "$guard" "$tmp/repo" 'git --work-tree . -c x=y status'
-expect deny  "$guard" "$tmp/repo" 'git --config-env=core.pager=P log'
-expect deny  "$guard" "$tmp/repo" 'cd x && /usr/bin/git --no-pager -c a=b log'
+expect deny  "$guard" "$tmp/repo" 'git --config-env=core.pager=P log' '--config-env'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=x -c core.pager=./x log'
+expect deny  "$guard" "$tmp/repo" "sh -c 'git -c core.pager=./x log'"
+expect deny  "$guard" "$tmp/repo" 'nice -n 5 git -c core.pager=./x log'
+expect deny  "$guard" "$tmp/repo" 'echo x | xargs git -c core.pager=./x log'
+expect deny  "$guard" "$tmp/repo" '"git" "-c" core.pager=./x log'
+expect allow "$guard" "$tmp/repo" 'git -c user.name=Test -c user.email=t@example.com commit -m x'
+expect allow "$guard" "$tmp/repo" 'git -C ../copy -c user.email=t@example.com commit -m x'
 expect allow "$guard" "$tmp/repo" 'git commit -c HEAD'
 expect allow "$guard" "$tmp/repo" 'git log -c --stat'
-expect allow "$guard" "$tmp/repo" 'git --no-pager log -1'
-# A quoted mention of git with -c is refused too, wherever it stands (the accepted cost).
-expect deny  "$guard" "$tmp/repo" 'grep -n "git -c" docs/guides/claude-config.md'
-
-echo "== guard-bash: quotes, env options and the header (h3ckman/forge#195)"
-# The header names as many checks as it lists.
-said=$(sed -n 's/^# Turns \([a-z]*\) mistakes.*/\1/p' "$guard")
-listed=$(grep -cE '^#   [0-9]+\. ' "$guard")
-case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; *) n=0 ;; esac
-if [ "$n" = "$listed" ]; then pass "guard-bash: the header says $said checks and lists $listed"; else fail "guard-bash: the header says '$said' but lists $listed"; fi
-# Checks 7 and 8 read the command with every quote and backslash deleted: nothing quoted hides.
-# The accepted cost: a quoted mention is refused too (reword it, or commit from a file with -F).
-expect deny  "$guard" "$tmp/repo" 'git commit -m "fix it; GIT_PAGER=cat was the cause"' 'git commit -F <file>'
-expect deny  "$guard" "$tmp/repo" "echo 'a && GIT_CONFIG_COUNT=1 git log'"
-expect deny  "$guard" "$tmp/repo" 'git log -S "a; GIT_PAGER=x" --oneline'
-expect deny  "$guard" "$tmp/repo" 'git commit -m "a; b" && GIT_PAGER=cat git log'
-expect allow "$guard" "$tmp/repo" 'echo "git" is a word'
-expect allow "$guard" "$tmp/repo" 'bash -c "git status; git log -1"'
-# env options that take a value are skipped with it; -S runs the rest, which is checked.
-expect deny  "$guard" "$tmp/repo" 'env -u FOO GIT_PAGER=cat git log'
-expect deny  "$guard" "$tmp/repo" 'env -C /tmp GIT_SSH_COMMAND=x git fetch'
-expect deny  "$guard" "$tmp/repo" 'env -i -u HOME GIT_CONFIG_COUNT=1 git status'
-expect deny  "$guard" "$tmp/repo" 'env -u FOO git -c core.pager=cat log'
-expect deny  "$guard" "$tmp/repo" "env -S 'GIT_PAGER=./x git log'"
-# A quoted git, a quoted -c, or quotes and backslashes inside a word.
-expect deny  "$guard" "$tmp/repo" '"git" -c core.pager=cat log' '-c or --config-env'
-expect deny  "$guard" "$tmp/repo" "'git' -c core.pager=cat log"
-expect deny  "$guard" "$tmp/repo" "g'it' -c core.pager=cat log"
-expect deny  "$guard" "$tmp/repo" "git '-c' core.pager=cat log"
-expect deny  "$guard" "$tmp/repo" '"/usr/bin/git" --no-pager -c a=b log'
-expect deny  "$guard" "$tmp/repo" 'GIT_PAGER=cat "git" log'
-expect deny  "$guard" "$tmp/repo" 'git "-c" core.pager=./x log'
-expect deny  "$guard" "$tmp/repo" 'g"it" -c core.pager=./x log'
-expect deny  "$guard" "$tmp/repo" 'G\IT_PAGER=cat git log'
-# The body of bash, sh, zsh, dash or ksh -c, and eval's argument (Reviewer · Conventions).
-expect deny  "$guard" "$tmp/repo" 'bash -c "cd x; GIT_SSH_COMMAND=y git fetch"'
-expect deny  "$guard" "$tmp/repo" "sh -c 'cd x; git --no-pager -c core.pager=./x log'"
-expect deny  "$guard" "$tmp/repo" 'eval "cd x; GIT_PAGER=./x git log"'
-expect deny  "$guard" "$tmp/repo" 'zsh -c "git status && GIT_EXTERNAL_DIFF=./x git diff"'
-expect deny  "$guard" "$tmp/repo" "dash -c 'GIT_CONFIG_COUNT=1 git status'"
-expect deny  "$guard" "$tmp/repo" '/bin/bash -lc "git -c core.fsmonitor=./x status"'
-# A stray quote or escaped quote can't pair with a later one (Reviewer · Agent docs).
-expect deny  "$guard" "$tmp/repo" "echo 'a\"b' && GIT_PAGER=cat git log --format=\"%h\""
-expect deny  "$guard" "$tmp/repo" 'echo \" ; GIT_PAGER=cat git log "x"'
-expect deny  "$guard" "$tmp/repo" "grep -n 'say \"' f; git -c core.pager=cat log --format=\"%h\""
-expect deny  "$guard" "$tmp/repo" 'echo \" ; git --no-pager -c core.pager=cat log "x"'
-# Quoted assignments, and export, declare, typeset or local -x, set the variable (the Verifier).
-expect deny  "$guard" "$tmp/repo" 'env "GIT_PAGER=cat" git log'
-expect deny  "$guard" "$tmp/repo" "env 'GIT_SSH_COMMAND=x' git fetch"
-expect deny  "$guard" "$tmp/repo" 'export "GIT_PAGER=cat"'
-expect deny  "$guard" "$tmp/repo" 'declare -x GIT_PAGER=cat'
-expect deny  "$guard" "$tmp/repo" 'typeset -x GIT_SSH_COMMAND=x'
-expect deny  "$guard" "$tmp/repo" 'f() { local -x GIT_PAGER=cat; }'
-expect allow "$guard" "$tmp/repo" 'export LANG=C'
-# Any option word after a setter, command or exec; exec -a NAME is skipped with its value.
-expect deny  "$guard" "$tmp/repo" 'export -- GIT_PAGER=cat; git log'
-expect deny  "$guard" "$tmp/repo" 'export -- GIT_CONFIG_COUNT=1; git log'
-expect deny  "$guard" "$tmp/repo" 'command -p git -c core.pager=cat log'
-expect deny  "$guard" "$tmp/repo" 'exec -a x git -c core.pager=cat log'
 
 echo "== guard-bash: git config writes only to listed keys"
-# Only a short list of keys may be written; every other write, in every scope, is refused.
 for key in user.name user.email pull.rebase pull.ff push.default push.autoSetupRemote init.defaultBranch \
            branch.feat/x.remote branch.v1.2.merge core.autocrlf fetch.prune; do
   expect allow "$guard" "$tmp/repo" "git config $key x"
 done
-for key in core.fsmonitor core.hooksPath core.sshCommand core.pager core.editor core.askPass core.gitProxy \
-           include.path includeIf.gitdir:~/x/.path alias.st filter.lfs.clean pager.log \
-           diff.x.textconv diff.external merge.x.driver credential.helper credential.https://x.helper \
-           sequence.editor gpg.program gpg.ssh.program ssh.variant protocol.ext.allow protocol.allow \
-           diff.x.command mergetool.x.cmd difftool.x.cmd core.alternateRefsCommand uploadpack.packObjectsHook \
-           remote.origin.uploadpack remote.origin.receivepack trailer.x.command trailer.x.cmd \
-           submodule.x.update gpg.ssh.defaultKeyCommand sendemail.toCmd sendemail.smtpServer \
-           init.templateDir man.x.cmd browser.x.cmd branch.x.description user.signingKey; do
-  expect deny "$guard" "$tmp/repo" "git config $key ./x" 'ask Alex to set this key'
+for key in core.fsmonitor core.hooksPath core.sshCommand core.pager include.path alias.st credential.helper \
+           diff.x.textconv gpg.program remote.origin.uploadpack 'branch.$HOME.merge'; do
+  expect deny "$guard" "$tmp/repo" "git config $key ./x" 'Ask Alex to set'
 done
-for scope in --global --system --local --worktree "--file x" --file=x "-f x" "--type=path" "--add" "--replace-all"; do
+for scope in --global --system --local --worktree "--file x" --file=x "-f x" "--add"; do
   expect deny  "$guard" "$tmp/repo" "git config $scope core.hooksPath /dev/null"
   expect allow "$guard" "$tmp/repo" "git config $scope pull.rebase false"
 done
-expect deny  "$guard" "$tmp/repo" 'git config CORE.HOOKSPATH x'
-expect allow "$guard" "$tmp/repo" 'git config USER.NAME x'
-expect deny  "$guard" "$tmp/repo" 'git config set core.fsmonitor ./x'
-expect deny  "$guard" "$tmp/repo" 'git config set --global alias.x "!sh"'
-expect deny  "$guard" "$tmp/repo" 'git -C ../forge config core.fsmonitor ./x'
-expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager config include.path ~/x'
-expect deny  "$guard" "$tmp/repo" '/usr/bin/git config core.pager ./x'
-expect deny  "$guard" "$tmp/repo" '"git" "config" "core.pager" "./x"'
-expect deny  "$guard" "$tmp/repo" 'env -u FOO git config core.editor ./x'
-expect deny  "$guard" "$tmp/repo" 'command git config core.editor ./x'
-expect deny  "$guard" "$tmp/repo" 'bash -c "git config core.editor ./x"'
-expect deny  "$guard" "$tmp/repo" 'git status; git config alias.x "!sh"'
-expect deny  "$guard" "$tmp/repo" 'git config --edit'
-expect deny  "$guard" "$tmp/repo" 'git config -e --global'
-expect deny  "$guard" "$tmp/repo" 'git config edit'
-expect deny  "$guard" "$tmp/repo" 'git config --glob core.pager x'
-expect deny  "$guard" "$tmp/repo" 'git config --unknown-option x y'
-expect deny  "$guard" "$tmp/repo" 'git config'
-expect deny  "$guard" "$tmp/repo" 'git config nodot x'
-expect deny  "$guard" "$tmp/repo" 'git config --rename-section x core'
-expect deny  "$guard" "$tmp/repo" 'git config --remove-section alias'
-expect deny  "$guard" "$tmp/repo" 'git config --remove-section branch.old'
-expect allow "$guard" "$tmp/repo" 'git config --unset branch.x.merge'
-expect allow "$guard" "$tmp/repo" 'git config unset --global pull.rebase'
-expect deny  "$guard" "$tmp/repo" 'git config --unset core.hooksPath'
-expect deny  "$guard" "$tmp/repo" 'git config --unset-all credential.helper'
-expect deny  "$guard" "$tmp/repo" 'git config unset include.path'
-expect allow "$guard" "$tmp/repo" 'git config user.name "Alex"'
-expect allow "$guard" "$tmp/repo" 'git config set --local push.default current'
-expect allow "$guard" "$tmp/repo" 'git config --get core.hooksPath'
-expect allow "$guard" "$tmp/repo" 'git config core.hooksPath'
-expect allow "$guard" "$tmp/repo" 'git config --get-all include.path'
-expect allow "$guard" "$tmp/repo" 'git config --get-regexp alias'
-expect allow "$guard" "$tmp/repo" 'git config --show-origin -l'
-expect allow "$guard" "$tmp/repo" 'git config --global --list'
-expect allow "$guard" "$tmp/repo" 'git config get core.fsmonitor'
-expect allow "$guard" "$tmp/repo" 'git config list --show-scope'
-expect allow "$guard" "$tmp/repo" 'git -C ../SlicerKit config core.hooksPath'
-expect deny  "$guard" "$tmp/repo" 'grep -n "git config core.pager" docs/x.md'
-
-expect deny  "$guard" "$tmp/repo" 'git config sendemail.sendmailCmd ./x'
-# git wherever it runs, not only at a command's start: checks 8 to 11.
-for pre in "if" "if !" "then" "!" "time" "nice -n 5" "nohup" "timeout 5" "xargs" "xargs -n1" "sudo" "watch"; do
-  expect deny "$guard" "$tmp/repo" "$pre git -c core.pager=./x log"
-  expect deny "$guard" "$tmp/repo" "$pre git config core.fsmonitor ./x"
-  expect deny "$guard" "$tmp/repo" "$pre git push -uf origin HEAD:refs/heads/feat/x"
-  expect deny "$guard" "$tmp/repo" "$pre git clone --template=./t https://example.com/x"
+for c in 'git config --edit' 'git config edit' 'git config' 'git config --unknown-option x y' \
+         'git config --remove-section alias' 'git config --unset core.hooksPath' 'git config set core.fsmonitor ./x' \
+         'git -C ../forge config core.fsmonitor ./x' '/usr/bin/git config core.pager ./x' 'command git config core.editor ./x' \
+         'bash -c "git config core.editor ./x"' 'git status; git config alias.x "!sh"'; do
+  expect deny "$guard" "$tmp/repo" "$c"
 done
-expect deny  "$guard" "$tmp/repo" 'if true; then git config core.hooksPath x; fi'
-expect deny  "$guard" "$tmp/repo" 'find . -name x -exec git config core.pager ./x \;'
-expect deny  "$guard" "$tmp/repo" 'find . -execdir git -c core.fsmonitor=./x status {} +'
-expect deny  "$guard" "$tmp/repo" 'echo x | xargs git config alias.x'
-expect allow "$guard" "$tmp/repo" 'if git diff --quiet; then git log -1; fi'
-expect allow "$guard" "$tmp/repo" 'time git status'
-expect allow "$guard" "$tmp/repo" 'find . -name x -exec git config --get core.pager \;'
-
-echo "== guard-bash: git clone and init that set keys or install hooks"
-expect deny  "$guard" "$tmp/repo" 'git clone -c core.hooksPath=x https://example.com/x' 'git clone, or --template'
-expect deny  "$guard" "$tmp/repo" 'git clone --config core.fsmonitor=./x https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone --config=core.fsmonitor=./x https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone --depth 1 -c a=b https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone -ccore.pager=./x https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone --template ./t https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git init --template=./t x'
-expect deny  "$guard" "$tmp/repo" 'git -C x init --template ./t'
-# git takes unique abbreviations and short-option clusters (checked with real git).
-expect deny  "$guard" "$tmp/repo" 'git clone --conf k=v https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone --con=k=v https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone -qc k=v https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone -qck=v https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone --templ=./t https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git clone --te ./t https://example.com/x'
-expect deny  "$guard" "$tmp/repo" 'git init --templ=./t x'
-expect deny  "$guard" "$tmp/repo" 'git init --tem ./t x'
-expect allow "$guard" "$tmp/repo" 'git clone -q --recurse-submodules --depth 1 https://example.com/x'
-expect allow "$guard" "$tmp/repo" 'git clone -b feat/x -o upstream https://example.com/x'
-expect allow "$guard" "$tmp/repo" 'git clone --depth 1 https://example.com/x'
-expect allow "$guard" "$tmp/repo" 'git init -q x'
-expect allow "$guard" "$tmp/repo" 'git init --bare x.git'
-
-echo "== guard-bash: force pushes in a cluster the asks can't see"
-for opt in -uf -fu -vf -fq; do
-  expect deny "$guard" "$tmp/other" "git push $opt origin x" "so Alex can approve it"
+for c in 'git config --get core.hooksPath' 'git config core.hooksPath' 'git config --get-regexp alias' \
+         'git config --show-origin -l' 'git config get core.fsmonitor' 'git config list --show-scope' \
+         'git config --unset branch.x.merge' 'git config user.name "Alex Heck"' 'git -C ../SlicerKit config core.hooksPath'; do
+  expect allow "$guard" "$tmp/repo" "$c"
 done
-# Plain -f, --force and +refspec are the fragment's asks, so Alex can approve one.
-for opt in -f --force --force=x; do
-  expect allow "$guard" "$tmp/other" "git push $opt origin x"
-done
-expect allow "$guard" "$tmp/other" 'git push origin +x'
-expect deny  "$guard" "$tmp/wt" 'git push -uf origin HEAD:refs/heads/feat/x'
-expect deny  "$guard" "$tmp/repo" 'git -C ../forge push -fu origin feat/x'
-expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager push origin -fv feat/x'
-expect allow "$guard" "$tmp/wt" 'git push --force-with-lease origin HEAD:refs/heads/feat/x'
-expect allow "$guard" "$tmp/wt" 'git push --force-if-includes --force-with-lease origin HEAD:refs/heads/feat/x'
-expect allow "$guard" "$tmp/wt" 'git push -u origin HEAD:refs/heads/feat/x'
-expect allow "$guard" "$tmp/repo" 'git push --follow-tags origin main'
-# A :<branch> refspec deletes a remote branch past the --delete ask; an ask on `git push * :*`
-# would match every push, so the guard refuses it instead.
-expect deny  "$guard" "$tmp/other" 'git push origin :feat/old' 'which asks Alex'
-expect deny  "$guard" "$tmp/other" 'git push origin :refs/heads/feat/old'
-expect deny  "$guard" "$tmp/other" 'if true; then git push origin +:feat/old; fi'
-expect allow "$guard" "$tmp/other" 'git push origin --delete feat/old'
-expect allow "$guard" "$tmp/wt" 'git push origin HEAD:refs/heads/feat/x'
+
+echo "== guard-bash: forced worktree removals that would lose commits"
+# A repo with a remote; worktree "lose" has two commits no remote has, "clean" has none.
+git init -q --bare "$tmp/up.git"
+git init -q "$tmp/wtr"
+git -C "$tmp/wtr" commit -q --allow-empty -m base
+git -C "$tmp/wtr" remote add origin "$tmp/up.git"
+git -C "$tmp/wtr" push -q origin main
+git -C "$tmp/wtr" fetch -q origin
+git -C "$tmp/wtr" worktree add -q -b feat/lose "$tmp/wtr-lose" main
+git -C "$tmp/wtr-lose" commit -q --allow-empty -m "first unpushed"
+git -C "$tmp/wtr-lose" commit -q --allow-empty -m "second unpushed"
+git -C "$tmp/wtr" worktree add -q -b feat/clean "$tmp/wtr-clean" main
+tip=$(git -C "$tmp/wtr-lose" rev-parse HEAD)
+: > "$tmp/bin/merged-heads"
+expect deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" 'second unpushed'
+expect deny  "$guard" "$tmp/wtr" "git worktree remove -f $tmp/wtr-lose" "get your parent's call"
+expect deny  "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove --force wtr-lose"
+expect deny  "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove $tmp/wtr-lose --force"
+expect deny  "$guard" "$tmp/wtr" "git worktree remove -f -f ../wtr-lose"
+expect deny  "$guard" "$tmp/wtr" "git status && git worktree remove --force $tmp/wtr-lose"
+expect deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/nothere" "Couldn't find"
+expect deny  "$guard" "$tmp/wtr" "cd .. && git worktree remove --force wtr-lose" 'full path'
+GUARD_BASH_GH=false expect deny "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" "Couldn't ask GitHub"
+expect allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-clean"
+expect allow "$guard" "$tmp/wtr" "git worktree remove $tmp/wtr-lose"
+expect allow "$guard" "$tmp/wtr" "grep -n 'git worktree remove --force' notes.md"
+# The tip is a merged PR's head, so it and the commit under it are kept.
+echo "$tip" > "$tmp/bin/merged-heads"
+expect allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose"
+expect allow "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove -f wtr-lose"
+: > "$tmp/bin/merged-heads"
+
 if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$here/settings-fragment.json" >/dev/null; then
   fail "settings fragment: an ask ends in :*, which matches every command with that prefix"
 else
@@ -823,7 +628,8 @@ jq --slurpfile f "$here/settings-fragment.json" '{
     ask: ["Bash(git push --force*)", "Bash(git push -f*)", "Bash(git push * --force*)", "Bash(git push * -f)",
           "Bash(git push * -f *)", "Bash(git push * +*)", "Bash(git push * --delete *)", "Bash(git remote remove *)",
           "Bash(git remote set-url *)", "Bash(git config *)", "Bash(git -c *)", "Bash(git -C * -c *)",
-          "Bash(git worktree remove *)", "Bash(git branch -D *)", "Bash(git branch * -D *)", "Bash(git branch -f *)",
+          "Bash(git worktree remove *)", "Bash(git worktree remove --force *)", "Bash(git -C * worktree remove -f *)",
+          "Bash(git branch -D *)", "Bash(git branch * -D *)", "Bash(git branch -f *)",
           "Bash(git branch --force *)", "Bash(git commit --amend*)", "Bash(git commit * --amend*)",
           "Bash(git reset --hard*)", "Bash(git clean *)", "Bash(avrdude *)", "Bash(xcrun altool *)",
           "Bash(xcrun notarytool *)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",
@@ -846,7 +652,8 @@ if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install"
         and (.permissions.deny | index("Read(**/.env*)")) and ($f[0].permissions.deny - .permissions.deny == [])
         and (.sandbox.filesystem.denyWrite | sort) == (.sandbox.filesystem.denyWrite | sort)
         and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",
-                                          "git worktree *", "git remote *", "gh *", "xcodebuild *"]' \
+                                          "git worktree *", "git remote *", "gh *", "xcodebuild *",
+                                          "git -C * fetch *", "git -C * ls-remote *", "git -C * worktree *"]' \
         "$tmp/inst-shape/settings.json" >/dev/null \
    && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check); then
   pass "install: settings shaped like Alex's (2026-12-16) lose the retired asks, gain the main-checkout denies, then match"

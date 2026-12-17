@@ -1,6 +1,6 @@
 # Plan: forge as the source of Claude Code's hooks, rules and checks ([h3ckman/forge#128](https://github.com/h3ckman/forge/issues/128))
 
-**Status:** in progress (started 2026-12-15): decided with Alex, built on `chore/claude-config` by a child session · **Updated:** 2026-12-15
+**Status:** in progress (started 2026-12-15): decided with Alex, built on `chore/claude-config` by a child session · **Updated:** 2026-12-17
 
 **Goal:** every safeguard has one versioned, tested source in forge, installed on Alex's Mac by one command and kept in step across every Forge repo:
 - the Claude Code hooks and rules, and the hook parts of the settings;
@@ -109,6 +109,7 @@ Each check sits in the layer that fits it, so sessions correct themselves instea
 | 3 | One PR per repo, made with the sync tool: forge-ios, SlicerKit, ViewportKit and forge-android. Each has `scripts/check.sh`, the repo's layer, the `.githooks/pre-commit` shim and the CLAUDE.md lines. forge-business commits straight to `main`. OrcaCore gets the base only. Each lands with the merge command above | child session | not started |
 | 4 | Measure each repo's check, cold and warm, and record it in the guide | child session | not started |
 | 5 | Later: CI's cheap checks call `scripts/check.sh`, and the docs check becomes required everywhere | later | not started |
+| 6 | Close-out of the config wave ([h3ckman/forge#199](https://github.com/h3ckman/forge/issues/199), [#202](https://github.com/h3ckman/forge/issues/202)): `guard-bash` thinned to six checks that need logic (disk, `--admin`, `GIT_*`, `git -c`, `git config`, a forced worktree remove that would lose commits), read by each command's first words; the others move to the fragment's deny rules or GitHub's rulesets, with the settings Alex applies in the guide; the rules gain the wave's lessons (`gh --jq`, tools by path, `git fetch` before `switch`, no `cd`, `rg`, self-clean-up); the fragment mirrors Alex's `git -C` settings and drops the worktree-remove asks | child session | PR open |
 
 **Step 0, the repo settings.** Alex runs this from a terminal; it prints each repo's settings afterwards:
 ```bash

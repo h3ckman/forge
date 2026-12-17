@@ -55,7 +55,10 @@ retired='{
     "Bash(git config *)", "Bash(git -c *)", "Bash(git -C * -c *)", "Bash(git worktree remove *)",
     "Bash(git branch -D *)", "Bash(git branch * -D *)", "Bash(git branch -f *)", "Bash(git branch --force *)",
     "Bash(git commit --amend*)", "Bash(git commit * --amend*)", "Bash(git reset --hard*)",
-    "Bash(gh * *skip-snapshots*)", "Edit(**/tools/github/**)", "Bash(git push * :*)"]},
+    "Bash(gh * *skip-snapshots*)", "Edit(**/tools/github/**)", "Bash(git push * :*)",
+    "Bash(git worktree remove * --force*)", "Bash(git worktree remove --force *)", "Bash(git worktree remove -f *)",
+    "Bash(git worktree remove * -f*)", "Bash(git -C * worktree remove *--force*)",
+    "Bash(git -C * worktree remove -f *)", "Bash(git -C * worktree remove * -f)"]},
   "sandbox": {"filesystem": {"denyWrite": ["~/Development/**/scripts/claude-check.sh"]}}
 }'
 
