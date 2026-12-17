@@ -14,9 +14,9 @@
   - An empty `.claude/.cc-writes` folder may stay behind (the app's, which the sandbox can't delete). Leave it: the director removes it when archiving the session.
 
 ## Branches
-- **One branch per deliverable,** named for its Conventional Commits type: `feat/…`, `fix/…`, `docs/…`, `chore/…` (`guard-bash`). Name it before the first push.
+- **One branch per deliverable,** named for its Conventional Commits type: `feat/…`, `fix/…`, `docs/…`, `chore/…` (a deny rule refuses pushes to `claude/`). Name it before the first push.
 - **Session branches (`claude/…`) are scratch.**
-  - Push to the deliverable's branch explicitly: `git push origin HEAD:refs/heads/feat/x` (`guard-bash`). Then check that the PR's head SHA matches `git rev-parse HEAD`.
+  - Push to the deliverable's branch explicitly: `git push origin HEAD:refs/heads/feat/x` (a deny rule refuses a bare `git push`). Then check that the PR's head SHA matches `git rev-parse HEAD`.
   - A helper's branch merges into the deliverable's branch, never into `main`.
 - **A wave works on one integration branch per repo** (Alex, 2026-12-15): the director or the effort's manager cuts it (`feat/<wave>`, such as `feat/phase-0c`), with the plan committed there. Each session cuts its own branch from it, and its PR targets the integration branch. The same session reviews and merges each one in.
 - **A project's waves land on one umbrella branch** before `main` (Alex, 2026-12-15): for the UI overhaul, `feat/ui-overhaul`. Each wave's integration branch merges into it through one PR, which runs CI once; the umbrella branch goes to `main` when Alex calls the project done.
@@ -30,7 +30,7 @@
 - **Draft while it changes** (`gh pr create --draft`). Run the tests locally, then:
   - mark it ready once: `gh pr ready N`;
   - set auto-merge: `gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>`.
-- **Merges are squash merges** (Alex, 2026-12-15): `gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>`. `main` takes squash only, titled with the PR title, so the commit on `main` is "<PR title> (#N)" (`guard-bash`).
+- **Merges are squash merges** (Alex, 2026-12-15): `gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>`. `main` takes squash only, titled with the PR title, so the commit on `main` is "<PR title> (#N)" (GitHub's ruleset on `main` allows squash only).
   - Except `main` into an umbrella or integration branch (Alex, 2026-12-16): `gh pr merge N --repo <owner/repo> --merge --match-head-commit <SHA>`, so the branch records `main` as a parent.
 - **Never push just to see whether CI passes.** When CI fails for infrastructure reasons, re-run it instead of pushing again.
 - **Docs-only PRs** (only `.md` files and `docs/`) skip CI: run the local docs check, then `gh pr merge N --admin --squash` (`guard-bash` denies `--admin` for anything else).

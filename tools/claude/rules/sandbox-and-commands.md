@@ -16,13 +16,13 @@
   - `git fetch` before any `git switch`, so the base you cut from is current.
   - Never switch, check out or merge across changes to the protected `.claude/agents`, `hooks` or `skills` inside the sandbox: git stops halfway, with those files left at the old content. Stop and ask your parent; Alex runs it from a terminal.
   - In zsh, quote `%(…)` formats: `--format='%(refname:short)'`.
-- **Helper scripts live in the worktree's `scripts/` folder,** made executable with `chmod +x` and run from the worktree root as `./scripts/<name>.sh <args>`, never from a cache or temp folder or by an absolute path (`guard-bash`).
-  - Forge's own tools run directly by path: `~/Development/forge/tools/github/track.py …`, `~/Development/forge/tools/claude/sync-check.sh …`. A shell plus an absolute or `~/` path (`bash|sh|zsh <path>`) is refused (`guard-bash`); `python3 <path>` is fine.
+- **Helper scripts live in the worktree's `scripts/` folder,** made executable with `chmod +x` and run from the worktree root as `./scripts/<name>.sh <args>`, never from a cache or temp folder or by an absolute path (the settings' deny rules).
+  - Forge's own tools run directly by path: `~/Development/forge/tools/github/track.py …`, `~/Development/forge/tools/claude/sync-check.sh …`. A shell plus an absolute or `~/` path (`bash|sh|zsh <path>`) is refused (a deny rule); `python3 <path>` is fine.
   - One call per command. Loops, variables and pipelines go inside the script, not in the command line.
   - A script worth keeping gets its SPDX line and is committed with the work. A throwaway one is deleted before the step's commit.
   - Where `scripts/` already holds the repo's own scripts (SlicerKit, OrcaCore), never commit a throwaway one there.
   - What the scripts produce, such as screenshots and logs, goes in `$TMPDIR`, and so do scratch copies (a repo exported with `git archive`, files to test against), never `scripts/`.
-- **`guard-bash` reads quoted text only where it runs.** A mention of a guarded command inside a grep pattern, a commit message, sed text, a `gh --body` or a heredoc fed to `cat` passes; the same text in `bash -c`, `eval`, `$(…)` or a pipe into a shell is checked. If it refuses a quoted mention anyway, put the text in a file and pass the file.
+- **Who refuses what:** GitHub's rulesets hold `main` (pull requests only, squash only, no force pushes or deletion); the settings' deny rules refuse commands by their first words (scripts in temp folders, a shell plus a path, a bare `git push`, pushes to `claude/`, `git clone -c`/`--template`); `guard-bash` checks what needs logic (builds under 20 GB, `--admin` on a PR that isn't docs-only, `GIT_*` variables, `git -c` and `git config` writes outside a short list, a forced worktree remove that would lose commits). It reads each command by its first words, so a quoted mention in a grep pattern, a commit message or a heredoc never trips it.
 - **The repo check, `scripts/check.sh`,** runs before a session finishes (`check-before-stop`) and, in its fast `--staged` mode, before each commit (`.githooks/pre-commit`).
   - Fix what it reports. If a failure has nothing to do with the change, say so plainly and stop.
   - Never weaken the check to get past it. Edits to `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` ask Alex.

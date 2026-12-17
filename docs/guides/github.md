@@ -58,7 +58,7 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 
 **Commit message:** a first line under ~72 characters saying what changed (the Marlin repo keeps its gitmoji prefix); a body saying why; then the reference trailer: `Refs h3ckman/<repo>#N`, or `Fixes h3ckman/<repo>#N` on the commit that finishes it. No Claude attribution lines. In the OrcaSlicer fork: one topic per commit, in OrcaSlicer's own message style, guarded so desktop builds are untouched; those commits become a pull request to OrcaSlicer.
 
-**Branch name:** `<type>/<short-slug>`, with the type from Conventional Commits: `feat/` (a new capability), `fix/`, `docs/`, `chore/` (housekeeping, dependencies), `refactor/`, `test/`, `ci/`, `perf/`, `build/`. For example `feat/real-slicing`, `fix/g90-extrusion`, `docs/guidance-plan`. Push under that name whatever the local branch is called (Claude's worktrees get an app-chosen name): `git push -u origin HEAD:refs/heads/feat/real-slicing`, then open the PR from it. Claude's `guard-bash` hook denies a push from a worktree without that refspec, and a branch without a type ([`claude-config.md`](claude-config.md)). The OrcaSlicer fork keeps its own `core/<tag>` branches.
+**Branch name:** `<type>/<short-slug>`, with the type from Conventional Commits: `feat/` (a new capability), `fix/`, `docs/`, `chore/` (housekeeping, dependencies), `refactor/`, `test/`, `ci/`, `perf/`, `build/`. For example `feat/real-slicing`, `fix/g90-extrusion`, `docs/guidance-plan`. Push under that name whatever the local branch is called (Claude's worktrees get an app-chosen name): `git push -u origin HEAD:refs/heads/feat/real-slicing`, then open the PR from it. Claude's settings deny a bare `git push` and a push to `claude/` ([`claude-config.md`](claude-config.md)). The OrcaSlicer fork keeps its own `core/<tag>` branches.
 
 **Push when it's ready for CI:** commit as often as you like, but run the tests locally and push a branch when it's ready to be checked, not after every commit. Every push to a PR starts its CI again (cancelling the last run), and macOS runs are slow and shared by forge-ios, SlicerKit, ViewportKit and OrcaCore (five at a time on the free plan). While a PR is still changing, open it as a draft (`gh pr create --draft`): in forge-ios the App tests don't run on drafts and its `App / required` gate fails until `gh pr ready N` (h3ckman/forge-ios#213). Then add auto-merge.
 
@@ -66,13 +66,13 @@ Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them w
 ```bash
 gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>
 ```
-`--match-head-commit` merges only if the branch is still at the commit that was reviewed. A docs-only PR (`.md` files and anything under `docs/`) skips CI with `gh pr merge N --admin --squash`; Claude's `guard-bash` hook denies `--rebase`, `--admin` on anything else, and `--merge` without `--match-head-commit`.
+`--match-head-commit` merges only if the branch is still at the commit that was reviewed. A docs-only PR (`.md` files and anything under `docs/`) skips CI with `gh pr merge N --admin --squash`; GitHub's ruleset on `main` refuses `--rebase` and `--merge` there, and Claude's `guard-bash` hook denies `--admin` on anything but a docs-only squash merge.
 
 **The one exception** (Alex, 2026-12-16): a PR that merges `main` into an umbrella or integration branch (such as `feat/ui-overhaul`) uses a real merge commit, so the branch records `main` as a parent and the next such merge doesn't re-conflict:
 ```bash
 gh pr merge N --repo <owner/repo> --merge --match-head-commit <the SHA you reviewed>
 ```
-Today only forge-ios allows merge commits, for its `feat/ui-overhaul`, and its "Main" ruleset keeps `main` itself squash only. Turning merge commits on in another repo goes together with a squash-only rule on that repo's `main`. Claude's `guard-bash` also refuses `--merge` when the PR's base is `main`, so a merge commit can't reach `main` from a session. It reads the base from the repo named by `--repo`, so a merge commit always names it.
+Today only forge-ios allows merge commits, for its `feat/ui-overhaul`, and its "Main" ruleset keeps `main` itself squash only. Turning merge commits on in another repo goes together with a squash-only rule on that repo's `main`; GitHub then refuses a merge commit into `main` from anyone ([`claude-config.md`](claude-config.md), "GitHub settings").
 
 **Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (as above, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check: in forge-ios it waits for the App build whenever the PR touches the app. Not for drafts, and not for anything on the *Ask Alex before* list.
 
