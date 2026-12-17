@@ -55,7 +55,9 @@
       "Edit(**/.githooks/**)",
       "Bash(gh * *skip-snapshots*)",
       "Edit(**/tools/github/**)",
-      "Bash(git config *)"
+      "Bash(git config *)",
+      "Bash(git -c *)",
+      "Bash(git -C * -c *)"
     ],
     "deny": [
       "Edit(~/Development/*/.claude/hooks/**)",

@@ -138,6 +138,19 @@ expect allow "$guard" "$tmp/repo" 'bash scripts/a.sh'
 expect allow "$guard" "$tmp/repo" 'cat /Users/x/Development/forge/scripts/a.sh'
 expect allow "$guard" "$tmp/repo" "sh -c 'echo hi'"
 
+echo "== guard-bash: GIT_CONFIG_* variables"
+expect deny  "$guard" "$tmp/repo" 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' 'GIT_CONFIG_'
+expect deny  "$guard" "$tmp/repo" 'env GIT_CONFIG_PARAMETERS="'"'"'core.fsmonitor=./x'"'"'" git status' 'GIT_CONFIG_'
+expect deny  "$guard" "$tmp/repo" 'env -i GIT_CONFIG_COUNT=1 git status'
+expect deny  "$guard" "$tmp/repo" 'git fetch && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=./x git status'
+expect deny  "$guard" "$tmp/repo" 'export GIT_CONFIG_PARAMETERS=x; git status'
+expect deny  "$guard" "$tmp/repo" 'LANG=C GIT_CONFIG_GLOBAL=/tmp/x git log'
+expect deny  "$guard" "$tmp/repo" 'echo hi; GIT_CONFIG_COUNT=1 git status'
+expect allow "$guard" "$tmp/repo" 'grep -n "GIT_CONFIG_COUNT=" tools/claude/hooks/guard-bash.sh'
+expect allow "$guard" "$tmp/repo" "rg 'GIT_CONFIG_KEY_0=' docs"
+expect allow "$guard" "$tmp/repo" 'echo GIT_CONFIG_COUNT is a git variable'
+expect allow "$guard" "$tmp/repo" 'GIT_PAGER=cat git log -1'
+
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
 # ag_expect <role> <deny|allow> <tool> <input key> <input value>: the agent works in $tmp/wt.
@@ -489,7 +502,7 @@ jq --slurpfile f "$here/settings-fragment.json" '{
   hooks: $f[0].hooks,
   permissions: {
     allow: ["Bash(mine)"],
-    ask: ["Bash(git config *)", "Bash(git reset --hard*)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",
+    ask: ["Bash(git config *)", "Bash(git -c *)", "Bash(git -C * -c *)", "Bash(git reset --hard*)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",
           "Edit(**/scripts/check.sh)", "Edit(**/scripts/check.repo.sh)", "Edit(**/tools/github/**)"],
     deny: ["Read(**/.env*)", "Edit(~/Development/*/.claude/hooks/**)", "Edit(~/Development/*/.mcp.json)",
            "Edit(~/.claude/hooks/**)", "Edit(~/Development/*/tools/claude/hooks/**)"]
@@ -530,7 +543,8 @@ printf '*.local.*\n' > "$tmp/wti-bad"
 wti_case "a *.local.* pattern would copy .claude/settings.local.json" "$tmp/wti-bad" copies
 # Every git config asks, keys that make git run code included (core.fsmonitor, include.path):
 # a list of keys can't name them all, so the ask stays broad.
-for cmd in "git config core.fsmonitor ./x" "git config include.path ~/x" "git config --worktree core.hooksPath x"; do
+for cmd in "git config core.fsmonitor ./x" "git config include.path ~/x" "git config --worktree core.hooksPath x" \
+           "git -c core.hooksPath=/dev/null commit -m x" "git -C ../forge -c core.fsmonitor=./x status"; do
   if jq -e --arg c "$cmd" '[.permissions.ask[] | select(startswith("Bash(") and endswith(")")) | .[5:-1]
                             | gsub("[.]"; "\\.") | gsub("[*]"; ".*") | "^" + . + "$"] | any(. as $re | $c | test($re))' \
        "$here/settings-fragment.json" >/dev/null; then
