@@ -21,3 +21,4 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [camera-monitoring.md](camera-monitoring.md): cameras from anywhere, linked to any printer: Apple Home, printer hosts, MJPEG and snapshot addresses first (forge#141), proposed
 - [command-guards.md](command-guards.md): one command guard for every folder, generic with a Forge section, registered once and failing closed (D-65, forge#217), decided; Manager · Kit build builds it with D-66
 - [docs-mcp.md](docs-mcp.md): library docs for sessions through a `docs-lookup` skill instead of a docs MCP server (D-68, forge#230), decided; the skill is next
+- [code-state-switch-over.md](code-state-switch-over.md): code moves in one layer, into `main`: no wave or umbrella branches, worktrees cut from `origin/main` and never switched, ready means ready (D-67, forge#226), accepted; starts after the post-baseline checkpoint
