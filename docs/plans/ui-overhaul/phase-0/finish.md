@@ -56,9 +56,9 @@ One manager, **Manager · Baseline finish**, runs the effort for the director, o
 
 | Session | Role, effort | Owns | Does |
 |---|---|---|---|
-| Reviewer · Conventions (the conventions lead) | Reviewer, High | nothing: reads at a SHA | Judges every look and every PR against the rules, Apple's sources and the references; verdicts as GitHub entries at exact SHAs. Brings Alex the #273 decisions |
-| Engineer · Looks | Engineer, Medium | the Gallery's launch handling (`Gallery/Sources/Shell/`), its settings keys (`Gallery/Sources/Settings/`), a new `tools/gallery-looks/` | **Seeing it fast, first:** launch flags for theme, appearance, variant, state, scene and step, and text size; one script that builds the Gallery once into its own simulator and screenshots each look. Then captures each area's looks on request. Captures; never judges |
-| Engineer · Gallery fixes | Engineer, High | `Packages/ForgeUI`, `Gallery/Sources/Entries`, `Gallery/Sources/Scenes` | Fixes the lead's must-fixes and the notes Alex accepts, one PR per area, with before and after looks: including #298, the white band, the printer scenes' review state and UI-21's confirmation |
+| Reviewer · Conventions (the conventions lead) | Reviewer, High | nothing: reads at a SHA, and looks live on Looks' simulators, taking turns with it, so builds stay at two | Judges every look and every PR against the rules, Apple's sources and the references; verdicts as GitHub entries at exact SHAs. Brings Alex the #273 decisions |
+| Engineer · Looks | Engineer, Medium | the Gallery's launch handling (`Gallery/Sources/Shell/`, opening an entry's page on a variant and state), its settings keys (`Gallery/Sources/Environment/GallerySettings.swift`), a new `tools/gallery-looks/` | **Seeing it fast, first:** launch flags for theme, appearance, variant, state, scene and step, and text size; one script that builds the Gallery once into its own simulator and screenshots each look. Then captures each area's looks on request. Captures; never judges |
+| Engineer · Gallery fixes | Engineer, High | `Packages/ForgeUI`, `Gallery/Sources/Entries`, `Gallery/Sources/Scenes`, `Gallery/Sources/Environment/EnvironmentSheet.swift` | Fixes the lead's must-fixes and the notes Alex accepts, one PR per area, with before and after looks: including #298, the white band, the printer scenes' review state and UI-21's confirmation |
 | Engineer · Rules | Engineer, High | `docs/conventions/*`, `CONVENTIONS.md`, rule text in `docs/ui/*`, `Gallery/Sources/Rules` | The conventions pass, alongside (below) |
 
 Two build slots, for Looks and Gallery fixes; Rules builds only for #309.
@@ -75,14 +75,14 @@ Two build slots, for Looks and Gallery fixes; Rules builds only for #309.
 | 7 | The visual pass: the other sections, in the lead's grouping | h3ckman/forge-ios#260 | not started |
 | 8 | The conventions pass, alongside steps 3–7 | h3ckman/forge-ios#310, #309 | not started |
 | 9 | Alex's gate: a tour per area, his #273 answers, his call | h3ckman/forge-ios#273 | not started |
-| 10 | `feat/baseline-finish` into `feat/ui-overhaul`, through one PR | h3ckman/forge-ios#326 | not started |
+| 10 | `feat/baseline-finish` into `feat/ui-overhaul`, through one PR the manager opens and the director merges | h3ckman/forge-ios#326 | not started |
 
 **Each area, as a loop:**
 1. Looks captures the area's matrix (below) and sends the lead a contact sheet. Sheets stay local, never committed.
 2. The lead posts its verdicts on #260, each a must-fix or a note under rule 52, citing rule numbers and its evidence.
 3. Gallery fixes fixes the must-fixes, in one PR per area into `feat/baseline-finish`. The notes wait for Alex.
-4. Looks re-captures; the lead posts "Approved at <SHA>" on the PR, and the manager merges it.
-5. The manager brings Alex the area: the looks, the verdicts, what was fixed, and the notes as decisions, each with a recommendation. His calls steer the next area. The next area's capture may start while he looks; its fixes wait for his calls.
+4. Looks re-captures; the lead posts "Approved at <SHA>" on the PR, and the manager merges it into `feat/baseline-finish` before Alex looks.
+5. The manager brings Alex the area: the looks, the verdicts, what was fixed, and the notes as decisions, each with a recommendation. His calls on the notes become the next fix PR and steer the next area. The next area's capture may start while he looks; its fixes wait for his calls.
 
 VoiceOver and the keyboard get the lead's spot check on the scenes and the floating control; full audits stay at Ship.
 
