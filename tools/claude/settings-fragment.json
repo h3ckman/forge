@@ -63,6 +63,10 @@
       "Bash(git worktree remove * --force*)",
       "Bash(git worktree remove --force *)",
       "Bash(git worktree remove -f *)",
+      "Bash(git worktree remove * -f*)",
+      "Bash(git -C * worktree remove *--force*)",
+      "Bash(git -C * worktree remove -f *)",
+      "Bash(git -C * worktree remove * -f)",
       "Bash(avrdude *)",
       "Bash(xcrun altool *)",
       "Bash(xcrun notarytool *)",
@@ -96,7 +100,10 @@
       "git push *",
       "git ls-remote *",
       "git worktree *",
-      "git remote *"
+      "git remote *",
+      "git -C * fetch *",
+      "git -C * ls-remote *",
+      "git -C * worktree *"
     ]
   }
 }

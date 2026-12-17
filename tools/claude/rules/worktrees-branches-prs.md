@@ -10,6 +10,8 @@
 - **A session cleans up after itself** (Alex, 2026-12-17): once its PR has merged and its parent says it's done, it deletes its own branch (`git branch -D`) and removes its own worktree (`git worktree remove`).
   - `--force` only when everything uncommitted in it is a stale copy and nothing is unpushed, and it asks Alex first.
   - Never another session's worktree, and never one with unpushed commits.
+  - Removing its worktree is its last action, since the session has no folder afterwards: it reports first, and the parent logs the result from `git worktree list`.
+  - An empty `.claude/.cc-writes` folder may stay behind (the app's, which the sandbox can't delete). Leave it: the director removes it when archiving the session.
 
 ## Branches
 - **One branch per deliverable,** named for its Conventional Commits type: `feat/…`, `fix/…`, `docs/…`, `chore/…` (`guard-bash`). Name it before the first push.

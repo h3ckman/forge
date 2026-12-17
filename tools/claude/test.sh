@@ -90,6 +90,15 @@ expect allow "$guard" "$tmp/repo" 'python3 -c "print(open('"'"'/tmp/x.json'"'"')
 expect allow "$guard" "$tmp/repo" 'jq . $TMPDIR/x.json'
 expect allow "$guard" "$tmp/repo" 'python3 /tmp/x.json'
 expect allow "$guard" "$tmp/repo" './scripts/shot.sh a b'
+# Deleting scratch files passes: sh, bash and the rest count only as whole words (forge#202).
+expect allow "$guard" "$tmp/repo" 'rm /tmp/claude-501/a.sh /tmp/claude-501/b.sh'
+expect allow "$guard" "$tmp/repo" 'rm -f "$TMPDIR/a.sh" "$TMPDIR/b.py"'
+expect allow "$guard" "$tmp/repo" 'rm -f /tmp/claude-501/install-0d7.sh'
+expect allow "$guard" "$tmp/repo" 'trash /tmp/claude-501/x.sh'
+expect deny  "$guard" "$tmp/repo" '/bin/bash /tmp/x.sh'
+expect deny  "$guard" "$tmp/repo" 'rm -f a.sh; /tmp/claude-501/x.sh'
+expect deny  "$guard" "$tmp/repo" 'rm a.sh && sh "$TMPDIR/x.sh"'
+expect deny  "$guard" "$tmp/repo" 'echo `bash /tmp/x.sh`'
 
 echo "== guard-bash: builds on a nearly full disk"
 expect deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'xcodebuild -scheme Forge build'
@@ -185,9 +194,10 @@ expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --merge --match-head-commit 0
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo forge-ios --merge --match-head-commit 0123456789abcdef' 'must name its repo'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 316 -Rh3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
 expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo=h3ckman/forge-ios --merge --match-head-commit 0123456789abcdef'
-# A squash with a -m in its quoted subject isn't the exception's form (the Verifier).
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 300 --squash --subject "fix -m flag" --match-head-commit 0123456'
-expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --squash --subject "fix -m flag" --match-head-commit 0123456789abcdef'
+# A -m inside a quoted subject is text, not a flag (forge#202); a real -s beside --merge isn't
+# the exception's form (the Verifier).
+expect allow "$guard" "$tmp/repo" 'gh pr merge 300 --squash --subject "fix -m flag" --match-head-commit 0123456'
+expect allow "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios --squash --subject "fix -m flag" --match-head-commit 0123456789abcdef'
 expect deny  "$guard" "$tmp/repo" 'gh pr merge 316 --repo h3ckman/forge-ios -s --merge --match-head-commit 0123456789abcdef'
 # A tab or a backslash line break doesn't hide a flag; a newline separates commands.
 expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 317 --repo h3ckman/forge-ios\t--merge --match-head-commit 0123456789abcdef')" "This PR's base is main"
@@ -261,8 +271,19 @@ expect deny  "$guard" "$tmp/repo" 'cd x && /usr/bin/git --no-pager -c a=b log'
 expect allow "$guard" "$tmp/repo" 'git commit -c HEAD'
 expect allow "$guard" "$tmp/repo" 'git log -c --stat'
 expect allow "$guard" "$tmp/repo" 'git --no-pager log -1'
-# A quoted mention of git with -c is refused too, wherever it stands (the accepted cost).
-expect deny  "$guard" "$tmp/repo" 'grep -n "git -c" docs/guides/claude-config.md'
+# A quoted mention in a grep pattern passes (forge#202); one that runs is still refused.
+expect allow "$guard" "$tmp/repo" 'grep -n "git -c" docs/guides/claude-config.md'
+expect deny  "$guard" "$tmp/repo" 'grep -n x f; git -c core.pager=./x log'
+# -c may set the keys check 9 lets a session write, and no others (forge#202).
+expect allow "$guard" "$tmp/repo" 'git -c user.name=Test -c user.email=t@example.com commit -m x'
+expect allow "$guard" "$tmp/repo" 'git -C ../forge -c user.email=t@example.com commit -m x'
+expect allow "$guard" "$tmp/repo" 'git -c user.name="Alex Heck" commit -m x'
+expect allow "$guard" "$tmp/repo" 'git -c USER.EMAIL=t@example.com log -1'
+expect deny  "$guard" "$tmp/repo" 'git -c user.name=x -c core.pager=./x log' '-c or --config-env'
+expect deny  "$guard" "$tmp/repo" 'git -c user.email=x --config-env=core.pager=P log'
+expect deny  "$guard" "$tmp/repo" 'git -c "core.pager=less -R" log'
+expect deny  "$guard" "$tmp/repo" 'git -c'
+expect deny  "$guard" "$tmp/repo" 'git status && git -c user.name=x status && git -c core.fsmonitor=./x status'
 
 echo "== guard-bash: quotes, env options and the header (h3ckman/forge#195)"
 # The header names as many checks as it lists.
@@ -270,11 +291,11 @@ said=$(sed -n 's/^# Turns \([a-z]*\) mistakes.*/\1/p' "$guard")
 listed=$(grep -cE '^#   [0-9]+\. ' "$guard")
 case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; *) n=0 ;; esac
 if [ "$n" = "$listed" ]; then pass "guard-bash: the header says $said checks and lists $listed"; else fail "guard-bash: the header says '$said' but lists $listed"; fi
-# Checks 7 and 8 read the command with every quote and backslash deleted: nothing quoted hides.
-# The accepted cost: a quoted mention is refused too (reword it, or commit from a file with -F).
-expect deny  "$guard" "$tmp/repo" 'git commit -m "fix it; GIT_PAGER=cat was the cause"' 'git commit -F <file>'
-expect deny  "$guard" "$tmp/repo" "echo 'a && GIT_CONFIG_COUNT=1 git log'"
-expect deny  "$guard" "$tmp/repo" 'git log -S "a; GIT_PAGER=x" --oneline'
+# Checks 7 and 8 read the command with quotes and backslashes deleted, so nothing quoted hides
+# where it runs. A quoted mention in a command that doesn't run it passes (forge#202).
+expect allow "$guard" "$tmp/repo" 'git commit -m "fix it; GIT_PAGER=cat was the cause"'
+expect allow "$guard" "$tmp/repo" "echo 'a && GIT_CONFIG_COUNT=1 git log'"
+expect allow "$guard" "$tmp/repo" 'git log -S "a; GIT_PAGER=x" --oneline'
 expect deny  "$guard" "$tmp/repo" 'git commit -m "a; b" && GIT_PAGER=cat git log'
 expect allow "$guard" "$tmp/repo" 'echo "git" is a word'
 expect allow "$guard" "$tmp/repo" 'bash -c "git status; git log -1"'
@@ -319,6 +340,68 @@ expect deny  "$guard" "$tmp/repo" 'export -- GIT_PAGER=cat; git log'
 expect deny  "$guard" "$tmp/repo" 'export -- GIT_CONFIG_COUNT=1; git log'
 expect deny  "$guard" "$tmp/repo" 'command -p git -c core.pager=cat log'
 expect deny  "$guard" "$tmp/repo" 'exec -a x git -c core.pager=cat log'
+
+echo "== guard-bash: quoted text and heredocs in commands that don't run them (forge#202)"
+# grep and rg patterns, commit messages, sed text, gh bodies, printf, echo, test strings, track.py.
+expect allow "$guard" "$tmp/wt" "rg -n 'git push --force|gh pr merge 5 --rebase' tools"
+expect allow "$guard" "$tmp/repo" 'grep -n "git -c" f | head -3'
+expect allow "$guard" "$tmp/repo" "sed -i '' '69s/.*/git config writes and git -c x=y/' team-rules.md"
+expect allow "$guard" "$tmp/wt" 'gh pr create --draft --title x --body "Run git -c core.pager=cat log; GIT_PAGER=x; git push --force; gh pr merge 5 --rebase"'
+expect allow "$guard" "$tmp/repo" "printf '%s\\n' 'git -c core.pager=x log' 'GIT_PAGER=cat git log' > notes.txt"
+expect allow "$guard" "$tmp/repo" '[ "$x" = "git -c core.pager=x" ] && echo y'
+expect allow "$guard" "$tmp/repo" '~/Development/forge/tools/github/track.py note forge#199 "Ruling: git -c x=y and GIT_PAGER=cat; git push --force"'
+expect allow "$guard" "$tmp/wt" "$(printf 'cat > "$TMPDIR/shape.pl" <<'"'"'EOF'"'"'\ns/x/"Bash(git push --force*)"/;\nEOF\nperl -0pi "$TMPDIR/shape.pl" tools/claude/test.sh && echo ok')"
+expect allow "$guard" "$tmp/repo" "$(printf 'cat > cases.txt <<'"'"'EOF'"'"'\ngh pr merge 317 --merge --match-head-commit 0123456\nGIT_PAGER=cat git -c core.pager=x log\nEOF')"
+expect allow "$guard" "$tmp/repo" "$(printf 'cat <<-EOF > notes.md\n\tgit config core.pager x\n\tEOF\ngit status')"
+# Text that runs is still checked: shells, eval, pipes into a program, substitutions, a heredoc
+# fed to a shell or holding $( in an unquoted heredoc, and options that run a command.
+expect deny  "$guard" "$tmp/repo" "sh -c 'GIT_PAGER=./x git log'"
+expect deny  "$guard" "$tmp/repo" 'eval "git -c core.pager=./x log"'
+expect deny  "$guard" "$tmp/repo" 'echo "git -c core.pager=./x log" | bash'
+expect deny  "$guard" "$tmp/repo" 'echo "git -c core.pager=./x log" | python3'
+expect deny  "$guard" "$tmp/repo" 'echo "git -c core.pager=./x log" | xargs -I{} sh -c {}'
+expect deny  "$guard" "$tmp/repo" 'echo "$(git -c core.pager=./x log)"'
+expect deny  "$guard" "$tmp/repo" 'echo "`git -c core.pager=./x log`"'
+expect deny  "$guard" "$tmp/repo" 'echo $(git -c core.pager=./x log)'
+expect deny  "$guard" "$tmp/repo" '$(echo "git -c core.pager=./x log")'
+expect deny  "$guard" "$tmp/repo" 'printf -v G "git -c core.pager=./x log"; $G'
+expect deny  "$guard" "$tmp/repo" 'git rebase -x "git -c core.pager=./x log" HEAD~1'
+expect deny  "$guard" "$tmp/repo" 'git grep -O "git -c core.pager=./x" x'
+expect deny  "$guard" "$tmp/repo" 'gh alias set --shell x "git -c core.pager=./x log"'
+expect deny  "$guard" "$tmp/repo" "sed 's/x/git -c core.pager=.\\/x log/e' f"
+expect deny  "$guard" "$tmp/repo" 'find . -exec sh -c "git -c core.pager=./x log" \;'
+expect deny  "$guard" "$tmp/repo" 'echo "git -c core.pager=./x log'
+expect deny  "$guard" "$tmp/repo" "$(printf 'bash <<'"'"'EOF'"'"'\ngit -c core.pager=./x log\nEOF')"
+expect deny  "$guard" "$tmp/repo" "$(printf 'cat <<'"'"'EOF'"'"' | sh\ngit -c core.pager=./x log\nEOF')"
+expect deny  "$guard" "$tmp/repo" "$(printf 'cat <<EOF\n$(git -c core.pager=./x log)\nEOF')"
+expect deny  "$guard" "$tmp/repo" "$(printf 'python3 - <<'"'"'EOF'"'"'\nimport os; os.system("GIT_PAGER=./x git log")\nEOF')"
+expect deny  "$guard" "$tmp/repo" "$(printf 'cat > x.txt <<'"'"'EOF'"'"'\nhello\nEOF\ngit -c core.pager=./x log')"
+
+echo "== guard-bash: gh pr merge however it's written (forge#199)"
+# A newline inside a quoted --body doesn't hide the flags after it.
+expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 241 --squash --body "line one\nline two" --admin')" 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" "$(printf 'gh pr merge 317 --repo h3ckman/forge-ios --body "a\nb" --merge --match-head-commit 0123456789abcdef')" "This PR's base is main"
+# GH_REPO=, command gh, a path to gh and extra spaces.
+expect deny  "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes'
+if [ "$(cat "$tmp/bin/gh-args")" = "pr view 241 -R h3ckman/forge --json files --jq .files[].path" ]; then
+  pass "case 6 asks gh about the repo GH_REPO names"
+else
+  fail "case 6 asked gh: $(cat "$tmp/bin/gh-args")"
+fi
+expect allow "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge-ios gh pr merge 316 --merge --match-head-commit 0123456789abcdef'
+expect deny  "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge-ios gh pr merge 317 --merge --match-head-commit 0123456789abcdef' "This PR's base is main"
+expect deny  "$guard" "$tmp/other" 'export GH_REPO=h3ckman/forge; gh pr merge 5 --rebase'
+expect deny  "$guard" "$tmp/repo" 'command gh pr merge 5 --rebase'
+expect deny  "$guard" "$tmp/repo" '/opt/homebrew/bin/gh pr merge 241 --admin --squash' 'This PR also changes'
+expect deny  "$guard" "$tmp/repo" 'gh  pr   merge 5   --rebase'
+expect deny  "$guard" "$tmp/repo" 'gh pr  merge 241   --admin    --squash' 'This PR also changes'
+expect allow "$guard" "$tmp/repo" 'command gh pr merge 241 --auto --squash --match-head-commit abc1234'
+# A cd before an --admin merge needs the repo named; a merge after a cd counts as an h3ckman one.
+expect deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo'
+expect deny  "$guard" "$tmp/other" 'cd ~/Development/forge && gh pr merge 240 --admin --squash' 'must name its repo'
+expect deny  "$guard" "$tmp/other" 'cd ~/Development/forge && gh pr merge 5 --rebase'
+expect allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge'
+expect deny  "$guard" "$tmp/other" 'cd x && gh pr merge 241 --admin --squash -R h3ckman/forge' 'This PR also changes'
 
 echo "== guard-bash: git config writes only to listed keys"
 # Only a short list of keys may be written; every other write, in every scope, is refused.
@@ -378,7 +461,7 @@ expect allow "$guard" "$tmp/repo" 'git config --global --list'
 expect allow "$guard" "$tmp/repo" 'git config get core.fsmonitor'
 expect allow "$guard" "$tmp/repo" 'git config list --show-scope'
 expect allow "$guard" "$tmp/repo" 'git -C ../SlicerKit config core.hooksPath'
-expect deny  "$guard" "$tmp/repo" 'grep -n "git config core.pager" docs/x.md'
+expect allow "$guard" "$tmp/repo" 'grep -n "git config core.pager" docs/x.md'
 
 expect deny  "$guard" "$tmp/repo" 'git config sendemail.sendmailCmd ./x'
 # git wherever it runs, not only at a command's start: checks 8 to 11.
@@ -846,7 +929,8 @@ if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install"
         and (.permissions.deny | index("Read(**/.env*)")) and ($f[0].permissions.deny - .permissions.deny == [])
         and (.sandbox.filesystem.denyWrite | sort) == (.sandbox.filesystem.denyWrite | sort)
         and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",
-                                          "git worktree *", "git remote *", "gh *", "xcodebuild *"]' \
+                                          "git worktree *", "git remote *", "gh *", "xcodebuild *",
+                                          "git -C * fetch *", "git -C * ls-remote *", "git -C * worktree *"]' \
         "$tmp/inst-shape/settings.json" >/dev/null \
    && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check); then
   pass "install: settings shaped like Alex's (2026-12-16) lose the retired asks, gain the main-checkout denies, then match"

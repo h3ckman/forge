@@ -20,8 +20,9 @@
 #      GIT_* variable (GIT_SSH_COMMAND, GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EDITOR, GIT_ASKPASS...)
 #      on a command line that runs git. These set config keys or programs git runs, past check 9.
 #      A name in an argument, such as a grep pattern, passes.
-#   8. git -c or --config-env among git's options before the subcommand (git --no-pager -c ...,
-#      git --git-dir=x -c ...): they set config keys for one command, past check 9.
+#   8. git --config-env, or git -c with a key check 9 doesn't allow, among git's options before
+#      the subcommand (git --no-pager -c ..., git --git-dir=x -c ...): they set config keys for one
+#      command, past check 9. git -c user.name=x -c user.email=y commit passes.
 #   9. git config writes, in any scope, to any key but a short list (user.name, pull.rebase,
 #      branch.<name>.merge...), and git config --edit. Reads pass.
 #   10. git clone -c/--config, and git clone or git init --template, abbreviations (--conf,
@@ -29,7 +30,9 @@
 #   11. Pushes the fragment's asks can't see: a force push spelled as a short-option cluster
 #      with f (-uf, -fu), and a remote branch delete spelled as a :<branch> refspec.
 #  Checks 8 to 11 find git wherever it runs: at a command's start, and after if, then, !, time,
-#  nice, nohup, timeout, xargs, find -exec and the like.
+#  nice, nohup, timeout, xargs, find -exec and the like. Checks 4 and 6 find gh the same way.
+#  Checks 3, 4 and 6 to 11 read quoted text only where it runs (see gcmd below): a guarded
+#  command mentioned in a grep pattern, a commit message or a heredoc fed to cat passes.
 # Tests: tools/claude/test.sh. GUARD_BASH_GH replaces gh there, and GUARD_BASH_GH_TIMEOUT
 # (seconds, default 10) limits it.
 set -u
@@ -42,10 +45,210 @@ input=$(cat)
 cmd=$(jq -r '.tool_input.command // empty' <<<"$input" 2>/dev/null) || exit 0
 cwd=$(jq -r '.cwd // empty' <<<"$input" 2>/dev/null)
 [ -z "$cmd" ] && exit 0
+raw=$cmd
 # One line for every check: a backslash line break and a tab become a space, and a newline, which
 # separates commands, becomes "; ", so a flag on a continued line or after a tab is still seen.
 cmd=$(printf '%s' "$cmd" | perl -0777 -pe 's/\\\n/ /g; s/\t/ /g; s/\n/; /g')
 if [ -n "$cwd" ]; then cd "$cwd" 2>/dev/null || true; fi
+
+# The text checks 3, 4 and 6 to 11 read (gcmd): the command line as one line, quotes and
+# backslashes deleted, so a quoted git, -c or --merge still shows, and so does the body of
+# bash -c or eval. One exception keeps quoted mentions from being refused: a command on a short
+# list that never runs its arguments (grep, rg, echo, printf, test, jq, sed without an e command,
+# gh, track.py, and git commit, log, show, tag and the like) has each quoted piece that holds a
+# space or a shell metacharacter replaced by _, and its heredoc body dropped. Text that runs keeps
+# being checked: such a command piped into anything but a plain filter, a double-quoted piece or
+# an unquoted heredoc holding $( or a backtick, and $(...), backticks and <(...) themselves. A
+# line that runs a shell, eval, xargs, sudo, a file by path or a command named by a variable or
+# substitution is read the old way throughout, and so is a line the tokenizer can't parse.
+read -r -d '' scrub_pl <<'PERL' || true
+use strict; use warnings;
+my $s = do { local $/; <STDIN> }; $s = '' unless defined $s;
+my $n = length $s;
+my %INERT = map { $_ => 1 } qw(grep egrep fgrep rg echo printf test [ [[ jq cat head tail wc cut tr ls uniq true false : sed gh git track.py);
+my %FILTER = map { $_ => 1 } qw(grep egrep fgrep rg sed jq cat head tail wc sort uniq cut tr tee less more column nl fold comm paste fmt diff);
+my %SHELL = map { $_ => 1 } qw(bash sh zsh dash ksh fish csh tcsh eval xargs parallel sudo su doas osascript);
+my %RUNNER = (%SHELL, map { $_ => 1 } qw(source . exec));
+my %KEYWORD = map { $_ => 1 } qw(if then else elif do while until ! { } time);
+my %GIT_INERT = map { $_ => 1 } qw(commit log show tag diff stash status add rm mv restore branch describe blame shortlog rev-parse rev-list ls-files ls-tree cat-file for-each-ref merge-base check-ignore notes reflog switch);
+my %GH_RUNS = map { $_ => 1 } qw(alias extension ext codespace cs);
+sub old { my $t = shift; $t =~ s/\\\n/ /g; $t =~ s/\t/ /g; $t =~ s/\n/; /g; $t =~ tr/'"\\//d; return $t; }
+sub fallback { my $t = old($s); $t =~ s/ +/ /g; print $t; exit 0; }
+sub dq_end {  # index of the " that closes a double-quoted string starting at $_[0]; runs: $( or `
+  my ($i, $runs) = (shift, 0);
+  while ($i < $n) {
+    my $c = substr($s, $i, 1);
+    if ($c eq "\\") { $i += 2; next; }
+    return ($i, $runs) if $c eq '"';
+    if ($c eq '$' && substr($s, $i + 1, 1) eq '(') { $i = paren_end($i + 1) + 1; $runs = 1; next; }
+    if ($c eq '`') { $i = tick_end($i) + 1; $runs = 1; next; }
+    $i++;
+  }
+  die "open quote\n";
+}
+sub tick_end { my $i = shift() + 1; while ($i < $n) { my $c = substr($s, $i, 1); return $i if $c eq '`'; $i += $c eq "\\" ? 2 : 1; } die "open backtick\n"; }
+sub paren_end {  # index of the ) matching the ( at $_[0]
+  my ($i, $depth) = (shift, 0);
+  while ($i < $n) {
+    my $c = substr($s, $i, 1);
+    if ($c eq "\\") { $i += 2; next; }
+    if ($c eq "'") { my $j = index($s, "'", $i + 1); die "open quote\n" if $j < 0; $i = $j + 1; next; }
+    if ($c eq '"') { ($i) = dq_end($i + 1); $i++; next; }
+    if ($c eq '`') { $i = tick_end($i) + 1; next; }
+    $depth++ if $c eq '(';
+    if ($c eq ')') { $depth--; return $i if $depth == 0; }
+    $i++;
+  }
+  die "open paren\n";
+}
+my (@items, @pending, $word);
+my $cur = { t => 'cmd', words => [], hd => [] };
+sub addseg { my ($t, $v) = @_; $word //= []; if (@$word && $t eq 'u' && $word->[-1][0] eq 'u') { $word->[-1][1] .= $v } else { push @$word, [$t, $v] } }
+sub endword { if (defined $word) { push @{$cur->{words}}, $word; undef $word; } }
+sub endcmd { endword(); push @items, $cur if @{$cur->{words}} || @{$cur->{hd}}; $cur = { t => 'cmd', words => [], hd => [] }; }
+sub sep { endcmd(); push @items, { t => 'sep', v => shift }; }
+eval {
+  my $i = 0;
+  while ($i < $n) {
+    my $c = substr($s, $i, 1);
+    my $d = substr($s, $i + 1, 1);
+    if ($c eq "\\") { if ($d eq "\n") { $i += 2; next; } addseg('e', $d); $i += 2; next; }
+    if ($c eq "'") { my $j = index($s, "'", $i + 1); die "open quote\n" if $j < 0; addseg('s', substr($s, $i + 1, $j - $i - 1)); $i = $j + 1; next; }
+    if ($c eq '$' && $d eq "'") {
+      my $j = $i + 2; while ($j < $n && substr($s, $j, 1) ne "'") { $j += substr($s, $j, 1) eq "\\" ? 2 : 1; }
+      die "open quote\n" if $j >= $n; addseg('s', substr($s, $i + 2, $j - $i - 2)); $i = $j + 1; next;
+    }
+    if ($c eq '"') { my ($j, $runs) = dq_end($i + 1); addseg($runs ? 'x' : 'd', substr($s, $i + 1, $j - $i - 1)); $i = $j + 1; next; }
+    if (($c eq '$' || $c eq '<' || $c eq '>') && $d eq '(') { my $j = paren_end($i + 1); addseg('x', substr($s, $i, $j - $i + 1)); $i = $j + 1; next; }
+    if ($c eq '`') { my $j = tick_end($i); addseg('x', substr($s, $i, $j - $i + 1)); $i = $j + 1; next; }
+    if ($c eq ' ' || $c eq "\t") { endword(); $i++; next; }
+    if ($c eq "\n") {
+      sep("\n"); $i++;
+      for my $h (@pending) {
+        my $body = '';
+        while ($i < $n) {
+          my $e = index($s, "\n", $i); $e = $n if $e < 0;
+          my $line = substr($s, $i, $e - $i); $i = $e + 1;
+          my $cmp = $line; $cmp =~ s/^\t+// if $h->{strip};
+          last if $cmp eq $h->{delim};
+          $body .= "$line\n";
+        }
+        push @{$h->{cmd}{hd}}, { body => $body, quoted => $h->{quoted} };
+      }
+      @pending = ();
+      next;
+    }
+    if ($c eq ';') { sep(';'); $i += ($d eq ';' || $d eq '&') ? 2 : 1; next; }
+    if ($c eq '&') { if ($d eq '&') { sep('&&'); $i += 2; next; } if ($d eq '>') { endword(); addseg('r', '&>'); endword(); $i += 2; next; } sep('&'); $i++; next; }
+    if ($c eq '|') { if ($d eq '|') { sep('||'); $i += 2; next; } sep('|'); $i += $d eq '&' ? 2 : 1; next; }
+    if ($c eq '(' || $c eq ')') { sep($c); $i++; next; }
+    if ($c eq '<' && $d eq '<' && substr($s, $i + 2, 1) ne '<') {
+      endword(); $i += 2;
+      my $strip = 0; if (substr($s, $i, 1) eq '-') { $strip = 1; $i++; }
+      $i++ while $i < $n && substr($s, $i, 1) =~ /[ \t]/;
+      my ($delim, $quoted) = ('', 0);
+      while ($i < $n) {
+        my $e = substr($s, $i, 1);
+        last if $e =~ /[\s;&|<>()]/;
+        if ($e eq "'" || $e eq '"') { my $j = index($s, $e, $i + 1); die "open quote\n" if $j < 0; $delim .= substr($s, $i + 1, $j - $i - 1); $quoted = 1; $i = $j + 1; next; }
+        if ($e eq "\\") { $delim .= substr($s, $i + 1, 1); $quoted = 1; $i += 2; next; }
+        $delim .= $e; $i++;
+      }
+      die "no heredoc delimiter\n" if $delim eq '';
+      push @pending, { delim => $delim, strip => $strip, quoted => $quoted, cmd => $cur };
+      next;
+    }
+    if ($c eq '<' || $c eq '>') {
+      endword(); my $op = $c; $i++;
+      while ($i < $n && substr($s, $i, 1) =~ /[<>&|]/) { $op .= substr($s, $i, 1); $i++; }
+      addseg('r', $op); endword(); next;
+    }
+    addseg('u', $c); $i++;
+  }
+  endcmd();
+  die "open heredoc\n" if @pending;
+  1;
+} or fallback();
+sub text { join '', map { $_->[1] } @{$_[0]} }
+sub base { (my $b = shift) =~ s{.*/}{}; $b }
+sub sed_runs {  # a sed script with an e command or an s///e flag (GNU sed runs it)
+  for my $part (split /[;\n]/, shift) {
+    $part =~ s/^\s*(?:(?:\d+|\$|\/(?:[^\/\\]|\\.)*\/)\s*(?:,\s*(?:\d+|\$|\/(?:[^\/\\]|\\.)*\/))?)?\s*!?\s*//;
+    return 1 if $part =~ /^e\b/;
+    if ($part =~ /^s(.)/) {
+      my $q = quotemeta $1;
+      return 1 unless $part =~ /^s$q(?:[^\\]|\\.)*?$q(?:[^\\]|\\.)*?$q(\w*)/;
+      return 1 if $1 =~ /e/;
+    }
+  }
+  0;
+}
+my @cmds = grep { $_->{t} eq 'cmd' } @items;
+for my $c (@cmds) {  # the command's name, and whether it can run its own arguments
+  my @w = @{$c->{words}};
+  my $k = 0;
+  $k++ while $k < @w && (text($w[$k]) =~ /^[A-Za-z_][A-Za-z0-9_]*=/ || $w[$k][0][0] eq 'r' || $KEYWORD{text($w[$k])});
+  $c->{args} = [map { text($_) } @w[$k + 1 .. $#w]] if $k < @w;
+  $c->{args} //= [];
+  next unless $k < @w;
+  my $name = text($w[$k]);
+  fallback() if grep { $_->[0] eq 'x' } @{$w[$k]};
+  fallback() if $name =~ /^\$/ || $RUNNER{base($name)};
+  $c->{name} = base($name);
+  fallback() if $name =~ m{/} && !$INERT{$c->{name}};
+  fallback() if !$INERT{$c->{name}} && grep { $SHELL{base(text($_))} } @w;
+}
+sub quiet {  # a command that doesn't run its arguments
+  my $c = shift;
+  my $nm = $c->{name} // return 0;
+  return 0 unless $INERT{$nm};
+  my @a = @{$c->{args}};
+  return 0 if $nm eq 'printf' && grep { /^-v/ } @a;
+  return 0 if $nm eq 'sed' && grep { sed_runs($_) } @a;
+  if ($nm eq 'gh') { my ($sub) = grep { !/^-/ } @a; return 0 if !defined $sub || $GH_RUNS{$sub}; }
+  if ($nm eq 'git') {
+    my $j = 0;
+    while ($j < @a && $a[$j] =~ /^-/) { $j += ($a[$j] =~ /^(-C|-c|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)$/) ? 2 : 1; }
+    return 0 unless $j < @a && $GIT_INERT{$a[$j]};
+  }
+  1;
+}
+my @pipe;
+for my $x (@items, { t => 'sep', v => ';' }) {
+  if ($x->{t} eq 'cmd') { push @pipe, $x; next; }
+  next if $x->{v} eq '|';
+  for my $p (0 .. $#pipe) {
+    my $ok = quiet($pipe[$p]);
+    for my $q ($p + 1 .. $#pipe) {
+      my $nm = $pipe[$q]{name} // '';
+      $ok = 0 unless $FILTER{$nm} && !($nm eq 'sed' && grep { sed_runs($_) } @{$pipe[$q]{args}});
+    }
+    $pipe[$p]{quiet} = $ok;
+  }
+  @pipe = ();
+}
+my $out = '';
+for my $x (@items) {
+  if ($x->{t} eq 'sep') { $out .= $x->{v} eq "\n" ? '; ' : " $x->{v} "; next; }
+  my @r;
+  for my $w (@{$x->{words}}) {
+    push @r, join '', map {
+      my ($t, $v) = @$_;
+      ($x->{quiet} && ($t eq 's' || $t eq 'd') && $v =~ /[\s;&|()<>`]/) ? '_' : old($v)
+    } @$w;
+  }
+  $out .= join ' ', @r;
+  for my $h (@{$x->{hd}}) {
+    next if $x->{quiet} && ($h->{quoted} || $h->{body} !~ /\$\(|`/);
+    $out .= ' ; ' . old($h->{body});
+  }
+}
+$out =~ tr/'"\\//d;
+$out =~ s/\s+/ /g; $out =~ s/^ //; $out =~ s/ $//;
+print $out;
+PERL
+gcmd=$(printf '%s' "$raw" | perl -e "$scrub_pl" 2>/dev/null) \
+  || gcmd=$(tr -d "'\"\\\\" <<<"$cmd" | tr -s ' ')
 
 deny() {
   jq -nc --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
@@ -59,10 +262,12 @@ is_h3ckman() {  # $1 = command segment (for --repo/-R), else the origin remote o
 
 # 1. Scratch scripts: a script under Caches, /tmp, $TMPDIR or /var/folders in a position
 #    where it runs (start of a command, after bash/sh/python/source, or assigned to a variable).
+#    bash, sh and the rest count only as whole words, so deleting scratch files (rm a.sh
+#    /tmp/claude-501/b.sh, trash /tmp/x.sh) passes.
 # The $ in these patterns is for grep, not the shell.
 # shellcheck disable=SC2016
 scratch='["'"'"']?((~|\$HOME|\$\{HOME\}|/Users/[^/ ]+)/Library/Caches/|(/private)?/tmp/|\$\{?TMPDIR\}?/|(/private)?/var/folders/)[^ ;&|"'"'"']*\.(sh|zsh|bash|py|rb|js)([^A-Za-z0-9_]|$)'
-runs='(^|[;&|(]|&&|\|\|)[[:space:]]*|(bash|sh|zsh|python3?|source|exec|\.)[[:space:]]+|(^|[;&|( ])[A-Za-z_][A-Za-z0-9_]*='
+runs='(^|[;&|(]|&&|\|\|)[[:space:]]*|(^|[[:space:];&|({!/`"'"'"'])(bash|sh|zsh|python3?|source|exec|\.)[[:space:]]+|(^|[;&|( ])[A-Za-z_][A-Za-z0-9_]*='
 if grep -qE "($runs)$scratch" <<<"$cmd"; then
   deny "Don't run helper scripts from caches or temp folders: they run unreviewed outside the sandbox and stop for the user's approval. Save the script in the worktree as scripts/<name>.sh, chmod +x it, and run it as ./scripts/<name>.sh <args>, one script per command. Put loops inside the script, not in the command."
 fi
@@ -76,7 +281,7 @@ if grep -qE '(^|[;&|(]|&&)[[:space:]]*(xcodebuild|swift (build|test)|cargo (buil
 fi
 
 # 3. git push from a worktree, and branch names (h3ckman repos only).
-seg=$(grep -oE '(^|[;&|(])[[:space:]]*git push[^;&|)]*' <<<"$cmd" | head -1 | sed -E 's/^[;&|( ]*//')
+seg=$(grep -oE '(^|[;&|(])[[:space:]]*git push[^;&|)]*' <<<"$gcmd" | head -1 | sed -E 's/^[;&|( ]*//')
 if [ -n "$seg" ] && is_h3ckman "$seg" && ! grep -qE '(^| )(--delete|-d|--tags|--dry-run|-n)( |$)' <<<"$seg"; then
   read -ra words <<<"$seg"
   args=()
@@ -104,9 +309,15 @@ fi
 #    One exception: a PR that merges main into an umbrella or integration branch uses --merge,
 #    so the branch records main as a parent. It must name the reviewed head
 #    (--match-head-commit <hex SHA>), and the PR's base, read from GitHub, mustn't be main.
-#    Checks 4 and 6 read the command with quotes and backslashes deleted, like checks 7 and 8,
-#    and check 4 counts --merge=true, --rebase=true and short clusters with m or r (-dm).
-merge_seg=$(tr -d "'\"\\\\" <<<"$cmd" | grep -oE '(^|[;&|(])[[:space:]]*gh pr merge[^;&|)]*' | head -1 | sed -E 's/^[;&|( ]*//')
+#    Checks 4 and 6 read gcmd, like checks 7 to 11, and find gh as a word wherever it runs
+#    (command gh, /usr/bin/gh, GH_REPO=x gh); check 4 counts --merge=true, --rebase=true and
+#    short clusters with m or r (-dm).
+merge_seg=$(grep -oE '(^|[[:space:];&|({`])([^[:space:];&|]*/)?gh pr merge[^;&|)]*' <<<"$gcmd" | head -1 | sed -E 's/^[[:space:];&|({`]//')
+# A GH_REPO=owner/repo setting names the repo as --repo does, and a cd or pushd before the merge
+# means the folder the hook runs in may not be the PR's repo.
+gh_repo=$(grep -oE '(^|[[:space:];&|(])GH_REPO=[^[:space:];&|)]*' <<<"$gcmd" | tail -1 | sed -E 's/^.*GH_REPO=//')
+moved=0
+grep -qE '(^|[;&|({] *)(cd|pushd)( |$)' <<<"${gcmd%%gh pr merge*}" && moved=1
 # The PR the merge names and its --repo, as "gh pr view" arguments. The PR has a fixed place: the
 # first word after gh pr merge, all digits. No other word is ever taken for it, so a number in a
 # --subject or --body can't be looked up instead, and without one gh would merge the current
@@ -130,9 +341,17 @@ if [ -n "$merge_seg" ]; then
     esac
     i=$((i + 1))
   done
+  if [ "${#repo_flag[@]}" -eq 0 ] && [ -n "$gh_repo" ]; then
+    repo_flag=(-R "$gh_repo"); repo=$gh_repo
+  fi
   [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || repo=
   view=(pr view "$pr" ${repo_flag[@]+"${repo_flag[@]}"})
 fi
+# An h3ckman repo: the command names one, the folder's origin is one, or a cd leaves it unknown.
+merge_h3ckman() {
+  is_h3ckman "$merge_seg" || [[ "$gh_repo" == h3ckman/* ]] \
+    || { [ "$moved" = 1 ] && [ "${#repo_flag[@]}" -eq 0 ]; }
+}
 unclear_pr="A merge commit or an --admin merge must name the PR number right after gh pr merge: gh pr merge <N> ... The hook looks that PR up on GitHub, and takes the PR from that place only."
 pr_is_clear() {
   [ -n "$pr" ]
@@ -145,7 +364,7 @@ gh_view() {
     "${GUARD_BASH_GH:-gh}" "${view[@]}" --json "$1" --jq "$2" 2>/dev/null
 }
 squash_only="Merges are squash merges, and the repo settings turn the others off. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>. A docs-only PR (.md files and docs/) uses gh pr merge <N> --admin --squash. The one exception, a PR that merges main into an umbrella or integration branch, uses gh pr merge <N> --merge --match-head-commit <the SHA you reviewed>."
-if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg"; then
+if [ -n "$merge_seg" ] && merge_h3ckman; then
   if grep -qE '(^| )(--rebase(=[^ ]*)?|-[a-z]*r[^ ]*)( |$)' <<<"$merge_seg"; then
     deny "$squash_only"
   fi
@@ -180,8 +399,11 @@ fi
 
 # 6. --admin skips the required checks, so it's only for PRs CI has nothing to check: every
 #    changed file is a .md file or under docs/ (h3ckman repos only).
-if [ -n "$merge_seg" ] && is_h3ckman "$merge_seg" && grep -qE '(^| )--admin( |$)' <<<"$merge_seg"; then
+if [ -n "$merge_seg" ] && merge_h3ckman && grep -qE '(^| )--admin( |$)' <<<"$merge_seg"; then
   pr_is_clear || deny "$unclear_pr"
+  if [ "$moved" = 1 ] && [ "${#repo_flag[@]}" -eq 0 ]; then
+    deny "An --admin merge after a cd must name its repo: gh pr merge <N> --repo <owner/repo> --admin --squash. The hook reads the PR's changed files from that repo, not from the folder it runs in."
+  fi
   files=$(gh_view files '.files[].path')
   if [ -z "$files" ]; then
     deny "Couldn't read the PR's changed files in time to check that it's docs-only (gh ${view[*]} --json files). --admin skips CI, so merge with gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
@@ -197,11 +419,9 @@ fi
 #    dash or ksh and their options (a -c body), or after other assignments in the same prefix.
 #    GIT_CONFIG_* is refused on any command line; the other GIT_* names where git runs. A GIT_*
 #    name set with export, or declare, typeset or local -x, is refused on any command line.
-#    Checks 7 and 8 read the command with every quote and backslash deleted, so nothing
-#    quoted is hidden: 'git', g'it', git "-c" and the body of bash -c or eval all show. The
-#    accepted cost: a quoted mention, such as a commit message containing "; GIT_PAGER=", is
-#    refused too; reword it, or commit from a file with git commit -F <file>.
-gcmd=$(tr -d "'\"\\\\" <<<"$cmd")
+#    Checks 7 to 11 read gcmd, so nothing quoted is hidden where it runs: 'git', g'it', git "-c"
+#    and the body of bash -c or eval all show. A quoted mention in the text of a command that
+#    doesn't run it (a commit message, a grep pattern, a gh --body) passes.
 # env's options; those that take a value (-u NAME, -C DIR) are skipped with it. -S takes the
 # rest of the line as the command, so what follows it is checked as one.
 envopts='(([[:space:]]+(-u|-C|--unset|--chdir)[[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]*))*'
@@ -218,14 +438,37 @@ if grep -qE "${assign}GIT_CONFIG[A-Za-z0-9_]*=" <<<"$gcmd" \
 fi
 
 # 8. git -c or --config-env among git's own options, before the subcommand, also after other
-#    options (--no-pager, --git-dir=x, -C x). Checks 8 to 11 find git as a word wherever it
-#    runs (gitat), not only at a command's start, so if, then, !, time, nice, nohup, timeout,
-#    xargs and find -exec don't hide it; a quoted mention of the same words is refused too.
+#    options (--no-pager, --git-dir=x, -C x). -c may set only the keys check 9 lets a session
+#    write (git -c user.name=x -c user.email=y commit); --config-env is always refused. Checks 8
+#    to 11 find git as a word wherever it runs (gitat), not only at a command's start, so if,
+#    then, !, time, nice, nohup, timeout, xargs and find -exec don't hide it.
+allowed_key() {  # $1 = a config key, lowercased
+  [[ "$1" =~ ^(user\.(name|email)|pull\.(rebase|ff)|push\.(default|autosetupremote)|init\.defaultbranch|core\.autocrlf|fetch\.prune)$ ]] \
+    || [[ "$1" =~ ^branch\..+\.(remote|merge)$ ]]
+}
 gitopt='(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)[[:space:]]+[^[:space:]-][^[:space:]]*|-[^[:space:]]+'
 gitat="(^|[[:space:];&|({\`])([^[:space:];&|]*/)?git([[:space:]]+($gitopt))*[[:space:]]+"
-if grep -qE "${gitat}(-c|--config-env)([[:space:]]|=|\$)" <<<"$gcmd"; then
-  deny "Don't pass -c or --config-env to git: they set config keys for the command, some of which run code, which the git config check refuses too. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention counts too: reword it, or commit from a file with git commit -F <file>."
-fi
+# Each key a -c among git's options sets, one per line; ! for --config-env or a -c with no value.
+# shellcheck disable=SC2016
+c_keys=$(perl -ne '
+  while (/(?:^|[\s;&|({`])(?:[^\s;&|]*\/)?git(?=\s|$)/g) {
+    my ($rest) = substr($_, pos) =~ /^([^;&|)]*)/;
+    my @w = split " ", $rest;
+    for (my $j = 0; $j < @w; $j++) {
+      my $a = $w[$j];
+      if ($a =~ /^(-C|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path)$/) { $j++; next; }
+      if ($a eq "-c") { my $v = $w[++$j]; if (defined $v) { my ($k) = $v =~ /^([^=]*)/; print "$k\n"; } else { print "!\n"; } next; }
+      if ($a =~ /^--config-env/) { print "!\n"; next; }
+      next if $a =~ /^-/;
+      last;
+    }
+  }' <<<"$gcmd")
+while IFS= read -r k; do
+  [ -n "$k" ] || continue
+  if [ "$k" = '!' ] || ! allowed_key "$(tr '[:upper:]' '[:lower:]' <<<"$k")"; then
+    deny "Don't pass -c or --config-env to git, except -c with a key sessions may write (user.name, user.email and the others check 9 lists): the rest set config keys for the command, some of which run code. This refusal holds whether or not the sandbox is on, so there's no way around it: rewrite the command without -c (for example --no-pager instead of -c core.pager=cat), or ask Alex. A quoted mention in a command that runs it counts too: reword it, or commit from a file with git commit -F <file>."
+  fi
+done <<<"$c_keys"
 
 # 9. git config writes, in any scope, to any key but a short list a session may set: user.name,
 #    user.email, pull.rebase, pull.ff, push.default, push.autoSetupRemote, init.defaultBranch,
@@ -233,11 +476,7 @@ fi
 #    git run a program, and no list of those is complete. --unset, --unset-all and config unset
 #    are writes; --rename-section and --remove-section are always refused. Reads pass. It fails
 #    closed: --edit, an option it doesn't know (or an abbreviation), and a key it can't parse are
-#    refused. Like checks 7 and 8, it reads the quote-deleted text.
-allowed_key() {  # $1 = a config key, lowercased
-  [[ "$1" =~ ^(user\.(name|email)|pull\.(rebase|ff)|push\.(default|autosetupremote)|init\.defaultbranch|core\.autocrlf|fetch\.prune)$ ]] \
-    || [[ "$1" =~ ^branch\..+\.(remote|merge)$ ]]
-}
+#    refused. Like checks 7 and 8, it reads gcmd.
 config_refused="Sessions may write only these git config keys: user.name, user.email, pull.rebase, pull.ff, push.default, push.autoSetupRemote, init.defaultBranch, branch.<name>.remote, branch.<name>.merge, core.autocrlf and fetch.prune. Any other write (unset and section renames or removals included), git config --edit and forms the hook doesn't know are refused, since many keys make git run a program. Reads (--get, --list, a key alone) are fine. This refusal holds whether or not the sandbox is on: ask Alex to set this key."
 config_segs=$(grep -oE "${gitat}config([[:space:]][^;&|)]*)?" <<<"$gcmd")
 while IFS= read -r seg; do

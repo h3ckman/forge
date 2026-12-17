@@ -3,20 +3,26 @@
 - **Each session works from its own folder.**
   - A child starts with its worktree as its working folder.
   - **One worktree, one session.** Work that needs a second worktree, even for one commit and push, gets its own session started there. Never work in another worktree through the Terminal panel: every command there runs outside the sandbox and stops for Alex's approval.
-  - Don't `cd` into another repo or worktree and run git there. Git can run that repo's hooks, and that prompts even with allow rules.
+  - **Never `cd`:** name the folder in the command instead (`git -C <path>`, `--package-path <path>`, `-project <path>/…`). The one exception is the director's main-checkout pull below. Git run in another repo or worktree can run that repo's hooks, which prompt even with allow rules.
   - Read other repos with `git -C <path> log|show|status|diff`. Commits and pushes happen in that repo's own session.
-- **Commands the sandbox leaves out stay plain:** one line, no `cd` before them, and no pipe or redirect after them. These are build and test tools, `gh`, and `git fetch`, `pull`, `push` and `worktree`. Only a plain command matches the exclusion, and then it runs outside the sandbox, where SwiftPM's own sandbox works.
+  - Search with `rg` (built in): this Claude Code build has no Grep tool.
+- **Commands the sandbox leaves out stay plain:** one line, no `cd` before them, and no pipe or redirect after them. These are build and test tools, `gh`, `git fetch`, `pull`, `push` and `worktree`, and `git -C <path> fetch`, `ls-remote` and `worktree` (Alex, 2026-12-17). Only a plain command matches the exclusion, and then it runs outside the sandbox, where SwiftPM's own sandbox works.
   - Use `swift build --package-path <path>` and `swift test --package-path <path>`.
   - Use `xcodebuild -project <path>/<Name>.xcodeproj …`, not `cd <dir> && xcodebuild` and not `> build.log`.
   - Cut output with the tool's own options (`-quiet`, `-resultBundlePath`), not a redirect.
-  - **`gh`:** put a long body in a file, so the command stays one line. An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-501`), so a body file gets a unique name and a full path: `--body-file /tmp/claude-501/<repo>-<issue>-body.md`. A shared name once put one PR's body on another. Inside the sandbox `gh` can't read its config, so `track.py`, which calls `gh`, runs with the sandbox off.
+  - **`gh`:** put a long body in a file, so the command stays one line. An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-501`), so a body file gets a unique name and a full path: `--body-file /tmp/claude-501/<repo>-<issue>-body.md`. A shared name once put one PR's body on another. Inside the sandbox `gh` can't read its config, so `track.py`, which calls `gh`, runs with the sandbox off. Never pipe `gh` (`gh … | jq`): the pipe runs it inside the sandbox, where it can't log in. Shape its output with `--jq` or `--template` instead.
   - **Updating a main checkout** (the director): `cd` into it in a call of its own, then a plain `git pull --ff-only`. `git -C <path> pull`, `git merge` and `cd … && git pull` run in the sandbox, where a pull that brings changes to the check's protected files stops halfway.
 - **New branches don't track** (`branch.autoSetupMerge=false` in the Forge repos), so `git switch -c <branch> origin/<base>` works in the sandbox, which can't write `.git/config`. Push with `HEAD:refs/heads/<branch>` as always.
+  - `git fetch` before any `git switch`, so the base you cut from is current.
+  - Never switch, check out or merge across changes to the protected `.claude/agents`, `hooks` or `skills` inside the sandbox: git stops halfway, with those files left at the old content. Stop and ask your parent; Alex runs it from a terminal.
+  - In zsh, quote `%(…)` formats: `--format='%(refname:short)'`.
 - **Helper scripts live in the worktree's `scripts/` folder,** made executable with `chmod +x` and run from the worktree root as `./scripts/<name>.sh <args>`, never from a cache or temp folder or by an absolute path (`guard-bash`).
+  - Forge's own tools run directly by path: `~/Development/forge/tools/github/track.py …`, `~/Development/forge/tools/claude/sync-check.sh …`. An interpreter plus a path (`bash <path>`) is refused (`guard-bash`), and `python3 <path>` misses the sandbox exclusion that lets `track.py` reach `gh`.
   - One call per command. Loops, variables and pipelines go inside the script, not in the command line.
   - A script worth keeping gets its SPDX line and is committed with the work. A throwaway one is deleted before the step's commit.
   - Where `scripts/` already holds the repo's own scripts (SlicerKit, OrcaCore), never commit a throwaway one there.
-  - What the scripts produce, such as screenshots and logs, goes in `$TMPDIR`.
+  - What the scripts produce, such as screenshots and logs, goes in `$TMPDIR`, and so do scratch copies (a repo exported with `git archive`, files to test against), never `scripts/`.
+- **`guard-bash` reads quoted text only where it runs.** A mention of a guarded command inside a grep pattern, a commit message, sed text, a `gh --body` or a heredoc fed to `cat` passes; the same text in `bash -c`, `eval`, `$(…)` or a pipe into a shell is checked. If it refuses a quoted mention anyway, put the text in a file and pass the file.
 - **The repo check, `scripts/check.sh`,** runs before a session finishes (`check-before-stop`) and, in its fast `--staged` mode, before each commit (`.githooks/pre-commit`).
   - Fix what it reports. If a failure has nothing to do with the change, say so plainly and stop.
   - Never weaken the check to get past it. Edits to `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` ask Alex.
