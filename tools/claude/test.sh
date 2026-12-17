@@ -348,6 +348,9 @@ for c in 'git switch hooks' 'git switch --detach origin/agents' 'git checkout sk
   done
 done
 expect_guard deny "$guard" "$tmp/repo" "git -C $tmp/kit switch hooks" '.claude/hooks/h.sh'
+# A branch only on origin, which git switch makes a local branch of.
+git -C "$tmp/kit" update-ref refs/remotes/origin/remote-only hooks
+expect_guard deny  "$guard" "$tmp/kit" 'git switch remote-only' '.claude/hooks/h.sh'
 # - is the last branch, docscheck in both repos.
 expect_guard deny  "$guard" "$tmp/kit" 'git switch -' 'scripts/docs-check/c.py'
 expect_guard deny  "$guard" "$tmp/kit" 'git checkout -' 'scripts/docs-check/c.py'
@@ -384,6 +387,12 @@ for c in 'git reset --hard' 'git reset --hard origin/main' 'git checkout -- a.tx
          'git -C ../work restore a.txt' 'git status; git checkout -f -- a.txt'; do
   expect_guard deny "$guard" "$tmp/work" "$c" 'git stash push -m <tag>'
 done
+# After a cd, the checks read the folder it names.
+expect_guard deny  "$guard" "$tmp/repo" "cd $tmp/work && git reset --hard" 'a.txt'
+expect_guard deny  "$guard" "$tmp/repo" 'cd ../work; git checkout -- a.txt' 'a.txt'
+expect_guard deny  "$guard" "$HOME" 'cd $W && git reset --hard' 'git -C <folder>'
+expect_guard allow "$guard" "$tmp/work" "cd $tmp/repo && git reset --hard"
+expect_guard deny  "$guard" "$HOME" "cd $tmp/kit && git switch hooks" 'sandbox off'
 for c in 'git checkout -- b.txt' 'git restore b.txt' 'git restore --staged a.txt' 'git reset' 'git reset --soft HEAD~1' \
          'git reset --mixed HEAD' 'git checkout HEAD -- b.txt' 'git stash push -m keep-a' 'git diff a.txt'; do
   expect_guard allow "$guard" "$tmp/work" "$c"
@@ -519,16 +528,23 @@ done < "$tmp/refused-raw"
 if [ -z "$dead" ] && [ "$n" -gt 100 ]; then pass "liveness: all $n refused cases pass with the guard stubbed out"; else fail "liveness ($n cases):$dead"; fi
 
 echo "== guard-bash: speed on the common path"
-# The average of 10 runs of a plain git line, in ms, best of 3 batches: other sessions' builds
-# swing a single batch on this Mac from about 25 to 75 ms. macOS fails above 50 ms; Linux
-# runners vary, so there it only reports.
+# The average of 10 runs of a plain git line, in ms, best of 5 batches, beside a reference of
+# the tools the guard starts (bash, jq, perl). Other sessions' builds swing a batch on this Mac
+# from about 20 to 75 ms, so a slow reference (over 15 ms; about 7 when idle) means the machine
+# is too busy to time it, and the case only reports. Linux runners vary, so there it reports too.
 input=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "git status && git log -1 --oneline | head -3"}, cwd: $d}')
-ms=$(perl -MTime::HiRes=time -e 'my ($g, $in) = @ARGV; my $best;
-  for (1..3) { my $t = time; for (1..10) { open(my $p, "|-", $g) or die; print $p $in; close $p }
-    my $ms = (time - $t) * 100; $best = $ms if !defined $best || $ms < $best }
-  printf "%.0f", $best' "$guard" "$input")
-if [ "$ms" -le 50 ]; then pass "guard-bash averages $ms ms on the common path (limit 50)"
-elif [ "$(uname -s)" != Darwin ]; then pass "guard-bash averages $ms ms on the common path (over 50, reported only off macOS)"
+best_ms() {  # <command> <stdin>: the best of 5 batches of 10 runs, in ms per run
+  perl -MTime::HiRes=time -e 'my ($g, $in) = @ARGV; my $best;
+    for (1..5) { my $t = time; for (1..10) { open(my $p, "|-", $g) or die; print $p $in; close $p }
+      my $ms = (time - $t) * 100; $best = $ms if !defined $best || $ms < $best }
+    printf "%.0f", $best' "$1" "$2"
+}
+printf '#!/bin/bash\ncat > /dev/null\njq -n 1 > /dev/null\nperl -e 1\n' > "$tmp/guard-reference.sh"
+chmod +x "$tmp/guard-reference.sh"
+ms=$(best_ms "$guard" "$input")
+ref=$(best_ms "$tmp/guard-reference.sh" "$input")
+if [ "$ms" -le 50 ]; then pass "guard-bash averages $ms ms on the common path (limit 50; bash, jq and perl alone $ref ms)"
+elif [ "$(uname -s)" != Darwin ] || [ "$ref" -gt 15 ]; then pass "guard-bash averages $ms ms on the common path, over 50, reported only: bash, jq and perl alone take $ref ms here"
 else fail "guard-bash averages $ms ms on the common path (limit 50)"; fi
 
 # ---- End of the guard block ----

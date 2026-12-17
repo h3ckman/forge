@@ -104,7 +104,9 @@ split_cmd() {
     print $o;'
 }
 
-moved=0
+# moved: a cd came earlier on the line. here_dir follows a cd to a folder it names; lost_dir
+# says one went somewhere it can't tell ($X, -).
+moved=0 here_dir=$PWD lost_dir=0
 scan() {  # checks every simple command in $1
   local seg segs
   segs=$(split_cmd "$1") || broken "couldn't split the command into simple commands"
@@ -136,7 +138,13 @@ check_seg() {
   w=("${w[@]:$k}")
   name=${w[0]##*/}
   case "$name" in
-    cd|pushd) moved=1 ;;
+    cd|pushd)
+      moved=1
+      d=${w[1]:-$HOME}
+      case "$d" in
+        -*|*'$'*|*'`'*) lost_dir=1 ;;
+        *) d=${d/#\~/$HOME}; [[ "$d" == /* ]] || d=$here_dir/$d; here_dir=$d ;;
+      esac ;;
     eval) scan "${w[*]:1}"; return 0 ;;
     bash|sh|zsh|dash|ksh)
       for ((i = 1; i < ${#w[@]}; i++)); do
@@ -154,7 +162,7 @@ check_seg() {
   [ "$name" = git ] || return 0
 
   # git's own options before the subcommand: -C <dir>, and check 3's -c and --config-env.
-  base_dir=$PWD
+  base_dir=$here_dir
   named_dir=0
   j=1
   while [ "$j" -lt "${#w[@]}" ] && [[ "${w[$j]}" == -* ]]; do
@@ -332,6 +340,9 @@ stash_applied() {
 # 7, 8 and 10: what a switch, checkout, merge, rebase, reset, restore or stash would overwrite.
 check_tree() {
   local t c paths lost entries e n head base refs
+  if [ "$lost_dir" = 1 ] && [ "$named_dir" = 0 ] && { [ "$sub" != stash ] || [[ "${args[0]:-}" =~ ^(drop|clear)$ ]]; }; then
+    deny "After a cd to a folder the guard can't read (a variable, cd -), name the repo instead: git -C <folder> $sub ... (guard-bash checks 7 and 8 read that repo's state)."
+  fi
   crossing=
   lost=
   case "$sub" in
