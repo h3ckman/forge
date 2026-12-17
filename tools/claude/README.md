@@ -14,7 +14,7 @@ The source of the safeguards around Claude Code sessions in the Forge repos (D-6
 | `hooks/agent-guard.sh` | PreToolUse for the role agents, called from their frontmatter: no push or `gh` for any role, and each role's own limits |
 | `rules/` | The rules files, copied into each repo's `.claude/rules/` |
 | `agents/` | The role agents (`architect`, `engineer`, `reviewer`, `researcher`, `verifier`), copied into each repo's `.claude/agents/` |
-| `skills/` | The skills, copied into each repo's `.claude/skills/`: `child-handback`, `track-work`, and `start-child` with a brief template per role |
+| `skills/` | The skills, copied into each repo's `.claude/skills/`: `child-handback`, `track-work`, `docs-lookup` (library docs, D-68), and `start-child` with a brief template per role |
 | `settings-fragment.json` | The hook-related settings, merged into `~/.claude/settings.json`, with `guard-bash`'s registration (`"onFailure": "block"`) |
 | `managed-settings.json` | The template `install.sh --managed` writes into Claude Code's managed settings: `guard-bash`'s registration only |
 | `settings-hooks.json` | The hooks' registration for each repo's `.claude/settings.json`: the fragment's hooks but `guard-bash`, run from the repo's `.claude/hooks/` |

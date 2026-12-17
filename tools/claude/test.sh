@@ -1402,6 +1402,13 @@ sync_case "--check lists a fresh repo's copies, the docs check and the pin as mi
    && grep -q "^missing  forge-ios  scripts/docs-check/check.py" "$tmp/sync-out" && grep -q "^missing  forge-ios  scripts/docs-check/checks/core.py" "$tmp/sync-out" \
    && grep -q "^missing  forge-ios  .claude/kit.json" "$tmp/sync-out" && grep -q "^remove   forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out" \
    && ! grep -q "missing.*guard-bash" "$tmp/sync-out" && [ -f "$tmp/ios/.claude/hooks/guard-bash.sh" ]' --check
+# Every skill in tools/claude/skills/ ships with a release: sync-check's list leaves none out.
+unlisted=""
+for s in "$here"/skills/*/; do
+  s=$(basename "$s")
+  grep -q "^missing  forge-ios  .claude/skills/$s/SKILL.md" "$tmp/sync-out" || unlisted="$unlisted $s"
+done
+if [ -z "$unlisted" ]; then pass "sync-check: copies every kit skill"; else fail "sync-check: skills a release wouldn't copy:$unlisted"; fi
 sync_case "without --version, refuses to write from a checkout that isn't a kit tag" 2 \
   'grep -q "isn.t a kit-vX.Y.Z tag" "$tmp/sync-out" && [ ! -e "$tmp/ios/.claude/kit.json" ] && [ ! -e "$tmp/ios/scripts/check.sh" ]'
 sync_case "--version takes X.Y.Z only" 2 '[ ! -e "$tmp/ios/.claude/kit.json" ]' --version 1.2
@@ -1899,6 +1906,13 @@ if CLAUDE_INSTALL_HOME="$tmp/no-home" FORGE_REPOS_DIR="$rel" CLAUDE_MANAGED_DIR=
   fail "install --managed --undo: ran with no backup"
 else
   pass "install --managed --undo: refuses with no backup from --managed"
+fi
+
+# The docs-lookup skill's script, offline on saved responses (h3ckman/forge#230, D-68).
+if out=$(python3 -B "$here/skills/docs-lookup/test_lookup.py" 2>&1); then
+  pass "docs-lookup: lookup.py's offline tests"
+else
+  fail "docs-lookup: lookup.py's offline tests: $out"
 fi
 
 if [ "$failed" -ne 0 ]; then

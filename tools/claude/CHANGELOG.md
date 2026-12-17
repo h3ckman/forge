@@ -6,6 +6,7 @@ What each kit release changes: forge's `tools/claude/` (rules, agents, hooks, ki
 
 ## Unreleased
 - **Briefs live in forge's main checkout,** in `~/Development/forge/docs/briefs/<family>/`, ignored by git (minor): `start-child` saves each brief there. Briefs already in `~/.claude/briefs/` stay where they are.
+- **New skill, `docs-lookup`, and a rule for it** (minor; D-68): when a session is unsure of a library's API, it runs `python3 .claude/skills/docs-lookup/lookup.py apple|find|docs …` from the repo root for Apple's `.md` page or Context7's answer, capped at 2,000 tokens, instead of guessing. The new "Library docs" rule in `sandbox-and-commands.md` says when, and what a query may hold. Nothing to do: it needs no MCP server, and a key in the Keychain (`context7-api-key`) is optional.
 
 ## 1.0.0
 The first release, `kit-v1.0.0`: every repo pins the kit instead of running forge live.
