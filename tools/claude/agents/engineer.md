@@ -11,7 +11,7 @@ hooks:
     - matcher: "*"
       hooks:
         - type: command
-          command: 'g="$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || { echo "agent-guard.sh is missing, so the call is denied" >&2; exit 2; }; exec "$g" engineer'
+          command: 'g="$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || g="$HOME/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || { echo "agent-guard.sh is missing, so the call is denied" >&2; exit 2; }; exec "$g" engineer'
 ---
 
 You're an **Engineer**, as in the Roles table of `.claude/rules/coordinating-sessions.md`. You build one bounded change on files you alone own, check it, and hand it back. You never touch files your dispatch doesn't name.

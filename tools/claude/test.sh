@@ -962,6 +962,10 @@ sync_case "--hooks --check lists the hooks block as missing" 1 'grep -q "^missin
 sync_case "--hooks writes the block and keeps the other keys" 0 'jq -e --slurpfile b "$here/settings-hooks.json" ".hooks == \$b[0].hooks and .permissions.deny == [\"mcp__x\"]" "$tmp/ios/.claude/settings.json" >/dev/null' --hooks
 jq '.hooks.Stop = []' "$tmp/ios/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$tmp/ios/.claude/settings.json"
 sync_case "--check sees a hooks block that differs" 1 'grep -q "^differs  forge-ios  .claude/settings.json hooks" "$tmp/sync-out"' --check
+cp "$tmp/ios/.claude/settings.json" "$tmp/ios-settings.json"
+echo '{' > "$tmp/ios/.claude/settings.json"
+sync_case "--check names a settings.json that doesn't parse" 1 'grep -q "^invalid  forge-ios  .claude/settings.json" "$tmp/sync-out"' --check
+cp "$tmp/ios-settings.json" "$tmp/ios/.claude/settings.json"
 sync_case "brings a hooks block back in step without --hooks" 0 'grep -q "^copied   forge-ios  .claude/settings.json hooks" "$tmp/sync-out" && jq -e --slurpfile b "$here/settings-hooks.json" ".hooks == \$b[0].hooks" "$tmp/ios/.claude/settings.json" >/dev/null'
 
 echo "== install.sh --switch-over"
@@ -976,7 +980,7 @@ for r in forge forge-ios OrcaCore; do
   git -C "$so/$r" remote add origin "https://github.com/h3ckman/$r.git"
 done
 so_home="$tmp/so-home"
-mkdir -p "$so_home/rules"
+mkdir -p "$so_home/rules" "$so_home/skills/drafts"
 echo '# mine' > "$so_home/rules/mine.md"
 echo '{"model": "x", "hooks": {"Notification": [{"hooks": [{"type": "command", "command": "n"}]}]}}' > "$so_home/settings.json"
 so_install() { CLAUDE_INSTALL_HOME="$so_home" FORGE_REPOS_DIR="$so" "$so/forge/tools/claude/install.sh" "$@"; }
@@ -1002,11 +1006,11 @@ fi
 if so_install --switch-over < /dev/null >/dev/null 2>&1; then fail "install --switch-over: ran without a terminal or --yes"; else pass "install --switch-over: asks first"; fi
 out=$(so_install --switch-over --yes 2>&1)
 backup=$(sed -n 's/^install --switch-over: done; what it removed is in //p' <<<"$out")
-if [ ! -e "$so_home/hooks" ] && [ ! -e "$so_home/agents" ] && [ ! -e "$so_home/skills" ] \
+if [ ! -e "$so_home/hooks" ] && [ ! -e "$so_home/agents" ] && [ ! -e "$so_home/skills/start-child" ] && [ -d "$so_home/skills/drafts" ] \
    && [ -f "$so_home/rules/mine.md" ] && [ ! -e "$so_home/rules/coordinating-sessions.md" ] \
    && jq -e '.model == "x" and (.hooks | keys) == ["Notification"] and (.permissions.deny | index("Bash(bash /*)"))' "$so_home/settings.json" >/dev/null \
    && [ -n "$backup" ] && [ -f "$backup/hooks/guard-bash.sh" ] && [ -f "$backup/settings.json" ]; then
-  pass "install --switch-over: removes the kit's copies and hooks, keeps your own and the permissions, backs up first"
+  pass "install --switch-over: removes the kit's copies, hooks and their emptied folders, keeps your own (an empty folder too) and the permissions, backs up first"
 else
   fail "install --switch-over: $out $(cd "$so_home" && find . -type f | tr '\n' ' ')"
 fi

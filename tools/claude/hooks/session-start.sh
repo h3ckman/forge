@@ -95,7 +95,9 @@ if [ "$has_kit" = 1 ] && git -C "$forge" rev-parse -q --verify origin/main:tools
       while IFS= read -r got; do
         [ "$got" = "${shas[$i]}" ] || drift+=("${rels[$i]}")
         i=$((i + 1))
-      done < <(for rel in "${rels[@]}"; do printf '%s\n' "$main/.claude/$rel"; done | git hash-object --no-filters --stdin-paths)
+      done < <(for rel in "${rels[@]}"; do printf '%s\n' "$main/.claude/$rel"; done | git hash-object --no-filters --stdin-paths 2>/dev/null)
+      # hash-object stops at a file it can't read: what it didn't hash counts as differing.
+      while [ "$i" -lt ${#rels[@]} ]; do drift+=("${rels[$i]}"); i=$((i + 1)); done
     fi
   fi
   settings="$main/.claude/settings.json"

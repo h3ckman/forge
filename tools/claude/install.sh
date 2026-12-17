@@ -93,10 +93,6 @@ retired='{
 repo_hooks() {
   jq -e --slurpfile b "$hooks_block" '.hooks == $b[0].hooks' "$1/.claude/settings.json" >/dev/null 2>&1
 }
-# After the switch-over, this checkout registers the hooks and ~/.claude holds none of the kit.
-switched=0
-repo_hooks "$forge" && switched=1
-
 # The fragment's hook commands, which the switch-over takes out of settings.json.
 kit_commands=$(jq -c '[.hooks[][].hooks[].command]' "$fragment")
 
@@ -135,6 +131,17 @@ forge_repo_dirs() {
     case " $forge_repos " in *" $name "*) printf '%s %s\n' "$name" "$dir" ;; esac
   done
 }
+
+# After the switch-over, forge registers the hooks and ~/.claude holds none of the kit: this
+# checkout's settings say so, or forge's main checkout's, when this is an older worktree.
+switched=0
+if repo_hooks "$forge"; then
+  switched=1
+else
+  while read -r name dir; do
+    [ "$name" = forge ] && repo_hooks "$dir" && switched=1
+  done < <(forge_repo_dirs)
+fi
 
 if [ "$check" = 1 ]; then
   drift=0
@@ -293,10 +300,11 @@ if [ "$switch" = 1 ]; then
       exit 1
     }
   fi
+  # The files, then the folders they leave empty, deepest first; other folders stay.
   for rel in ${remove[@]+"${remove[@]}"}; do rm -f "$dest/$rel"; done
-  for d in hooks rules agents skills; do
-    [ -d "$dest/$d" ] && find "$dest/$d" -depth -type d -empty -delete 2>/dev/null
-  done
+  while IFS= read -r d; do
+    while [ "$d" != . ] && rmdir "$dest/$d" 2>/dev/null; do d=$(dirname "$d"); done
+  done < <(for rel in ${remove[@]+"${remove[@]}"}; do dirname "$rel"; done | sort -ru)
   echo "install --switch-over: done; what it removed is in $backup"
   echo "install --switch-over: to undo it, run: cp -Rp \"$backup/.\" \"$dest/\""
   echo "install --switch-over: in a new Claude Code session, /hooks lists each of the four hooks once, from project settings."

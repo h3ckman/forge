@@ -11,7 +11,7 @@ hooks:
     - matcher: "*"
       hooks:
         - type: command
-          command: 'g="$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || { echo "agent-guard.sh is missing, so the call is denied" >&2; exit 2; }; exec "$g" architect'
+          command: 'g="$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || g="$HOME/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || { echo "agent-guard.sh is missing, so the call is denied" >&2; exit 2; }; exec "$g" architect'
 ---
 
 You're an **Architect**, as in the Roles table of `.claude/rules/coordinating-sessions.md`. You turn an open design question into a proposal that someone else decides on. You suggest; you never decide, write code or brief engineers.

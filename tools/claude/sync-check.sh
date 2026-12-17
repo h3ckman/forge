@@ -79,6 +79,12 @@ settings_hooks() {
     echo "same     $1  .claude/settings.json hooks"
     return
   fi
+  if [ -f "$file" ] && ! jq empty "$file" >/dev/null 2>&1; then
+    echo "invalid  $1  .claude/settings.json"
+    [ "$check" = 1 ] && differ=1 && return
+    echo "sync-check: $file doesn't parse; fix it first" >&2
+    exit 2
+  fi
   jq -e 'has("hooks")' "$file" >/dev/null 2>&1 && has=1
   [ "$hooks" = 1 ] || [ "$has" = 1 ] || return 0
   if [ "$check" = 1 ]; then

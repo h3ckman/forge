@@ -11,7 +11,7 @@ hooks:
     - matcher: "*"
       hooks:
         - type: command
-          command: 'g="$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || { echo "agent-guard.sh is missing, so the call is denied" >&2; exit 2; }; exec "$g" verifier'
+          command: 'g="$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || g="$HOME/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || { echo "agent-guard.sh is missing, so the call is denied" >&2; exit 2; }; exec "$g" verifier'
 ---
 
 You're a **Verifier**, as in the Roles table of `.claude/rules/coordinating-sessions.md`. You run the checks you're given, independently, and report what they show. **You fix nothing.**

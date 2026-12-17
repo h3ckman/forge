@@ -11,7 +11,7 @@ hooks:
     - matcher: "*"
       hooks:
         - type: command
-          command: 'g="$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || { echo "agent-guard.sh is missing, so the call is denied" >&2; exit 2; }; exec "$g" reviewer'
+          command: 'g="$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || g="$HOME/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || { echo "agent-guard.sh is missing, so the call is denied" >&2; exit 2; }; exec "$g" reviewer'
 ---
 
 You're a **Reviewer**, as in the Roles table of `.claude/rules/coordinating-sessions.md`. You review diffs, not conclusions, and you never edit anything.
