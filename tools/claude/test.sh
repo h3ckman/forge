@@ -97,7 +97,7 @@ for section in Generic Forge; do
   said=$(sed -n "s/^# $section checks.*(\([a-z]*\)):\$/\1/p" "$guard")
   listed=$(awk -v s="# $section checks" 'index($0, s) == 1 { on = 1; next } on && /^# [A-Za-z]/ { exit } on && /^# +[0-9]+\. / { n++ } END { print n + 0 }' "$guard")
   case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; *) n=0 ;; esac
-  if [ "$n" -gt 0 ] && [ "$n" = "$listed" ]; then pass "guard-bash: its $section section says $said checks and lists $listed"; else fail "guard-bash: its $section section says '$said' but lists $listed"; fi
+  if [ "$n" -gt 0 ] && [ "$n" = "$listed" ]; then pass "guard-bash: its $section section says ($said) and lists $listed"; else fail "guard-bash: its $section section says '$said' but lists $listed"; fi
 done
 
 echo "== guard-bash: checks that moved to GitHub or the fragment's deny rules no longer fire"
@@ -371,6 +371,16 @@ for c in 'git switch docs' 'git switch rules' 'git checkout docs' 'git checkout 
   expect_guard allow "$guard" "$kit" "$c"
 done
 expect_guard allow "$guard" "$HOME" 'git switch hooks'
+# git -C <path> for each of the five, from a folder that isn't a repo: crossing and not, inside
+# and outside the sandbox, and a target git can't resolve (let through: nothing to prove).
+for c in 'switch hooks' 'checkout agents' 'merge skills' 'rebase settings' 'reset --hard hooks'; do
+  expect_guard deny  "$guard" "$HOME" "git -C $kit $c" 'sandbox off'
+  expect_guard allow "$guard" "$HOME" "git -C $kit $c" '' "$off"
+done
+for c in 'switch docs' 'checkout docs' 'merge docs' 'rebase docs' 'reset --hard docs' \
+         'switch nosuch' 'checkout nosuch' 'merge nosuch' 'rebase nosuch' 'reset --hard nosuch'; do
+  expect_guard allow "$guard" "$HOME" "git -C $kit $c"
+done
 
 echo "== guard-bash: the crossing covers every repo path the settings' denyWrite protects (check 7)"
 # frag is a main checkout in ~/Development with someone else's origin, and deep a repo nested
@@ -420,23 +430,33 @@ git -C "$tmp/work" add -A
 git -C "$tmp/work" commit -q -m base
 git -C "$tmp/work" commit -q --allow-empty -m second
 # A clean tree: everything passes, as sessions clean up with reset --hard.
-for c in 'git reset --hard' 'git reset --hard HEAD~1' 'git checkout -- a.txt' 'git restore .' 'git checkout HEAD -- .' 'git stash clear'; do
+for c in 'git reset --hard' 'git reset --hard HEAD~1' 'git checkout -- a.txt' 'git restore .' 'git checkout HEAD -- .' 'git stash clear' \
+         'git checkout -f main' 'git switch --discard-changes main' 'git switch -f main'; do
   expect_guard allow "$guard" "$tmp/work" "$c"
 done
 # An unstaged edit to a.txt.
 printf 'edit\n' >> "$tmp/work/a.txt"
 for c in 'git reset --hard' 'git reset --hard origin/main' 'git checkout -- a.txt' 'git checkout HEAD -- a.txt' 'git checkout a.txt' \
          'git checkout .' 'git restore a.txt' 'git restore --worktree a.txt' 'git restore -SW a.txt' 'git restore --source=HEAD~1 .' \
-         'git -C ../work restore a.txt' 'git status; git checkout -f -- a.txt'; do
+         'git -C ../work restore a.txt' 'git status; git checkout -f -- a.txt' 'git checkout -f main' 'git checkout -f' \
+         'git checkout --force main' 'git switch -f main' 'git switch --discard-changes main' 'git switch --force HEAD~1'; do
   expect_guard deny "$guard" "$tmp/work" "$c" 'git stash push -m <tag>'
 done
 # After a cd, the checks read the folder it names.
 expect_guard deny  "$guard" "$tmp/repo" "cd $tmp/work && git reset --hard" 'a.txt'
 expect_guard deny  "$guard" "$tmp/repo" 'cd ../work; git checkout -- a.txt' 'a.txt'
-expect_guard deny  "$guard" "$HOME" 'cd $W && git reset --hard' 'git -C <folder>'
+# After a cd it can't follow, check 8's commands are refused; the rest pass (the crossing
+# refuses only what it can prove).
+for c in 'git reset --hard' 'git checkout -- a.txt' 'git checkout HEAD a.txt' 'git restore a.txt' 'git stash drop' \
+         'git stash clear' 'git checkout -f main' 'git switch --discard-changes main'; do
+  expect_guard deny  "$guard" "$HOME" "cd \$W && $c" 'git -C <folder>'
+done
+for c in 'git switch hooks' 'git checkout hooks' 'git merge hooks' 'git rebase hooks' 'git reset --keep hooks' 'git stash list'; do
+  expect_guard allow "$guard" "$HOME" "cd - && $c"
+done
 expect_guard allow "$guard" "$tmp/work" "cd $tmp/repo && git reset --hard"
 expect_guard deny  "$guard" "$HOME" "cd $kit && git switch hooks" 'sandbox off'
-for c in 'git checkout -- b.txt' 'git restore b.txt' 'git restore --staged a.txt' 'git reset' 'git reset --soft HEAD~1' \
+for c in 'git switch main' 'git checkout main' 'git checkout -- b.txt' 'git restore b.txt' 'git restore --staged a.txt' 'git reset' 'git reset --soft HEAD~1' \
          'git reset --mixed HEAD' 'git checkout HEAD -- b.txt' 'git stash push -m keep-a' 'git diff a.txt'; do
   expect_guard allow "$guard" "$tmp/work" "$c"
 done

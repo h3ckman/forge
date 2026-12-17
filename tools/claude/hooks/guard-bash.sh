@@ -18,13 +18,12 @@
 #      target changes a file the sandbox won't write: Claude Code's .claude/agents, hooks,
 #      skills and settings*.json, and the settings' denyWrite paths (crossing_re below). Git
 #      would stop halfway; with the sandbox off it runs.
-#   8. Uncommitted work: git reset --hard, checkout [<ref>] -- <path>, restore, or stash
-#      drop/clear when they'd discard changes no commit holds.
-# Forge checks, for h3ckman repos (two):
+#   8. Uncommitted work: git reset --hard, checkout [<ref>] -- <path>, checkout -f,
+#      switch -f/--discard-changes, restore, or stash drop/clear when they'd discard changes
+#      no commit holds.
+# Forge checks, for h3ckman repos (one):
 #   9. gh pr merge --admin, which skips CI, on a PR that changes more than docs. Keyed on the
 #      PR's repo: --repo/-R, GH_REPO or a PR URL, else the folder's origin.
-#  10. Check 7 for scripts/docs-check/, the kit's pinned docs check, where the folder's origin
-#      is an h3ckman repo.
 # Each check reads the line's simple commands by their leading words: the line is split at
 # ; & | ( ) ` and newlines outside quotes, heredoc bodies are skipped and quotes dropped, so
 # text inside a quoted argument or a heredoc never starts a command (h3ckman/forge#206). The
@@ -268,7 +267,7 @@ check_push() {
   done
 }
 
-# Checks 7, 8 and 10 read the command's target. split_args sorts the words after the
+# Checks 7 and 8 read the command's target. split_args sorts the words after the
 # subcommand into options (an option's value joined to it with =), words before -- and words
 # after it; $1 is a regex of the options that take the next word as their value.
 opts=() pos=() after=() dashdash=0
@@ -303,21 +302,21 @@ head_or_empty() { gitq rev-parse -q --verify 'HEAD^{commit}' || echo "$EMPTY_TRE
 # The files the sandbox won't let git write in this repo, keyed as the sandbox applies them:
 # - every repo: Claude Code's own protected paths, .claude/agents, hooks, skills, settings*.json;
 # - a repo anywhere under ~/Development: the fragment's ~/Development/**/ denyWrite entries,
-#   .githooks/, scripts/check.sh and scripts/check.repo.sh, at any depth;
+#   .githooks/, scripts/check.sh, scripts/check.repo.sh and scripts/docs-check/ (the kit's
+#   pinned docs check, D-66), at any depth;
 # - a main checkout, ~/Development/<repo>: its ~/Development/*/ entries, .mcp.json,
 #   tools/github/ and tools/claude/hooks/ (.claude/hooks and settings are already above);
-# - check 10, an h3ckman origin: scripts/docs-check/, the kit's pinned docs check (D-66).
 # The source is forge's tools/claude/settings-fragment.json, sandbox.filesystem.denyWrite; a
-# test.sh case fails when it gains a repo path this list misses. .git/config is in no diff.
+# test.sh case fails when it gains a repo path this list misses. .git/config isn't tracked, so
+# no target's diff can change it; --no-track keeps a switch from writing it.
 crossing_re() {
   local top re='^\.claude/(agents|hooks|skills)/|^\.claude/settings[^/]*\.json$'
   top=$(gitq rev-parse --show-toplevel)
   case "$top/" in
     "$HOME/Development/"*)
-      re="$re|(^|/)\.githooks/|(^|/)scripts/check(\.repo)?\.sh$"
+      re="$re|(^|/)\.githooks/|(^|/)scripts/check(\.repo)?\.sh$|(^|/)scripts/docs-check/"
       [ "${top%/*}" = "$HOME/Development" ] && re="$re|^\.mcp\.json$|^tools/github/|^tools/claude/hooks/" ;;
   esac
-  h3ckman_origin && re="$re|^scripts/docs-check/"
   echo "$re"
 }
 # add_crossing <commit>... [-- <path>...] adds the protected files that differ between two
@@ -325,6 +324,8 @@ crossing_re() {
 crossing=
 add_crossing() {
   local names re refs=()
+  # After a cd it can't follow, it can't prove a crossing, so it adds nothing.
+  [ "$lost_dir" = 1 ] && [ "$named_dir" = 0 ] && return 0
   while [ "$#" -gt 0 ] && [ "$1" != -- ]; do refs+=("$1"); shift; done
   [ "$#" -gt 0 ] && shift
   [ "$#" -gt 0 ] || set -- ':(top).claude' ':(top,glob)**/scripts/**' ':(top,glob)**/.githooks/**' ':(top).mcp.json' ':(top)tools'
@@ -334,6 +335,11 @@ add_crossing() {
 }
 
 # Tracked files with changes no commit holds: --unstaged for changes the index doesn't hold either.
+# Check 8 calls lost_here first: after a cd it can't follow, it refuses rather than guess.
+lost_here() {
+  [ "$lost_dir" = 1 ] && [ "$named_dir" = 0 ] || return 0
+  deny "After a cd to a folder the guard can't read (a variable, cd -), name the repo instead: git -C <folder> $sub ... (guard-bash check 8 reads that repo's uncommitted changes)."
+}
 dirty() {
   if [ "${1:-}" = --unstaged ]; then shift; gitq diff --no-ext-diff --name-only -- "$@"
   else gitq status --porcelain --untracked-files=no -- "$@" | cut -c4-; fi
@@ -356,17 +362,16 @@ stash_applied() {
   done <<<"$files"
 }
 
-# 7, 8 and 10: what a switch, checkout, merge, rebase, reset, restore or stash would overwrite.
+# 7 and 8: what a switch, checkout, merge, rebase, reset, restore or stash would overwrite.
 check_tree() {
   local t c paths lost entries e n head base refs
-  if [ "$lost_dir" = 1 ] && [ "$named_dir" = 0 ] && { [ "$sub" != stash ] || [[ "${args[0]:-}" =~ ^(drop|clear)$ ]]; }; then
-    deny "After a cd to a folder the guard can't read (a variable, cd -), name the repo instead: git -C <folder> $sub ... (guard-bash checks 7 and 8 read that repo's state)."
-  fi
   crossing=
   lost=
   case "$sub" in
     switch)
       split_args '-c|-C|--create|--force-create|--orphan'
+      # --discard-changes (-f) throws away uncommitted changes.
+      if has_opt '-f|--force|--discard-changes'; then lost_here; lost=$(dirty); fi
       if has_opt '--orphan'; then add_crossing "$(head_or_empty)" "$EMPTY_TREE"
       elif [ "${#pos[@]}" -gt 0 ]; then t=$(commit_of "${pos[0]}") && [ -n "$t" ] && add_crossing "$(head_or_empty)" "$t"
       fi ;;
@@ -380,12 +385,17 @@ check_tree() {
       elif [ "${#pos[@]}" -gt 0 ] && [ -n "$(commit_of "${pos[0]}")" ]; then
         t=${pos[0]}
         paths=("${pos[@]:1}")
+      elif [ "$lost_dir" = 1 ] && [ "$named_dir" = 0 ] && [ "${#pos[@]}" -eq 1 ]; then
+        # After a cd it can't follow, one word is read as a branch: it can't tell, and a
+        # branch switch keeps uncommitted changes.
+        t=${pos[0]}
       else
         paths=(${pos[@]+"${pos[@]}"})
       fi
       has_opt '--pathspec-from-file' && paths=(.)
       if [ "${#paths[@]}" -gt 0 ]; then
         # Paths from the index (no ref) lose unstaged changes; from a ref, any.
+        lost_here
         if [ -n "$t" ]; then
           lost=$(dirty "${paths[@]}")
           c=$(commit_of "$t") && [ -n "$c" ] && add_crossing "$c" -- "${paths[@]}"
@@ -393,8 +403,12 @@ check_tree() {
           lost=$(dirty --unstaged "${paths[@]}")
           add_crossing -- "${paths[@]}"
         fi
-      elif has_opt '--orphan'; then add_crossing "$(head_or_empty)" "$EMPTY_TREE"
-      elif [ -n "$t" ]; then c=$(commit_of "$t") && [ -n "$c" ] && add_crossing "$(head_or_empty)" "$c"
+      else
+        # -f throws away uncommitted changes, with or without a branch.
+        if has_opt '-f|--force'; then lost_here; lost=$(dirty); fi
+        if has_opt '--orphan'; then add_crossing "$(head_or_empty)" "$EMPTY_TREE"
+        elif [ -n "$t" ]; then c=$(commit_of "$t") && [ -n "$c" ] && add_crossing "$(head_or_empty)" "$c"
+        fi
       fi ;;
     restore)
       split_args '-s|--source|--conflict|--pathspec-from-file'
@@ -403,6 +417,7 @@ check_tree() {
       # --staged alone writes only the index. From the index, only unstaged changes are lost.
       if has_opt '--staged|-[A-Za-z]*S[A-Za-z]*' && ! has_opt '--worktree|-[A-Za-z]*W[A-Za-z]*'; then return 0; fi
       [ "${#paths[@]}" -gt 0 ] || return 0
+      lost_here
       if has_opt '-s|--source|--staged|-[A-Za-z]*S[A-Za-z]*'; then lost=$(dirty "${paths[@]}"); else lost=$(dirty --unstaged "${paths[@]}"); fi ;;
     merge)
       split_args '-m|-F|--file|-s|--strategy|-X|--strategy-option|--into-name'
@@ -426,11 +441,12 @@ check_tree() {
     reset)
       split_args '--pathspec-from-file'
       has_opt '--hard|--merge|--keep' || return 0
-      has_opt '--hard' && lost=$(dirty)
+      if has_opt '--hard'; then lost_here; lost=$(dirty); fi
       t=HEAD
       [ "${#pos[@]}" -gt 0 ] && t=${pos[0]}
       c=$(commit_of "$t") && [ -n "$c" ] && add_crossing "$c" ;;
     stash)
+      case "${args[0]:-}" in drop|clear) lost_here ;; esac
       case "${args[0]:-}" in
         drop)
           e='stash@{0}'
@@ -453,7 +469,7 @@ check_tree() {
   [ -z "$lost" ] || deny "This git $sub would discard uncommitted changes in ${lost% }, which no commit holds, so it's refused (guard-bash check 8). $keep_work"
   [ "$sandbox_off" = true ] && return 0
   crossing=$(grep -v '^$' <<<"$crossing" | sort -u | head -5 | tr '\n' ' ')
-  [ -z "$crossing" ] || deny "This git $sub changes files Claude Code protects inside the sandbox (${crossing% }), so git would stop halfway and leave them at the old content (guard-bash checks 7 and 10). Re-run the same command with the sandbox off (dangerouslyDisableSandbox: true), or ask Alex."
+  [ -z "$crossing" ] || deny "This git $sub changes files Claude Code protects inside the sandbox (${crossing% }), so git would stop halfway and leave them at the old content (guard-bash check 7). Re-run the same command with the sandbox off (dangerouslyDisableSandbox: true), or ask Alex."
 }
 
 # ---- Forge checks ----
@@ -495,7 +511,6 @@ check_admin() {
   code=$(grep -vE '\.md$|(^|/)docs/' <<<"$files" | head -3 | tr '\n' ' ')
   [ -z "$code" ] || deny "--admin skips CI, so it's only for docs-only PRs (.md files and anything under docs/). This PR also changes ${code% }. Use: gh pr merge <N> --auto --squash --match-head-commit <the SHA you reviewed>."
 }
-# 10 is check 7's Forge path, scripts/docs-check/, added by crossing_re where h3ckman_origin holds.
 
 scan "$cmd"
 exit 0
