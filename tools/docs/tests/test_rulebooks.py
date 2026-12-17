@@ -92,6 +92,25 @@ class RuleTests(RepoCase):
         found = self.rule_findings(text)
         self.assertEqual([(n, m[:17]) for n, m in found], [(1, "rule 1 is missing"), (1, "rule 3 is missing")])
 
+    def test_a_split_rulebook_is_numbered_as_one(self) -> None:
+        self.repo({"docs/conventions/ui.md": "# UI\n\n## A\n\n### 1. One\n\n**Check:** it.\n",
+                   "docs/conventions/ui-more.md": "# More UI\n\n## B\n\n### 3. Three\n\n**Check:** it.\n\n"
+                                                  "### 1. Again\n\n**Check:** it.\n",
+                   "docs/conventions/uikit.md": "# UIKit\n\n## C\n\n### 2. Two\n\n**Check:** it.\n"})
+        found = sorted((p, n, m[:28]) for _, p, n, m in self.findings(kinds={"rule"}))
+        self.assertEqual(found, [("docs/conventions/ui-more.md", 9, "rule 1 is numbered again (fi"),
+                                 ("docs/conventions/ui.md", 1, "rule 2 is missing: a retired"),
+                                 ("docs/conventions/uikit.md", 1, "rule 1 is missing: a retired")])
+        again = [m for _, p, _, m in self.findings(kinds={"rule"}) if p.endswith("ui-more.md")]
+        self.assertIn("docs/conventions/ui.md, line 5", again[0])
+
+    def test_a_part_without_its_rulebook_stands_alone(self) -> None:
+        found = self.rule_findings("# UI\n\n## A\n\n### 1. One\n\n**Check:** it.\n")
+        self.repo({"docs/conventions/code-style.md": "# Code\n\n## A\n\n### 2. Two\n\n**Check:** it.\n"})
+        self.assertEqual(found, [])
+        self.assertEqual([(p, m[:17]) for _, p, _, m in self.findings(kinds={"rule"})],
+                         [("docs/conventions/code-style.md", "rule 1 is missing")])
+
     def test_a_rule_ends_at_a_topic(self) -> None:
         found = self.rule_findings("# UI\n\n## A\n\n### 1. One\n\n**Check:** it.\n\n## B\n\nTopic text.\n")
         self.assertEqual(found, [])
