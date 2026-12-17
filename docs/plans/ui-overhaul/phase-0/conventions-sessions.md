@@ -54,7 +54,7 @@ So, for every piece you touch:
 
 ## Finishing
 1. Review your own diff with the `code-review` skill at low, and fix what it finds.
-2. `./scripts/check.sh` passes. In the sandbox it skips the xcode build and says why (the Metal Toolchain can't run there); your plain builds are that check.
+2. `./scripts/check.sh` passes. Forge-ios's check builds in the sandbox too; inside the sandbox it skips its xcode step when a one-line Metal compile fails (the toolchain's install or its asset lookup), naming the fix (Alex: `xcodebuild -downloadComponent MetalToolchain`); outside the sandbox it always builds.
 3. Push once: `git push origin HEAD:refs/heads/<your branch>`, and check the PR's head SHA matches `git rev-parse HEAD`.
 4. Open the PR against `feat/phase-0c`, ready (not a draft), short:
    - the release note;

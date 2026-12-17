@@ -1,6 +1,6 @@
 # D-64 · Each check lives in the layer that fits it, with forge as the source
 
-**Status:** Decided (Alex, 2026-12-15; [h3ckman/forge#128](https://github.com/h3ckman/forge/issues/128), plan [`plans/done/claude-config.md`](../plans/done/claude-config.md)) · **Updated:** 2026-12-16
+**Status:** Decided (Alex, 2026-12-15; [h3ckman/forge#128](https://github.com/h3ckman/forge/issues/128), plan [`plans/done/claude-config.md`](../plans/done/claude-config.md)) · **Updated:** 2026-12-17: "forge is the source" now means forge releases it, as `kit-vX.Y.Z` pinned in every repo ([D-66](D-66-kit-releases-pinned-in-every-repo.md)), and `guard-bash` is registered once, for the user, not by the repos ([D-65](D-65-one-command-guard-for-every-folder.md))
 
 **Why:**
 - On 2026-12-15 Alex installed three Claude Code hooks and new settings straight into `~/.claude`, with no history, review or tests. The rules files still described as advice what the hooks now enforced.

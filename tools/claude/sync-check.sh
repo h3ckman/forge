@@ -1,82 +1,193 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# Copies forge's shared Claude Code files into each Forge repo cloned beside forge, or with --check,
-# lists the copies that differ from the source (h3ckman/forge#128, h3ckman/forge#179):
-#   tools/claude/check.sh                    -> scripts/check.sh (forge too)
+# Writes a kit release into Forge repos, or with --check, lists the copies that differ from it
+# (D-66, h3ckman/forge#220). The kit is forge's tools/claude/ and tools/docs/:
+#   tools/claude/check.sh                    -> scripts/check.sh
+#   tools/docs/check.py, checks/*.py         -> scripts/docs-check/ (not forge, which runs tools/docs/)
 #   tools/claude/rules/*.md                  -> .claude/rules/
 #   tools/claude/skills/{start-child,child-handback,track-work}/ -> .claude/skills/
 #   tools/claude/agents/*.md                 -> .claude/agents/
-#   tools/claude/hooks/*.sh                  -> .claude/hooks/ (mode kept)
-#   tools/claude/settings-hooks.json's hooks -> .claude/settings.json's "hooks" (forge too, not
-#                                               OrcaCore), where it has one or with --hooks
-# forge itself gets only scripts/check.sh and the settings: its .claude/ links to tools/claude/.
-# A repo's other files in those folders, and the rest of its settings.json, are left alone and
-# not listed. A repo is found by its GitHub remote, whatever its folder is called.
+#   tools/claude/hooks/*.sh                  -> .claude/hooks/ (mode kept), except guard-bash.sh,
+#                                               which install.sh registers once, for the user (D-65)
+#   tools/claude/settings-hooks.json's hooks -> .claude/settings.json's "hooks" (not OrcaCore),
+#                                               where it has one or with --hooks
+#   the version, forge's commit and each copy's mode and git blob SHA -> .claude/kit.json
+# forge is treated like the other repos: its .claude/ gets copies, and a link there is replaced.
+# A file an earlier release wrote (its kit.json) that this one doesn't, and .claude/hooks/guard-bash.sh,
+# is removed. A repo's other files in those folders, and the rest of its settings.json, are left
+# alone and not listed. A repo is found by its GitHub remote, whatever its folder is called.
 #
-# Usage: tools/claude/sync-check.sh [--check] [--hooks] [--no-check-script] [--to <folder>]
-#   --check            change nothing; list each copy as same, differs or missing
+# Usage: tools/claude/sync-check.sh [--check] [--hooks] [--no-check-script] [--to <folder>]...
+#                                   [--version X.Y.Z | --release kit-vX.Y.Z]
+#        tools/claude/sync-check.sh --targets
+#   --check            change nothing; list each copy as same, differs or missing, and each file
+#                      to remove
 #   --hooks            also add the hooks block to a settings.json that has none (or create the
 #                      file): the switch-over's first step (docs/guides/claude-config.md)
-#   --no-check-script  only the .claude/ copies: scripts/check.sh is neither written nor listed,
+#   --no-check-script  only the .claude/ copies: neither scripts/check.sh nor scripts/docs-check/,
 #                      for a repo that doesn't use the repo check yet
-#   --to <folder>      only this checkout or worktree, such as a worktree a session is working in
-# Exit status: 0 when every copy matches (or was written), 1 when --check finds a difference,
-# 2 on a usage error.
+#   --to <folder>      only this checkout or worktree; repeat for more
+#   --version X.Y.Z    the version kit.json names, for files from this checkout (the release
+#                      workflow's dry run); without it, HEAD must be a kit-vX.Y.Z tag
+#   --release <tag>    write that release's files, read from forge's tag, whatever is checked out:
+#                      how forge-business and OrcaCore are synced by hand
+#   --targets          print the release workflow's targets as JSON, [{"repo", "branch"}]: each
+#                      public kit repo's main and every branch its "Shared branches" ruleset names
+#                      and that exists. Needs gh (SYNC_CHECK_GH for tests); a pattern there fails.
+# Exit status: 0 when every copy matches (or was written), 1 when --check finds a difference or
+# --targets can't list them, 2 on a usage error.
 #
 # Claude Code's sandbox keeps scripts/check.sh, .claude/skills and .claude/hooks read-only, so the
-# copies are written from a terminal, by Alex or with his approval. --check only reads. Commit
-# each copy in its own repo.
+# copies are written by the release workflow on GitHub, or from a terminal. --check only reads.
 
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+usage="usage: $0 [--check] [--hooks] [--no-check-script] [--to <folder>]... [--version X.Y.Z | --release kit-vX.Y.Z] | --targets"
 command -v jq >/dev/null 2>&1 || { echo "sync-check: jq is needed (brew install jq)" >&2; exit 2; }
 check=0
 hooks=0
 check_script=1
 targets=()
+version=""
+release=""
+commit=""
+list_targets=0
+args=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) check=1 ;;
     --no-check-script) check_script=0 ;;
-    --to) [ $# -ge 2 ] || { echo "usage: $0 [--check] [--hooks] [--no-check-script] [--to <folder>]" >&2; exit 2; }; targets+=("$2"); shift ;;
+    --to) [ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }; targets+=("$2"); shift ;;
     --hooks) hooks=1 ;;
-    -h|--help) sed -n '3,24s/^# \{0,1\}//p' "$0"; exit 0 ;;
-    *) echo "usage: $0 [--check] [--hooks] [--no-check-script] [--to <folder>]" >&2; exit 2 ;;
+    --version) [ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }; version=$2; shift ;;
+    --release) [ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }; release=$2; shift ;;
+    --commit) [ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }; commit=$2; shift ;;  # set by --release
+    --targets) list_targets=1 ;;
+    -h|--help) sed -n '3,40s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    *) echo "$usage" >&2; exit 2 ;;
   esac
   shift
 done
+if [ -n "$version" ] && ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "sync-check: --version takes X.Y.Z, such as 1.0.0" >&2; exit 2
+fi
+if [ -n "$release" ] && { [ -n "$version" ] || ! [[ $release =~ ^kit-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; }; then
+  echo "$usage" >&2; exit 2
+fi
 
 forge=$(cd "$(dirname "$0")/../.." && pwd)
 kit="$forge/tools/claude"
 repos="forge forge-ios forge-android SlicerKit ViewportKit OrcaCore forge-business"
+# The repos the release workflow writes; forge-business and OrcaCore are synced by hand.
+release_repos="forge forge-ios forge-android SlicerKit ViewportKit"
 skills="start-child child-handback track-work"
+
+if [ "$list_targets" = 1 ]; then
+  gh=${SYNC_CHECK_GH:-gh}
+  out="[]"
+  for repo in $release_repos; do
+    branches=$("$gh" api "repos/h3ckman/$repo/branches" --paginate --jq '.[].name') \
+      || { echo "sync-check: can't list h3ckman/$repo's branches" >&2; exit 1; }
+    id=$("$gh" api "repos/h3ckman/$repo/rulesets" --jq '.[] | select(.name == "Shared branches") | .id') \
+      || { echo "sync-check: can't read h3ckman/$repo's rulesets" >&2; exit 1; }
+    shared=""
+    if [ -n "$id" ]; then
+      shared=$("$gh" api "repos/h3ckman/$repo/rulesets/$id" --jq '.conditions.ref_name.include[]') \
+        || { echo "sync-check: can't read h3ckman/$repo's Shared branches ruleset" >&2; exit 1; }
+    fi
+    for ref in main $shared; do
+      branch=${ref#refs/heads/}
+      case "$branch" in
+        *'*'*|*'?'*|*'['*|'~'*) echo "sync-check: h3ckman/$repo's Shared branches names a pattern ($ref); name each branch" >&2; exit 1 ;;
+      esac
+      if ! grep -qxF -- "$branch" <<<"$branches"; then
+        echo "sync-check: h3ckman/$repo has no branch $branch; left out" >&2
+        continue
+      fi
+      out=$(jq -c --arg r "$repo" --arg b "$branch" '. + [{repo: $r, branch: $b}] | unique' <<<"$out")
+    done
+  done
+  printf '%s\n' "$out"
+  exit 0
+fi
 
 # The repos sit beside forge's main checkout, which this may be a worktree of.
 if [ ${#targets[@]} -eq 0 ]; then
-  main=$(cd "$(git -C "$forge" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
+  main=$(cd "$(git -C "$forge" rev-parse --path-format=absolute --git-common-dir)/.." && pwd) \
+    || { echo "sync-check: can't find forge's main checkout; name the folders with --to" >&2; exit 2; }
   targets=("$forge")
   for dir in "$main"/../*/; do targets+=("${dir%/}"); done
 fi
 
-# Pairs of "<source under tools/claude>|<copy under the repo>", one per line.
+# --release: run this script again from the tag's files, with the version and commit it names.
+if [ -n "$release" ]; then
+  sha=$(git -C "$forge" rev-parse -q --verify "refs/tags/$release^{commit}") \
+    || { echo "sync-check: no tag $release in $forge; run git -C $forge fetch --tags origin" >&2; exit 2; }
+  tree=$(mktemp -d "${TMPDIR:-/tmp}/kit-release.XXXXXX") || exit 2
+  trap 'rm -rf "$tree"' EXIT
+  git -C "$forge" archive "$sha" tools/claude tools/docs | tar -x -C "$tree" || { echo "sync-check: can't read $release" >&2; exit 2; }
+  rest=()
+  skip_next=0
+  for a in "${args[@]}"; do
+    if [ "$skip_next" = 1 ]; then skip_next=0; continue; fi
+    case "$a" in --release|--to) skip_next=1 ;; *) rest+=("$a") ;; esac
+  done
+  to_args=()
+  for t in "${targets[@]}"; do to_args+=(--to "$(cd "$t" 2>/dev/null && pwd || echo "$t")"); done
+  "$tree/tools/claude/sync-check.sh" ${rest[@]+"${rest[@]}"} "${to_args[@]}" --version "${release#kit-v}" --commit "$sha"
+  exit $?
+fi
+
+# The version and commit kit.json names.
+if [ -z "$version" ]; then
+  tag=$(git -C "$forge" describe --tags --exact-match --match 'kit-v*' HEAD 2>/dev/null)
+  version=${tag#kit-v}
+fi
+if [ -z "$version" ] && [ "$check" = 0 ]; then
+  echo "sync-check: forge's HEAD isn't a kit-vX.Y.Z tag; pass --release kit-vX.Y.Z (or --version X.Y.Z for a dry run)" >&2
+  exit 2
+fi
+if [ -z "$commit" ]; then
+  commit=$(git -C "$forge" rev-parse HEAD 2>/dev/null) || commit=unknown
+  if [ "$commit" != unknown ] && [ -n "$(git -C "$forge" status --porcelain -- tools/claude tools/docs 2>/dev/null)" ]; then
+    commit="$commit-dirty"
+  fi
+fi
+
+# Pairs of "<source under forge>|<copy under the repo>", one per line. kit_files <repo name>
 kit_files() {
-  [ "$check_script" = 1 ] && echo "check.sh|scripts/check.sh"
-  [ "$1" = forge ] && return
   (
-    cd "$kit" || exit
-    for f in rules/*.md agents/*.md hooks/*.sh; do [ -f "$f" ] && echo "$f|.claude/$f"; done
+    cd "$forge" || exit
+    if [ "$check_script" = 1 ]; then
+      echo "tools/claude/check.sh|scripts/check.sh"
+      if [ "$1" != forge ]; then
+        for f in tools/docs/check.py tools/docs/checks/*.py; do echo "$f|scripts/docs-check/${f#tools/docs/}"; done
+      fi
+    fi
+    for f in tools/claude/rules/*.md tools/claude/agents/*.md tools/claude/hooks/*.sh; do
+      [ -f "$f" ] && [ "$f" != tools/claude/hooks/guard-bash.sh ] && echo "$f|.claude/${f#tools/claude/}"
+    done
     for s in $skills; do
-      [ -d "skills/$s" ] && find "skills/$s" -type f ! -name .DS_Store | sort | sed 's|.*|&\|.claude/&|'
+      [ -d "tools/claude/skills/$s" ] && find "tools/claude/skills/$s" -type f ! -name .DS_Store | sort | sed 's|^tools/claude/\(.*\)|&\|.claude/\1|'
     done
   )
 }
 
+# Is the hooks block in .claude/settings.json, with no repo-level guard-bash entry left from
+# before D-65? It owns the hook events it defines; a repo's own events stay. has_block <settings>
+has_block() {
+  jq -e --slurpfile b "$kit/settings-hooks.json" '
+    .hooks as $h
+    | all($b[0].hooks | keys[]; $h[.] == $b[0].hooks[.])
+    and ([$h // {} | .[][]?.hooks[]?.command | strings | select(test("/\\.claude/hooks/guard-bash\\.sh"))] | length == 0)' \
+    "$1" >/dev/null 2>&1
+}
+
 # The hooks block in .claude/settings.json: kept in step where the settings already have a
-# "hooks" key, added with --hooks. It owns the hook events it defines; a repo's own events and
-# the rest of the file stay. settings_hooks <name> <folder>
+# "hooks" key, added with --hooks. settings_hooks <name> <folder>
 settings_hooks() {
   local file="$2/.claude/settings.json" block="$kit/settings-hooks.json" has=0 current='{}'
-  if jq -e --slurpfile b "$block" '.hooks as $h | all($b[0].hooks | keys[]; $h[.] == $b[0].hooks[.])' "$file" >/dev/null 2>&1; then
+  if has_block "$file"; then
     echo "same     $1  .claude/settings.json hooks"
     return
   fi
@@ -93,10 +204,35 @@ settings_hooks() {
     differ=1
   else
     [ -f "$file" ] && current=$(cat "$file")
-    { mkdir -p "$2/.claude" && jq --slurpfile b "$block" '.hooks = ((.hooks // {}) + $b[0].hooks)' <<<"$current" > "$file.new" && mv "$file.new" "$file"; } \
+    # A guard-bash entry from before D-65 goes, with the groups and events it leaves empty.
+    { mkdir -p "$2/.claude" && jq --slurpfile b "$block" '
+        .hooks = ((.hooks // {}) + $b[0].hooks)
+        | .hooks |= (with_entries(.value |= (map(.hooks |= map(select((.command // "") | test("/\\.claude/hooks/guard-bash\\.sh") | not)))
+                                             | map(select(.hooks | length > 0))))
+                     | with_entries(select(.value | length > 0)))' <<<"$current" > "$file.new" && mv "$file.new" "$file"; } \
       || { rm -f "$file.new"; echo "sync-check: can't write $file" >&2; exit 2; }
     echo "copied   $1  .claude/settings.json hooks"
   fi
+}
+
+# Replace a link at the copy's path, or at a folder on the way to it, with the real thing.
+unlink_path() {  # unlink_path <repo folder> <path under it>
+  local p=$1 part
+  local IFS=/
+  for part in $2; do
+    p="$p/$part"
+    if [ -L "$p" ]; then rm -f "$p" || return 1; fi
+  done
+}
+# Does the copy's path, or a folder on the way to it, go through a link? linked <repo folder> <path>
+linked() {
+  local p=$1 part
+  local IFS=/
+  for part in $2; do
+    p="$p/$part"
+    [ -L "$p" ] && return 0
+  done
+  return 1
 }
 
 differ=0
@@ -112,22 +248,70 @@ for dir in "${targets[@]}"; do
   # One copy per repo: this forge checkout, not also its main checkout.
   case "$seen" in *" $name "*) continue ;; esac
   seen="$seen$name "
+  files='{}'
   while IFS='|' read -r src rel; do
-    from="$kit/$src" to="$dir/$rel"
+    from="$forge/$src" to="$dir/$rel"
+    mode=100644
+    [ -x "$from" ] && mode=100755
+    files=$(jq -c --arg p "$rel" --arg m "$mode" --arg s "$(git hash-object --no-filters "$from")" '. + {($p): {mode: $m, blob: $s}}' <<<"$files")
     mode_ok=1
     if [ -x "$from" ] && [ ! -x "$to" ]; then mode_ok=0; fi
     if [ ! -x "$from" ] && [ -x "$to" ]; then mode_ok=0; fi
-    if [ -f "$to" ] && cmp -s "$from" "$to" && [ "$mode_ok" = 1 ]; then
+    if ! linked "$dir" "$rel" && [ -f "$to" ] && cmp -s "$from" "$to" && [ "$mode_ok" = 1 ]; then
       echo "same     $name  $rel"
     elif [ "$check" = 1 ]; then
-      if [ -f "$to" ]; then echo "differs  $name  $rel"; else echo "missing  $name  $rel"; fi
+      if linked "$dir" "$rel"; then echo "differs  $name  $rel (a link; a release writes a copy)"
+      elif [ -f "$to" ]; then echo "differs  $name  $rel"
+      else echo "missing  $name  $rel"; fi
       differ=1
     else
-      mkdir -p "$(dirname "$to")" && cp "$from" "$to" || exit 2
+      { unlink_path "$dir" "$rel" && mkdir -p "$(dirname "$to")" && cp "$from" "$to"; } || exit 2
       if [ -x "$from" ]; then chmod +x "$to"; else chmod -x "$to"; fi
       echo "copied   $name  $rel"
     fi
   done < <(kit_files "$name")
+
+  # What an earlier release wrote and this one doesn't, and the repos' copy of guard-bash (D-65).
+  old=()
+  [ -f "$dir/.claude/kit.json" ] && while IFS= read -r p; do old+=("$p"); done \
+    < <(jq -r --argjson n "$files" --argjson s "$check_script" '.files // {} | keys[] | select(. as $p | $n | has($p) | not)
+          | select($s == 1 or (startswith("scripts/") | not))' "$dir/.claude/kit.json" 2>/dev/null)
+  for rel in ${old[@]+"${old[@]}"} .claude/hooks/guard-bash.sh; do
+    [ -e "$dir/$rel" ] || [ -L "$dir/$rel" ] || continue
+    if [ "$check" = 1 ]; then
+      echo "remove   $name  $rel"
+      differ=1
+    else
+      rm -f "$dir/$rel" || exit 2
+      echo "removed  $name  $rel"
+    fi
+  done
+
   [ "$name" = OrcaCore ] || settings_hooks "$name" "$dir"
+
+  # The pin: the version, forge's commit, each copy and, where settings.json has it, the hooks block.
+  record=$(jq -n --arg v "$version" --arg c "$commit" --argjson f "$files" '{version: $v, commit: $c, files: $f}')
+  if [ "$name" != OrcaCore ] && jq -e 'has("hooks")' "$dir/.claude/settings.json" >/dev/null 2>&1; then
+    record=$(jq --slurpfile b "$kit/settings-hooks.json" '. + {hooks: $b[0].hooks}' <<<"$record")
+  fi
+  pin="$dir/.claude/kit.json"
+  if [ "$check" = 1 ]; then
+    # The version and commit say where the copies came from; the files and hooks are compared.
+    if [ ! -f "$pin" ]; then
+      echo "missing  $name  .claude/kit.json"
+      differ=1
+    elif jq -e --argjson r "$record" '.files == $r.files and .hooks == $r.hooks' "$pin" >/dev/null 2>&1; then
+      echo "same     $name  .claude/kit.json ($(jq -r '.version' "$pin"))"
+    else
+      echo "differs  $name  .claude/kit.json"
+      differ=1
+    fi
+  elif jq -e --argjson r "$record" '. == $r' "$pin" >/dev/null 2>&1; then
+    echo "same     $name  .claude/kit.json"
+  else
+    { unlink_path "$dir" .claude/kit.json && mkdir -p "$dir/.claude" && printf '%s\n' "$record" > "$pin.new" && mv "$pin.new" "$pin"; } \
+      || { rm -f "$pin.new"; echo "sync-check: can't write $pin" >&2; exit 2; }
+    echo "copied   $name  .claude/kit.json ($version)"
+  fi
 done
 exit $differ

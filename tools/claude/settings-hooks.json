@@ -11,18 +11,6 @@
         ]
       }
     ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "g=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.sh\"; [ -x \"$g\" ] || { echo \"guard-bash.sh is missing or not executable at $g, so the command is denied\" >&2; exit 2; }; exec \"$g\"",
-            "timeout": 20
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
