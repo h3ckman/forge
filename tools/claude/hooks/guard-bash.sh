@@ -357,7 +357,7 @@ dirty() {
   if [ "${1:-}" = --unstaged ]; then shift; gitq diff --no-ext-diff --name-only -- "$@"
   else gitq status --porcelain --untracked-files=no -- "$@" | cut -c4-; fi
 }
-keep_work="Commit them, or git stash push -m <tag> first, or ask your parent."
+keep_work="To overwrite them on purpose, first save or drop the local changes (git stash push -m <tag> -- <paths>, or commit them), then re-run the same command. Don't write those files another way (git show ... >, cp, an editor) to get past this; if unsure, ask your parent."
 
 # Does the working tree already hold stash entry $1's changes (applied, and maybe committed since)?
 stash_applied() {

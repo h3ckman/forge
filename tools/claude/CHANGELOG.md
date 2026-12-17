@@ -8,6 +8,8 @@ What each kit release changes: forge's `tools/claude/` (rules, agents, hooks, ki
 - **Briefs live in `<parent's folder>/docs/briefs/`,** the parent's worktree root or the main checkout it runs in, in whatever repo (minor): `start-child` saves each brief there and names its full path in the start prompt. Nothing to do: the folder is in Alex's global git ignore, and forge's `.gitignore` lists it too. A brief lasts as long as its parent's folder. Briefs already in `~/.claude/briefs/` stay until the sessions reading them finish.
 - **New skill, `docs-lookup`, and a rule for it** (minor; D-68): when a session is unsure of a library's API, it runs `python3 .claude/skills/docs-lookup/lookup.py apple|find|docs …` from the repo root for Apple's `.md` page or Context7's answer, capped at 2,000 tokens, instead of guessing. The new "Library docs" rule in `sandbox-and-commands.md` says when, and what a query may hold. Nothing to do: it needs no MCP server, and a key in the Keychain (`context7-api-key`) is optional.
 - **`docs-lookup` closes an HTTP error's response** (patch): on Python 3.15 an unclosed one printed `ResourceWarning` lines next to the one-line error. Nothing to do.
+- **guard-bash's uncommitted-work refusal says how to overwrite on purpose** (patch): save or drop the local changes first (`git stash push -m <tag> -- <paths>`, or a commit), then re-run the same command; never write the files another way (`git show … >`, `cp`, an editor) to get past it.
+- **The user part changes: run `install.sh --release kit-v1.1.0`.**
 
 ## 1.0.0
 The first release, `kit-v1.0.0`: every repo pins the kit instead of running forge live.
