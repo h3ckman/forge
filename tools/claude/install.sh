@@ -9,6 +9,7 @@
 #              ~/.claude/backups/<time>/, copy, merge the settings fragment and validate it
 #              (restoring the backup if it doesn't parse), then set core.hooksPath
 #   --check    change nothing: report anything installed that differs from this checkout,
+#              any fragment entry missing from settings.json, any retired entry still in it,
 #              any repo without core.hooksPath, and any repo's scripts/check.sh that differs
 #              from tools/claude/check.sh. Sessions may run this.
 #   --yes      don't ask before installing
@@ -50,7 +51,11 @@ forge_repos="forge forge-ios forge-android SlicerKit ViewportKit OrcaCore forge-
 
 # Entries earlier versions installed, removed from settings.json by the merge.
 retired='{
-  "permissions": {"ask": ["Edit(**/scripts/claude-check.sh)"]},
+  "permissions": {"ask": ["Edit(**/scripts/claude-check.sh)",
+    "Bash(git config *)", "Bash(git -c *)", "Bash(git -C * -c *)", "Bash(git worktree remove *)",
+    "Bash(git branch -D *)", "Bash(git branch * -D *)", "Bash(git branch -f *)", "Bash(git branch --force *)",
+    "Bash(git commit --amend*)", "Bash(git commit * --amend*)", "Bash(git reset --hard*)",
+    "Bash(gh * *skip-snapshots*)", "Edit(**/tools/github/**)", "Bash(git push * :*)"]},
   "sandbox": {"filesystem": {"denyWrite": ["~/Development/**/scripts/claude-check.sh"]}}
 }'
 
@@ -116,6 +121,20 @@ if [ "$check" = 1 ]; then
       echo "missing  settings.json $m"
       drift=1
     done <<<"$missing"
+    # Retired entries still in the settings: the install would remove them.
+    stale=$(jq -r --argjson r "$retired" '
+      . as $s
+      | [["permissions","allow"], ["permissions","ask"], ["permissions","deny"],
+         ["sandbox","filesystem","denyWrite"], ["sandbox","excludedCommands"]][]
+      | . as $p
+      | ((($s | getpath($p)) // []) - ((($s | getpath($p)) // []) - (($r | getpath($p)) // [])))[] as $e
+      | "\($p | join(".")): \($e)"
+      ' "$settings") || { echo "invalid  ~/.claude/settings.json"; drift=1; }
+    while IFS= read -r m; do
+      [ -n "$m" ] || continue
+      echo "retired  settings.json $m"
+      drift=1
+    done <<<"$stale"
   fi
   while read -r name dir; do
     if [ -d "$dir/.githooks" ] && [ "$(git -C "$dir" config core.hooksPath)" != .githooks ]; then

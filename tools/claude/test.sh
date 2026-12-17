@@ -261,13 +261,14 @@ expect deny  "$guard" "$tmp/repo" 'cd x && /usr/bin/git --no-pager -c a=b log'
 expect allow "$guard" "$tmp/repo" 'git commit -c HEAD'
 expect allow "$guard" "$tmp/repo" 'git log -c --stat'
 expect allow "$guard" "$tmp/repo" 'git --no-pager log -1'
-expect allow "$guard" "$tmp/repo" 'grep -n "git -c" docs/guides/claude-config.md'
+# A quoted mention of git with -c is refused too, wherever it stands (the accepted cost).
+expect deny  "$guard" "$tmp/repo" 'grep -n "git -c" docs/guides/claude-config.md'
 
 echo "== guard-bash: quotes, env options and the header (h3ckman/forge#195)"
 # The header names as many checks as it lists.
 said=$(sed -n 's/^# Turns \([a-z]*\) mistakes.*/\1/p' "$guard")
 listed=$(grep -cE '^#   [0-9]+\. ' "$guard")
-case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; *) n=0 ;; esac
+case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; *) n=0 ;; esac
 if [ "$n" = "$listed" ]; then pass "guard-bash: the header says $said checks and lists $listed"; else fail "guard-bash: the header says '$said' but lists $listed"; fi
 # Checks 7 and 8 read the command with every quote and backslash deleted: nothing quoted hides.
 # The accepted cost: a quoted mention is refused too (reword it, or commit from a file with -F).
@@ -318,6 +319,136 @@ expect deny  "$guard" "$tmp/repo" 'export -- GIT_PAGER=cat; git log'
 expect deny  "$guard" "$tmp/repo" 'export -- GIT_CONFIG_COUNT=1; git log'
 expect deny  "$guard" "$tmp/repo" 'command -p git -c core.pager=cat log'
 expect deny  "$guard" "$tmp/repo" 'exec -a x git -c core.pager=cat log'
+
+echo "== guard-bash: git config writes only to listed keys"
+# Only a short list of keys may be written; every other write, in every scope, is refused.
+for key in user.name user.email pull.rebase pull.ff push.default push.autoSetupRemote init.defaultBranch \
+           branch.feat/x.remote branch.v1.2.merge core.autocrlf fetch.prune; do
+  expect allow "$guard" "$tmp/repo" "git config $key x"
+done
+for key in core.fsmonitor core.hooksPath core.sshCommand core.pager core.editor core.askPass core.gitProxy \
+           include.path includeIf.gitdir:~/x/.path alias.st filter.lfs.clean pager.log \
+           diff.x.textconv diff.external merge.x.driver credential.helper credential.https://x.helper \
+           sequence.editor gpg.program gpg.ssh.program ssh.variant protocol.ext.allow protocol.allow \
+           diff.x.command mergetool.x.cmd difftool.x.cmd core.alternateRefsCommand uploadpack.packObjectsHook \
+           remote.origin.uploadpack remote.origin.receivepack trailer.x.command trailer.x.cmd \
+           submodule.x.update gpg.ssh.defaultKeyCommand sendemail.toCmd sendemail.smtpServer \
+           init.templateDir man.x.cmd browser.x.cmd branch.x.description user.signingKey; do
+  expect deny "$guard" "$tmp/repo" "git config $key ./x" 'ask Alex to set this key'
+done
+for scope in --global --system --local --worktree "--file x" --file=x "-f x" "--type=path" "--add" "--replace-all"; do
+  expect deny  "$guard" "$tmp/repo" "git config $scope core.hooksPath /dev/null"
+  expect allow "$guard" "$tmp/repo" "git config $scope pull.rebase false"
+done
+expect deny  "$guard" "$tmp/repo" 'git config CORE.HOOKSPATH x'
+expect allow "$guard" "$tmp/repo" 'git config USER.NAME x'
+expect deny  "$guard" "$tmp/repo" 'git config set core.fsmonitor ./x'
+expect deny  "$guard" "$tmp/repo" 'git config set --global alias.x "!sh"'
+expect deny  "$guard" "$tmp/repo" 'git -C ../forge config core.fsmonitor ./x'
+expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager config include.path ~/x'
+expect deny  "$guard" "$tmp/repo" '/usr/bin/git config core.pager ./x'
+expect deny  "$guard" "$tmp/repo" '"git" "config" "core.pager" "./x"'
+expect deny  "$guard" "$tmp/repo" 'env -u FOO git config core.editor ./x'
+expect deny  "$guard" "$tmp/repo" 'command git config core.editor ./x'
+expect deny  "$guard" "$tmp/repo" 'bash -c "git config core.editor ./x"'
+expect deny  "$guard" "$tmp/repo" 'git status; git config alias.x "!sh"'
+expect deny  "$guard" "$tmp/repo" 'git config --edit'
+expect deny  "$guard" "$tmp/repo" 'git config -e --global'
+expect deny  "$guard" "$tmp/repo" 'git config edit'
+expect deny  "$guard" "$tmp/repo" 'git config --glob core.pager x'
+expect deny  "$guard" "$tmp/repo" 'git config --unknown-option x y'
+expect deny  "$guard" "$tmp/repo" 'git config'
+expect deny  "$guard" "$tmp/repo" 'git config nodot x'
+expect deny  "$guard" "$tmp/repo" 'git config --rename-section x core'
+expect deny  "$guard" "$tmp/repo" 'git config --remove-section alias'
+expect deny  "$guard" "$tmp/repo" 'git config --remove-section branch.old'
+expect allow "$guard" "$tmp/repo" 'git config --unset branch.x.merge'
+expect allow "$guard" "$tmp/repo" 'git config unset --global pull.rebase'
+expect deny  "$guard" "$tmp/repo" 'git config --unset core.hooksPath'
+expect deny  "$guard" "$tmp/repo" 'git config --unset-all credential.helper'
+expect deny  "$guard" "$tmp/repo" 'git config unset include.path'
+expect allow "$guard" "$tmp/repo" 'git config user.name "Alex"'
+expect allow "$guard" "$tmp/repo" 'git config set --local push.default current'
+expect allow "$guard" "$tmp/repo" 'git config --get core.hooksPath'
+expect allow "$guard" "$tmp/repo" 'git config core.hooksPath'
+expect allow "$guard" "$tmp/repo" 'git config --get-all include.path'
+expect allow "$guard" "$tmp/repo" 'git config --get-regexp alias'
+expect allow "$guard" "$tmp/repo" 'git config --show-origin -l'
+expect allow "$guard" "$tmp/repo" 'git config --global --list'
+expect allow "$guard" "$tmp/repo" 'git config get core.fsmonitor'
+expect allow "$guard" "$tmp/repo" 'git config list --show-scope'
+expect allow "$guard" "$tmp/repo" 'git -C ../SlicerKit config core.hooksPath'
+expect deny  "$guard" "$tmp/repo" 'grep -n "git config core.pager" docs/x.md'
+
+expect deny  "$guard" "$tmp/repo" 'git config sendemail.sendmailCmd ./x'
+# git wherever it runs, not only at a command's start: checks 8 to 11.
+for pre in "if" "if !" "then" "!" "time" "nice -n 5" "nohup" "timeout 5" "xargs" "xargs -n1" "sudo" "watch"; do
+  expect deny "$guard" "$tmp/repo" "$pre git -c core.pager=./x log"
+  expect deny "$guard" "$tmp/repo" "$pre git config core.fsmonitor ./x"
+  expect deny "$guard" "$tmp/repo" "$pre git push -uf origin HEAD:refs/heads/feat/x"
+  expect deny "$guard" "$tmp/repo" "$pre git clone --template=./t https://example.com/x"
+done
+expect deny  "$guard" "$tmp/repo" 'if true; then git config core.hooksPath x; fi'
+expect deny  "$guard" "$tmp/repo" 'find . -name x -exec git config core.pager ./x \;'
+expect deny  "$guard" "$tmp/repo" 'find . -execdir git -c core.fsmonitor=./x status {} +'
+expect deny  "$guard" "$tmp/repo" 'echo x | xargs git config alias.x'
+expect allow "$guard" "$tmp/repo" 'if git diff --quiet; then git log -1; fi'
+expect allow "$guard" "$tmp/repo" 'time git status'
+expect allow "$guard" "$tmp/repo" 'find . -name x -exec git config --get core.pager \;'
+
+echo "== guard-bash: git clone and init that set keys or install hooks"
+expect deny  "$guard" "$tmp/repo" 'git clone -c core.hooksPath=x https://example.com/x' 'git clone, or --template'
+expect deny  "$guard" "$tmp/repo" 'git clone --config core.fsmonitor=./x https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --config=core.fsmonitor=./x https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --depth 1 -c a=b https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone -ccore.pager=./x https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --template ./t https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git init --template=./t x'
+expect deny  "$guard" "$tmp/repo" 'git -C x init --template ./t'
+# git takes unique abbreviations and short-option clusters (checked with real git).
+expect deny  "$guard" "$tmp/repo" 'git clone --conf k=v https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --con=k=v https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone -qc k=v https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone -qck=v https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --templ=./t https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git clone --te ./t https://example.com/x'
+expect deny  "$guard" "$tmp/repo" 'git init --templ=./t x'
+expect deny  "$guard" "$tmp/repo" 'git init --tem ./t x'
+expect allow "$guard" "$tmp/repo" 'git clone -q --recurse-submodules --depth 1 https://example.com/x'
+expect allow "$guard" "$tmp/repo" 'git clone -b feat/x -o upstream https://example.com/x'
+expect allow "$guard" "$tmp/repo" 'git clone --depth 1 https://example.com/x'
+expect allow "$guard" "$tmp/repo" 'git init -q x'
+expect allow "$guard" "$tmp/repo" 'git init --bare x.git'
+
+echo "== guard-bash: force pushes in a cluster the asks can't see"
+for opt in -uf -fu -vf -fq; do
+  expect deny "$guard" "$tmp/other" "git push $opt origin x" "so Alex can approve it"
+done
+# Plain -f, --force and +refspec are the fragment's asks, so Alex can approve one.
+for opt in -f --force --force=x; do
+  expect allow "$guard" "$tmp/other" "git push $opt origin x"
+done
+expect allow "$guard" "$tmp/other" 'git push origin +x'
+expect deny  "$guard" "$tmp/wt" 'git push -uf origin HEAD:refs/heads/feat/x'
+expect deny  "$guard" "$tmp/repo" 'git -C ../forge push -fu origin feat/x'
+expect deny  "$guard" "$tmp/repo" 'cd x && git --no-pager push origin -fv feat/x'
+expect allow "$guard" "$tmp/wt" 'git push --force-with-lease origin HEAD:refs/heads/feat/x'
+expect allow "$guard" "$tmp/wt" 'git push --force-if-includes --force-with-lease origin HEAD:refs/heads/feat/x'
+expect allow "$guard" "$tmp/wt" 'git push -u origin HEAD:refs/heads/feat/x'
+expect allow "$guard" "$tmp/repo" 'git push --follow-tags origin main'
+# A :<branch> refspec deletes a remote branch past the --delete ask; an ask on `git push * :*`
+# would match every push, so the guard refuses it instead.
+expect deny  "$guard" "$tmp/other" 'git push origin :feat/old' 'which asks Alex'
+expect deny  "$guard" "$tmp/other" 'git push origin :refs/heads/feat/old'
+expect deny  "$guard" "$tmp/other" 'if true; then git push origin +:feat/old; fi'
+expect allow "$guard" "$tmp/other" 'git push origin --delete feat/old'
+expect allow "$guard" "$tmp/wt" 'git push origin HEAD:refs/heads/feat/x'
+if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$here/settings-fragment.json" >/dev/null; then
+  fail "settings fragment: an ask ends in :*, which matches every command with that prefix"
+else
+  pass "settings fragment: no ask ends in :* (the trailing-wildcard form)"
+fi
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
@@ -669,7 +800,7 @@ else
   fail "start-child: who starts whose children is missing"
 fi
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
-if jq -e '.model == "x" and (.permissions.allow == ["Bash(mine)"]) and (.permissions.ask | index("Bash(gh * *skip-snapshots*)"))
+if jq -e '.model == "x" and (.permissions.allow == ["Bash(mine)"]) and (.permissions.ask | index("Bash(avrdude *)"))
           and .hooks.Notification and .hooks.SessionStart and (.permissions.ask | index("Edit(**/scripts/claude-check.sh)") | not)' \
      "$inst/settings.json" >/dev/null; then
   pass "install: merges the fragment, keeps your own entries, drops retired ones"
@@ -679,16 +810,23 @@ fi
 if [ "$(git -C "$tmp/repos/SlicerKit" config core.hooksPath)" = .githooks ]; then pass "install: turns on git hooks beside forge"; else fail "install: core.hooksPath not set"; fi
 if out=$(env "${install_env[@]}" "$install" --check); then pass "install --check: matches after the install"; else fail "install --check: $out"; fi
 # Settings shaped like Alex's of 2026-12-16: only git fetch, pull, push, ls-remote, worktree and
-# remote run outside the sandbox, hooks and .mcp.json are protected in main checkouts only, one skip-snapshots ask, git config always asks,
-# tools/github protected, and entries of their own. The fragment adds nothing to them, so the
-# install neither re-blocks worktrees nor re-adds old asks.
+# remote run outside the sandbox, hooks and .mcp.json are protected in main checkouts only, asks
+# for git config, branch -D, reset --hard and the like, and entries of their own. The install
+# takes out the retired asks (forge#200), keeps check.sh, check.repo.sh and .githooks protected
+# everywhere, adds the asks that came back, and re-blocks nothing; a second run changes nothing.
 cp -R "$inst" "$tmp/inst-shape"
 jq --slurpfile f "$here/settings-fragment.json" '{
   model: "x",
   hooks: $f[0].hooks,
   permissions: {
     allow: ["Bash(mine)"],
-    ask: ["Bash(git config *)", "Bash(git -c *)", "Bash(git -C * -c *)", "Bash(git reset --hard*)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",
+    ask: ["Bash(git push --force*)", "Bash(git push -f*)", "Bash(git push * --force*)", "Bash(git push * -f)",
+          "Bash(git push * -f *)", "Bash(git push * +*)", "Bash(git push * --delete *)", "Bash(git remote remove *)",
+          "Bash(git remote set-url *)", "Bash(git config *)", "Bash(git -c *)", "Bash(git -C * -c *)",
+          "Bash(git worktree remove *)", "Bash(git branch -D *)", "Bash(git branch * -D *)", "Bash(git branch -f *)",
+          "Bash(git branch --force *)", "Bash(git commit --amend*)", "Bash(git commit * --amend*)",
+          "Bash(git reset --hard*)", "Bash(git clean *)", "Bash(avrdude *)", "Bash(xcrun altool *)",
+          "Bash(xcrun notarytool *)", "Bash(gh * *skip-snapshots*)", "Edit(**/.githooks/**)",
           "Edit(**/scripts/check.sh)", "Edit(**/scripts/check.repo.sh)", "Edit(**/tools/github/**)"],
     deny: ["Read(**/.env*)", "Edit(~/Development/*/.claude/hooks/**)", "Edit(~/Development/*/.mcp.json)",
            "Edit(~/.claude/hooks/**)", "Edit(~/Development/*/tools/claude/hooks/**)"]
@@ -702,12 +840,34 @@ jq --slurpfile f "$here/settings-fragment.json" '{
                        "git remote *", "gh *", "xcodebuild *"]
   }
 }' -n > "$tmp/inst-shape/settings.json"
-if out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check) \
-   && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes) \
-   && grep -q 'already matches' <<<"$out"; then
-  pass "install: settings shaped like Alex's (2026-12-16) already match the fragment: install adds nothing"
+if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes >/dev/null \
+   && jq -e --slurpfile f "$here/settings-fragment.json" '
+        (.permissions.ask | sort) == ($f[0].permissions.ask | sort)
+        and (.permissions.deny | index("Read(**/.env*)")) and ($f[0].permissions.deny - .permissions.deny == [])
+        and (.sandbox.filesystem.denyWrite | sort) == (.sandbox.filesystem.denyWrite | sort)
+        and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",
+                                          "git worktree *", "git remote *", "gh *", "xcodebuild *"]' \
+        "$tmp/inst-shape/settings.json" >/dev/null \
+   && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check); then
+  pass "install: settings shaped like Alex's (2026-12-16) lose the retired asks, gain the main-checkout denies, then match"
 else
-  fail "install: settings shaped like the ones in use: $out"
+  fail "install: settings shaped like the ones in use: $(cat "$tmp/inst-shape/settings.json") $out"
+fi
+# --check names each retired entry still in the settings and says they differ, as for
+# Alex's settings of 2026-12-16, which still held the git config asks.
+cp -R "$inst" "$tmp/inst-retired"
+jq '.permissions.ask += ["Bash(git config *)", "Bash(git -C * -c *)"]
+    | .sandbox.filesystem.denyWrite = ((.sandbox.filesystem.denyWrite // []) + ["~/Development/**/scripts/claude-check.sh"])' \
+  "$inst/settings.json" > "$tmp/inst-retired/settings.json"
+if out=$(CLAUDE_INSTALL_HOME="$tmp/inst-retired" FORGE_REPOS_DIR="$tmp/repos" "$install" --check); then
+  fail "install --check: retired entries in settings.json passed as matching"
+elif grep -qxF 'retired  settings.json permissions.ask: Bash(git config *)' <<<"$out" \
+     && grep -qxF 'retired  settings.json permissions.ask: Bash(git -C * -c *)' <<<"$out" \
+     && grep -qxF 'retired  settings.json sandbox.filesystem.denyWrite: ~/Development/**/scripts/claude-check.sh' <<<"$out" \
+     && grep -qF 'install --check: differs' <<<"$out"; then
+  pass "install --check: names each retired entry still in settings.json and says it differs"
+else
+  fail "install --check: retired entries not named: $out"
 fi
 # forge's .claude/hooks/ links into tools/claude/hooks/, so a main checkout's hook sources are
 # protected like the links: no session edits the hooks it runs under.
@@ -728,18 +888,6 @@ wti_case() {  # wti_case <name> <file> <want: copies|skips>
 wti_case "forge's own file leaves .claude/settings.local.json out" "$here/../../.worktreeinclude" skips
 printf '*.local.*\n' > "$tmp/wti-bad"
 wti_case "a *.local.* pattern would copy .claude/settings.local.json" "$tmp/wti-bad" copies
-# Every git config asks, keys that make git run code included (core.fsmonitor, include.path):
-# a list of keys can't name them all, so the ask stays broad.
-for cmd in "git config core.fsmonitor ./x" "git config include.path ~/x" "git config --worktree core.hooksPath x" \
-           "git -c core.hooksPath=/dev/null commit -m x" "git -C ../forge -c core.fsmonitor=./x status"; do
-  if jq -e --arg c "$cmd" '[.permissions.ask[] | select(startswith("Bash(") and endswith(")")) | .[5:-1]
-                            | gsub("[.]"; "\\.") | gsub("[*]"; ".*") | "^" + . + "$"] | any(. as $re | $c | test($re))' \
-       "$here/settings-fragment.json" >/dev/null; then
-    pass "settings fragment: asks before $cmd"
-  else
-    fail "settings fragment: $cmd runs without asking"
-  fi
-done
 out=$(env "${install_env[@]}" "$install" --yes)
 if grep -q 'already matches' <<<"$out"; then pass "install: a second run changes nothing"; else fail "install: a second run changed something"; fi
 # A copy that fails halfway: rules/ is a file, so the hooks copied before it are taken out again.

@@ -50,20 +50,32 @@
   },
   "permissions": {
     "ask": [
-      "Edit(**/scripts/check.sh)",
-      "Edit(**/scripts/check.repo.sh)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+      "Bash(git push * --delete *)",
+      "Bash(git remote remove *)",
+      "Bash(git remote set-url *)",
+      "Bash(git clean *)",
+      "Bash(git worktree remove * --force*)",
+      "Bash(git worktree remove --force *)",
+      "Bash(git worktree remove -f *)",
+      "Bash(avrdude *)",
+      "Bash(xcrun altool *)",
+      "Bash(xcrun notarytool *)",
       "Edit(**/.githooks/**)",
-      "Bash(gh * *skip-snapshots*)",
-      "Edit(**/tools/github/**)",
-      "Bash(git config *)",
-      "Bash(git -c *)",
-      "Bash(git -C * -c *)"
+      "Edit(**/scripts/check.sh)",
+      "Edit(**/scripts/check.repo.sh)"
     ],
     "deny": [
       "Edit(~/Development/*/.claude/hooks/**)",
       "Edit(~/Development/*/.mcp.json)",
       "Edit(~/.claude/hooks/**)",
-      "Edit(~/Development/*/tools/claude/hooks/**)"
+      "Edit(~/Development/*/tools/claude/hooks/**)",
+      "Edit(~/Development/*/tools/github/**)"
     ]
   },
   "sandbox": {
