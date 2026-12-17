@@ -118,6 +118,7 @@ Then check the title with `get_session` and fix it with `set_session_title` if i
 - **It never builds features or does a child's work.** It waits for children instead.
 - **It doesn't poll or hover.** It starts children with `wake_when_done`, does other coordination meanwhile, and acts when a child's turn ends or it sends a message.
 - **Its sessions start on Alex's turns only.** On any other turn it proposes a card.
+- **Who starts whose children:** a manager starts its own children: by a card (`start_session`, `own_initiative`) or on Alex's word in its session. The director starts only managers and its own direct children.
 - **It keeps its context lean.** It delegates reading big diffs and logs to subagents or the child, and keeps the plan and state in files and issues, not in the conversation. When the context gets large (`get_usage`), it writes the state into the umbrella issue (each child, its branch and PR, the decisions pending) and asks Alex to start a fresh director from it.
 - **At kickoff** it runs `./tools/claude/install.sh --check` in forge, and tells Alex to run the install if anything differs.
 
