@@ -89,9 +89,17 @@ retired='{
   "sandbox": {"filesystem": {"denyWrite": ["~/Development/**/scripts/claude-check.sh"]}}
 }'
 
-# Does a repo's .claude/settings.json register the hooks? repo_hooks <folder>
+# Does a repo's .claude/settings.json hold the block? It owns the hook events it defines, so a
+# repo may register other events of its own. repo_hooks <folder>
 repo_hooks() {
-  jq -e --slurpfile b "$hooks_block" '.hooks == $b[0].hooks' "$1/.claude/settings.json" >/dev/null 2>&1
+  jq -e --slurpfile b "$hooks_block" '.hooks as $h | all($b[0].hooks | keys[]; $h[.] == $b[0].hooks[.])' \
+    "$1/.claude/settings.json" >/dev/null 2>&1
+}
+# Does a repo's settings run any hook from its own .claude/hooks/? That is what the switch-over
+# leaves behind, whatever this checkout's settings-hooks.json says. repo_runs_hooks <folder>
+repo_runs_hooks() {
+  jq -e '[.hooks // {} | .[][]?.hooks[]?.command | strings | select(test("CLAUDE_PROJECT_DIR}?\"?/\\.claude/hooks/"))] | length > 0' \
+    "$1/.claude/settings.json" >/dev/null 2>&1
 }
 # The fragment's hook commands, which the switch-over takes out of settings.json.
 kit_commands=$(jq -c '[.hooks[][].hooks[].command]' "$fragment")
@@ -135,11 +143,11 @@ forge_repo_dirs() {
 # After the switch-over, forge registers the hooks and ~/.claude holds none of the kit: this
 # checkout's settings say so, or forge's main checkout's, when this is an older worktree.
 switched=0
-if repo_hooks "$forge"; then
+if repo_runs_hooks "$forge"; then
   switched=1
 else
   while read -r name dir; do
-    [ "$name" = forge ] && repo_hooks "$dir" && switched=1
+    [ "$name" = forge ] && repo_runs_hooks "$dir" && switched=1
   done < <(forge_repo_dirs)
 fi
 

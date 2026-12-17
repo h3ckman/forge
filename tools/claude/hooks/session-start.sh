@@ -103,7 +103,7 @@ if [ "$has_kit" = 1 ] && git -C "$forge" rev-parse -q --verify origin/main:tools
   settings="$main/.claude/settings.json"
   if jq -e 'has("hooks")' "$settings" >/dev/null 2>&1; then
     block=$(git -C "$forge" show origin/main:tools/claude/settings-hooks.json 2>/dev/null)
-    if [ -n "$block" ] && ! jq -e --argjson b "$block" '.hooks == $b.hooks' "$settings" >/dev/null 2>&1; then
+    if [ -n "$block" ] && ! jq -e --argjson b "$block" '.hooks as $h | all($b.hooks | keys[]; $h[.] == $b.hooks[.])' "$settings" >/dev/null 2>&1; then
       drift+=("settings.json hooks")
     fi
   fi

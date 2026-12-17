@@ -72,10 +72,11 @@ kit_files() {
 }
 
 # The hooks block in .claude/settings.json: kept in step where the settings already have a
-# "hooks" key, added with --hooks. settings_hooks <name> <folder>
+# "hooks" key, added with --hooks. It owns the hook events it defines; a repo's own events and
+# the rest of the file stay. settings_hooks <name> <folder>
 settings_hooks() {
   local file="$2/.claude/settings.json" block="$kit/settings-hooks.json" has=0 current='{}'
-  if jq -e --slurpfile b "$block" '.hooks == $b[0].hooks' "$file" >/dev/null 2>&1; then
+  if jq -e --slurpfile b "$block" '.hooks as $h | all($b[0].hooks | keys[]; $h[.] == $b[0].hooks[.])' "$file" >/dev/null 2>&1; then
     echo "same     $1  .claude/settings.json hooks"
     return
   fi
@@ -92,7 +93,7 @@ settings_hooks() {
     differ=1
   else
     [ -f "$file" ] && current=$(cat "$file")
-    { mkdir -p "$2/.claude" && jq --slurpfile b "$block" '.hooks = $b[0].hooks' <<<"$current" > "$file.new" && mv "$file.new" "$file"; } \
+    { mkdir -p "$2/.claude" && jq --slurpfile b "$block" '.hooks = ((.hooks // {}) + $b[0].hooks)' <<<"$current" > "$file.new" && mv "$file.new" "$file"; } \
       || { rm -f "$file.new"; echo "sync-check: can't write $file" >&2; exit 2; }
     echo "copied   $1  .claude/settings.json hooks"
   fi

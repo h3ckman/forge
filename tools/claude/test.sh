@@ -799,26 +799,48 @@ else
 fi
 # Each repo's .claude/settings.json registers the hooks after the switch-over: settings-hooks.json
 # is the fragment's hooks with the scripts in the repo's .claude/hooks/, so the two can't drift.
-if jq -e --slurpfile f "$here/settings-fragment.json" '
-     .hooks == ($f[0].hooks | walk(if type == "string" then sub("\\$HOME/\\.claude/hooks/"; "$CLAUDE_PROJECT_DIR/.claude/hooks/") else . end))
+# guard-bash's entry fails closed: a missing or unexecutable copy denies the command (exit 2),
+# where a plain path would exit 126 or 127, which doesn't block.
+guard_entry='g="$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.sh"; [ -x "$g" ] || { echo "guard-bash.sh is missing or not executable at $g, so the command is denied" >&2; exit 2; }; exec "$g"'
+if jq -e --slurpfile f "$here/settings-fragment.json" --arg guard "$guard_entry" '
+     .hooks == ($f[0].hooks
+                | walk(if type == "string" then sub("\\$HOME/\\.claude/hooks/"; "$CLAUDE_PROJECT_DIR/.claude/hooks/") else . end)
+                | .PreToolUse[0].hooks[0].command = $guard)
      and (keys == ["hooks"])' "$here/settings-hooks.json" >/dev/null; then
-  pass "settings-hooks.json: the fragment's hooks, run from \$CLAUDE_PROJECT_DIR/.claude/hooks/"
+  pass "settings-hooks.json: the fragment's hooks, run from \$CLAUDE_PROJECT_DIR/.claude/hooks/, guard-bash failing closed"
 else
   fail "settings-hooks.json differs from the fragment's hooks"
 fi
 missing_hooks=""
 while IFS= read -r c; do
-  h=${c#*/.claude/hooks/}
-  h=${h%\"}
-  [ -x "$hooks/$h" ] || missing_hooks+=" $h"
+  h=$(sed -nE 's#.*/\.claude/hooks/([A-Za-z0-9_-]+\.sh).*#\1#p' <<<"$c")
+  { [ -n "$h" ] && [ -x "$hooks/$h" ]; } || missing_hooks+=" [$c]"
 done < <(jq -r '.hooks[][].hooks[].command' "$here/settings-hooks.json")
 if [ -z "$missing_hooks" ]; then pass "settings-hooks.json: each command names an executable hook in tools/claude/hooks/"; else fail "settings-hooks.json names missing hooks:$missing_hooks"; fi
-# Once the repos' settings register the hooks, a session mustn't rewrite them in a main checkout.
+# Run the guard-bash entry as Claude Code does (sh -c): without the copy it denies with exit 2 and
+# a reason; with it, the hook gets the input and answers.
+guard_cmd=$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$here/settings-hooks.json")
+mkdir -p "$tmp/entry-empty" "$tmp/entry-repo/.claude/hooks"
+err=$(echo '{}' | CLAUDE_PROJECT_DIR="$tmp/entry-empty" sh -c "$guard_cmd" 2>&1 >/dev/null)
+rc=$?
+if [ "$rc" = 2 ] && grep -q 'is denied' <<<"$err"; then pass "settings-hooks.json: guard-bash's entry denies when the copy is missing"; else fail "settings-hooks.json: missing guard-bash gave exit $rc: $err"; fi
+cp "$guard" "$tmp/entry-repo/.claude/hooks/guard-bash.sh"
+chmod -x "$tmp/entry-repo/.claude/hooks/guard-bash.sh"
+echo '{}' | CLAUDE_PROJECT_DIR="$tmp/entry-repo" sh -c "$guard_cmd" >/dev/null 2>&1
+rc=$?
+if [ "$rc" = 2 ]; then pass "settings-hooks.json: guard-bash's entry denies when the copy isn't executable"; else fail "settings-hooks.json: unexecutable guard-bash gave exit $rc"; fi
+chmod +x "$tmp/entry-repo/.claude/hooks/guard-bash.sh"
+out=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "GIT_DIR=x git status"}, cwd: $d}' | CLAUDE_PROJECT_DIR="$tmp/entry-repo" sh -c "$guard_cmd")
+if grep -q '"permissionDecision":"deny"' <<<"$out"; then pass "settings-hooks.json: guard-bash's entry runs the copy with the hook's input"; else fail "settings-hooks.json: guard-bash's entry didn't run the copy: $out"; fi
+# Once the repos' settings register the hooks, a session mustn't rewrite them, or the local
+# settings that can add hooks or set disableAllHooks, in a main checkout.
 if jq -e '(.permissions.deny | index("Edit(~/Development/*/.claude/settings.json)"))
-          and (.sandbox.filesystem.denyWrite | index("~/Development/*/.claude/settings.json"))' "$here/settings-fragment.json" >/dev/null; then
-  pass "settings fragment: a main checkout's .claude/settings.json is protected like its .claude/hooks"
+          and (.permissions.deny | index("Edit(~/Development/*/.claude/settings.local.json)"))
+          and (.sandbox.filesystem.denyWrite | index("~/Development/*/.claude/settings.json"))
+          and (.sandbox.filesystem.denyWrite | index("~/Development/*/.claude/settings.local.json"))' "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: a main checkout's .claude/settings.json and settings.local.json are protected like its .claude/hooks"
 else
-  fail "settings fragment: .claude/settings.json isn't protected in main checkouts"
+  fail "settings fragment: .claude/settings.json or settings.local.json isn't protected in main checkouts"
 fi
 # .worktreeinclude never copies .claude/settings.local.json into a new worktree. Its patterns are
 # gitignore patterns, so git check-ignore reads them, here on forge's own file and on a bad one.
@@ -978,7 +1000,9 @@ cp "$tmp/ios/.claude/settings.json" "$tmp/ios-settings.json"
 echo '{' > "$tmp/ios/.claude/settings.json"
 sync_case "--check names a settings.json that doesn't parse" 1 'grep -q "^invalid  forge-ios  .claude/settings.json" "$tmp/sync-out"' --check
 cp "$tmp/ios-settings.json" "$tmp/ios/.claude/settings.json"
-sync_case "brings a hooks block back in step without --hooks" 0 'grep -q "^copied   forge-ios  .claude/settings.json hooks" "$tmp/sync-out" && jq -e --slurpfile b "$here/settings-hooks.json" ".hooks == \$b[0].hooks" "$tmp/ios/.claude/settings.json" >/dev/null'
+jq '.hooks.Notification = [{"hooks": [{"type": "command", "command": "own"}]}]' "$tmp/ios/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$tmp/ios/.claude/settings.json"
+sync_case "brings a hooks block back in step without --hooks" 0 'grep -q "^copied   forge-ios  .claude/settings.json hooks" "$tmp/sync-out" && jq -e --slurpfile b "$here/settings-hooks.json" ".hooks.Stop == \$b[0].hooks.Stop" "$tmp/ios/.claude/settings.json" >/dev/null'
+sync_case "keeps a repo's own hook events" 0 'jq -e ".hooks.Notification[0].hooks[0].command == \"own\"" "$tmp/ios/.claude/settings.json" >/dev/null && grep -q "^same     forge-ios  .claude/settings.json hooks" "$tmp/sync-out"' --check
 
 echo "== install.sh --switch-over"
 # A forge checkout with this kit, forge-ios and OrcaCore beside it, and a home with the kit
@@ -1033,6 +1057,25 @@ if [ ! -e "$so_home/hooks" ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.js
 else
   fail "install after the switch-over: $out"
 fi
+# A routine install never undoes the switch-over: not when forge registers a hook of its own as
+# well, and not when the checkout it runs from has a newer settings-hooks.json.
+jq '.hooks.Notification = [{"hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/own.sh\""}]}]' \
+  "$so/forge/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$so/forge/.claude/settings.json"
+so_install --yes >/dev/null 2>&1
+if [ ! -e "$so_home/hooks" ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.json")" = '["Notification"]' ]; then
+  pass "install: forge's own extra hook doesn't undo the switch-over"
+else
+  fail "install: forge's extra hook undid the switch-over: $(cd "$so_home" && find . -path ./backups -prune -o -type f -print | tr '\n' ' ')"
+fi
+cp "$so/forge/tools/claude/settings-hooks.json" "$tmp/block-saved.json"
+jq '.hooks.Stop[0].hooks[0].timeout = 901' "$tmp/block-saved.json" > "$so/forge/tools/claude/settings-hooks.json"
+so_install --yes >/dev/null 2>&1
+if [ ! -e "$so_home/hooks" ] && [ "$(jq -c '.hooks | keys' "$so_home/settings.json")" = '["Notification"]' ]; then
+  pass "install: a changed settings-hooks.json in the checkout doesn't undo the switch-over"
+else
+  fail "install: a changed settings-hooks.json undid the switch-over"
+fi
+cp "$tmp/block-saved.json" "$so/forge/tools/claude/settings-hooks.json"
 mkdir -p "$so_home/hooks" && cp "$here/hooks/guard-bash.sh" "$so_home/hooks/guard-bash.sh"
 out=$(so_install --check)
 if grep -q '^leftover ~/.claude/hooks/guard-bash.sh' <<<"$out"; then pass "install --check: names a copy left in ~/.claude after the switch-over"; else fail "install --check: missed a leftover: $out"; fi
