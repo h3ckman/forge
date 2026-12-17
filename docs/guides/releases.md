@@ -44,7 +44,7 @@ PRs from before D-57 fall back to their title, categorized by their labels or th
 | **forge-ios** | Bump `MARKETING_VERSION` in `Config/Base.xcconfig` (SemVer, from 0.1.0); the **Tester release** workflow archives and signs the app, uploads it to TestFlight, creates the pre-release `ios-v<version>` with the notes, `whats-new.txt` and `what-to-test.txt`, and sets the build's What to Test. The build number is the workflow's run number. Only Alex runs it; setup in forge-ios `docs/guides/testflight.md`. App Store submission stays by hand (Alex) |
 | **forge, forge-android** | No releases yet; the notes still go in every PR |
 
-Library and asset releases are routine; anything that ships the app to the public needs Alex first (CLAUDE.md, Releases).
+Library and asset releases are routine; anything that ships the app to the public needs Alex first ([`working-with-claude.md`](working-with-claude.md), *Ask Alex first*).
 
 ## Milestones and the Project
 Milestones are versions ("Forge 0.1 beta", "SlicerKit 0.2.0"); the gate an item serves is the Project's **Gate** field and the product is **Product** (`github.md`). The **Releases** view groups the Project by milestone.

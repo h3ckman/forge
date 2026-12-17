@@ -252,7 +252,7 @@ The Gallery plan already gives the Environment sheet's Motion row a speed slider
 | A print finishing | The spark alone bursting over the model's thumbnail, or a short replay of the mark in the "Print done" screen. Live Activities and widgets can't run a `TimelineView` playback: they use the still icon |
 | Titles and the wordmark | A screen title or the wordmark printed by object on first appearance, in a few marketing moments only, never on everyday screens |
 | An empty Library | A still frame, part-printed (t ≈ 0.6) with the hot end, as `ContentUnavailableView` art; it plays once when the action is taken. Not a loop |
-| The App Store preview video | Rendered offscreen from the same view, as the prototype did: `ImageRenderer` frames, then `ffmpeg` (H.264, 30 or 60 fps). Store submissions need Alex (CLAUDE.md) |
+| The App Store preview video | Rendered offscreen from the same view, as the prototype did: `ImageRenderer` frames, then `ffmpeg` (H.264, 30 or 60 fps). Store submissions need Alex (`guides/working-with-claude.md`, *Ask Alex first*) |
 | The website's hero | Canvas 2D or SVG with CSS masks from the same `toolpath.json` and the two layer images (~60 lines of JS), with `prefers-reduced-motion` showing the still. Or the MP4 or WebM for a first version |
 | Android, later | Compose `Canvas` from the same JSON (D-29) |
 

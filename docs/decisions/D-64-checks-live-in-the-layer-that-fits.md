@@ -1,6 +1,6 @@
 # D-64 · Each check lives in the layer that fits it, with forge as the source
 
-**Status:** Decided (Alex, 2026-12-15; [h3ckman/forge#128](https://github.com/h3ckman/forge/issues/128), plan [`plans/claude-config.md`](../plans/claude-config.md)) · **Updated:** 2026-12-16
+**Status:** Decided (Alex, 2026-12-15; [h3ckman/forge#128](https://github.com/h3ckman/forge/issues/128), plan [`plans/done/claude-config.md`](../plans/done/claude-config.md)) · **Updated:** 2026-12-16
 
 **Why:**
 - On 2026-12-15 Alex installed three Claude Code hooks and new settings straight into `~/.claude`, with no history, review or tests. The rules files still described as advice what the hooks now enforced.

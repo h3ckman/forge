@@ -590,13 +590,23 @@ fi
 rule="$here/rules/coordinating-sessions.md"
 if grep -qF "is your brief's \"Your role\" line" "$rule" && grep -qF '`get_session self`' "$rule" \
    && grep -qF '`<product> · Director` means you'"'"'re the director' "$rule" \
-   && grep -qF "if you can't check, you're a solo session" "$rule" && grep -qF 'are the bottleneck, not the number of sessions' "$rule" \
+   && grep -qF "if you can't check, you're a solo session" "$rule" \
+   && grep -qF 'are the bottleneck,** not the number of sessions' "$here/skills/start-child/SKILL.md" \
    && grep -qF 'a solo session working for Alex directly: it does the task itself and starts no children unless he asks' "$rule" \
-   && grep -q "^| \*\*Director\*\* |.*| [^|]*starts another session's children |$" "$rule" \
-   && [ "$(wc -c < "$rule")" -lt 4096 ]; then
-  pass "rules/coordinating-sessions.md: a session finds its role by its brief, else its title; under 4 KB"
+   && grep -q "^| \*\*Director\*\* |.*| [^|]*starts another session's children |$" "$rule"; then
+  pass "rules/coordinating-sessions.md: a session finds its role by its brief, else its title"
 else
-  fail "rules/coordinating-sessions.md: the role rule is missing, or the file is 4 KB or more"
+  fail "rules/coordinating-sessions.md: the role rule is missing"
+fi
+# Every session loads this rule, so it stays 500 bytes under its 4,096-byte cap; detail goes to
+# start-child (h3ckman/forge#194).
+if [ "$(wc -c < "$rule")" -le 3596 ] \
+   && grep -qF 'Each piece** gets its own files, its own brief and a way to check it' "$here/skills/start-child/SKILL.md" \
+   && grep -qF 'Helpers inherit** the rules and the parent'"'"'s limits' "$here/skills/start-child/SKILL.md" \
+   && grep -qF '2 sessions building at once (Xcode, Swift, Rust), with 20 GB free' "$here/skills/start-child/SKILL.md"; then
+  pass "rules/coordinating-sessions.md: at most 3,596 bytes; its moved detail is in start-child"
+else
+  fail "rules/coordinating-sessions.md: over 3,596 bytes (500 under the 4 KB cap), or start-child lost its moved detail"
 fi
 if grep -qF 'a manager starts its own children: by a card (`start_session`, `own_initiative`) or on Alex'"'"'s word in its session. The director starts only managers and its own direct children.' \
      "$here/skills/start-child/SKILL.md"; then
@@ -683,6 +693,69 @@ if jq -e '(.permissions.deny | index("Edit(~/Development/*/tools/claude/hooks/**
   pass "settings fragment: a main checkout's tools/claude/hooks is protected like its .claude/hooks"
 else
   fail "settings fragment: tools/claude/hooks isn't protected in main checkouts"
+fi
+# The fragment's Bash deny rules, matched as Claude Code reads them: the rule's text with each *
+# standing for any characters. A bash glob stands in for its matcher here.
+deny_rules=()
+while IFS= read -r r; do deny_rules+=("$r"); done < <(jq -r '.permissions.deny[] | select(startswith("Bash(")) | .[5:-1]' "$here/settings-fragment.json")
+fragment_denies() {  # fragment_denies <command>: 0 when a deny rule matches it
+  local r
+  for r in "${deny_rules[@]}"; do
+    # shellcheck disable=SC2053
+    [[ $1 == $r ]] && return 0
+  done
+  return 1
+}
+deny_case() {  # deny_case <deny|allow> <command>
+  if fragment_denies "$2"; then got=deny; else got=allow; fi
+  if [ "$got" = "$1" ]; then pass "settings fragment: $1 $2"; else fail "settings fragment: wanted $1, got $got: $2"; fi
+}
+# A rule another rule already covers is noise (the #206 review found 12, h3ckman/forge#207).
+shadowed=""
+for a in "${deny_rules[@]}"; do
+  for b in "${deny_rules[@]}"; do
+    # shellcheck disable=SC2053
+    [ "$a" != "$b" ] && [[ $b == $a ]] && shadowed+=" [$b under $a]"
+  done
+done
+if [ -z "$shadowed" ]; then pass "settings fragment: no Bash deny rule is covered by another"; else fail "settings fragment: covered deny rules:$shadowed"; fi
+# Scripts from temp folders, /private/var/folders as /var/folders.
+deny_case deny  'bash /tmp/x.sh'
+deny_case deny  'sh /var/folders/ab/T/x.sh'
+deny_case deny  'zsh ~/Library/Caches/x.sh'
+deny_case deny  '/private/var/folders/ab/T/x.sh'
+deny_case deny  'source /private/var/folders/ab/T/env.sh'
+deny_case deny  '. /private/var/folders/ab/T/env.sh'
+deny_case deny  'exec /private/var/folders/ab/T/x.sh'
+deny_case deny  'python /private/var/folders/ab/T/x.py'
+deny_case deny  'python3 /private/var/folders/ab/T/x.py'
+deny_case deny  'bash /private/var/folders/ab/T/x.sh'
+deny_case allow './scripts/x.sh'
+# Pushes to main, with flags before or after the refspec, and mirrors.
+deny_case deny  'git push origin HEAD:main'
+deny_case deny  'git push origin HEAD:main --force'
+deny_case deny  'git push origin HEAD:refs/heads/main --no-verify'
+deny_case deny  'git push origin main -u'
+deny_case deny  'git -C /r push origin HEAD:main --force'
+deny_case deny  'git -C /r push origin HEAD:refs/heads/main --no-verify'
+deny_case deny  'git -C /r push origin main --tags'
+deny_case deny  'git push --mirror'
+deny_case deny  'git push origin --mirror'
+deny_case deny  'git -C /r push --mirror origin'
+deny_case allow 'git push origin HEAD:refs/heads/docs/docs-wave'
+deny_case allow 'git push origin HEAD:refs/heads/feat/main-menu --force-with-lease'
+deny_case allow 'git -C /r push origin HEAD:refs/heads/feat/x'
+# The install takes the dropped deny rules out of settings.json, and --check names any left.
+cp -R "$inst" "$tmp/inst-deny"
+jq '.permissions.deny += ["Bash(bash /tmp/*)", "Bash(zsh ~/Library/Caches/*)"]' "$inst/settings.json" > "$tmp/inst-deny/settings.json"
+out=$(CLAUDE_INSTALL_HOME="$tmp/inst-deny" FORGE_REPOS_DIR="$tmp/repos" "$install" --check)
+if grep -qxF 'retired  settings.json permissions.deny: Bash(bash /tmp/*)' <<<"$out" \
+   && CLAUDE_INSTALL_HOME="$tmp/inst-deny" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes >/dev/null \
+   && jq -e '(.permissions.deny | index("Bash(bash /tmp/*)") | not) and (.permissions.deny | index("Bash(zsh ~/Library/Caches/*)") | not)
+             and (.permissions.deny | index("Bash(bash /*)"))' "$tmp/inst-deny/settings.json" >/dev/null; then
+  pass "install: retires the deny rules another rule covers"
+else
+  fail "install: retired deny rules left in settings.json: $out"
 fi
 # .worktreeinclude never copies .claude/settings.local.json into a new worktree. Its patterns are
 # gitignore patterns, so git check-ignore reads them, here on forge's own file and on a bad one.

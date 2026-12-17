@@ -1,6 +1,6 @@
 # Plan: The UI overhaul, one Thingforge before anything new
 
-**Status:** In progress: Phase 0 started 2026-12-14 ([h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132); the Gallery [#133](https://github.com/h3ckman/forge/issues/133), themes and patterns [#134](https://github.com/h3ckman/forge/issues/134)). Sections 01–16 are rewritten on the Phase 0 baseline before Phase 3; until then, 00's table "What Phase 0 changes" governs · **Updated:** 2026-12-14
+**Status:** In progress: Phase 0 started 2026-12-14 ([h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132); the Gallery [#133](https://github.com/h3ckman/forge/issues/133), themes and patterns [#134](https://github.com/h3ckman/forge/issues/134)). Sections 01–16 are rewritten on the Phase 0 baseline before Phase 3; until then, 00's table "What Phase 0 changes" governs · **Updated:** 2026-12-17
 
 **Goal:** Every screen looks, reads and behaves like one app: Apple's structure with Thingforge's character, in light and dark, on iPhone and iPad.
 - Create, Library and Discover are rebuilt around what people actually do.
@@ -112,6 +112,32 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 | 14 | [Platform features](14-platform.md) | What we adopt now, next and later (widgets, controls, Visual Intelligence, NFC spools…) | — |
 | 15 | [Screens kit and design hand-off](15-screens-kit.md) | A repeatable zip of every screen in every variant; a brief template for design models | S |
 | 16 | [The docs pass](16-docs-pass.md) | A final pass over every repo's docs and the in-app help: old facts out, new docs in, details filled | M |
+
+## Names
+One name for the project, **the UI overhaul** (Alex, 2026-12-16), with these parts:
+- **Phase 0 · Baseline,** in four steps: **Baseline: Gallery**, **Baseline: themes and patterns**, **Baseline: conventions** and **Baseline: checks**. A step ends with its review: **the Gallery review**, **the themes and patterns review**, and so on.
+- **Sessions** are named for their step and task: **Conventions: docs**, **Conventions: cards**, **Conventions: controls**, **Conventions: app shell**, **Conventions: audit**, **Conventions: follow-ups**, **Conventions: review** (the review against Apple's guidelines) and **Conventions: review fixes** (three packages: navigation and lists; cards and controls; glass and motion). Their sub-plans are named the same way.
+- **Later phases:** **Phase 1 · Pilot**, **Phase 2 · Build** and **Phase 3 · Docs**, then **Ship**: `feat/ui-overhaul` → `main`.
+- **Phase 2 · Build** runs in **waves**: **Wave 0** (this plan into forge), **Wave 1** (the foundation), **Wave 2** (Files and 3D, Discover, Printers), **Wave 3** (finish) and **Wave 4** (the docs pass). Their sessions are **S1** to **S7**, plus **P1** (SlicerKit) and **P3** (ViewportKit), as in "Waves" below.
+- **Decisions** are **UO-1** and on, in [Phase 0's table](00-phase-0.md#decisions), so they don't clash with forge's D-xx.
+- **Branches** keep the codes they were cut with: `feat/gallery-0a` was Baseline: Gallery's, `feat/gallery-0b` Baseline: themes and patterns', and `feat/phase-0c` is Baseline: conventions' integration branch. Each later phase or wave gets an integration branch named for it.
+
+The old codes, for reading issues, PRs and commits from before 2026-12-16:
+
+| Old | New |
+|---|---|
+| The polish pass, `docs/plans/polish/` | The UI overhaul, `docs/plans/ui-overhaul/` |
+| Phase 0 · Foundation; 0.0 | Phase 0 · Baseline; References |
+| 0a, 0b, 0c, 0d | Baseline: Gallery, themes and patterns, conventions, checks |
+| Checkpoint 0a, 0b, 0c, 0d | The Gallery, themes and patterns, conventions and checks reviews |
+| 0b finish (`0b-finish.md`) | Themes and patterns: finish (`themes-and-patterns-finish.md`) |
+| 0c-1, 0c-2, 0c-3, 0c-4 (`0c-1-docs.md` …) | Conventions: docs, cards, controls, app shell (`conventions-docs.md`, `conventions-cards.md`, `conventions-controls.md`, `conventions-app-shell.md`) |
+| The 0c audit (`0c-audit.md`), the 0c sessions page (`0c-sessions.md`) | Conventions: audit (`conventions-audit.md`), `conventions-sessions.md` |
+| 0d's quick checks (`0d-checks.md`) | Baseline: checks (`checks.md`) |
+| The conventions review's P1, P2, P3 | Conventions: review fixes |
+| C1–C9, D1 | UO-1–UO-9, UO-10 |
+| R1–R7, rule 52 | UO-11–UO-17, UO-18 |
+| The final gate | Ship |
 
 ## How the work runs
 ### Branches (Alex, 2026-12-15)

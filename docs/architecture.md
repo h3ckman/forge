@@ -115,9 +115,12 @@ Python service in Docker, CPU-capped:
 - **Jobs (HTTP):** AI design loop, OpenSCAD render, mesh repair, Orca CLI estimates.
 - **Push relay:** `POST /v1/notify` for the Mac helper's "scan ready".
 - **State:** SQLite (jobs, devices) + job artifacts. No project files; those live in iCloud Drive.
+- **Built with:** Python 3.12+, `uv`, FastAPI, Pydantic v2; Ruff, mypy and pytest. Packages: `forge_hub/agent`, `forge_hub/api`, `forge_hub/jobs`, `forge_hub/engines/{orca,openscad,mesh}`, `forge_hub/llm`, `forge_hub/push`.
+- **Agent:** reconnects to Moonraker with backoff. **Engines** (Orca CLI, OpenSCAD, mesh tools) run as subprocesses, each with its own temp dir, a timeout, a memory cap, no network, and not as root.
+- **Later,** it may serve the web app too, on Moonraker's origin ([`platforms.md`](platforms.md)).
 
 ### Mac helper (`apps/mac-helper`, optional)
-Swift CLI/menu-bar app watching the projects folder on the Mac (Alex's `~/Documents/Interests/3d Printing`). Watches for captures marked "detailed", runs `PhotogrammetrySession` at `.raw`/`.full`, writes `model_raw.usdz` + a status file next to the capture, and optionally asks the hub to push "scan ready" (D-19).
+Swift CLI/menu-bar app watching the projects folder on the Mac (Alex's `~/Documents/Interests/3d Printing`; macOS asks once for access to Documents). Watches for captures marked "detailed", runs `PhotogrammetrySession` at `.raw`/`.full`, writes `model_raw.usdz` + a status file next to the capture, and optionally asks the hub to push "scan ready" (D-19).
 
 ## Package boundaries
 ```mermaid

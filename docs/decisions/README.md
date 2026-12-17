@@ -4,7 +4,7 @@ One file per decision (`D-NN-short-name.md`, about a page). This table is the in
 
 **Statuses:** **Decided** (build on it) · **Proposed** (the default unless Alex objects) · **Open** (needs Alex) · **Superseded** (kept for history, points to its replacement).
 
-**Changing one:** edit its file (status, date, rationale) and its row here in the same change, and note it in the month's log (`../log/`). A replaced decision keeps its file: set its status to Superseded and link the new one. New decisions take the next number.
+**Changing one:** edit its file (status, date, rationale) and its row here in the same change, and say so in the issue's closing comment (no session log, D-46). A replaced decision keeps its file: set its status to Superseded and link the new one. New decisions take the next number.
 
 Open questions for Alex: [`questions.md`](questions.md).
 

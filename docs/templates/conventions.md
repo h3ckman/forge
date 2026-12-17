@@ -53,7 +53,7 @@ No `Co-Authored-By: Claude` or similar lines in commits or pull requests.
 ## Ask first
 
 ### 8. What needs Alex first
-<The list for this repo, from forge's CLAUDE.md "Ask Alex before": public posts, shipping an app to the public, paid APIs, new repos, and anything that touches a real printer.> Library and asset releases are routine once their tests pass.
+<The list for this repo, from forge's `docs/guides/working-with-claude.md`, "Ask Alex first": public posts, shipping an app to the public, paid APIs, new repos, and anything that touches a real printer.> Library and asset releases are routine once their tests pass.
 **Check:** Review.
 
 ## Git, issues and pull requests

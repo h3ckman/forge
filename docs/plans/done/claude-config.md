@@ -1,6 +1,8 @@
 # Plan: forge as the source of Claude Code's hooks, rules and checks ([h3ckman/forge#128](https://github.com/h3ckman/forge/issues/128))
 
-**Status:** in progress (started 2026-12-15): decided with Alex, built on `chore/claude-config` by a child session · **Updated:** 2026-12-17
+**Status:** done (2026-12-17) · started 2026-12-15 · **Updated:** 2026-12-17
+
+**Outcome:** forge's `tools/claude/` is the one source of the hooks, rules, settings fragment and repo check ([h3ckman/forge#161](https://github.com/h3ckman/forge/pull/161) to [#206](https://github.com/h3ckman/forge/pull/206)); Alex installs it with `install.sh`, and `sync-check.sh` copies it into the other repos. The rule is [D-64](../../decisions/D-64-checks-live-in-the-layer-that-fits.md) and the how-to [`guides/claude-config.md`](../../guides/claude-config.md), which also holds the GitHub settings Alex applies. Left: SlicerKit's and ViewportKit's check in [h3ckman/forge#187](https://github.com/h3ckman/forge/issues/187), the kit's copy into the other repos in [h3ckman/forge#207](https://github.com/h3ckman/forge/issues/207), and steps 4 and 5 in [h3ckman/forge#209](https://github.com/h3ckman/forge/issues/209).
 
 **Goal:** every safeguard has one versioned, tested source in forge, installed on Alex's Mac by one command and kept in step across every Forge repo:
 - the Claude Code hooks and rules, and the hook parts of the settings;
@@ -11,7 +13,7 @@ Each check sits in the layer that fits it, so sessions correct themselves instea
 
 ## Where it stands
 - **Before:** three hooks (`guard-bash`, `lint-workflows`, `check-before-stop`), Alex's settings and four rules files lived only in `~/.claude`, with no history or tests.
-- **Now, on branch `chore/claude-config`:** everything in step 1. `tools/claude/test.sh` covers the four hooks, the install and the check's modes. The rule is [D-64](../decisions/D-64-checks-live-in-the-layer-that-fits.md), and the how-to is [`guides/claude-config.md`](../guides/claude-config.md).
+- **Now, on branch `chore/claude-config`:** everything in step 1. `tools/claude/test.sh` covers the four hooks, the install and the check's modes. The rule is [D-64](../../decisions/D-64-checks-live-in-the-layer-that-fits.md), and the how-to is [`guides/claude-config.md`](../../guides/claude-config.md).
 - **Tried with `--all` on 2026-12-15** (as `claude-check.sh`): forge-android, forge-business, SlicerKit and ViewportKit pass. OrcaCore and forge-ios only flagged problems that were already there. forge-ios's builds weren't finished: the disk filled.
 - **A hand-off brief from another session** (`~/Development/claude-hooks-handoff/BRIEF.md`) is part of this plan, except its per-repo check scripts: a forge base with a layer per repo replaces them.
 
@@ -104,12 +106,12 @@ Each check sits in the layer that fits it, so sessions correct themselves instea
 | # | Step | Who | State |
 |---|---|---|---|
 | 0 | Repo settings: squash only, PR title, merged branches deleted, in all seven repos (the loop below) | Alex | done in all seven (checked 2026-12-15) |
-| 1 | forge PR `chore/claude-config`. It contains:<br>• `tools/claude/`:<br>&nbsp;&nbsp;– the hooks: `guard-bash` with cases 4 and 6 changed or new, `lint-workflows`, `check-before-stop` pointed at `scripts/check.sh`, and the new `session-start`;<br>&nbsp;&nbsp;– `test.sh`, covering every hook;<br>&nbsp;&nbsp;– the rules, `settings-fragment.json` and `install.sh`;<br>&nbsp;&nbsp;– the base `check.sh` with its modes and layer support, `sync-check.sh`, and a layer example;<br>• forge's own `scripts/check.sh`, its layer and a `.githooks/pre-commit` shim;<br>• the guide, D-64, the CLAUDE.md lines, and `github.md`'s merge section | child session | built and tested; PR open |
-| 2 | `cd ~/Development/forge && git pull && ./tools/claude/install.sh`. Then `install.sh --check` exits 0 and `/hooks` lists all four hooks | Alex | not started |
-| 3 | One PR per repo, made with the sync tool: forge-ios, SlicerKit, ViewportKit and forge-android. Each has `scripts/check.sh`, the repo's layer, the `.githooks/pre-commit` shim and the CLAUDE.md lines. forge-business commits straight to `main`. OrcaCore gets the base only. Each lands with the merge command above | child session | not started |
-| 4 | Measure each repo's check, cold and warm, and record it in the guide | child session | not started |
-| 5 | Later: CI's cheap checks call `scripts/check.sh`, and the docs check becomes required everywhere | later | not started |
-| 6 | Close-out of the config wave ([h3ckman/forge#199](https://github.com/h3ckman/forge/issues/199), [#202](https://github.com/h3ckman/forge/issues/202)): `guard-bash` thinned to six checks that need logic (disk, `--admin`, `GIT_*`, `git -c`, `git config`, a forced worktree remove that would lose commits), read by each command's first words; the others move to the fragment's deny rules or GitHub's rulesets, with the settings Alex applies in the guide; the rules gain the wave's lessons (`gh --jq`, tools by path, `git fetch` before `switch`, no `cd`, `rg`, self-clean-up); the fragment mirrors Alex's `git -C` settings and drops the worktree-remove asks | child session | PR open |
+| 1 | forge PR `chore/claude-config`. It contains:<br>• `tools/claude/`:<br>&nbsp;&nbsp;– the hooks: `guard-bash` with cases 4 and 6 changed or new, `lint-workflows`, `check-before-stop` pointed at `scripts/check.sh`, and the new `session-start`;<br>&nbsp;&nbsp;– `test.sh`, covering every hook;<br>&nbsp;&nbsp;– the rules, `settings-fragment.json` and `install.sh`;<br>&nbsp;&nbsp;– the base `check.sh` with its modes and layer support, `sync-check.sh`, and a layer example;<br>• forge's own `scripts/check.sh`, its layer and a `.githooks/pre-commit` shim;<br>• the guide, D-64, the CLAUDE.md lines, and `github.md`'s merge section | child session | done ([#161](https://github.com/h3ckman/forge/pull/161)) |
+| 2 | `cd ~/Development/forge && git pull && ./tools/claude/install.sh`. Then `install.sh --check` exits 0 and `/hooks` lists all four hooks | Alex | done (2026-12-17) |
+| 3 | One PR per repo, made with the sync tool: forge-ios, SlicerKit, ViewportKit and forge-android. Each has `scripts/check.sh`, the repo's layer, the `.githooks/pre-commit` shim and the CLAUDE.md lines. forge-business commits straight to `main`. OrcaCore gets the base only. Each lands with the merge command above | child session | forge-ios, forge-android and forge-business done; SlicerKit and ViewportKit in [#187](https://github.com/h3ckman/forge/issues/187) |
+| 4 | Measure each repo's check, cold and warm, and record it in the guide | child session | forge only; the rest in [#209](https://github.com/h3ckman/forge/issues/209) |
+| 5 | Later: CI's cheap checks call `scripts/check.sh`, and the docs check becomes required everywhere | later | [#209](https://github.com/h3ckman/forge/issues/209) |
+| 6 | Close-out of the config wave ([h3ckman/forge#199](https://github.com/h3ckman/forge/issues/199), [#202](https://github.com/h3ckman/forge/issues/202)): `guard-bash` thinned to six checks that need logic (disk, `--admin`, `GIT_*`, `git -c`, `git config`, a forced worktree remove that would lose commits), read by each command's first words; the others move to the fragment's deny rules or GitHub's rulesets, with the settings Alex applies in the guide; the rules gain the wave's lessons (`gh --jq`, tools by path, `git fetch` before `switch`, no `cd`, `rg`, self-clean-up); the fragment mirrors Alex's `git -C` settings and drops the worktree-remove asks | child session | done ([#206](https://github.com/h3ckman/forge/pull/206)) |
 
 **Step 0, the repo settings.** Alex runs this from a terminal; it prints each repo's settings afterwards:
 ```bash
@@ -124,5 +126,3 @@ for r in forge forge-ios forge-android SlicerKit ViewportKit OrcaCore forge-busi
 - In forge-ios, a session that leaves the build broken gets sent back by the Stop hook. One that runs `bash /abs/x.sh` gets the teaching reason instead of an approval prompt.
 - Every merge on `main` is one commit titled "<PR title> (#N)".
 
-<!-- When it's finished: set **Status:** done (<date>), add the line below, move anything lasting into a decision or a kept-current doc, and move this file to docs/plans/done/ (git mv). Never delete a plan. -->
-<!-- **Outcome:** <what landed, what didn't, where it lives now> -->

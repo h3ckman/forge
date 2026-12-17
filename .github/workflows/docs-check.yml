@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# The docs check (D-46, docs/plans/docs-check.md): fails on broken links and merge markers, warns on
+# The docs check (D-46, docs/plans/done/docs-check.md): fails on broken links and merge markers, warns on
 # the rest. On pull requests it also warns when a doc that mentions a changed file wasn't updated.
 # Runs here on every push and pull request, and is called by the other Forge repos:
 #   jobs:

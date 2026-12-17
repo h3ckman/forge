@@ -77,7 +77,7 @@ This also reaches older hardware, and a bigger App Store audience (Alex, 2026-12
   - frame rate and resolution are capped;
   - focus and exposure lock on the bed;
   - it watches its thermal state.
-- **The pitch:** "Turn an old iPhone into a printer camera." The listing needs Alex's OK before it ships (Releases in `CLAUDE.md`).
+- **The pitch:** "Turn an old iPhone into a printer camera." The listing needs Alex's OK before it ships ([`guides/working-with-claude.md`](../guides/working-with-claude.md), *Ask Alex first*).
 - **Its lowest iOS version** is set by what it needs (AVFoundation, Network.framework) and by which old iPhones we want to reach; pick it when the app is planned.
 - **Its icon is a variant of Thingforge's:** the anvil and spark, a small camera-lens mark over them, and a background tint of its own.
   - `tools/icons/build.py` gets a variants table, so every icon is built from the same source layers plus a few settings: an overlay drawn by the script, colours, and the glow. There's no new art, and nothing is hand-edited.
