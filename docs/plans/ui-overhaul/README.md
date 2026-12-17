@@ -95,7 +95,7 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 ## Sub-plans
 | # | Sub-plan | In short | Size |
 |---|---|---|---|
-| 00 | [Phase 0 · Baseline](00-phase-0.md) | Runs first. The Gallery app ([its spec](phase-0/gallery.md)): every native control, the themes and complexions, twenty-two starter patterns, ten scenes, symbols and motion, and checks generated from one registry. It also sets the phases the rest follow | XL |
+| 00 | [Phase 0 · Baseline](00-phase-0.md) | Runs first. The Gallery app ([its spec](phase-0/gallery.md)): every native control, the themes and complexions, twenty-two starter patterns, ten scenes, symbols and motion, and checks generated from one registry. It also sets the phases the rest follow. Finishing now: [the Gallery seen live](phase-0/finish.md) | XL |
 | 01 | [Design system from code](01-design-system.md) | Tokens with themes (the DTCG resolver), one ForgeUI component set, a live gallery and a generated design-system site; Figma optional | L |
 | 02 | [Themes, colour and appearance](02-themes-and-appearance.md) | Ember wired in, the System theme, the appearance setting, contrast, status colours, app icons | M |
 | 03 | [Type, icons, motion and feel](03-type-icons-motion.md) | Type roles everywhere, instrument numbers, our domain icons, the lock icon back, haptics and transitions | M |
