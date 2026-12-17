@@ -476,6 +476,32 @@ done
 expect_guard allow "$guard" "$tmp/repo" 'git -c push.default=current push'
 expect_guard allow "$guard" "$tmp/other" 'git push --force-with-lease origin HEAD:refs/heads/feat/x'
 
+echo "== guard-bash: the managed template (install.sh --managed writes it)"
+m="$here/managed-settings.json"
+if jq -e 'keys == ["hooks", "parentSettingsBehavior"] and .parentSettingsBehavior == "merge"
+          and (.hooks | keys) == ["PreToolUse"] and (.hooks.PreToolUse | length) == 1
+          and .hooks.PreToolUse[0].matcher == "Bash" and (.hooks.PreToolUse[0].hooks | length) == 1
+          and (.hooks.PreToolUse[0].hooks[0] | .type == "command" and .timeout == 20 and .onFailure == "block")' "$m" >/dev/null; then
+  pass "managed template: only the guard's Bash entry, blocking on failure, with parentSettingsBehavior merge"
+else
+  fail "managed template: $(jq -c . "$m")"
+fi
+# Its entry runs the root-owned script, and refuses when the script is missing or not executable.
+wrapper=$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$m")
+root_path="/Library/Application Support/ClaudeCode/hooks/guard-bash.sh"
+in_status=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "git status"}, cwd: $d}')
+in_pager=$(jq -nc --arg d "$tmp/repo" '{tool_input: {command: "GIT_PAGER=cat git log"}, cwd: $d}')
+out=$(printf '%s' "$in_status" | bash -c "${wrapper//"$root_path"/$tmp/none.sh}" 2>&1)
+if [ "$?" = 2 ] && grep -q 'missing or not executable' <<<"$out"; then pass "managed entry: a missing script exits 2"; else fail "managed entry with a missing script: $out"; fi
+out=$(printf '%s' "$in_status" | bash -c "${wrapper//"$root_path"/$m}" 2>&1)
+if [ "$?" = 2 ]; then pass "managed entry: a script that isn't executable exits 2"; else fail "managed entry with a file that isn't executable: $out"; fi
+if [[ "$wrapper" == *"$root_path"* ]] && [ -z "$(printf '%s' "$in_status" | bash -c "${wrapper//"$root_path"/$guard}")" ] \
+   && printf '%s' "$in_pager" | bash -c "${wrapper//"$root_path"/$guard}" | grep -q '"permissionDecision":"deny"'; then
+  pass "managed entry: runs the guard at $root_path"
+else
+  fail "managed entry doesn't run the guard: $wrapper"
+fi
+
 echo "== guard-bash: liveness, every refused case passes with the guard stubbed out"
 printf '#!/bin/bash\ncat > /dev/null\nexit 0\n' > "$tmp/guard-stub.sh"
 chmod +x "$tmp/guard-stub.sh"
