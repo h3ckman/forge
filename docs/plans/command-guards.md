@@ -1,6 +1,6 @@
 # Plan: one command guard for every folder ([h3ckman/forge#217](https://github.com/h3ckman/forge/issues/217))
 
-**Status:** accepted (Alex, 2026-12-17): the design, with managed registration as a flag he decides on later and the uncommitted-work check in. Manager · Kit build builds it together with D-66's kit releases ([h3ckman/forge#221](https://github.com/h3ckman/forge/pull/221)); not started · **Updated:** 2026-12-17
+**Status:** decided (Alex, 2026-12-17): the design, with managed registration as a flag he decides on later and the uncommitted-work check in. Manager · Kit build builds it together with D-66's kit releases ([h3ckman/forge#221](https://github.com/h3ckman/forge/pull/221)); not started · **Updated:** 2026-12-17
 
 **Goal:** after the switch-over, every Claude Code session on this Mac runs the same `guard-bash`, in every folder. Forge's own checks run as a layer inside it, and the guard fails closed. Two copies of the guard can't drift, because there is only one. The design is [D-65](../decisions/D-65-one-command-guard-for-every-folder.md), and the research behind it is [`research/command-guards.md`](../research/command-guards.md).
 
@@ -8,11 +8,11 @@
 Who covers each risk the research lists:
 - **Today:** a Forge repo before the switch-over.
 - **Other folders, no guard:** a folder outside the six repos after the switch-over ([h3ckman/forge#214](https://github.com/h3ckman/forge/pull/214)), with nothing done.
-- **Accepted design:** holds for every folder.
+- **Decided design:** holds for every folder.
 
 Hook check numbers are `guard-bash`'s.
 
-| Risk | Today (Forge repo) | Other folders, no guard | Accepted design |
+| Risk | Today (Forge repo) | Other folders, no guard | Decided design |
 |---|---|---|---|
 | `rm -rf` of home, `/` or a critical path | Claude Code's built-in rm check; sandbox; classifier | Same | Same (no new check) |
 | `rm -rf` of another repo or worktree in `~/Development` | Classifier only: the sandbox allows writes in `~/Development` | Same | Same; a candidate if it ever goes wrong |
@@ -43,12 +43,12 @@ Hook check numbers are `guard-bash`'s.
 | Option | What it checks | How it fails | Speed | Upkeep | Tested by | Fit with the switch-over |
 |---|---|---|---|---|---|---|
 | 1. Adopt cc-safety-net (MIT; dcg's rider and secguard's Commons Clause rule them out by D-23) | Broad generic set, no disk check, no Forge checks | Open by default; closed with an environment variable | Not measured; starts Node on every command | Upstream, through npm; pinned in `third_party/`; its rules refuse `branch -D` and `reset --hard`, which sessions use to clean up | Its own suites | Needs `guard-bash` beside it for Forge's checks: two guards |
-| 2. A generic guard with a Forge layer: `guard-bash` reshaped (**accepted**) | Today's six generic checks, the uncommitted-work check and the crossing check everywhere; `--admin` for `h3ckman` PRs | Closed | About 21 ms (10-run average, this Mac, 2026-12-17); no network on the common path | One script in forge, `test.sh` | `test.sh`, plus the corpus in step 4 | The repos drop it; one copy above them |
+| 2. A generic guard with a Forge layer: `guard-bash` reshaped (**chosen**) | Today's six generic checks, the uncommitted-work check and the crossing check everywhere; `--admin` for `h3ckman` PRs | Closed | About 21 ms (10-run average, this Mac, 2026-12-17); no network on the common path | One script in forge, `test.sh` | `test.sh`, plus the corpus in step 4 | The repos drop it; one copy above them |
 | 3. A user-level `guard-bash` that steps aside where a repo registers its own | Today's seven checks | Open at user level; #214's repo entry blocks only a missing script | About 21 ms | Two copies and a step-aside test | `test.sh` | #214 unchanged, plus a user copy |
 | 4. Managed settings | A delivery level, not a guard: pairs with 1, 2 or 3 | Nothing below it can turn it off or replace the script; an unreadable or broken file fails open or stops Claude Code, so `--check` tests it | No change | `sudo` when the registration or the guard's script changes | A manual check at install | Fits any option |
 | 5. Accept the loss | Deny and ask rules, the sandbox and the classifier only | n/a | n/a | None | n/a | #214 as it stands |
 
-Alex accepted 2 (2026-12-17): it's registered in user settings by default, with 4 as the `install.sh --managed` flag. He decides later whether and where to run it.
+Alex chose 2 (2026-12-17): it's registered in user settings by default, with 4 as the `install.sh --managed` flag. He decides later whether and where to run it.
 
 ## What's generic and what's Forge's (D-64 layers)
 | Check | Scope | Keyed on | Layer |

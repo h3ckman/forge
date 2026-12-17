@@ -1,6 +1,6 @@
 # D-65 · One command guard for every folder, installed once above the repos
 
-**Status:** Accepted (Alex, 2026-12-17) · **Updated:** 2026-12-17
+**Status:** Decided (Alex, 2026-12-17) · **Updated:** 2026-12-17
 
 **Why:**
 - The switch-over ([h3ckman/forge#185](https://github.com/h3ckman/forge/issues/185), PR [h3ckman/forge#214](https://github.com/h3ckman/forge/pull/214)) moves Claude Code's hooks into the six Forge repos. Every other folder on this Mac would lose `guard-bash`: OrcaCore, ui-kit-toolkit, the research repos, anything new.
