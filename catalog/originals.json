@@ -596,6 +596,7 @@
       },
       "generator": {
         "id": "fit-test",
+        "version": 1,
         "values": {}
       }
     },
@@ -666,6 +667,7 @@
       },
       "generator": {
         "id": "gridfinity-bin",
+        "version": 1,
         "values": {}
       }
     },
@@ -736,6 +738,7 @@
       },
       "generator": {
         "id": "gridfinity-baseplate",
+        "version": 1,
         "values": {}
       }
     },
@@ -872,6 +875,7 @@
       },
       "generator": {
         "id": "condition-ring",
+        "version": 1,
         "values": {}
       }
     },

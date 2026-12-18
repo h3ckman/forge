@@ -146,10 +146,10 @@
       "type": "object",
       "additionalProperties": false,
       "description": "For Originals that are a generator preset (D-61; spec/generator.schema.json): which generator, version and values made it, so Customize opens the generator with them. Sits alongside encoding: the prebuilt files work before and without the generator",
-      "required": ["id", "values"],
+      "required": ["id", "version", "values"],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The generator's id, as in its manifest (the geometry core's Generators list)" },
-        "version": { "type": "integer", "minimum": 1, "description": "The generator version the prebuilt files and values match; left out only until the generator exists" },
+        "version": { "type": "integer", "minimum": 1, "description": "The generator version the prebuilt files and values match" },
         "values": { "type": "object", "description": "Setting id to value, validating against the manifest's settings; settings left out keep their defaults" }
       }
     },
