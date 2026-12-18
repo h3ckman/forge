@@ -31,7 +31,7 @@
           "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
           "note": { "type": "string" },
           "values": { "type": "object", "description": "Every value that changes this case's mesh, so neither defaults nor the printer's context matter" },
-          "segments": { "type": "integer", "minimum": 3, "description": "Segments per round shape the expected numbers assume (96 unless the manifest says otherwise)" },
+          "segments": { "type": "integer", "minimum": 3, "maximum": 256, "description": "Segments per round shape the expected numbers assume (96 unless the manifest says otherwise)" },
           "expected": {
             "type": "object",
             "additionalProperties": false,

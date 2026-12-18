@@ -29,7 +29,7 @@
             "manifest": { "$ref": "#/$defs/sha256", "description": "SHA-256 of the manifest that built it, as the core wrote it" }
           }
         },
-        "core": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "The geometry core's version that built it, for example 1.0.0" },
+        "core": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "description": "The geometry core's version that built it, in the manifest's form, for example 1.0" },
         "values": { "$ref": "#/$defs/values", "description": "Every value the build used: the person's, the defaults, and those filled from the printer (x-default-from)" },
         "inputs": {
           "type": "array",

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "generator": { "id": "text-keychain", "version": 1, "manifest": "9d489977af618beb19dbb968bfdfc6489d4780f87568af644ed656867c4b5200" },
-  "core": "1.0.0",
+  "core": "1.0",
   "values": { "text": "Mia", "font": "pacifico", "letter_height": 14, "ring_side": "left", "hole": 4, "clearance": 0.2 },
   "fonts": [ { "id": "pacifico", "sha256": "24b7180077666eb5c558e8ecd6c3d7938004c316b64e99a39c053fe7c1775253", "source": "bundled", "name": "Pacifico Regular" } ],
   "outputs": [

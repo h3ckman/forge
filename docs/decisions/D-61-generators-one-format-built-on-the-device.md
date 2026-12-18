@@ -15,7 +15,7 @@
 - **Every made model records how it was made:** the generator, its version and its manifest's SHA-256, the core's version, every value, inputs and fonts by SHA-256, and the outputs with their hash, volume and bounds, in `generator.json` beside the model (like `mesh-recipe.json`, D-12) and in its 3MF's metadata (D-42), so it reopens with its settings and rebuilds the same ([`spec/generator-run.schema.json`](../../spec/generator-run.schema.json)).
 - **Fonts are bundled, licensed for embedding and sale** (SIL OFL 1.1 or Apache-2.0, D-23, D-38), the same files on every platform; the device's own fonts are offered too and rebuild only where that font exists; no importing font files yet.
 - **What someone makes in the Generators editor is theirs;** every Original as listed, presets included, stays CC BY-NC-SA (Alex, 2026-12-12; D-23). Originals become presets of generators, not code.
-- **Order** (Alex, 2026-12-18): decisions, the core, parity with today's parts (PartMaker and `ShapeMesh` retired), Generators in the app, then Text first; the order after Text is still Alex's (the plan's G0–G8).
+- **Order** (Alex, 2026-12-18): decisions, the core, parity with today's parts (PartMaker and `ShapeMesh` retired), then Generators in the app. After that, proposed: Text first; the order after parity is still Alex's (the plan's G0–G8).
 
 **Alternatives:**
 - **B. A JSON recipe the core interprets** (the earlier draft): definitions as data, but it needs an expression language, a recipe evaluator and a second way to write geometry, and text, lithophanes and splitting fit it badly.

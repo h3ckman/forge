@@ -15,7 +15,7 @@
     "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "One plain sentence on what it makes; the AI reads it to pick a generator" },
     "category": { "enum": ["text", "storage", "organizers", "image", "household", "tabletop", "calibration", "parts", "shapes", "test"], "description": "Where it sits in the Generators shelf; test: the core's own test generators, never shown" },
     "keywords": { "type": "array", "maxItems": 16, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "Words Search and the AI match against" },
-    "segments": { "type": "integer", "minimum": 8, "maximum": 1024, "default": 96, "description": "How many segments a round shape gets, when not 96" },
+    "segments": { "type": "integer", "minimum": 8, "maximum": 256, "default": 96, "description": "How many segments a round shape gets, when not 96" },
     "settings": { "$ref": "#/$defs/settings" },
     "form": {
       "type": "object",

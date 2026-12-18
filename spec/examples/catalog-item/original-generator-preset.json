@@ -1,7 +1,7 @@
 {
   "id": { "source": "originals", "key": "name-keychain" },
   "name": "Name keychain",
-  "description": "A name on a plate that follows the letters, with a ring hole, in two colours. Customize it with your own name.",
+  "description": "A name on a plate that follows the letters, with a ring hole, in two colors. Customize it with your own name.",
   "creator": { "name": "Thingforge" },
   "license": { "id": "CC-BY-NC-SA-4.0", "name": "CC BY-NC-SA 4.0", "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
   "image": [ { "contentUrl": "https://raw.githubusercontent.com/h3ckman/forge/main/catalog/originals/images/name-keychain.png" } ],
