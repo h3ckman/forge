@@ -22,7 +22,7 @@ Issues link to docs instead of repeating them.
 | 4. Commit | Every commit references it (format below) | — |
 | 5. Close | Work that lands through a pull request: its body says `Fixes h3ckman/<repo>#N`, so merging closes the issue (repo setting below). Work pushed straight to `main`: the finishing commit's `Fixes` trailer closes it. Either way, then a closing comment in the standard format; **Done**, counted in this week's Iteration (`close` only comments if the issue is already closed) | `track.py close forge#8 --did "…" --commits "abc123 def456" --docs "infra/pi/README.md" --followups "forge#9"` |
 
-Run from the forge repo: `python3 tools/github/track.py …`. Claude runs them with `gh` directly; where its sandbox can't reach GitHub, it runs them in Alex's Terminal panel (or hands him the line).
+Run as `~/Development/forge/tools/github/track.py …` (Claude types it that way, as one plain line: the kit's settings run it outside the sandbox by that path). Claude runs `gh` directly; where its sandbox can't reach GitHub, it runs them in Alex's Terminal panel (or hands him the line).
 
 ## Fields and labels
 | Field | Values | Set by |
