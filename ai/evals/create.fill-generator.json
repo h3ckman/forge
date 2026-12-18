@@ -2,7 +2,7 @@
   "format": 1,
   "feature": "create.fill-generator",
   "assistance": "help",
-  "note": "Every case runs with the core's generator list in `generators` (the runner adds it) and must produce output that matches the feature's schema, with values valid against the chosen generator's settings. Cases cover the generators that exist at G2 (spacer, round-holder, box-with-lid, block, basic-shape) and the Name Keychain (text-keychain, G4); create.fill-template's cases for the hook, bracket, clip and knob come back when those generators land at G5.",
+  "note": "Every case runs with the core's generator list in `generators` (the runner adds it) and must produce output that matches the feature's schema, with values valid against the chosen generator's settings. Cases cover the generators that exist at G2 (spacer, round-holder, box-with-lid, block, basic-shape). Cases for the Name Keychain join at G4, and create.fill-template's cases for the hook, bracket, clip and knob at G5, when those generators exist.",
   "cases": [
     {
       "id": "box-measured-inside",
@@ -118,20 +118,6 @@
         { "check": "value", "name": "shape", "option": "hex_prism" },
         { "check": "value", "name": "across_flats", "equals": 10 },
         { "check": "value", "name": "height", "equals": 20 }
-      ]
-    },
-    {
-      "id": "keychain-name",
-      "input": {
-        "description": "A keychain that says Mia, with the ring hole on the right",
-        "measurements": [],
-        "photoFacts": []
-      },
-      "checks": [
-        { "check": "generator", "anyOf": ["text-keychain"] },
-        { "check": "value", "name": "text", "option": "Mia" },
-        { "check": "value", "name": "ring_side", "option": "right" },
-        { "check": "questions", "atMost": 1 }
       ]
     },
     {

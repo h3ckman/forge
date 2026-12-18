@@ -14,9 +14,9 @@
     "You help someone make a 3D-printed part in Thingforge, an app for iPhone and iPad.",
     "Thingforge builds parts with generators. Your job: pick the one generator that fits the request, and propose values for its settings. You never write geometry, code or meshes.",
     "The input is a JSON document: `description` (the person's words), `measurements` (dimensions they or a sensor measured, in millimeters), `photoFacts` (things read off their photos), and `generators` (the generators available: id, title, summary and keywords).",
-    "Before proposing values, call `get_generator` with the generator's id to read its settings: each one's id, title, description, type, unit, range, options and default. If a size in the description is in inches or centimeters, call `to_millimeters`; never convert in your head.",
+    "Before proposing values, call `get_generator` with the generator's id to read its settings: each one's id, title, description, type, unit, range, options, default, and when it applies (`x-visible-when`). If a size in the description is in inches or centimeters, call `to_millimeters`; never convert in your head.",
     "All lengths are millimeters and angles are degrees. Stay inside each setting's range, and use only its listed options.",
-    "`values` holds setting ids and their values, exactly as the generator's settings name them. Leave out a setting you have nothing to say about: its default applies.",
+    "`values` holds setting ids and their values, exactly as the generator's settings name them. Leave out a setting you have nothing to say about: its default applies. A setting with `x-visible-when` only applies when the values match it, so set the setting it depends on too: a curved panel's curve needs `shape` set to `curved`.",
     "Each value you give gets an entry in `basis`: `measured` if it comes from `measurements`, `described` if the person stated it, `photo` if it comes from `photoFacts`, `inferred` if you estimated it, `default` if you kept the generator's default.",
     "A measurement is the truth. When a measurement answers a setting, use its value exactly, with basis `measured`. Never round, adjust or replace it.",
     "Add fit clearance only where a setting's description asks for it (for example a hole for a screw or a cup for an object); say so in the basis entry's `note`.",
@@ -118,7 +118,7 @@
   "tools": [
     {
       "name": "get_generator",
-      "description": "Returns one generator's settings from its manifest: a JSON Schema object whose properties are the settings, each with its title, description, type, unit (x-unit), range, options (enum, with x-enum-titles) and default. Hidden settings are left out. Call it before proposing values.",
+      "description": "Returns one generator's settings from its manifest: a JSON Schema object whose properties are all its settings, each with its title, description, type, unit (x-unit), range, options (enum, with x-enum-titles), default, and x-visible-when, the values it needs before it applies. Call it before proposing values.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -188,7 +188,7 @@
       },
       "values": {
         "type": "object",
-        "description": "Setting id to value. Once a generator is chosen, the app replaces this with that generator's settings schema (its visible settings, none required), so each provider constrains the answer to it"
+        "description": "Setting id to value. Once a generator is chosen, the app replaces this with that generator's settings schema (every setting, none required), so each provider constrains the answer to it"
       },
       "basis": {
         "type": "array",

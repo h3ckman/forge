@@ -130,7 +130,7 @@
           "enum": ["printer.bed", "printer.nozzle", "printer.fit_clearance", "printer.layer_height", "preferences.material"],
           "description": "A context value that replaces default: from the chosen printer, or the default material. With no printer, or when the context value fails the setting's own checks, default applies. The context is {printer: {bed, nozzle, fit_clearance, layer_height}, preferences: {material}}, in mm; printer.bed is {width, depth, height}"
         },
-        "x-visible-when": { "type": "object", "description": "A JSON Schema the current values must match for the setting to show. A hidden setting keeps its value but isn't sent to the AI" },
+        "x-visible-when": { "type": "object", "description": "A JSON Schema the current values must match for the setting to show and apply. A hidden setting keeps its value, which isn't sent to the AI as context; the AI still sees the setting and its condition" },
         "x-group": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "The form group's id (form.groups)" },
         "x-advanced": { "type": "boolean", "description": "Collapsed under More" }
       },
