@@ -26,7 +26,7 @@
 - **The repo check, `scripts/check.sh`,** runs before a session finishes (`check-before-stop`) and, in its fast `--staged` mode, before each commit (`.githooks/pre-commit`).
   - Fix what it reports. If a failure has nothing to do with the change, say so plainly and stop.
   - Never weaken the check to get past it. Edits to `scripts/check.sh`, `scripts/check.repo.sh` and `.githooks/` ask Alex.
-  - forge-ios's check builds in the sandbox too; inside the sandbox it skips its xcode step when a one-line Metal compile fails (the toolchain's install or its asset lookup), naming the fix (Alex: `xcodebuild -downloadComponent MetalToolchain`); outside the sandbox it always builds.
+  - forge-ios's check builds in the sandbox too; inside the sandbox it skips its xcode step when a one-line Metal compile fails (the toolchain's install or its asset lookup), naming the fix (Alex: `xcodebuild -downloadComponent MetalToolchain`), and when every error in the build is a package clone, the Metal toolchain or "Operation not permitted", with a `skip  xcode` line; outside the sandbox it always builds.
   - **Kit files come only from a kit release** (D-66): a repo's `.claude/` kit copies, `scripts/check.sh` and `scripts/docs-check/` change by the release's PR, never by hand. `scripts/check.sh --only kit` names a copy that differs from `.claude/kit.json`.
 - **Builds need 20 GB free** (`guard-bash`). Below that, don't delete anything; tell your parent.
 - **Long builds and tests run as plain commands in the background** (Alex, 2026-12-15): the Bash tool with `run_in_background`, then wait for its notice instead of polling. A plain `xcodebuild` or `swift` runs outside the sandbox, simulator included, so nothing stops for Alex.
