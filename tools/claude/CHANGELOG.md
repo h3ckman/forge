@@ -4,6 +4,9 @@ What each kit release changes: forge's `tools/claude/` (rules, agents, hooks, ki
 
 **How to write it:** every kit change adds a line under `## Unreleased` in its own PR, in words for the people who work in the repos, saying what changes for them and what they must do. To cut a release, a PR renames `## Unreleased` to the version (`## 1.2.0`) before the workflow runs ([`plans/kit-releases.md`](../../docs/plans/kit-releases.md), "Cutting a release"). **Major:** a repo has to act (a file moves, an agent or skill is renamed, a check fails docs that passed). **Minor:** a new rule, guard, check, agent or skill. **Patch:** fixes only. Say "The user part changes: run `install.sh --release kit-vX.Y.Z`" when `settings-fragment.json` or `hooks/guard-bash.sh` changes, and "Re-run `install.sh --managed`" when `managed-settings.json` does.
 
+## Unreleased
+- **The kit's tests pass on a release's own commit** (patch): `test.sh` skips its "refuses to write without a kit tag" case when forge's HEAD is a `kit-v*` tag, so re-running a release (to finish a target that moved while it waited for approval) no longer fails "Test the kit". Nothing to do.
+
 ## 1.2.0
 - **`session-start` reminds after a compaction** (minor): when a session's context is compacted, its next turn opens with one line, "re-read your brief and your issue's latest note", and the hook's other checks are skipped. Nothing to do.
 - **The `kit` check fails when hooks are turned off** (minor): `disableAllHooks: true` in a repo's committed `.claude/settings.json`, or in the main checkout's `.claude/settings.local.json`, turns off every hook, `guard-bash` included, so `scripts/check.sh` now fails on it and names the file. Fix: remove the key.

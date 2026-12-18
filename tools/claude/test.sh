@@ -1511,8 +1511,13 @@ for s in "$here"/skills/*/; do
   grep -q "^missing  forge-ios  .claude/skills/$s/SKILL.md" "$tmp/sync-out" || unlisted="$unlisted $s"
 done
 if [ -z "$unlisted" ]; then pass "sync-check: copies every kit skill"; else fail "sync-check: skills a release wouldn't copy:$unlisted"; fi
-sync_case "without --version, refuses to write from a checkout that isn't a kit tag" 2 \
-  'grep -q "isn.t a kit-vX.Y.Z tag" "$tmp/sync-out" && [ ! -e "$tmp/ios/.claude/kit.json" ] && [ ! -e "$tmp/ios/scripts/check.sh" ]'
+# A release's re-run tests the tagged commit, where sync-check rightly writes without --version.
+if head_tag=$(git -C "$here/../.." describe --tags --exact-match --match 'kit-v*' HEAD 2>/dev/null); then
+  pass "sync-check: without --version, refuses to write from a checkout that isn't a kit tag (skipped: HEAD is $head_tag)"
+else
+  sync_case "without --version, refuses to write from a checkout that isn't a kit tag" 2 \
+    'grep -q "isn.t a kit-vX.Y.Z tag" "$tmp/sync-out" && [ ! -e "$tmp/ios/.claude/kit.json" ] && [ ! -e "$tmp/ios/scripts/check.sh" ]'
+fi
 sync_case "--version takes X.Y.Z only" 2 '[ ! -e "$tmp/ios/.claude/kit.json" ]' --version 1.2
 sync_case "writes every copy, the docs check and the pin, and removes the repo's guard-bash" 0 \
   '[ -x "$tmp/ios/.claude/hooks/agent-guard.sh" ] && [ ! -x "$tmp/ios/.claude/rules/coordinating-sessions.md" ] && cmp -s "$here/agents/reviewer.md" "$tmp/ios/.claude/agents/reviewer.md" \
