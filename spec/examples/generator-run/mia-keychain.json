@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "generator": { "id": "text-keychain", "version": 1, "manifest": "9d489977af618beb19dbb968bfdfc6489d4780f87568af644ed656867c4b5200" },
+  "core": "1.0",
+  "values": { "text": "Mia", "font": "pacifico", "letter_height": 14, "ring_side": "left", "hole": 4, "clearance": 0.2 },
+  "fonts": [ { "id": "pacifico", "sha256": "24b7180077666eb5c558e8ecd6c3d7938004c316b64e99a39c053fe7c1775253", "source": "bundled", "name": "Pacifico Regular" } ],
+  "outputs": [
+    {
+      "id": "keychain",
+      "file": "Mia Keychain.3mf",
+      "sha256": "374931a61928c7ad5c6324c09c0546ec77565c8a0aadd198f658642ee1e42629",
+      "volume": 1462.31,
+      "bounds": { "min": [-24.6, -10.9, 0], "max": [24.6, 10.9, 3.6] },
+      "pieces": 1
+    }
+  ],
+  "app": { "name": "Thingforge", "version": "0.4.0", "platform": "ios" },
+  "created": "2026-12-18T15:32:00Z"
+}

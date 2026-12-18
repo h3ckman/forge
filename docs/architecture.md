@@ -19,7 +19,7 @@ Components, package boundaries, and the contracts between them. The rest of the 
 
 | License | Packages |
 |---|---|
-| AGPL-3.0 | The engine packages (SlicerKitOrca, SlicerKitPrusa), the Forge app, `ModelViewer`/`DesignKit`/other app code |
+| AGPL-3.0 | The engine packages (SlicerKitOrca, SlicerKitPrusa), the Forge app, `ModelViewer`/other app code |
 | MPL-2.0 (written from scratch) | SlicerKit's core, GCodeKit, GCodeKitUI (SlicerKit repo); ForgeCore, PrinterKit, ProjectFormat, ForgeTokens, CaptureKit (`forge-ios/Packages/`) |
 
 ## Components
@@ -29,7 +29,7 @@ flowchart LR
   subgraph Phone["iPhone 18 Pro / iPad: Forge app (SwiftUI, iOS 27)"]
     UI["Discover · Create · Projects · Printer · Search"]
     CAP["Object Capture<br/>photos + LiDAR"]
-    DES["Design on device<br/>templates · Foundation Models · geometry kernel"]
+    DES["Design on device<br/>generators · on-device model · geometry core"]
     SK["SlicerKit + engine packages<br/>OrcaSlicer · PrusaSlicer"]
     PS["ProjectStore"]
     LA["Live Activity · Widgets"]
@@ -67,7 +67,7 @@ flowchart LR
 Away from home, the same connections run over **Tailscale** (`forge-pi.<tailnet>.ts.net`, HTTPS via `tailscale serve`).
 
 ### iOS app (`forge-ios` repo, D-35)
-Discover · Create · Projects · Printer plus Search, a tab bar that becomes a sidebar on iPad (D-33), and a Workspace for each project (`forge-ios/docs/app/overview.md`, `ui-design.md`). Talks to Moonraker through `PrinterHost`; slices with **SlicerKit** and the engine packages it links (published releases from their own repos); captures with Object Capture; creates models on device (`DesignKit`); keeps projects in **ProjectStore**; calls the optional hub for free-form design, repairs too big for the device, and estimates via a client generated from `api/openapi.yaml`. Credentials in the Keychain.
+Discover · Create · Projects · Printer plus Search, a tab bar that becomes a sidebar on iPad (D-33), and a Workspace for each project (`forge-ios/docs/app/overview.md`, `ui-design.md`). Talks to Moonraker through `PrinterHost`; slices with **SlicerKit** and the engine packages it links (published releases from their own repos); captures with Object Capture; creates models on device with ViewportKit's geometry core and generators (`ViewportKitGeometry`, D-61); keeps projects in **ProjectStore**; calls the optional hub for free-form design, repairs too big for the device, and estimates via a client generated from `api/openapi.yaml`. Credentials in the Keychain.
 
 ### ProjectFormat and ProjectStore (`forge-ios/Packages/`)
 `ProjectFormat` (portable, MPL-2.0) defines the folder layout, `forge.json`, slice records, and G-code header parsing; `ProjectStore` (Apple-only) finds, coordinates, and indexes the folders on iOS:
@@ -131,7 +131,6 @@ flowchart TB
     MV["ModelViewer<br/>RealityKit canvases"]
     PST["ProjectStore<br/>coordination · bookmarks · index"]
     CK["CaptureKit (MPL-2.0)"]
-    DK["DesignKit"]
     LAS["LiveActivityShared"]
   end
   subgraph Portable["Portable packages (forge, Foundation only, Linux CI)"]
@@ -144,6 +143,9 @@ flowchart TB
     GKUI["GCodeKitUI"]
     GK["GCodeKit (MPL-2.0)"]
   end
+  subgraph VK["ViewportKit repo (MPL-2.0)"]
+    VKG["ViewportKitGeometry<br/>geometry core · generators (D-61)"]
+  end
   subgraph Eng["SlicerKit engines (AGPL)"]
     ORCA["SlicerKitOrca"]
     PRUSA["SlicerKitPrusa"]
@@ -152,14 +154,13 @@ flowchart TB
   APP --> MV
   APP --> PST
   APP --> CK
-  APP --> DK
+  APP --> VKG
   APP --> LAS
   APP --> ORCA
   APP -.-> PRUSA
   FUI --> FC
   MV --> GKUI
   MV --> FC
-  DK --> FC
   PST --> PF
   FC --> PK
   FC --> PF

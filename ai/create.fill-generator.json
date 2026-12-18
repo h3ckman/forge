@@ -1,0 +1,325 @@
+{
+  "format": 1,
+  "id": "create.fill-generator",
+  "version": 1,
+  "title": "Fill a generator",
+  "summary": "From a description, measurements in millimeters and facts read off photos, choose a generator and propose its values against its settings schema (forge spec/generator.schema.json). The app checks the values and the geometry core builds the part; the model never writes geometry.",
+  "requires": {
+    "structuredOutput": true,
+    "toolCalls": true,
+    "images": false,
+    "minimumContextTokens": 3000
+  },
+  "instructions": [
+    "You help someone make a 3D-printed part in Thingforge, an app for iPhone and iPad.",
+    "Thingforge builds parts with generators. Your job: pick the one generator that fits the request, and propose values for its settings. You never write geometry, code or meshes.",
+    "The input is a JSON document: `description` (the person's words), `measurements` (dimensions they or a sensor measured, in millimeters), `photoFacts` (things read off their photos), and `generators` (the generators available: id, title, summary and keywords).",
+    "Before proposing values, call `get_generator` with the generator's id to read its settings: each one's id, title, description, type, unit, range, options, default, and when it applies (`x-visible-when`). If a size in the description is in inches or centimeters, call `to_millimeters`; never convert in your head.",
+    "All lengths are millimeters and angles are degrees. Stay inside each setting's range, and use only its listed options.",
+    "`values` holds setting ids and their values, exactly as the generator's settings name them. Leave out a setting you have nothing to say about: its default applies. A setting with `x-visible-when` only applies when the values match it, so set the setting it depends on too: a curved panel's curve needs `shape` set to `curved`.",
+    "Each value you give gets an entry in `basis`: `measured` if it comes from `measurements`, `described` if the person stated it, `photo` if it comes from `photoFacts`, `inferred` if you estimated it, `default` if you kept the generator's default.",
+    "A measurement is the truth. When a measurement answers a setting, use its value exactly, with basis `measured`. Never round, adjust or replace it.",
+    "Add fit clearance only where a setting's description asks for it (for example a hole for a screw or a cup for an object); say so in the basis entry's `note`.",
+    "Ask at most three short `questions`, only about dimensions that decide whether the part fits and that you could not get from the input. Ask for a number with its unit, for example: 'What is the diameter of the shaft, in mm?'",
+    "If no generator fits, set `generatorId` to `none`, `fit` to `none`, leave `values` and `basis` empty, and say in `summary` what the person asked for.",
+    "`summary` is one plain sentence the person reads, for example: 'A spacer 12 mm tall for an M5 bolt.'"
+  ],
+  "assistance": {
+    "help": [
+      "AI level: Help. The person leads; you fill gaps. Give only values the input says something about or that matter for the fit; leave the rest out and the generator's defaults apply. Prefer asking over guessing for dimensions that must fit."
+    ],
+    "lead": [
+      "AI level: Lead. You draft the whole part from little input. Give a value for every visible setting, inferring sensible values for the object described; still never change a measurement, and still ask about dimensions that must fit."
+    ]
+  },
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "description",
+      "measurements",
+      "photoFacts",
+      "generators"
+    ],
+    "properties": {
+      "description": {
+        "type": "string"
+      },
+      "measurements": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label",
+            "valueMM",
+            "source"
+          ],
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "valueMM": {
+              "type": "number"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "typed",
+                "lidar",
+                "scan"
+              ]
+            },
+            "toleranceMM": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "photoFacts": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "generators": {
+        "type": "array",
+        "description": "From the geometry core's manifests",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "title",
+            "summary",
+            "keywords"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "get_generator",
+      "description": "Returns one generator's settings from its manifest: a JSON Schema object whose properties are all its settings, each with its title, description, type, unit (x-unit), range, options (enum, with x-enum-titles), default, and x-visible-when, the values it needs before it applies. Call it before proposing values.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The generator id, for example spacer"
+          }
+        }
+      }
+    },
+    {
+      "name": "to_millimeters",
+      "description": "Converts a length to millimeters. Use it for any length given in inches, feet or centimeters, including fractions such as 1/4 inch.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "unit"
+        ],
+        "properties": {
+          "value": {
+            "type": "number",
+            "description": "The length, as a decimal: 0.25 for a quarter"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "in",
+              "ft",
+              "cm",
+              "mm"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "generatorId",
+      "fit",
+      "values",
+      "basis",
+      "questions",
+      "summary"
+    ],
+    "properties": {
+      "generatorId": {
+        "type": "string",
+        "description": "The chosen generator's id, or none. The app narrows this to the listed ids and none"
+      },
+      "fit": {
+        "type": "string",
+        "description": "How well the generator matches the request",
+        "enum": [
+          "good",
+          "partial",
+          "none"
+        ]
+      },
+      "values": {
+        "type": "object",
+        "description": "Setting id to value. Once a generator is chosen, the app replaces this with that generator's settings schema (every setting, none required), so each provider constrains the answer to it"
+      },
+      "basis": {
+        "type": "array",
+        "maxItems": 48,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "setting",
+            "basis"
+          ],
+          "properties": {
+            "setting": {
+              "type": "string",
+              "description": "A setting id from values"
+            },
+            "basis": {
+              "type": "string",
+              "enum": [
+                "measured",
+                "described",
+                "photo",
+                "inferred",
+                "default"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "description": "A few words on where the value came from, if not obvious"
+            }
+          }
+        }
+      },
+      "questions": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "string"
+        }
+      },
+      "summary": {
+        "type": "string"
+      }
+    }
+  },
+  "examples": [
+    {
+      "input": {
+        "description": "Spacer for an M5 bolt, needs to hold the board 12 mm off the panel",
+        "measurements": [],
+        "photoFacts": [],
+        "generators": [
+          {
+            "id": "spacer",
+            "title": "Spacer",
+            "summary": "A ring with a hole through it: a washer, standoff or bushing.",
+            "keywords": ["spacer", "washer", "standoff", "bushing"]
+          }
+        ]
+      },
+      "output": {
+        "generatorId": "spacer",
+        "fit": "good",
+        "values": {
+          "height": 12,
+          "hole_diameter": 5.4
+        },
+        "basis": [
+          { "setting": "height", "basis": "described" },
+          { "setting": "hole_diameter", "basis": "inferred", "note": "M5 plus 0.4 mm clearance" }
+        ],
+        "questions": [],
+        "summary": "A spacer 12 mm tall for an M5 bolt."
+      }
+    },
+    {
+      "input": {
+        "description": "A box with a lid for SD cards",
+        "measurements": [
+          { "label": "Inside width", "valueMM": 60, "source": "typed" },
+          { "label": "Inside depth", "valueMM": 40, "source": "typed" }
+        ],
+        "photoFacts": [],
+        "generators": [
+          {
+            "id": "box-with-lid",
+            "title": "Box with Lid",
+            "summary": "An open box and a lid with a lip, side by side on the plate.",
+            "keywords": ["box", "lid", "container", "case"]
+          }
+        ]
+      },
+      "output": {
+        "generatorId": "box-with-lid",
+        "fit": "good",
+        "values": {
+          "inner_width": 60,
+          "inner_depth": 40
+        },
+        "basis": [
+          { "setting": "inner_width", "basis": "measured", "note": "Inside width" },
+          { "setting": "inner_depth", "basis": "measured", "note": "Inside depth" }
+        ],
+        "questions": [
+          "How tall should the inside be, in mm?"
+        ],
+        "summary": "A box with a lid, 60 by 40 mm inside, for SD cards."
+      }
+    },
+    {
+      "input": {
+        "description": "a miniature dragon figurine for my D&D table",
+        "measurements": [],
+        "photoFacts": [],
+        "generators": [
+          {
+            "id": "box-with-lid",
+            "title": "Box with Lid",
+            "summary": "An open box and a lid with a lip, side by side on the plate.",
+            "keywords": ["box", "lid", "container", "case"]
+          }
+        ]
+      },
+      "output": {
+        "generatorId": "none",
+        "fit": "none",
+        "values": {},
+        "basis": [],
+        "questions": [],
+        "summary": "A dragon figurine: decorative, not something a generator builds."
+      }
+    }
+  ]
+}

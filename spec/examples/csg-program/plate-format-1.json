@@ -1,0 +1,15 @@
+{
+  "units": "mm",
+  "parameters": [
+    { "name": "width", "value": 60, "min": 20, "max": 200, "description": "Plate width" },
+    { "name": "hole", "value": 4.4, "min": 2, "max": 10, "description": "Screw hole diameter, M4 with clearance" }
+  ],
+  "nodes": [
+    { "id": "plate", "op": "box", "size": ["width", 20, 4] },
+    { "id": "hole_body", "op": "cylinder", "radius": "hole / 2", "height": 10, "center": true },
+    { "id": "hole_left", "op": "translate", "vector": [8, 10, 0], "children": ["hole_body"] },
+    { "id": "hole_right", "op": "translate", "vector": ["width - 8", 10, 0], "children": ["hole_body"] },
+    { "id": "part", "op": "difference", "children": ["plate", "hole_left", "hole_right"] }
+  ],
+  "root": "part"
+}

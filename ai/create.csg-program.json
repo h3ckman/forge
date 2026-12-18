@@ -3,7 +3,7 @@
   "id": "create.csg-program",
   "version": 1,
   "title": "Design a part as a CSG program",
-  "summary": "From a description, measurements, photo facts and the project's meshes, write a small geometry program (forge spec/csg-program.schema.json) that the app evaluates on device and checks. For parts no template covers, on larger models; the small on-device model uses create.fill-template.",
+  "summary": "From a description, measurements, photo facts and the project's meshes, write a small geometry program (forge spec/csg-program.schema.json) that the app evaluates on device and checks. For parts no generator covers, on larger models; the small on-device model uses create.fill-generator.",
   "requires": {
     "structuredOutput": true,
     "toolCalls": true,

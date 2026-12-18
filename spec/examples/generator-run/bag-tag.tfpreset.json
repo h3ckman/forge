@@ -1,0 +1,5 @@
+{
+  "generator": { "id": "text-keychain", "version": 1 },
+  "title": "Big Bag Tag",
+  "values": { "letter_height": 20, "hole": 6, "ring_side": "right" }
+}

@@ -180,7 +180,11 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 ## Phase 5: Model creation (L)
 **On device first (D-09):**
 - [ ] Spike S10: Foundation Models guided generation → template + parameters on the eval set; quality and speed on the floor device
-- [ ] Geometry kernel on device (Manifold) + template library (box with lid, bracket, hook, spacer, clip, knob, sign letter, holder) with parameter schemas; becomes generators: one format and one portable core (D-61 draft, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): wave 1 Create's Templates screens and the core; wave 2 Fit test, Text (name plate, keychain), Box, Gridfinity bin, Mini bases (core settings only); wave 3 Lithophane, Image print; after the navigation checkpoint and TestFlight
+- [ ] **Generators** on one geometry core (D-61 option A, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): Rust generators with JSON Schema settings in ViewportKit, on Manifold in pure Rust; started 2026-12-18, alongside the overhaul
+  - [ ] G0 decisions, the settings standard and conformance vectors (forge, [h3ckman/forge#262](https://github.com/h3ckman/forge/issues/262))
+  - [ ] G1 the core; G2 parity with PartMaker and the Originals' shapes, both retired; G3 Generators in Create (ViewportKit, forge-ios)
+  - [ ] G4 Text (name keychain, name plate); G5 Fit Test, Box, Gridfinity Bin, Mini Bases and format 1's last four; G6 Lithophane, Image Print (core settings only; proposed: Text first; the order after parity is still Alex's)
+  - [ ] G7 mesh repair in the core, MeshKit retired, `csg-program` evaluated for real; G8 one Rust library in the app
 - [ ] Design mode in the Workspace: parameters in the inspector, live rebuild in the canvas, checks (fits bed, walls, overhangs), save as an iteration, slice
 - [ ] DesignRequest form (tiered fields, templates, AR rough-measure helper)
 - [ ] Spike S9: OrcaSlicer 2.5's Design-tab kernel through SlicerKitOrca (OCCT + SolveSpace on iOS: size, memory, 3MF recipe round-trip with desktop Orca)
