@@ -83,7 +83,7 @@ Steps 2 to 4 and 6 touch `tools/claude/` and docs only, so one engineer builds t
 
 ## How we'll know it's done
 - `kit-v1.0.0` exists, and in each of the six repos `.claude/kit.json` names it on `main` and on every live branch; `scripts/check.sh --only kit` passes in each.
-- Nothing reads forge live: `rg -n 'Development/forge|forge/tools/docs|@main' scripts .githooks .github .claude` in each repo finds nothing (forge itself excepted, which runs its own source).
+- Nothing reads forge live: `rg -n 'Development/forge|forge/tools/docs|@main' scripts .githooks .github` in each repo finds nothing (forge itself excepted, which runs its own source). `.claude` is left out: its rules name forge's tools by path on purpose.
 - A docs-only fix released as a patch reaches the five public repos' `main` and live branches in one approved run, with no hand PRs.
 - Removing `scripts/docs-check/` in a repo with docs makes `scripts/check.sh --only docs` fail, not skip.
 - In a worktree on a branch from before a release, a sandboxed `git merge` across it is refused with the fix, and the same command with the sandbox off goes through.
