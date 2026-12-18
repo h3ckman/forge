@@ -346,6 +346,19 @@ add_crossing() {
   names=$(gitq diff --no-ext-diff --no-relative --name-only ${refs[@]+"${refs[@]}"} -- "$@") || return 0
   crossing+=$(printf '%s\n' "$names" | grep -E "$re")$'\n'
 }
+# add_crossing_merge <base> <head> <target>: a merge writes a file only when the target changed
+# it since the merge base and it differs from HEAD, so only files in both diffs cross. A kit file
+# identical at both tips (each branch took the same release) crosses nothing.
+add_crossing_merge() {
+  local before=$crossing theirs ours f
+  crossing=; add_crossing "$1" "$3"; theirs=$crossing
+  crossing=; add_crossing "$2" "$3"; ours=$crossing
+  crossing=$before
+  while IFS= read -r f; do
+    [ -n "$f" ] && printf '%s\n' "$ours" | grep -qxF -- "$f" && crossing+="$f"$'\n'
+  done < <(printf '%s\n' "$theirs")
+  return 0
+}
 
 # Tracked files with changes no commit holds: --unstaged for changes the index doesn't hold either.
 # Check 8 calls lost_here first: after a cd it can't follow, it refuses rather than guess.
@@ -454,7 +467,7 @@ check_tree() {
       for t in "${refs[@]}"; do
         c=$(commit_of "$t") && [ -n "$c" ] || continue
         base=$(gitq merge-base "$head" "$c") || base=$head
-        add_crossing "$base" "$c"
+        add_crossing_merge "$base" "$head" "$c"
       done ;;
     rebase)
       split_args '--onto|-s|--strategy|-X|--strategy-option|-x|--exec'

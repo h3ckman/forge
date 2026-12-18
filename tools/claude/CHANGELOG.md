@@ -16,6 +16,7 @@ What each kit release changes: forge's `tools/claude/` (rules, agents, hooks, ki
 - **The disk line says what happens** (patch): a removed worktree leaves its DerivedData behind, and the director's sweep deletes it.
 - **The kit's settings run `gh`, `xcodebuild`, `swift`, `xcrun`, `cargo` and `track.py` outside the sandbox** (minor; `settings-fragment.json`'s `excludedCommands`): run them as plain commands, never piped, and type `track.py` as `~/Development/forge/tools/github/track.py …`, never by its absolute path.
 - **The Xcode lane** (minor; forge `docs/plans/xcode-mcp-sessions.md`): `sandbox-and-commands.md` drops the rule that Simulator tools need the brief's leave, and takes the lane and its ten rules instead. Xcode's MCP server is for interactive work while Alex is present, one session at a time; unattended children, verifiers and checks others rely on use plain `xcodebuild`. Managers start their own interactive UI work; the director keeps starting unattended verifiers that need the Simulator tool.
+- **`guard-bash` lets a merge through when the kit files match at both tips** (patch; check 7): a merge is refused only for protected files the target changed since the merge base and that differ from HEAD, so two branches that each took the same kit release merge inside the sandbox. A merge that would change a kit file is refused as before.
 - **The user part changes: run `install.sh --release kit-v1.2.0`.**
 
 ## 1.1.0
