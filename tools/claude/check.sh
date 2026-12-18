@@ -20,8 +20,9 @@
 #   python     changed .py files parse
 #   swift      swift build for each Swift package with changed files
 #   xcode      each shared scheme named after the app it builds, in a .xcodeproj at the root;
-#              inside the sandbox, a failure that's the sandbox's (a package clone, the Metal
-#              toolchain, "Operation not permitted") is a skip, and check-before-stop builds it
+#              inside the sandbox, a failure whose every error line is the sandbox's (a package
+#              clone, the Metal toolchain, "Operation not permitted") is a skip, and
+#              check-before-stop builds it
 #   rust       cargo check for each Cargo workspace with changed files
 #   gradle     ./gradlew assembleDebug when Kotlin, Java or Gradle files changed
 # plus whatever the repo's layer adds.
@@ -270,19 +271,25 @@ xcode_build() {
   run xcode "$label" xcodebuild "${args[@]}" build
 }
 
-# sandbox_failure <output>: what in an xcodebuild's output inside the sandbox isn't the code's
-# fault (a package clone, the Metal toolchain or its lookup, a write the sandbox refuses); fails
-# when it finds none, or finds a compiler error.
+# sandbox_failure <output>: why an xcodebuild failed inside the sandbox when every error line is
+# the sandbox's, not the code's: a package clone or fetch (a dependency resolution counts only
+# beside one), the Metal toolchain or its lookup, a write the sandbox refused. Warnings don't
+# count. Any other error line (a compile, link or <unknown>:0 error, a missing input) fails it.
 sandbox_failure() {
-  local line
-  # A compiler diagnostic is the code's, whatever else the sandbox printed around it.
-  printf '%s\n' "$1" | grep -qE ':[0-9]+:[0-9]+: (fatal )?error:' && return 1
-  line=$(printf '%s\n' "$1" | grep -m1 -E "Could not resolve package dependencies|[Ff]ailed to clone|missing Metal Toolchain|cannot execute tool 'metal'|unable to find utility \"metal\"|Operation not permitted") || return 1
-  case "$line" in
-    *"Operation not permitted"*) echo 'a write the sandbox refused ("Operation not permitted")' ;;
-    *[Mm]etal*) echo "the Metal toolchain failed" ;;
-    *) echo "a package clone failed" ;;
-  esac
+  local out=$1 errors line why=""
+  errors=$(printf '%s\n' "$out" | grep -E '(^|[^[:alnum:]])error:' | grep -vE '^[[:space:]]*warning:') || return 1
+  while IFS= read -r line; do
+    case "$line" in
+      *"Operation not permitted"*) [ -n "$why" ] || why='a write the sandbox refused ("Operation not permitted")' ;;
+      *"missing Metal Toolchain"*|*"cannot execute tool 'metal'"*|*'unable to find utility "metal"'*)
+        [ -n "$why" ] || why="the Metal toolchain failed" ;;
+      *"Could not resolve package dependencies"*|*[Ff]"ailed to clone"*)
+        printf '%s\n' "$out" | grep -qE '[Ff]ailed to clone|unable to access|Could not resolve host|Operation not permitted' || return 1
+        [ -n "$why" ] || why="a package clone failed" ;;
+      *) return 1 ;;
+    esac
+  done <<<"$errors"
+  echo "$why"
 }
 
 # docs: the docs check, in the repos laid out as D-46 says (docs/README.md). It comes with the kit

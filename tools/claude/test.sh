@@ -1420,10 +1420,11 @@ xcode_case "xcode skips while a build for this checkout runs" '[ ! -f "$tmp/xcod
 rm -f "$tmp/busy"
 # Inside the sandbox, a failure that's the sandbox's is a skip with its reason; anything else, or
 # the same failure outside the sandbox, fails.
-for sig in "xcodebuild: error: Could not resolve package dependencies:" "error: Failed to clone repository https://github.com/h3ckman/ViewportKit.git" \
+for sig in "xcodebuild: error: Could not resolve package dependencies:\n  Failed to clone repository https://github.com/h3ckman/ViewportKit.git:" \
+           "error: Failed to clone repository https://github.com/h3ckman/ViewportKit.git" \
            "error: cannot execute tool 'metal' due to missing Metal Toolchain" "error: unable to find utility \"metal\", not a developer tool or in PATH" \
            "error: couldn't create cache file: Operation not permitted"; do
-  printf '%s\n' "$sig" > "$tmp/xcodebuild-out"
+  printf '%b\n' "$sig" > "$tmp/xcodebuild-out"
   in_sandbox=1 xcode_case "xcode in the sandbox skips on: $sig" \
     'grep -q "^skip  xcode .*in the sandbox; check-before-stop builds it outside" "$tmp/check-out" && grep -q "^check: passed" "$tmp/check-out"'
   in_sandbox=0 xcode_case "xcode outside the sandbox fails on: $sig" 'grep -q "^FAIL  xcode" "$tmp/check-out"'
@@ -1432,6 +1433,15 @@ printf "Sources/a.swift:1:5: error: cannot find 'b' in scope\n" > "$tmp/xcodebui
 in_sandbox=1 xcode_case "xcode in the sandbox fails on a compile error" 'grep -q "^FAIL  xcode" "$tmp/check-out" && grep -q "cannot find" "$tmp/check-out"'
 printf "warning: couldn't write cache: Operation not permitted\nSources/a.swift:1:5: error: cannot find 'b' in scope\n" > "$tmp/xcodebuild-out"
 in_sandbox=1 xcode_case "xcode in the sandbox fails on a compile error beside a sandbox line" 'grep -q "^FAIL  xcode" "$tmp/check-out"'
+# Errors with no file:line:col are the code's too, beside a sandbox warning; and a resolution
+# failure with no clone or fetch failure (a version conflict) isn't the sandbox's.
+for out in "warning: couldn't write cache: Operation not permitted\nUndefined symbols for architecture arm64:\nclang: error: linker command failed with exit code 1" \
+           "warning: couldn't write cache: Operation not permitted\n<unknown>:0: error: unable to load standard library" \
+           "warning: couldn't write cache: Operation not permitted\nerror: Build input file cannot be found: '/x/a.swift'" \
+           "xcodebuild: error: Could not resolve package dependencies:\n  Dependencies could not be resolved because root depends on 'a' 1.0.0..<2.0.0."; do
+  printf '%b\n' "$out" > "$tmp/xcodebuild-out"
+  in_sandbox=1 xcode_case "xcode in the sandbox fails on: $(printf '%b' "$out" | tail -1)" 'grep -q "^FAIL  xcode" "$tmp/check-out"'
+done
 rm -f "$tmp/xcodebuild-out"
 in_sandbox=1 xcode_case "xcode in the sandbox passes a good build" 'grep -q "^ok    xcode" "$tmp/check-out"'
 fi
