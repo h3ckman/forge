@@ -22,5 +22,5 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [command-guards.md](command-guards.md): one command guard for every folder, generic with a Forge section, registered once and failing closed (D-65, forge#217), decided; Manager · Kit build builds it with D-66
 - [docs-mcp.md](docs-mcp.md): library docs for sessions through a `docs-lookup` skill instead of a docs MCP server (D-68, forge#230), decided; the skill is next
 - [code-state-switch-over.md](code-state-switch-over.md): code moves in one layer, into `main`: no wave or umbrella branches, worktrees cut from `origin/main` and never switched, ready means ready (D-67, forge#226), accepted; starts after the post-baseline checkpoint
-- [kit-1-2-0.md](kit-1-2-0.md): kit 1.2.0, what goes in, where, the test for each and its source (D-66, forge#220), draft
+- [kit-1-2-0.md](kit-1-2-0.md): kit 1.2.0, what goes in, where, the test for each and its source (D-66, forge#220), accepted; built after `kit-v1.1.0`
 - [xcode-mcp-sessions.md](xcode-mcp-sessions.md): Xcode 27's MCP server as a second lane for sessions while Alex is present, with ten session rules (forge#248), accepted; the rules ship in kit 1.2.0
