@@ -383,6 +383,22 @@ for c in 'git switch docs' 'git switch rules' 'git checkout docs' 'git checkout 
   expect_guard allow "$guard" "$kit" "$c"
 done
 expect_guard allow "$guard" "$HOME" 'git switch hooks'
+# A merge writes only what the target changed since the merge base and HEAD doesn't already hold
+# (Alex, 2026-12-18; forge-ios's umbrella, where both branches took Kit 1.0.0 in their own PRs).
+kit_repo "$tmp/kit-same" https://github.com/h3ckman/forge-ios.git
+for b in umbrella finish other; do git -C "$tmp/kit-same" switch -q -c "$b" main; done
+for b in umbrella:release finish:release other:different; do
+  git -C "$tmp/kit-same" switch -q "${b%%:*}"
+  mkdir -p "$tmp/kit-same/.claude/agents"
+  echo "${b#*:}" > "$tmp/kit-same/.claude/agents/e.md"
+  echo "${b%%:*}" > "$tmp/kit-same/docs/${b%%:*}.md"
+  git -C "$tmp/kit-same" add -A && git -C "$tmp/kit-same" commit -q -m "Kit on ${b%%:*}"
+done
+git -C "$tmp/kit-same" switch -q umbrella
+expect_guard allow "$guard" "$tmp/kit-same" 'git merge --no-ff finish'
+expect_guard allow "$guard" "$tmp/kit-same" 'git merge main'
+expect_guard deny  "$guard" "$tmp/kit-same" 'git merge --no-ff other' '.claude/agents/e.md'
+expect_guard deny  "$guard" "$tmp/kit-same" 'git merge agents' '.claude/agents/e.md'
 # git -C <path> for each of the five, from a folder that isn't a repo: crossing and not, inside
 # and outside the sandbox, and a target git can't resolve (let through: nothing to prove).
 for c in 'switch hooks' 'checkout agents' 'merge skills' 'rebase settings' 'reset --hard hooks'; do
@@ -1089,7 +1105,7 @@ fi
 if grep -qF "Interactive UI work is a manager's to start too" "$here/skills/start-child/SKILL.md" \
    && grep -qF '**The Xcode lane**' "$here/rules/sandbox-and-commands.md" \
    && grep -qF '10. **Our rules win over the server' "$here/rules/sandbox-and-commands.md" \
-   && ! grep -rqF 'unless the brief asks' "$here/rules" "$here/skills"; then
+   && ! grep -rqF "unless the brief"' asks' "$here/rules" "$here/skills"; then
   pass "rules: the Xcode lane and its ten rules; managers start interactive UI work"
 else
   fail "rules: the Xcode lane, its rules or start-child's line is missing, or the old Simulator rule is back"
