@@ -1,0 +1,44 @@
+{
+  "format": 2,
+  "id": "lithophane",
+  "version": 1,
+  "core": "1.0",
+  "title": "Lithophane",
+  "summary": "A photo as a thin panel that shows the picture when light shines through it: thick where the photo is dark, thin where it is light.",
+  "category": "image",
+  "keywords": ["lithophane", "photo", "picture", "night light", "lamp", "gift"],
+  "settings": {
+    "type": "object",
+    "required": ["photo", "shape", "width"],
+    "additionalProperties": false,
+    "properties": {
+      "photo": { "type": "string", "title": "Photo", "description": "The picture, cropped and turned to grays on the device before the mesh is made", "x-kind": "image", "pattern": "^sha256:[0-9a-f]{64}$", "maxLength": 71, "x-group": "photo" },
+      "negative": { "type": "boolean", "title": "Negative", "description": "Swap light and dark, for a picture that shows without a light behind it", "default": false, "x-group": "photo", "x-advanced": true },
+      "contrast": { "type": "number", "title": "Contrast", "description": "More or less contrast before the photo becomes thickness", "default": 0, "minimum": -50, "maximum": 50, "multipleOf": 1, "x-unit": "percent", "x-group": "photo" },
+      "shape": { "enum": ["flat", "curved", "cylinder"], "x-enum-titles": ["Flat", "Curved", "Cylinder"], "title": "Shape", "description": "A flat panel, a curved one that stands by itself, or a cylinder for a lamp", "default": "flat", "x-group": "size" },
+      "arc": { "type": "number", "title": "Curve", "description": "How far the curved panel bends", "default": 120, "minimum": 30, "maximum": 180, "multipleOf": 5, "x-unit": "deg", "x-group": "size",
+               "x-visible-when": { "properties": { "shape": { "const": "curved" } } } },
+      "width": { "type": "number", "title": "Width", "description": "Panel width; the height follows the crop", "default": 100, "minimum": 30, "maximum": 220, "multipleOf": 1, "x-unit": "mm", "x-group": "size" },
+      "detail": { "type": "number", "title": "Detail", "description": "Size of one pixel on the panel; 0.2 mm suits a 0.4 mm nozzle", "default": 0.2, "minimum": 0.1, "maximum": 0.5, "multipleOf": 0.05, "x-unit": "mm", "x-group": "size", "x-advanced": true },
+      "thickest": { "type": "number", "title": "Thickest", "description": "Thickness where the photo is black", "default": 3, "minimum": 1.5, "maximum": 6, "multipleOf": 0.1, "x-unit": "mm", "x-group": "depth" },
+      "thinnest": { "type": "number", "title": "Thinnest", "description": "Thickness where the photo is white", "default": 0.8, "minimum": 0.4, "maximum": 2, "multipleOf": 0.1, "x-unit": "mm", "x-group": "depth" },
+      "frame": { "type": "number", "title": "Frame Width", "description": "A solid border at full thickness; 0 for none", "default": 3, "minimum": 0, "maximum": 10, "multipleOf": 0.5, "x-unit": "mm", "x-group": "frame" },
+      "feet": { "type": "boolean", "title": "Feet", "description": "Two feet so a flat panel stands upright", "default": true, "x-group": "frame",
+                "x-visible-when": { "properties": { "shape": { "const": "flat" } } } }
+    }
+  },
+  "form": { "groups": [ { "id": "photo", "title": "Photo" }, { "id": "size", "title": "Size" }, { "id": "depth", "title": "Thickness" }, { "id": "frame", "title": "Frame" } ] },
+  "outputs": [ { "id": "panel", "title": "Lithophane" } ],
+  "printing": {
+    "orientation": "as-built",
+    "supports": "none",
+    "layerHeight": 0.12,
+    "infill": 100,
+    "notes": ["White or natural PLA.", "100% infill and slow outer walls; a brim if the panel is tall and thin."]
+  },
+  "presets": [
+    { "id": "night-light", "title": "Night Light Panel", "values": { "width": 80, "thickest": 3.2, "thinnest": 0.8, "frame": 3 } },
+    { "id": "window", "title": "Window Hanger", "values": { "width": 120, "feet": false, "frame": 5 } }
+  ],
+  "guide": "lithophane"
+}

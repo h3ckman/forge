@@ -1,94 +1,54 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/h3ckman/forge/spec/generator.schema.json",
-  "title": "Thingforge generator",
-  "description": "DRAFT (docs/plans/generators.md, D-61 proposed): a parametric model made on the device from a few settings. The settings people see (typed, ranged, with units, defaults and groups), checks between them, and a deterministic recipe: a CSG program (spec/csg-program.schema.json, with the generator ops the plan lists) that every app evaluates with the same geometry core, so iOS, Android and the web make the same mesh from the same values. Millimeters, degrees, Z up. Data, not code: nothing is downloaded or executed. Licensed CC BY 4.0 (D-23).",
+  "title": "Thingforge generator manifest",
+  "description": "The settings standard (D-61): a generator's manifest, format 2. A generator is code in the geometry core (ViewportKit, MPL-2.0); its manifest describes it as data: what it's called, where it sits, and its settings as a JSON Schema 2020-12 object. A generator's values are a plain JSON object that validates against `settings`, and the same object is used everywhere: the form, the AI, presets, saved runs (spec/generator-run.schema.json), Discover's Originals and Shortcuts. The core generates each manifest from its code and commits it; there is no recipe or expression language in the format, and cross-setting checks are code. Canonical units in values, always: millimeters and degrees, Z up. Round shapes: unless the manifest's `segments` says otherwise, every circle, cylinder or cone a generator makes is a regular polygon of 96 segments, its first vertex on the +X axis and the rest counterclockwise seen from above (PartMaker's and ShapeRecipe's count), so the same values give the same volume and bounds on every platform (spec/examples/generator-vectors/). Licensed CC BY 4.0 (D-23).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "id", "version", "title", "summary", "parameters", "recipe"],
+  "required": ["format", "id", "version", "core", "title", "summary", "category", "keywords", "settings", "form", "outputs"],
   "properties": {
-    "format": { "const": 1, "description": "This file's format" },
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Stable id, for example text-keychain. Never reused for something else" },
-    "version": { "type": "integer", "minimum": 1, "description": "Raised whenever the same values would give a different mesh, so saved models say which version made them" },
-    "title": { "type": "string", "description": "The name people see, for example Name keychain" },
-    "summary": { "type": "string", "description": "One sentence on what it makes" },
-    "category": { "enum": ["text", "storage", "organisers", "image", "household", "tabletop", "calibration", "parts"], "description": "Where it sits in the generator gallery" },
-    "keywords": { "type": "array", "items": { "type": "string" }, "description": "Words Search and the AI match against" },
-    "groups": {
+    "format": { "const": 2, "description": "The manifest standard's own version" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 64, "description": "Stable id, for example text-keychain. Never reused for something else" },
+    "version": { "type": "integer", "minimum": 1, "description": "Rises whenever the same values would make a different mesh, so a saved run says which version made it" },
+    "core": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "description": "The lowest geometry core that builds this version, for example 1.0" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The name people see, in title case, for example Name Keychain. English; the app localizes it from a String Catalog table generated from the manifests" },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "One plain sentence on what it makes; the AI reads it to pick a generator" },
+    "category": { "enum": ["text", "storage", "organizers", "image", "household", "tabletop", "calibration", "parts", "shapes", "test"], "description": "Where it sits in the Generators shelf; test: the core's own test generators, never shown" },
+    "keywords": { "type": "array", "maxItems": 16, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "Words Search and the AI match against" },
+    "segments": { "type": "integer", "minimum": 8, "maximum": 1024, "default": 96, "description": "How many segments a round shape gets, when not 96" },
+    "settings": { "$ref": "#/$defs/settings" },
+    "form": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groups"],
+      "properties": {
+        "groups": {
+          "type": "array",
+          "description": "Sections of the settings form, in order. Settings name theirs with x-group; an advanced group collapses under More",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "advanced": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "outputs": {
       "type": "array",
-      "description": "Sections of the settings form, in order. Parameters name their group by id",
+      "minItems": 1,
+      "description": "The parts a build returns, by id. A build may leave out a part its values don't make",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["id", "title"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "title": { "type": "string" },
-          "advanced": { "type": "boolean", "description": "Collapsed under More until opened" }
-        }
-      }
-    },
-    "parameters": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 48,
-      "items": { "$ref": "#/$defs/parameter" }
-    },
-    "derived": {
-      "type": "array",
-      "description": "Values computed from parameters, in order; later ones may use earlier ones. Recipes read them like parameters",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["name", "value"],
-        "properties": {
-          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "value": { "$ref": "#/$defs/expression" },
-          "note": { "type": "string" }
-        }
-      }
-    },
-    "rules": {
-      "type": "array",
-      "description": "Checks over parameters and derived values. An error stops the build until fixed; a warning shows beside the preview",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["check", "message"],
-        "properties": {
-          "check": { "$ref": "#/$defs/expression", "description": "True when the values are fine" },
-          "severity": { "enum": ["error", "warning"], "default": "error" },
-          "message": { "type": "string", "description": "What to change, in plain words" },
-          "parameters": { "type": "array", "items": { "type": "string" }, "description": "Parameters the message points at" }
-        }
-      }
-    },
-    "recipe": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["kernel", "program"],
-      "properties": {
-        "kernel": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "description": "The geometry core's recipe level the program needs, for example 1.0" },
-        "program": {
-          "type": "object",
-          "description": "A CSG program (spec/csg-program.schema.json) whose parameters are this generator's parameters and derived values. Checked against csg-program format 2 once the generator ops land"
-        }
-      }
-    },
-    "outputs": {
-      "type": "array",
-      "description": "The parts it makes. Left out: one part, the program's root. A part with explode set becomes one file per connected piece (letters split for the bed)",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["id", "node", "name"],
-        "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "node": { "type": "string", "description": "The program node that is this part" },
-          "name": { "type": "string", "description": "File name stem; may use {index} and {parameter} placeholders" },
-          "explode": { "type": "boolean" },
-          "when": { "$ref": "#/$defs/expression", "description": "Made only when this is true" },
-          "colour": { "type": "string", "description": "A parameter of type colour that this part is printed in" }
+          "title": { "type": "string", "minLength": 1, "maxLength": 80, "description": "The part's name; may name settings in braces, for example {text} Keychain" }
         }
       }
     },
@@ -97,82 +57,91 @@
       "additionalProperties": false,
       "description": "Advice the plate and slicer start from; the person can change all of it",
       "properties": {
-        "orientation": { "enum": ["as-built", "standing", "flat"], "description": "as-built: the recipe already puts the best face down" },
+        "orientation": { "enum": ["flat", "standing", "as-built"], "description": "as-built: the build already puts the best face down" },
         "supports": { "enum": ["none", "maybe", "needed"] },
-        "layerHeight": { "type": "number", "description": "Suggested layer height, mm" },
+        "colorChanges": { "enum": ["none", "computed"], "description": "computed: a build returns filament swaps at heights with its parts, for one-nozzle printers" },
+        "layerHeight": { "type": "number", "exclusiveMinimum": 0, "description": "Suggested layer height, mm" },
         "infill": { "type": "number", "minimum": 0, "maximum": 100, "description": "Suggested infill, percent" },
-        "colourChanges": {
-          "type": "array",
-          "description": "Filament swaps at heights, for one-nozzle printers (a pause the slicer writes at that layer)",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["at", "colour"],
-            "properties": {
-              "at": { "$ref": "#/$defs/expression", "description": "Height in mm where the new colour starts" },
-              "colour": { "type": "string", "description": "A parameter of type colour" },
-              "when": { "$ref": "#/$defs/expression" }
-            }
-          }
-        },
-        "notes": { "type": "array", "items": { "type": "string" } }
+        "notes": { "type": "array", "items": { "type": "string", "maxLength": 200 } }
       }
     },
     "presets": {
       "type": "array",
-      "description": "Named sets of values shipped with the generator; people's own presets use the same shape (spec: generator-run)",
+      "description": "Named values shipped with the generator; settings a preset leaves out keep their defaults. People's own presets use the same shape (spec/generator-run.schema.json, a .tfpreset)",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["id", "title", "values"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-          "title": { "type": "string" },
-          "values": { "type": "object", "description": "Parameter name to value; others keep their defaults" }
+          "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "values": { "type": "object", "description": "Setting id to value; validates against settings, apart from required settings it leaves out" }
         }
       }
     },
-    "guide": { "type": "string", "description": "Id of the help page that explains this generator, in each app's help (forge-ios App/Resources/Help), for example lithophane" }
+    "guide": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Id of the help page that explains this generator in each app's help, for example lithophane" }
   },
   "$defs": {
-    "expression": {
-      "description": "A number, a boolean, or an expression string over parameter and derived names: numbers, names, + - * / %, comparisons (< <= > >= == !=), and or not, a ? b : c, parentheses, the functions min max abs floor ceil round sqrt sin cos clamp len (characters in a text), and a node's bounds as <node>.min_x, .max_x, .min_y, .max_y, .min_z, .max_z (for example label.max_x + 2). Evaluated in IEEE double precision, left to right; no loops, no recursion",
-      "anyOf": [{ "type": "number" }, { "type": "boolean" }, { "type": "string" }]
-    },
-    "parameter": {
+    "settings": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "type", "default", "description"],
+      "description": "The settings as one JSON Schema 2020-12 object: values validate against it. At most 48 settings. required lists the settings marked required and every setting with no default. Cross-setting checks aren't here: they're the generator's code, and come back as findings that name the settings they're about",
+      "required": ["type", "properties", "additionalProperties"],
       "properties": {
-        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-        "type": {
-          "enum": ["number", "integer", "boolean", "choice", "text", "font", "image", "colour"],
-          "description": "number and integer: sliders or steppers; boolean: a switch; choice: a picker; text: a field; font: one of the bundled fonts (or the person's own, on that device only); image: a photo, as its hash, with how it was prepared; colour: a filament colour for previews and swap prompts"
-        },
-        "default": { "description": "The value before anyone changes it. image: null" },
-        "min": { "type": "number" },
-        "max": { "type": "number" },
-        "step": { "type": "number" },
-        "unit": { "enum": ["mm", "deg", "percent", "count"] },
-        "options": {
-          "type": "array",
-          "description": "choice: the values, each with the words people see",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["value", "title"],
-            "properties": { "value": { "type": "string" }, "title": { "type": "string" }, "summary": { "type": "string" } }
-          }
-        },
-        "maxLength": { "type": "integer", "minimum": 1, "description": "text: most characters" },
-        "multiline": { "type": "boolean", "description": "text: allows line breaks" },
-        "fonts": { "type": "array", "items": { "type": "string" }, "description": "font: the bundled font ids offered; left out, all" },
-        "group": { "type": "string" },
-        "title": { "type": "string", "description": "Short label; description is the longer help and what the AI reads" },
-        "description": { "type": "string" },
-        "visibleWhen": { "$ref": "#/$defs/expression", "description": "Shown only when true; hidden values still apply" },
-        "advanced": { "type": "boolean" }
+        "type": { "const": "object" },
+        "required": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "additionalProperties": { "const": false, "description": "Unknown settings are refused" },
+        "properties": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 48,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 40 },
+          "additionalProperties": { "$ref": "#/$defs/setting" }
+        }
       }
+    },
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One setting: a JSON Schema for its value plus x- hints for the form. Kinds: number (with x-unit), integer (counts), boolean, enum (strings, with x-enum-titles in the same order), string. x-kind marks the special ones: font (a font's id), image (a reference to an input by its SHA-256, as sha256:<hex>, never the image itself), color (a filament color as #RRGGBB) and printer-axis (x, y or z). Every string setting has maxLength, at most 200",
+      "required": ["title"],
+      "oneOf": [
+        { "required": ["type"], "not": { "required": ["enum"] } },
+        { "required": ["enum"], "not": { "required": ["type"] } }
+      ],
+      "properties": {
+        "type": { "enum": ["number", "integer", "boolean", "string"] },
+        "enum": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_]*$" }, "description": "snake_case values; enum rather than oneOf, because every AI provider constrains it reliably" },
+        "x-enum-titles": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "The words people see for each enum value, in the same order" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Short label in title case" },
+        "description": { "type": "string", "maxLength": 200, "description": "One plain sentence; the AI reads it" },
+        "default": { "description": "The value before anyone changes it. Left out: the setting must be given (an image)" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "exclusiveMinimum": { "type": "number" },
+        "exclusiveMaximum": { "type": "number" },
+        "multipleOf": { "type": "number", "exclusiveMinimum": 0, "description": "The slider's or stepper's step" },
+        "minLength": { "type": "integer", "minimum": 0, "maximum": 200 },
+        "maxLength": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "pattern": { "type": "string" },
+        "x-unit": { "enum": ["mm", "deg", "percent"], "description": "Canonical units only: the form shows inches when Settings › Units says so and converts back; the AI and saved runs never see inches" },
+        "x-kind": { "enum": ["font", "image", "color", "printer-axis"] },
+        "x-default-from": {
+          "enum": ["printer.bed", "printer.nozzle", "printer.fit_clearance", "printer.layer_height", "preferences.material"],
+          "description": "A context value that replaces default: from the chosen printer, or the default material. With no printer, or when the context value fails the setting's own checks, default applies. The context is {printer: {bed, nozzle, fit_clearance, layer_height}, preferences: {material}}, in mm; printer.bed is {width, depth, height}"
+        },
+        "x-visible-when": { "type": "object", "description": "A JSON Schema the current values must match for the setting to show. A hidden setting keeps its value but isn't sent to the AI" },
+        "x-group": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "The form group's id (form.groups)" },
+        "x-advanced": { "type": "boolean", "description": "Collapsed under More" }
+      },
+      "allOf": [
+        { "if": { "required": ["x-unit"] }, "then": { "properties": { "type": { "const": "number" } }, "required": ["type"] } },
+        { "if": { "required": ["x-enum-titles"] }, "then": { "required": ["enum"] } },
+        { "if": { "required": ["x-kind"], "properties": { "x-kind": { "enum": ["font", "image", "color"] } } }, "then": { "properties": { "type": { "const": "string" } }, "required": ["type"] } },
+        { "if": { "required": ["minLength"] }, "then": { "properties": { "type": { "const": "string" } }, "required": ["type"] } },
+        { "if": { "required": ["maxLength"] }, "then": { "properties": { "type": { "const": "string" } }, "required": ["type"] } },
+        { "if": { "required": ["type"], "properties": { "type": { "const": "string" } } }, "then": { "required": ["maxLength"] } }
+      ]
     }
   }
 }

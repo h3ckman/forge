@@ -1,161 +1,147 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/h3ckman/forge/spec/csg-program.schema.json",
-  "title": "Forge CSG program",
-  "description": "A part as a small declarative geometry program (D-51): primitives, existing meshes, transforms, plane cuts and boolean operations over named parameters, in millimeters, Z up. A flat list of nodes that refer to their children by id (no recursion, so every structured-output provider can fill it). Written by large models from scratch and by Create's manual edit tools alike, so both are replayable steps. Apps evaluate it on device with their geometry engine (Manifold), then check the mesh (watertight, printable, fits the bed). Data, not code: nothing is downloaded or executed.",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "units",
-    "parameters",
-    "nodes",
-    "root"
-  ],
-  "properties": {
-    "units": {
+  "title": "Thingforge CSG program",
+  "description": "A part as a small declarative geometry program (D-51, D-61): the AI's free-form format, and what Create's manual edit tools write, so both are replayable steps. Primitives, existing meshes, transforms, plane cuts and boolean operations over named parameters, in millimeters, Z up. A flat list of nodes that refer to their children by id (no recursion, so every structured-output provider can fill it). Apps check it and evaluate it on the device with the geometry core, then check the mesh (watertight, printable, fits the bed). Data, not code: nothing is downloaded or executed. Format 2 (with a format field) uses OpenSCAD's op names and adds 2D shapes and limits; a program with no format field is format 1 and still valid. Round shapes are 96 segments unless a node says otherwise. Licensed CC BY 4.0 (D-23).",
+  "if": {
+    "required": [
+      "format"
+    ]
+  },
+  "then": {
+    "$ref": "#/$defs/format2"
+  },
+  "else": {
+    "$ref": "#/$defs/format1"
+  },
+  "$defs": {
+    "expression": {
       "type": "string",
-      "enum": [
-        "mm"
-      ],
-      "description": "Lengths are millimeters, angles degrees, Z up"
+      "maxLength": 200,
+      "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
     },
-    "parameters": {
-      "type": "array",
-      "maxItems": 24,
-      "description": "Named values the person can adjust; node fields refer to them by name",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "name",
-          "value",
-          "description"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "lower_snake_case"
-          },
-          "value": {
-            "type": "number"
-          },
-          "min": {
-            "type": "number"
-          },
-          "max": {
-            "type": "number"
-          },
-          "description": {
-            "type": "string"
-          }
+    "length": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        {
+          "$ref": "#/$defs/expression"
         }
-      }
+      ],
+      "description": "A length in mm within ±1000, or an expression"
     },
-    "nodes": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 200,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "op"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Unique name of this node, for example base or screw_hole"
-          },
-          "op": {
-            "type": "string",
-            "enum": [
-              "box",
-              "cylinder",
-              "sphere",
-              "extrude",
-              "revolve",
-              "text",
-              "mesh",
-              "translate",
-              "rotate",
-              "scale",
-              "resize",
-              "mirror",
-              "planeCut",
-              "union",
-              "difference",
-              "intersection"
+    "format1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "units",
+        "parameters",
+        "nodes",
+        "root"
+      ],
+      "properties": {
+        "units": {
+          "type": "string",
+          "enum": [
+            "mm"
+          ],
+          "description": "Lengths are millimeters, angles degrees, Z up"
+        },
+        "parameters": {
+          "type": "array",
+          "maxItems": 24,
+          "description": "Named values the person can adjust; node fields refer to them by name",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "value",
+              "description"
             ],
-            "description": "Solids: box, cylinder, sphere, extrude, revolve, text, and mesh (an existing scan or model in the project). Steps on their children: translate, rotate, scale, resize, mirror, planeCut. Combinations: union, difference (the first child minus the rest), intersection"
-          },
-          "size": {
-            "type": "array",
-            "description": "box: x, y, z. resize: the target size; 0 on an axis scales it with the others",
-            "minItems": 3,
-            "maxItems": 3,
-            "items": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "string",
-                  "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
-                }
-              ]
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "lower_snake_case"
+              },
+              "value": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "description": {
+                "type": "string"
+              }
             }
-          },
-          "center": {
-            "type": "boolean",
-            "description": "box, cylinder, extrude: centre on the origin instead of starting at it (cylinders and extrusions centre only in z)"
-          },
-          "radius": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string",
-                "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
-              }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op"
             ],
-            "description": "cylinder (bottom), sphere"
-          },
-          "radiusTop": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
+            "properties": {
+              "id": {
                 "type": "string",
-                "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
-              }
-            ],
-            "description": "cylinder: top radius for a cone; same as radius if left out"
-          },
-          "height": {
-            "anyOf": [
-              {
-                "type": "number"
+                "description": "Unique name of this node, for example base or screw_hole"
               },
-              {
+              "op": {
                 "type": "string",
-                "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
-              }
-            ],
-            "description": "cylinder, extrude, text: height along z"
-          },
-          "points": {
-            "type": "array",
-            "description": "extrude: the outline in the xy plane; revolve: the outline in the xz plane with x >= 0, turned about the z axis. At least three points, in order",
-            "minItems": 3,
-            "maxItems": 200,
-            "items": {
-              "type": "array",
-              "minItems": 2,
-              "maxItems": 2,
-              "items": {
+                "enum": [
+                  "box",
+                  "cylinder",
+                  "sphere",
+                  "extrude",
+                  "revolve",
+                  "text",
+                  "mesh",
+                  "translate",
+                  "rotate",
+                  "scale",
+                  "resize",
+                  "mirror",
+                  "planeCut",
+                  "union",
+                  "difference",
+                  "intersection"
+                ],
+                "description": "Solids: box, cylinder, sphere, extrude, revolve, text, and mesh (an existing scan or model in the project). Steps on their children: translate, rotate, scale, resize, mirror, planeCut. Combinations: union, difference (the first child minus the rest), intersection"
+              },
+              "size": {
+                "type": "array",
+                "description": "box: x, y, z. resize: the target size; 0 on an axis scales it with the others",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                    }
+                  ]
+                }
+              },
+              "center": {
+                "type": "boolean",
+                "description": "box, cylinder, extrude: center on the origin instead of starting at it (cylinders and extrusions center only in z)"
+              },
+              "radius": {
                 "anyOf": [
                   {
                     "type": "number"
@@ -164,92 +150,411 @@
                     "type": "string",
                     "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
                   }
-                ]
-              }
-            }
-          },
-          "angle": {
-            "anyOf": [
-              {
-                "type": "number"
+                ],
+                "description": "cylinder (bottom), sphere"
               },
-              {
-                "type": "string",
-                "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
-              }
-            ],
-            "description": "revolve: degrees to turn, 360 if left out"
-          },
-          "text": {
-            "type": "string",
-            "description": "text: the characters, extruded by height"
-          },
-          "fontSize": {
-            "anyOf": [
-              {
-                "type": "number"
+              "radiusTop": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                  }
+                ],
+                "description": "cylinder: top radius for a cone; same as radius if left out"
               },
-              {
-                "type": "string",
-                "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
-              }
-            ],
-            "description": "text: cap height"
-          },
-          "vector": {
-            "type": "array",
-            "description": "translate: offset; rotate: degrees about x, then y, then z; scale: factors; mirror: the plane's normal; planeCut: the plane's normal, pointing at the side that is removed",
-            "minItems": 3,
-            "maxItems": 3,
-            "items": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "string",
-                  "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+              "height": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                  }
+                ],
+                "description": "cylinder, extrude, text: height along z"
+              },
+              "points": {
+                "type": "array",
+                "description": "extrude: the outline in the xy plane; revolve: the outline in the xz plane with x >= 0, turned about the z axis. At least three points, in order",
+                "minItems": 3,
+                "maxItems": 200,
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                      }
+                    ]
+                  }
                 }
-              ]
-            }
-          },
-          "offset": {
-            "anyOf": [
-              {
-                "type": "number"
               },
-              {
+              "angle": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                  }
+                ],
+                "description": "revolve: degrees to turn, 360 if left out"
+              },
+              "text": {
                 "type": "string",
-                "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                "description": "text: the characters, extruded by height"
+              },
+              "fontSize": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                  }
+                ],
+                "description": "text: cap height"
+              },
+              "vector": {
+                "type": "array",
+                "description": "translate: offset; rotate: degrees about x, then y, then z; scale: factors; mirror: the plane's normal; planeCut: the plane's normal, pointing at the side that is removed",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                    }
+                  ]
+                }
+              },
+              "offset": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "description": "An expression over parameter names: numbers, names, + - * / and parentheses, for example: width - 2 * wall"
+                  }
+                ],
+                "description": "planeCut: the plane's distance from the origin along its normal"
+              },
+              "path": {
+                "type": "string",
+                "description": "mesh: the file's path inside the project folder, for example scans/2026-12-10T1532/model.stl"
+              },
+              "sha256": {
+                "type": "string",
+                "description": "mesh: the file's SHA-256, so a changed file is noticed"
+              },
+              "children": {
+                "type": "array",
+                "description": "Ids of the nodes this one moves or combines",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "note": {
+                "type": "string",
+                "description": "What the node is for, in a few words"
               }
+            }
+          }
+        },
+        "root": {
+          "type": "string",
+          "description": "Id of the node that is the finished part"
+        }
+      },
+      "description": "Format 1 (no format field): A part as a small declarative geometry program (D-51): primitives, existing meshes, transforms, plane cuts and boolean operations over named parameters, in millimeters, Z up. A flat list of nodes that refer to their children by id (no recursion, so every structured-output provider can fill it). Written by large models from scratch and by Create's manual edit tools alike, so both are replayable steps. Apps evaluate it on device with their geometry engine (Manifold), then check the mesh (watertight, printable, fits the bed). Data, not code: nothing is downloaded or executed."
+    },
+    "format2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "units",
+        "parameters",
+        "nodes",
+        "root"
+      ],
+      "description": "Format 2: OpenSCAD's op names, which models already know, 2D shapes with extrusions, and limits on the program's size. Every length is within ±1000 mm, so a finished part fits in a 2000 mm cube; the app's checker refuses a part larger than the printer's bed allows",
+      "properties": {
+        "format": {
+          "const": 2
+        },
+        "units": {
+          "enum": [
+            "mm"
+          ],
+          "description": "Lengths are millimeters, angles degrees, Z up"
+        },
+        "parameters": {
+          "type": "array",
+          "maxItems": 24,
+          "description": "Named values the person can adjust; node fields refer to them by name",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "value",
+              "description"
             ],
-            "description": "planeCut: the plane's distance from the origin along its normal"
-          },
-          "path": {
-            "type": "string",
-            "description": "mesh: the file's path inside the project folder, for example scans/2026-12-10T1532/model.stl"
-          },
-          "sha256": {
-            "type": "string",
-            "description": "mesh: the file's SHA-256, so a changed file is noticed"
-          },
-          "children": {
-            "type": "array",
-            "description": "Ids of the nodes this one moves or combines",
-            "items": {
-              "type": "string"
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 40,
+                "description": "lower_snake_case"
+              },
+              "value": {
+                "type": "number",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              "min": {
+                "type": "number",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              "max": {
+                "type": "number",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 200
+              }
+            }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 40,
+                "description": "Unique name of this node, for example base or screw_hole"
+              },
+              "op": {
+                "enum": [
+                  "cube",
+                  "cylinder",
+                  "sphere",
+                  "square",
+                  "circle",
+                  "polygon",
+                  "text",
+                  "linear_extrude",
+                  "rotate_extrude",
+                  "offset",
+                  "import",
+                  "translate",
+                  "rotate",
+                  "scale",
+                  "resize",
+                  "mirror",
+                  "plane_cut",
+                  "union",
+                  "difference",
+                  "intersection",
+                  "hull"
+                ],
+                "description": "OpenSCAD's names. Solids: cube, cylinder (r to radiusTop makes a cone), sphere. 2D shapes in the xy plane: square, circle, polygon, text. 2D to 3D: linear_extrude and rotate_extrude of their 2D children. offset grows (or with a negative radius shrinks) its 2D children with round corners. import: an existing scan or model in the project. Steps on their children: translate, rotate, scale, resize, mirror, and plane_cut (ours: no OpenSCAD equivalent). Combinations: union, difference (the first child minus the rest), intersection, hull"
+              },
+              "size": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 3,
+                "items": {
+                  "$ref": "#/$defs/length"
+                },
+                "description": "cube: x, y, z; square: x, y; resize: the target x, y, z, where 0 on an axis scales it with the others"
+              },
+              "center": {
+                "type": "boolean",
+                "description": "cube, square, cylinder, linear_extrude: center on the origin instead of starting at it (cylinders and extrusions center only in z)"
+              },
+              "radius": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": -1000,
+                    "maximum": 1000
+                  },
+                  {
+                    "$ref": "#/$defs/expression"
+                  }
+                ],
+                "description": "cylinder (bottom), sphere, circle; offset: how far to grow, negative to shrink"
+              },
+              "radiusTop": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": -1000,
+                    "maximum": 1000
+                  },
+                  {
+                    "$ref": "#/$defs/expression"
+                  }
+                ],
+                "description": "cylinder: top radius for a cone; same as radius if left out"
+              },
+              "height": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": -1000,
+                    "maximum": 1000
+                  },
+                  {
+                    "$ref": "#/$defs/expression"
+                  }
+                ],
+                "description": "cylinder, linear_extrude: height along z"
+              },
+              "segments": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 256,
+                "default": 96,
+                "description": "cylinder, sphere, circle, rotate_extrude: how many segments a round shape gets; the first vertex is on the +X axis"
+              },
+              "points": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 200,
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "$ref": "#/$defs/length"
+                  }
+                },
+                "description": "polygon: the outline in the xy plane, at least three points, in order"
+              },
+              "angle": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": -1000,
+                    "maximum": 1000
+                  },
+                  {
+                    "$ref": "#/$defs/expression"
+                  }
+                ],
+                "description": "rotate_extrude: degrees to turn, 360 if left out"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "text: the characters"
+              },
+              "font": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "text: a font id, as a generator's font setting takes"
+              },
+              "fontSize": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": -1000,
+                    "maximum": 1000
+                  },
+                  {
+                    "$ref": "#/$defs/expression"
+                  }
+                ],
+                "description": "text: cap height"
+              },
+              "vector": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "$ref": "#/$defs/length"
+                },
+                "description": "translate: offset; rotate: degrees about x, then y, then z; scale: factors; mirror: the plane's normal; plane_cut: the plane's normal, pointing at the side that is removed"
+              },
+              "offset": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": -1000,
+                    "maximum": 1000
+                  },
+                  {
+                    "$ref": "#/$defs/expression"
+                  }
+                ],
+                "description": "plane_cut: the plane's distance from the origin along its normal"
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "import: the file's path inside the project folder, for example scans/2026-12-10T1532/model.stl"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "import: the file's SHA-256, so a changed file is noticed"
+              },
+              "children": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "string"
+                },
+                "description": "Ids of the nodes this one moves or combines"
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "What the node is for, in a few words"
+              }
             }
           },
-          "note": {
-            "type": "string",
-            "description": "What the node is for, in a few words"
-          }
+          "description": "At most 200 nodes"
+        },
+        "root": {
+          "type": "string",
+          "description": "Id of the node that is the finished part"
         }
       }
-    },
-    "root": {
-      "type": "string",
-      "description": "Id of the node that is the finished part"
     }
   }
 }

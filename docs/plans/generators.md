@@ -126,7 +126,7 @@ No work planned until the simple generators have shipped and been printed (2026-
 > A lithophane is a photo made of plastic thickness. Where the picture is dark the panel is thick and blocks light; where it's light the panel is thin and glows. With nothing behind it, it looks like a plain white relief; hold it to a window or put a light behind it and the photo appears. They were carved in porcelain in the 1800s; a 3D printer makes them from any photo.
 > **For a good one:** a photo with clear contrast and a simple background; white or natural PLA (colours and silk scatter light); printed standing up, slowly, at 0.12 mm layers, solid (100% infill); a light 2–5 cm behind it. Try a small one first.
 
-**The generator** ([example](../../spec/examples/generator/lithophane-flat.json)):
+**The generator** ([example](../../spec/examples/generator/lithophane.json)):
 - **Photo:** pick from Photos (or the camera); crop on the device; greys with contrast and brightness, a live backlit preview (the panel lit from behind, rendered from thickness). Nothing leaves the device.
 - **Shapes:** flat (with feet, a hanger, or none), curved (arc of x°, stands by itself), cylinder (lamp, with a base ring for a tea-light or LED puck), night-light panel (sized to a common frame), heart; more later (globe, candle holder).
 - **Settings:** width (height follows the crop), thickest 3.0 mm, thinnest 0.8 mm (0.6 possible; our default leans safe for a Bowden printer), detail 0.2 mm per pixel, frame, negative, mirror.
@@ -147,7 +147,7 @@ A picture as a flat colour print (keychain, coaster, badge, logo, sticker-like m
 
 ## 8. One format and where the geometry runs
 ### 8.1 The generator file
-Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); examples: [keychain](../../spec/examples/generator/text-keychain.json), [lithophane](../../spec/examples/generator/lithophane-flat.json).
+Draft schema: [`spec/generator.schema.json`](../../spec/generator.schema.json); examples: [keychain](../../spec/examples/generator/text-keychain.json), [lithophane](../../spec/examples/generator/lithophane.json).
 - **Parameters:** `number`, `integer`, `boolean`, `choice` (values with titles), `text`, `font`, `image`, `colour`; `min`, `max`, `step`, `unit` (mm, deg, percent, count), `group`, `title`, `description` (the AI reads it), `visibleWhen`, `advanced`. A superset of templates format 1, so migrating is mechanical.
 - **Derived values and rules:** small expressions (arithmetic, comparisons, `a ? b : c`, `min max abs floor ceil round sqrt sin cos clamp len`, and a node's bounds such as `glyphs.max_x`), evaluated in double precision, with no loops or recursion. Rules are errors (block the build) or warnings, each pointing at the settings to change.
 - **Recipe:** a CSG program (`csg-program` format 2) plus the core's recipe level (`kernel: "1.0"`). Format 2 adds, beside today's ops:
