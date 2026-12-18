@@ -1085,6 +1085,15 @@ if grep -qF 'a manager starts its own children: by a card (`start_session`, `own
 else
   fail "start-child: who starts whose children is missing"
 fi
+# The Xcode lane (kit 1.2.0 item 10): managers start interactive UI work; the rule carries the lane.
+if grep -qF "Interactive UI work is a manager's to start too" "$here/skills/start-child/SKILL.md" \
+   && grep -qF '**The Xcode lane**' "$here/rules/sandbox-and-commands.md" \
+   && grep -qF '10. **Our rules win over the server' "$here/rules/sandbox-and-commands.md" \
+   && ! grep -rqF 'unless the brief asks' "$here/rules" "$here/skills"; then
+  pass "rules: the Xcode lane and its ten rules; managers start interactive UI work"
+else
+  fail "rules: the Xcode lane, its rules or start-child's line is missing, or the old Simulator rule is back"
+fi
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
 if jq -e '.model == "x" and (.permissions.allow == ["Bash(mine)"]) and (.permissions.ask | index("Bash(avrdude *)"))
           and .hooks.Notification and .hooks.SessionStart and (.permissions.ask | index("Edit(**/scripts/claude-check.sh)") | not)' \
