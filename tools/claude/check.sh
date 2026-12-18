@@ -284,7 +284,8 @@ sandbox_failure() {
       *"missing Metal Toolchain"*|*"cannot execute tool 'metal'"*|*'unable to find utility "metal"'*)
         [ -n "$why" ] || why="the Metal toolchain failed" ;;
       *"Could not resolve package dependencies"*|*[Ff]"ailed to clone"*)
-        printf '%s\n' "$out" | grep -qE '[Ff]ailed to clone|unable to access|Could not resolve host|Operation not permitted' || return 1
+        printf '%s\n' "$out" | grep -vE '^[[:space:]]*warning:' \
+          | grep -qE '[Ff]ailed to clone|unable to access|Could not resolve host|Operation not permitted' || return 1
         [ -n "$why" ] || why="a package clone failed" ;;
       *) return 1 ;;
     esac

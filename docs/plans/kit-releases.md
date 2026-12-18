@@ -77,7 +77,7 @@ Steps 2 to 4 and 6 touch `tools/claude/` and docs only, so one engineer builds t
 3. Minor and major releases wait for a wave boundary: no child is part-way through work on a branch older than the release.
 4. Start the Kit release workflow with the version as a dry run (`gh workflow run kit-release.yml --repo h3ckman/forge -f version=X.Y.Z -f issue=<N>`), and read its summary. Then start it with `-f dry_run=false` and ask Alex to approve it. Watch the summary until every PR has merged or been handled.
 5. forge-business and OrcaCore: have each one's session sync it by hand (`~/Development/forge/tools/claude/sync-check.sh --release kit-vX.Y.Z --hooks --to <worktree>`, no `--hooks` for OrcaCore, run by Alex from a terminal), one PR each.
-6. Pull each main checkout (plain `git pull --ff-only`, outside the sandbox), then run `tools/claude/sync-check.sh --check`: every line `same`.
+6. Pull each main checkout the same day (plain `git pull --ff-only`, outside the sandbox), then run `tools/claude/sync-check.sh --check`: every line `same`. Running sessions take a release's hooks and skills from the main checkout, so until it's pulled they run the old ones (`guides/claude-config.md`, "Releases").
 7. If the release changed the user part, ask Alex to run `install.sh --release kit-vX.Y.Z`.
 8. One progress note on the release's issue, linking the PRs.
 

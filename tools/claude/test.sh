@@ -664,6 +664,16 @@ if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$her
 else
   pass "settings fragment: no ask ends in :* (the trailing-wildcard form)"
 fi
+# Item 12 of kit 1.2.0: gh, the build tools and track.py by its ~/ path run outside the sandbox.
+# An entry matches the command as typed and ~ isn't expanded, so none names an absolute home path.
+if jq -e '.sandbox.excludedCommands as $e
+          | (["gh *", "xcodebuild *", "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
+              "python3 ~/Development/forge/tools/github/track.py *"] - $e) == []
+            and ($e | map(select(test("/Users/|/home/"))) | length) == 0' "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: excludes gh, the build tools and track.py by its ~/ path, and names no home folder"
+else
+  fail "settings fragment: excludedCommands is $(jq -c .sandbox.excludedCommands "$here/settings-fragment.json")"
+fi
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
@@ -1124,7 +1134,9 @@ if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install"
         and (.sandbox.filesystem.denyWrite | sort) == (.sandbox.filesystem.denyWrite | sort)
         and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",
                                           "git worktree *", "git remote *", "gh *", "xcodebuild *",
-                                          "git -C * fetch *", "git -C * ls-remote *", "git -C * worktree *"]' \
+                                          "git -C * fetch *", "git -C * ls-remote *", "git -C * worktree *",
+                                          "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
+                                          "python3 ~/Development/forge/tools/github/track.py *"]' \
         "$tmp/inst-shape/settings.json" >/dev/null \
    && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check); then
   pass "install: settings shaped like Alex's (2026-12-16) lose the retired asks, gain the main-checkout denies, then match"
@@ -1438,7 +1450,8 @@ in_sandbox=1 xcode_case "xcode in the sandbox fails on a compile error beside a 
 for out in "warning: couldn't write cache: Operation not permitted\nUndefined symbols for architecture arm64:\nclang: error: linker command failed with exit code 1" \
            "warning: couldn't write cache: Operation not permitted\n<unknown>:0: error: unable to load standard library" \
            "warning: couldn't write cache: Operation not permitted\nerror: Build input file cannot be found: '/x/a.swift'" \
-           "xcodebuild: error: Could not resolve package dependencies:\n  Dependencies could not be resolved because root depends on 'a' 1.0.0..<2.0.0."; do
+           "xcodebuild: error: Could not resolve package dependencies:\n  Dependencies could not be resolved because root depends on 'a' 1.0.0..<2.0.0." \
+           "warning: couldn't write cache: Operation not permitted\nxcodebuild: error: Could not resolve package dependencies:\n  Dependencies could not be resolved because root depends on 'b'."; do
   printf '%b\n' "$out" > "$tmp/xcodebuild-out"
   in_sandbox=1 xcode_case "xcode in the sandbox fails on: $(printf '%b' "$out" | tail -1)" 'grep -q "^FAIL  xcode" "$tmp/check-out"'
 done

@@ -9,6 +9,12 @@ What each kit release changes: forge's `tools/claude/` (rules, agents, hooks, ki
 - **The `kit` check fails when hooks are turned off** (minor): `disableAllHooks: true` in a repo's committed `.claude/settings.json`, or in the main checkout's `.claude/settings.local.json`, turns off every hook, `guard-bash` included, so `scripts/check.sh` now fails on it and names the file. Fix: remove the key.
 - **`guard-bash` lets you resolve your own merge conflict** (minor): `git checkout --ours|--theirs [--] <paths>` and `git restore --ours|--theirs [--] <paths>` pass when every path is unmerged. Anything else over uncommitted work is refused as before.
 - **The repo check skips the xcode step in the sandbox on a sandbox failure** (minor): inside Claude's sandbox, an xcodebuild whose every error line is a package clone or fetch (a dependency resolution counts only beside one), the Metal toolchain or "Operation not permitted" prints `skip  xcode  … in the sandbox; check-before-stop builds it outside` instead of failing. Warnings don't count; any other error (a compile or link error, a version conflict, a missing input) still fails, and outside the sandbox it always builds. Nothing to do.
+- **Messages arrive in any mode; a new "Messages" section** in `start-child`, which `coordinating-sessions.md` points to (minor): one message per step, instructions as files, no messages to idle sessions unless they must act, no reply chains, rulings that state the end state. `start-child` no longer says messages wait for Alex across modes. Nothing to do.
+- **Two rules on shared state** (minor): never choose "don't ask again" on a prompt (it widens every sibling's permissions), and only the director or a solo session writes auto memory.
+- **`start-child` counts the family with `"limit": 50`** (patch), so a family past 20 rows is counted in full.
+- **Auto-archive is off** (patch): `child-handback` loses its "Auto-archive" section, and briefs no longer say whether a child has work after its merge. Nothing archives a session but its parent.
+- **The disk line says what happens** (patch): a removed worktree leaves its DerivedData behind, and the director's sweep deletes it.
+- **The kit's settings run `gh`, `xcodebuild`, `swift`, `xcrun`, `cargo` and `track.py` outside the sandbox** (minor; `settings-fragment.json`'s `excludedCommands`): run them as plain commands, never piped, and type `track.py` as `~/Development/forge/tools/github/track.py …`, never by its absolute path.
 - **The user part changes: run `install.sh --release kit-v1.2.0`.**
 
 ## 1.1.0

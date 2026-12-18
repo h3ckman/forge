@@ -205,7 +205,14 @@
       "git remote *",
       "git -C * fetch *",
       "git -C * ls-remote *",
-      "git -C * worktree *"
+      "git -C * worktree *",
+      "gh *",
+      "xcodebuild *",
+      "swift *",
+      "xcrun *",
+      "cargo *",
+      "~/Development/forge/tools/github/track.py *",
+      "python3 ~/Development/forge/tools/github/track.py *"
     ]
   }
 }
