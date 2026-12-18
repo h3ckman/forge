@@ -497,6 +497,27 @@ expect_guard deny  "$guard" "$tmp/work" 'git restore --staged --worktree b.txt' 
 expect_guard deny  "$guard" "$tmp/work" 'git checkout HEAD -- b.txt' 'b.txt'
 expect_guard deny  "$guard" "$tmp/work" 'git reset --hard' 'b.txt'
 git -C "$tmp/work" reset -q --hard
+# Resolving one's own merge conflict (#202): --ours or --theirs passes when every path is
+# unmerged and nothing else under them would be lost.
+git init -q -b main "$tmp/conflict"
+printf 'base\n' > "$tmp/conflict/c.txt"
+printf 'base\n' > "$tmp/conflict/d.txt"
+git -C "$tmp/conflict" add -A && git -C "$tmp/conflict" commit -q -m base
+git -C "$tmp/conflict" switch -q -c other
+printf 'other\n' > "$tmp/conflict/c.txt" && git -C "$tmp/conflict" commit -q -am other
+git -C "$tmp/conflict" switch -q main
+printf 'main\n' > "$tmp/conflict/c.txt" && git -C "$tmp/conflict" commit -q -am main
+git -C "$tmp/conflict" merge -q other >/dev/null 2>&1
+for c in 'git checkout --ours c.txt' 'git checkout --theirs -- c.txt' 'git restore --ours c.txt' 'git restore --theirs -- c.txt' \
+         'git checkout --theirs .'; do
+  expect_guard allow "$guard" "$tmp/conflict" "$c"
+done
+printf 'edit\n' >> "$tmp/conflict/d.txt"
+for c in 'git checkout --ours c.txt d.txt' 'git checkout --theirs -- c.txt d.txt' 'git restore --ours c.txt d.txt' \
+         'git restore --theirs -- c.txt d.txt' 'git checkout --theirs .' 'git checkout --ours d.txt' 'git checkout -- c.txt' 'git checkout -- d.txt'; do
+  expect_guard deny "$guard" "$tmp/conflict" "$c" 'guard-bash check 8'
+done
+git -C "$tmp/conflict" merge --abort
 
 echo "== guard-bash: stash drop and clear (check 8)"
 # The stack is shared by every worktree: an entry passes once the tree holds its changes.
@@ -862,6 +883,21 @@ else
 fi
 out=$(session_start "$tmp/plain" "${ss_env[@]}")
 if [ -z "$out" ]; then pass "session-start: says nothing when all is well"; else fail "session-start: said: $out"; fi
+
+# After a compaction: the one reminder, with every other check skipped (a low disk included).
+compacted=$(jq -nc --arg d "$tmp/plain" '{cwd: $d, source: "compact", hook_event_name: "SessionStart"}' \
+  | CLAUDE_SESSION_START_MIN_FREE_GB=1000000 "$start")
+if [ "$(jq -r '.hookSpecificOutput.additionalContext' <<<"$compacted")" = "Context was compacted: re-read your brief (its path is in your first message) and your issue's latest note before the next step." ]; then
+  pass "session-start: after a compaction, says only to re-read the brief and the issue"
+else
+  fail "session-start: compaction: $compacted"
+fi
+out=$(session_start "$tmp/plain" CLAUDE_SESSION_START_MIN_FREE_GB=1000000)
+if grep -q 'Disk: only' <<<"$out" && ! grep -q 'Context was compacted' <<<"$out"; then
+  pass "session-start: on startup, checks as before and doesn't mention compaction"
+else
+  fail "session-start: startup after the compaction case: $out"
+fi
 
 # guard-bash (D-65): the record install.sh writes names the script and its blob.
 gb="$HOME/.claude/hooks/guard-bash.sh"
@@ -1360,7 +1396,8 @@ stubs="$tmp/stubs"
 mkdir -p "$stubs" "$tmp/chk/App.xcodeproj/xcshareddata/xcschemes" "$tmp/chk/Sources"
 printf '<Scheme><BuildableReference BuildableName = "App.app"/></Scheme>\n' > "$tmp/chk/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme"
 echo 'let a = 1' > "$tmp/chk/Sources/a.swift"
-printf '#!/bin/bash\nprintf "%%s\\n" "$*" > "%s/xcodebuild-args"\n' "$tmp" > "$stubs/xcodebuild"
+# With $tmp/xcodebuild-out there, the build prints it and fails.
+printf '#!/bin/bash\nprintf "%%s\\n" "$*" > "%s/xcodebuild-args"\n[ -f "%s/xcodebuild-out" ] || exit 0\ncat "%s/xcodebuild-out"\nexit 65\n' "$tmp" "$tmp" "$tmp" > "$stubs/xcodebuild"
 printf '#!/bin/bash\n[ -f "%s/busy" ] && echo 4242\n[ -f "%s/busy" ]\n' "$tmp" "$tmp" > "$stubs/pgrep"
 printf '#!/bin/bash\necho "xcodebuild -project %s/chk/App.xcodeproj -scheme App test"\n' "$tmp" > "$stubs/ps"
 printf '#!/bin/bash\nexit 1\n' > "$stubs/lsof"
@@ -1374,13 +1411,29 @@ touch -t 202601010000 "$tmp/dd/A/Logs/Build/LogStoreManifest.plist"
 touch -t 202601020000 "$tmp/dd/B/Logs/Build/LogStoreManifest.plist" "$tmp/dd/A/info.plist"
 xcode_case() {  # xcode_case <name> <test on the output and xcodebuild's arguments>
   rm -f "$tmp/xcodebuild-args"
-  (cd "$tmp/chk" && PATH="$stubs:$PATH" CHECK_DERIVED_DATA_ROOTS="$tmp/dd" SANDBOX_RUNTIME=0 "$check" --only xcode) > "$tmp/check-out" 2>&1
+  (cd "$tmp/chk" && PATH="$stubs:$PATH" CHECK_DERIVED_DATA_ROOTS="$tmp/dd" SANDBOX_RUNTIME="${in_sandbox:-0}" "$check" --only xcode) > "$tmp/check-out" 2>&1
   if eval "$2"; then pass "check.sh: $1"; else fail "check.sh: $1: $(cat "$tmp/check-out") $(cat "$tmp/xcodebuild-args" 2>/dev/null)"; fi
 }
 xcode_case "xcode builds in the DerivedData folder built last" 'grep -q -- "-derivedDataPath $tmp/dd/B " "$tmp/xcodebuild-args"'
 touch "$tmp/busy"
 xcode_case "xcode skips while a build for this checkout runs" '[ ! -f "$tmp/xcodebuild-args" ] && grep -q "skip  xcode" "$tmp/check-out"'
 rm -f "$tmp/busy"
+# Inside the sandbox, a failure that's the sandbox's is a skip with its reason; anything else, or
+# the same failure outside the sandbox, fails.
+for sig in "xcodebuild: error: Could not resolve package dependencies:" "error: Failed to clone repository https://github.com/h3ckman/ViewportKit.git" \
+           "error: cannot execute tool 'metal' due to missing Metal Toolchain" "error: unable to find utility \"metal\", not a developer tool or in PATH" \
+           "error: couldn't create cache file: Operation not permitted"; do
+  printf '%s\n' "$sig" > "$tmp/xcodebuild-out"
+  in_sandbox=1 xcode_case "xcode in the sandbox skips on: $sig" \
+    'grep -q "^skip  xcode .*in the sandbox; check-before-stop builds it outside" "$tmp/check-out" && grep -q "^check: passed" "$tmp/check-out"'
+  in_sandbox=0 xcode_case "xcode outside the sandbox fails on: $sig" 'grep -q "^FAIL  xcode" "$tmp/check-out"'
+done
+printf "Sources/a.swift:1:5: error: cannot find 'b' in scope\n" > "$tmp/xcodebuild-out"
+in_sandbox=1 xcode_case "xcode in the sandbox fails on a compile error" 'grep -q "^FAIL  xcode" "$tmp/check-out" && grep -q "cannot find" "$tmp/check-out"'
+printf "warning: couldn't write cache: Operation not permitted\nSources/a.swift:1:5: error: cannot find 'b' in scope\n" > "$tmp/xcodebuild-out"
+in_sandbox=1 xcode_case "xcode in the sandbox fails on a compile error beside a sandbox line" 'grep -q "^FAIL  xcode" "$tmp/check-out"'
+rm -f "$tmp/xcodebuild-out"
+in_sandbox=1 xcode_case "xcode in the sandbox passes a good build" 'grep -q "^ok    xcode" "$tmp/check-out"'
 fi
 
 # sync-check.sh: a forge-ios clone gets the kit's copies and its pin, and --check sees each difference.
@@ -1628,6 +1681,32 @@ kit_check 0 "kit passes again once the copies are back" --only kit --all
 jq '.hooks.Stop = []' "$kc/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$kc/.claude/settings.json"
 kit_check 0 "kit --staged reads settings.json as staged" --staged --only kit
 git -C "$kc" checkout -q -- .claude/settings.json
+# disableAllHooks: true turns off the user's hooks too, so the kit check fails on it: in the
+# committed settings.json (as staged with --staged) and the main checkout's settings.local.json.
+jq '.disableAllHooks = true' "$kc/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$kc/.claude/settings.json"
+kit_check 1 "kit fails when settings.json turns hooks off" --only kit --all
+if grep -q '.claude/settings.json: error: sets disableAllHooks: true' "$tmp/kc-out" && grep -q 'remove the key' "$tmp/kc-out"; then
+  pass "check.sh: the hooks-off failure names the file and the fix"
+else
+  fail "check.sh: hooks-off failure: $(cat "$tmp/kc-out")"
+fi
+kit_check 0 "kit --staged reads disableAllHooks as staged" --staged --only kit
+git -C "$kc" add .claude/settings.json
+kit_check 1 "kit --staged fails once disableAllHooks is staged" --staged --only kit
+git -C "$kc" reset -q --hard
+jq '.disableAllHooks = false' "$kc/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$kc/.claude/settings.json"
+kit_check 0 "kit passes with disableAllHooks: false" --only kit --all
+git -C "$kc" checkout -q -- .claude/settings.json
+echo '{"disableAllHooks": true}' > "$kc/.claude/settings.local.json"
+kit_check 1 "kit fails when the main checkout's settings.local.json turns hooks off" --only kit --all
+if grep -q "$kc/.claude/settings.local.json: error: sets disableAllHooks: true" "$tmp/kc-out"; then
+  pass "check.sh: names the main checkout's settings.local.json"
+else
+  fail "check.sh: settings.local.json failure: $(cat "$tmp/kc-out")"
+fi
+echo '{"permissions": {"allow": []}}' > "$kc/.claude/settings.local.json"
+kit_check 0 "kit passes with a settings.local.json that leaves hooks on" --only kit --all
+rm -f "$kc/.claude/settings.local.json"
 # A sync without scripts/ keeps the scripts an earlier full sync wrote.
 "$here/sync-check.sh" --no-check-script --version 1.2.3 --to "$kc" >/dev/null 2>&1
 if [ -f "$kc/scripts/check.sh" ] && [ -f "$kc/scripts/docs-check/check.py" ]; then

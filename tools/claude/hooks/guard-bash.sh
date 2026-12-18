@@ -20,7 +20,7 @@
 #      would stop halfway; with the sandbox off it runs.
 #   8. Uncommitted work: git reset --hard, checkout [<ref>] -- <path>, checkout -f,
 #      switch -f/--discard-changes, restore, or stash drop/clear when they'd discard changes
-#      no commit holds.
+#      no commit holds. checkout or restore --ours/--theirs passes when every path is unmerged.
 # Forge checks, for h3ckman repos (one):
 #   9. gh pr merge --admin, which skips CI, on a PR that changes more than docs. Keyed on the
 #      PR's repo: --repo/-R, GH_REPO or a PR URL, else the folder's origin.
@@ -357,6 +357,18 @@ dirty() {
   if [ "${1:-}" = --unstaged ]; then shift; gitq diff --no-ext-diff --name-only -- "$@"
   else gitq status --porcelain --untracked-files=no -- "$@" | cut -c4-; fi
 }
+# Resolving one's own merge conflict: --ours or --theirs writes each path from its own stage, so
+# when every path is unmerged and every unstaged change under them is a conflict, nothing else is lost.
+conflict_only() {
+  local p d unmerged
+  has_opt '--ours|--theirs' || return 1
+  [ "$#" -gt 0 ] || return 1
+  for p in "$@"; do [ -n "$(gitq ls-files -u -- "$p")" ] || return 1; done
+  unmerged=$(gitq diff --no-ext-diff --name-only --diff-filter=U -- "$@") || return 1
+  while IFS= read -r d; do
+    [ -z "$d" ] || printf '%s\n' "$unmerged" | grep -qxF -- "$d" || return 1
+  done < <(dirty --unstaged "$@")
+}
 keep_work="To overwrite them on purpose, first move the local changes aside (git stash push -m <tag> -- <paths>, or commit them), then re-run the same command. Don't write those files another way (git show ... >, cp, an editor) to get past this; if unsure, ask your parent."
 
 # Does the working tree already hold stash entry $1's changes (applied, and maybe committed since)?
@@ -413,7 +425,7 @@ check_tree() {
           lost=$(dirty "${paths[@]}")
           c=$(commit_of "$t") && [ -n "$c" ] && add_crossing "$c" -- "${paths[@]}"
         else
-          lost=$(dirty --unstaged "${paths[@]}")
+          conflict_only "${paths[@]}" || lost=$(dirty --unstaged "${paths[@]}")
           add_crossing -- "${paths[@]}"
         fi
       else
@@ -431,7 +443,8 @@ check_tree() {
       if has_opt '--staged|-[A-Za-z]*S[A-Za-z]*' && ! has_opt '--worktree|-[A-Za-z]*W[A-Za-z]*'; then return 0; fi
       [ "${#paths[@]}" -gt 0 ] || return 0
       lost_here
-      if has_opt '-s|--source|--staged|-[A-Za-z]*S[A-Za-z]*'; then lost=$(dirty "${paths[@]}"); else lost=$(dirty --unstaged "${paths[@]}"); fi ;;
+      if has_opt '-s|--source|--staged|-[A-Za-z]*S[A-Za-z]*'; then lost=$(dirty "${paths[@]}")
+      elif ! conflict_only "${paths[@]}"; then lost=$(dirty --unstaged "${paths[@]}"); fi ;;
     merge)
       split_args '-m|-F|--file|-s|--strategy|-X|--strategy-option|--into-name'
       has_opt '--abort|--quit|--continue' && return 0

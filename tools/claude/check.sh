@@ -11,14 +11,17 @@
 # is skipped:
 #   docs       the docs check from the kit release (scripts/docs-check/; forge runs tools/docs/),
 #              in repos with docs/README.md
-#   kit        the kit's copies match .claude/kit.json, offline (D-66)
+#   kit        the kit's copies match .claude/kit.json, offline (D-66), and no settings file
+#              turns hooks off (disableAllHooks)
 #   secrets    gitleaks over the changes
 #   json       changed .json and .xcstrings files parse
 #   shell      bash -n, then shellcheck (errors only), on changed shell scripts
 #   workflows  actionlint on changed GitHub workflows
 #   python     changed .py files parse
 #   swift      swift build for each Swift package with changed files
-#   xcode      each shared scheme named after the app it builds, in a .xcodeproj at the root
+#   xcode      each shared scheme named after the app it builds, in a .xcodeproj at the root;
+#              inside the sandbox, a failure that's the sandbox's (a package clone, the Metal
+#              toolchain, "Operation not permitted") is a skip, and check-before-stop builds it
 #   rust       cargo check for each Cargo workspace with changed files
 #   gradle     ./gradlew assembleDebug when Kotlin, Java or Gradle files changed
 # plus whatever the repo's layer adds.
@@ -163,7 +166,12 @@ run() {
   wanted "$check" || return 0
   out=$("$@" 2>&1)
   rc=$?
-  if [ $rc -eq 0 ]; then
+  report "$check" "$label" "$start" "$rc" "$out"
+}
+# report <check> <label> <start> <exit status> <output>: run's line, for a command already run.
+report() {
+  local check=$1 label=$2 start=$3 rc=$4 out=$5
+  if [ "$rc" -eq 0 ]; then
     printf 'ok    %-9s %s (%ss)\n' "$check" "$label" $((SECONDS - start))
     return 0
   fi
@@ -247,8 +255,34 @@ xcode_build() {
     # shellcheck disable=SC2016
     args+=(CODE_SIGNING_ALLOWED=NO -IDEPackageSupportDisableManifestSandbox=YES
       -IDEPackageSupportDisablePluginExecutionSandbox=YES 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox')
+    # A failure that's the sandbox's, not the code's, is a skip: check-before-stop runs outside it.
+    wanted xcode || return 0
+    local start=$SECONDS out rc why
+    out=$(xcodebuild "${args[@]}" build 2>&1)
+    rc=$?
+    if [ "$rc" -ne 0 ] && why=$(sandbox_failure "$out"); then
+      note xcode "$label: $why in the sandbox; check-before-stop builds it outside"
+      return 0
+    fi
+    report xcode "$label" "$start" "$rc" "$out"
+    return
   fi
   run xcode "$label" xcodebuild "${args[@]}" build
+}
+
+# sandbox_failure <output>: what in an xcodebuild's output inside the sandbox isn't the code's
+# fault (a package clone, the Metal toolchain or its lookup, a write the sandbox refuses); fails
+# when it finds none, or finds a compiler error.
+sandbox_failure() {
+  local line
+  # A compiler diagnostic is the code's, whatever else the sandbox printed around it.
+  printf '%s\n' "$1" | grep -qE ':[0-9]+:[0-9]+: (fatal )?error:' && return 1
+  line=$(printf '%s\n' "$1" | grep -m1 -E "Could not resolve package dependencies|[Ff]ailed to clone|missing Metal Toolchain|cannot execute tool 'metal'|unable to find utility \"metal\"|Operation not permitted") || return 1
+  case "$line" in
+    *"Operation not permitted"*) echo 'a write the sandbox refused ("Operation not permitted")' ;;
+    *[Mm]etal*) echo "the Metal toolchain failed" ;;
+    *) echo "a package clone failed" ;;
+  esac
 }
 
 # docs: the docs check, in the repos laid out as D-46 says (docs/README.md). It comes with the kit
@@ -305,6 +339,31 @@ kit_matches() {
   [ "$bad" = 0 ] || echo "error: take these files from the kit release, never edit them here (docs/guides/claude-config.md in forge, \"Releases\")"
   return $bad
 }
+# kit, too: a repo's disableAllHooks: true turns off every hook, the user's guard-bash included
+# (only managed hooks survive), and no hook can warn about it. So the committed settings.json (as
+# staged, with --staged) and the main checkout's untracked settings.local.json must not set it.
+hooks_off() {
+  local f name
+  for name in .claude/settings.json "$main_checkout/.claude/settings.local.json"; do
+    f=$name
+    if [ "$name" = .claude/settings.json ] && [ "$CHECK_MODE" = staged ]; then
+      f="$work/hooks-settings.json"
+      git show :.claude/settings.json > "$f" 2>/dev/null || : > "$f"
+    fi
+    [ -f "$f" ] && jq -e '.disableAllHooks == true' "$f" >/dev/null 2>&1 && printf '%s\n' "$name"
+  done
+  return 0
+}
+if wanted kit && have jq; then
+  hooks_off > "$work/hooks-off"
+  if [ -s "$work/hooks-off" ]; then
+    printf 'FAIL  %-9s %s\n' kit "hooks are turned off"
+    while IFS= read -r f; do
+      printf '      %s: error: sets disableAllHooks: true, which turns off every hook, guard-bash included; remove the key\n' "$f"
+    done < "$work/hooks-off"
+    failed="$failed kit"
+  fi
+fi
 if wanted kit; then
   if [ ! -f .claude/kit.json ]; then
     note kit "no .claude/kit.json yet; the first kit release brings it"
