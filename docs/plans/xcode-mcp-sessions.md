@@ -71,7 +71,7 @@ Reviewed against the trial by Architect · iOS testing and the director.
 | 1 | The trial in forge-ios | h3ckman/forge-ios#353 | done: passed with conditions |
 | 2 | The verdict, the lane and the rules, reviewed with the architect | h3ckman/forge#248 | done |
 | 3 | Alex decides | h3ckman/forge#248 | done: adopt; registrations as they are |
-| 4 | Kit 1.2.0 carries the lane and rules 1–10 (S1, S2, S5; kit plan item 10) | h3ckman/forge#220 | not started |
+| 4 | Kit 1.2.0 carries the lane and rules 1–10 (S1, S2, S5; kit plan item 10) | h3ckman/forge#220 | in kit 1.2.0's PR C; forge-ios's S2 and S4 follow in forge-ios |
 | 5 | ForgeUI's String Catalog matches its source | h3ckman/forge-ios#356 | not started; before the lane widens |
 | 6 | Q7: two sessions at once, when build slots allow | h3ckman/forge-ios#353 | not started |
 

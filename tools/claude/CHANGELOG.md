@@ -15,6 +15,7 @@ What each kit release changes: forge's `tools/claude/` (rules, agents, hooks, ki
 - **Auto-archive is off** (patch): `child-handback` loses its "Auto-archive" section, and briefs no longer say whether a child has work after its merge. Nothing archives a session but its parent.
 - **The disk line says what happens** (patch): a removed worktree leaves its DerivedData behind, and the director's sweep deletes it.
 - **The kit's settings run `gh`, `xcodebuild`, `swift`, `xcrun`, `cargo` and `track.py` outside the sandbox** (minor; `settings-fragment.json`'s `excludedCommands`): run them as plain commands, never piped, and type `track.py` as `~/Development/forge/tools/github/track.py …`, never by its absolute path.
+- **The Xcode lane** (minor; forge `docs/plans/xcode-mcp-sessions.md`): `sandbox-and-commands.md` drops the rule that Simulator tools need the brief's leave, and takes the lane and its ten rules instead. Xcode's MCP server is for interactive work while Alex is present, one session at a time; unattended children, verifiers and checks others rely on use plain `xcodebuild`. Managers start their own interactive UI work; the director keeps starting unattended verifiers that need the Simulator tool.
 - **The user part changes: run `install.sh --release kit-v1.2.0`.**
 
 ## 1.1.0
