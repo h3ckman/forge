@@ -8,7 +8,7 @@ This plan covers how sessions work, across the repos. How forge-ios tests is its
 
 ## In short
 **Adopt it for building, testing and the Simulator, with seven session rules. Keep `xcodebuild` as the fallback and on CI. Scope the server to forge-ios instead of every session.**
-- **The trial passed by forge-ios's bar:** builds, tests, snapshots, previews and the Simulator all work, and the server stays within the grant.
+- **The trial passed, with conditions:** builds, tests, snapshots, previews and the Simulator all work, and the server stays within the grant. forge-ios's bar also asks for two sessions at once (Q7), which wasn't run. Until it is, one session at a time uses the server.
 - **A compile error comes back about 75× smaller** than `xcodebuild -quiet`'s output.
 - **Two costs shape the rules:** every new session asks Alex once, in an Xcode dialog, and the tools cost tens of thousands of tokens in every session that loads them.
 
@@ -29,7 +29,7 @@ This plan covers how sessions work, across the repos. How forge-ios tests is its
 | Q4 | What do its tools cost in context? | **54 tools; the raw tool list is 146.6 KB, tens of thousands of tokens,** in every session that loads it. Per call: a build 0.1–0.4 KB, a suite or test 1–3 KB, a preview about 5 KB, a green full `Unit` run about 25 KB. |
 | Q5 | Does it stay inside the grant? | **Yes, for files:** its file tools resolve paths only inside the open workspace's navigator, and reads outside it come back "not found". Remote package checkouts in the navigator are readable. It does write the git index (finding 3), and builds write a source String Catalog (finding 1). |
 | Q6 | Builds, tests, previews, Simulator, project changes | **Builds:** pass. **Tests:** pass, with per-test results and the `.xcresult` path. **Snapshots:** pass, needing the `Forge` plan. **Previews:** pass, but not deterministic and on a default device. **Simulator:** pass, with no wait for animations. **Project changes:** work, but templates ignore our conventions. |
-| Q7 | Two sessions at once | Not run (build slots). Still to do. |
+| Q7 | Two sessions at once | Not run (build slots). Owed before more than one session at a time uses the server. |
 
 ## Session rules the trial adds
 For `sandbox-and-commands.md` (the kit), as one rule block with S2 and S5:
@@ -67,7 +67,7 @@ These replace forge-ios's proposed rule text in its plan (draft h3ckman/forge-io
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | The trial in forge-ios | h3ckman/forge-ios#353 | done: passed with conditions |
+| 1 | The trial in forge-ios | h3ckman/forge-ios#353 | done: passed with conditions; two sessions at once (step 6) still owed |
 | 2 | This plan updated with the verdict, and the simplifications sorted | h3ckman/forge#248 | done |
 | 3 | Alex decides: adopt, and the scope | h3ckman/forge#248 | waiting |
 | 4 | forge-ios: `.mcp.json` (if scoped there) and its plan pointing here for session rules | h3ckman/forge-ios#353 | not started |
