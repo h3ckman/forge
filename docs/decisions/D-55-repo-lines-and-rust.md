@@ -1,11 +1,11 @@
 # D-55 · Repo lines and Rust across the family
 
-**Status:** Decided (Alex, 2026-12-11) · **Updated:** 2026-12-11 · [h3ckman/forge#32](https://github.com/h3ckman/forge/issues/32) · Plan: [repo-lines-and-rust](../plans/repo-lines-and-rust.md)
+**Status:** Decided (Alex, 2026-12-11); ViewportKit's job widened (Alex, 2026-12-18) · **Updated:** 2026-12-18 · [h3ckman/forge#32](https://github.com/h3ckman/forge/issues/32) · Plan: [repo-lines-and-rust](../plans/repo-lines-and-rust.md)
 
 **Decision:**
 1. **One line between the libraries.**
    - **SlicerKit makes G-code:** the engine-neutral API, the engines (Orca, Prusa, and our native Rust engine) and GCodeKit (parsing, checks, estimates).
-   - **ViewportKit shows anything 3D:** file readers, model drawing, the camera and gestures, and the **wgpu G-code renderer**. The renderer moves from SlicerKit `gpu/` to ViewportKit. It takes a documented move buffer (ViewportKit spec) that GCodeKit produces, so ViewportKit never depends on SlicerKit. SlicerKit's G-code view combines the two.
+   - **ViewportKit reads, makes, fixes and shows 3D for fabrication** (widened 2026-12-18, D-61): file readers, the geometry core (Manifold in pure Rust, 2D, text, height maps, mesh repair) and the generators as their own crates and Swift product (`ViewportKitGeometry`), model drawing, the camera and gestures, and the **wgpu G-code renderer**. The crates share one mesh type and one Rust build. Its products stay separate, so a viewer-only user links no geometry code. The renderer moves from SlicerKit `gpu/` to ViewportKit. It takes a documented move buffer (ViewportKit spec) that GCodeKit produces, so ViewportKit never depends on SlicerKit. SlicerKit's G-code view combines the two. The name stays for now; a rename is possible later (Alex's call, before the library is announced anywhere).
 2. **Rust stays beside the code that wraps it,** in the repo whose job it is. There's no separate Rust repo, and none in forge. Each repo has one Rust workspace set up the same way: toolchain pin, UniFFI version, fuzzing, `NOTICE.md`, and binary releases (XCFramework, AAR, wasm). One guide in forge, `docs/guides/rust.md`, describes that setup.
 3. **One Rust library in the app.** Each package keeps publishing its own binary, so ViewportKit and SlicerKit work on their own. forge-ios builds a single combined Rust static library from the packages' crates, so the app carries one Rust runtime and no duplicate symbols. Mozilla's application-services does the same and calls it a "megazord". Its licence follows the app (AGPL), which may include the AGPL-or-commercial native engine.
 4. **A component map** in forge, `docs/components.md`: every piece, its repo, its language, its licence, what it runs on, and who uses it.

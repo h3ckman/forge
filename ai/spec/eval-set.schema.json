@@ -50,7 +50,7 @@
           },
           "input": {
             "type": "object",
-            "description": "The request, without the context the app adds itself (for create.fill-template, the template list)"
+            "description": "The request, without the context the app adds itself (for create.fill-generator, the generator list)"
           },
           "checks": {
             "type": "array",
@@ -87,7 +87,7 @@
           ],
           "properties": {
             "check": {
-              "const": "template"
+              "const": "generator"
             },
             "anyOf": {
               "type": "array",
@@ -95,7 +95,8 @@
                 "type": "string"
               }
             }
-          }
+          },
+          "description": "create.fill-generator: the chosen generator is one of these (none for no generator)"
         },
         {
           "type": "object",
@@ -122,7 +123,7 @@
           ],
           "properties": {
             "check": {
-              "const": "parameter"
+              "const": "value"
             },
             "name": {
               "type": "string"
@@ -140,12 +141,14 @@
               "maxItems": 2
             },
             "option": {
-              "type": "string"
+              "type": "string",
+              "description": "An enum or string value, exactly"
             },
             "flag": {
               "type": "boolean"
             }
-          }
+          },
+          "description": "create.fill-generator: a value the output gives"
         },
         {
           "type": "object",

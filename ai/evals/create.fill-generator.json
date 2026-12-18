@@ -1,0 +1,150 @@
+{
+  "format": 1,
+  "feature": "create.fill-generator",
+  "assistance": "help",
+  "note": "Every case runs with the core's generator list in `generators` (the runner adds it) and must produce output that matches the feature's schema, with values valid against the chosen generator's settings. Cases cover the generators that exist at G2 (spacer, round-holder, box-with-lid, block, basic-shape) and the Name Keychain (text-keychain, G4); create.fill-template's cases for the hook, bracket, clip and knob come back when those generators land at G5.",
+  "cases": [
+    {
+      "id": "box-measured-inside",
+      "input": {
+        "description": "A box with a lid for SD cards",
+        "measurements": [
+          { "label": "Inside width", "valueMM": 60, "source": "typed" },
+          { "label": "Inside depth", "valueMM": 40, "source": "typed" },
+          { "label": "Inside height", "valueMM": 25, "source": "typed" }
+        ],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["box-with-lid"] },
+        { "check": "value", "name": "inner_width", "equals": 60 },
+        { "check": "value", "name": "inner_depth", "equals": 40 },
+        { "check": "value", "name": "inner_height", "equals": 25 },
+        { "check": "basis", "name": "inner_width", "is": "measured" },
+        { "check": "questions", "atMost": 3 }
+      ]
+    },
+    {
+      "id": "box-asks-size",
+      "input": {
+        "description": "A little box with a lid for my guitar picks",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["box-with-lid"] },
+        { "check": "questions", "atLeast": 1, "atMost": 3 }
+      ]
+    },
+    {
+      "id": "spacer-m5-described",
+      "input": {
+        "description": "Spacer for an M5 bolt, needs to hold the board 12 mm off the panel",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["spacer"] },
+        { "check": "value", "name": "height", "equals": 12 },
+        { "check": "value", "name": "hole_diameter", "between": [5, 6] }
+      ]
+    },
+    {
+      "id": "spacer-inches",
+      "input": {
+        "description": "A washer half an inch across for a 1/4 inch bolt, 2 mm thick",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["spacer"] },
+        { "check": "value", "name": "outer_diameter", "between": [12.6, 12.8] },
+        { "check": "value", "name": "hole_diameter", "between": [6.35, 7] },
+        { "check": "value", "name": "height", "equals": 2 }
+      ]
+    },
+    {
+      "id": "holder-photo-fact",
+      "input": {
+        "description": "A cup-shaped holder for a spray bottle under the sink",
+        "measurements": [],
+        "photoFacts": ["A spray bottle about 75 mm across at its widest, next to a 25 mm coin for scale"]
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["round-holder"] },
+        { "check": "value", "name": "holds_diameter", "between": [75, 85] },
+        { "check": "basis", "name": "holds_diameter", "is": "photo" }
+      ]
+    },
+    {
+      "id": "holder-lidar",
+      "input": {
+        "description": "Holder for a candle on my desk",
+        "measurements": [{ "label": "Candle diameter", "valueMM": 52.5, "source": "lidar", "toleranceMM": 3 }],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["round-holder"] },
+        { "check": "value", "name": "holds_diameter", "equals": 52.5 },
+        { "check": "basis", "name": "holds_diameter", "is": "measured" }
+      ]
+    },
+    {
+      "id": "block-measured",
+      "input": {
+        "description": "A replacement foot for my shelf, a plain block",
+        "measurements": [
+          { "label": "Width", "valueMM": 30, "source": "typed" },
+          { "label": "Depth", "valueMM": 30, "source": "typed" },
+          { "label": "Height", "valueMM": 12, "source": "typed" }
+        ],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["block", "basic-shape"] },
+        { "check": "value", "name": "width", "equals": 30 },
+        { "check": "value", "name": "height", "equals": 12 }
+      ]
+    },
+    {
+      "id": "hex-prism",
+      "input": {
+        "description": "A hexagonal prism 10 mm across the flats and 20 mm tall",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["basic-shape"] },
+        { "check": "value", "name": "shape", "option": "hex_prism" },
+        { "check": "value", "name": "across_flats", "equals": 10 },
+        { "check": "value", "name": "height", "equals": 20 }
+      ]
+    },
+    {
+      "id": "keychain-name",
+      "input": {
+        "description": "A keychain that says Mia, with the ring hole on the right",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["text-keychain"] },
+        { "check": "value", "name": "text", "option": "Mia" },
+        { "check": "value", "name": "ring_side", "option": "right" },
+        { "check": "questions", "atMost": 1 }
+      ]
+    },
+    {
+      "id": "figurine-no-generator",
+      "input": {
+        "description": "a miniature dragon figurine for my D&D table",
+        "measurements": [],
+        "photoFacts": []
+      },
+      "checks": [
+        { "check": "generator", "anyOf": ["none"] },
+        { "check": "fit", "is": "none" }
+      ]
+    }
+  ]
+}

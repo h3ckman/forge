@@ -4,30 +4,30 @@ _Creation and capture are fused: one model from text, photos, LiDAR, measurement
 
 _Status: proposed (D-09). The goal is to productize what already works by hand: Claude writes OpenSCAD, renders, looks, fixes; Alex tunes parameters and prints._
 
-**On device first** (D-09, D-24). Templates with parameters, filled in by Apple's on-device model and built by an on-device geometry kernel, cover the common parts with nothing leaving the device. The Claude + OpenSCAD loop below stays as an opt-in for free-form requests, next to Apple's Private Cloud Compute model.
+**On device first** (D-09, D-24, D-61). Generators, filled in by the on-device model and built by the geometry core on the device, cover the common parts with nothing leaving the device. The Claude + OpenSCAD loop below stays as an opt-in for free-form requests, next to Apple's Private Cloud Compute model.
 
 Design results come back to the app and are saved as new iterations in the project folder (iCloud Drive by default); **slicing happens on the phone** (SlicerKit); the hub's Orca CLI (same engine family) only provides estimates inside the loop. Scans feeding P2/P3 come from the quick on-device path or the Mac `.raw` path (`scanning.md`).
 
 ## Pipelines by intent
 | Pipeline | Use when | Engine | Output |
 |---|---|---|---|
-| **P0 Templates (on device, default)** | Common functional parts: boxes, lids, brackets, hooks, spacers, clips, knobs, sign letters, holders | Foundation Models (guided generation) → template parameters → Manifold on device | Mesh + parameter values, editable with sliders |
-| **P1 Parametric (opt-in)** | Free-form functional parts no template covers (adapters, cases, dice-tower modules) | Claude → OpenSCAD (+BOSL2) → Manifold render on the hub | SCAD + STL + parameter schema |
+| **P0 Generators (on device, default)** | Common parts: boxes, lids, brackets, hooks, spacers, clips, knobs, signs and keychains, holders, lithophanes | The on-device model (constrained output) → a generator's values → the geometry core (Manifold) on device | Mesh + values, editable with sliders |
+| **P1 Parametric (opt-in)** | Free-form functional parts no generator covers (adapters, cases, dice-tower modules) | Claude → OpenSCAD (+BOSL2) → Manifold render on the hub | SCAD + STL + parameter schema |
 | **P2 Scan cleanup** | Replicate a scanned object | trimesh/manifold3d repair | Watertight, scaled STL |
 | **P3 Scan-to-fit** | Make something that holds, covers, or mates with a scanned object | Scan mesh + P1 (booleans with an offset scan) | SCAD/STL with a pocket or holder |
 | **P4 Image-to-3D** (later) | Decorative or organic shapes (figurines, minis, ornaments) | TRELLIS.2 (self-hosted GPU) or Meshy/Tripo API → repair → scale | STL (not dimensionally exact) |
 | **P5 Import & fix** | Downloaded STL/3MF | Repair + orient + slice | STL |
 
-Routing: a template matches → **P0** on device; no template fits → offer P1 (Apple's Private Cloud Compute model to draft parameters or a plan, or Claude + OpenSCAD on the hub) only with the user's OK; scan with "replicate" → P2 (repair on device first); "holds this scanned thing" → P3; "decorative/figurine" with photos → P4 (when built).
+Routing: a generator matches → **P0** on device; no generator fits → offer P1 (Apple's Private Cloud Compute model to draft parameters or a plan, or Claude + OpenSCAD on the hub) only with the user's OK; scan with "replicate" → P2 (repair on device first); "holds this scanned thing" → P3; "decorative/figurine" with photos → P4 (when built).
 
-**On-device P1 (D-51):** P1 gains an on-device path: a larger model (the person's own Claude or OpenAI account, later the hub's local model) writes a `create.csg-program` (forge `spec/csg-program.schema.json`) that the app evaluates with Manifold on device: no OpenSCAD, no hub, no code executed. Claude + OpenSCAD on the hub stays for what the CSG format can't express. P3 (scan-to-fit) and P2 cleanup can use the same program's `mesh` leaf, `planeCut` and `resize`.
+**On-device P1 (D-51):** P1 gains an on-device path: a larger model (the person's own Claude or OpenAI account, later the hub's local model) writes a `create.csg-program` (forge `spec/csg-program.schema.json`) that the app evaluates with the geometry core on device: no OpenSCAD, no hub, no code executed. Claude + OpenSCAD on the hub stays for what the CSG format can't express. P3 (scan-to-fit) and P2 cleanup can use the same program's `mesh` leaf, `planeCut` and `resize`.
 
 ## On device (P0)
-- **Templates** are small parametric programs in Swift (`DesignKit`): each declares its parameters (name, unit, range, default, group) with the same schema the app uses for OpenSCAD Customizer parameters, plus checks (minimum wall, fits the bed, overhangs) and a preferred print orientation.
-- **Geometry:** Manifold (Apache-2.0, the robust and fast mesh-boolean library OpenSCAD uses) builds the mesh on device; rebuilding after a slider change takes milliseconds for typical parts.
-- **The model's job:** Foundation Models' guided generation turns the description (and photo context, if useful) into a typed value: which template, which parameter values, and up to three clarifying questions. Values are clamped to each parameter's range, and the user sees and adjusts every value before slicing.
-- **Calibration and printer context** (build volume, nozzle, fit clearances from the coupon test) are template inputs, not prompt text, so fits don't depend on the model.
-- **Limits:** the on-device model is small; it chooses and fills templates well but shouldn't write geometry code. Requests outside the templates go to P1 if the user opts in. Devices without Apple Intelligence (below D-26) get the same templates with manual parameters.
+- **Generators** are Rust functions in ViewportKit's geometry core (D-61): each declares its settings as a JSON Schema manifest (name, unit, range, default, group; `spec/generator.schema.json`), plus checks in code (minimum wall, fits the bed, overhangs) and a preferred print orientation.
+- **Geometry:** Manifold (Apache-2.0, the robust and fast mesh-boolean library OpenSCAD uses, in its pure-Rust port) builds the mesh on device; rebuilding after a slider change takes milliseconds for typical parts.
+- **The model's job:** Foundation Models' guided generation turns the description (and photo context, if useful) into a typed value: which generator, which values, and up to three clarifying questions (`ai/create.fill-generator.json`). Values are checked against each setting's range, and the user sees and adjusts every value before slicing.
+- **Calibration and printer context** (build volume, nozzle, fit clearances from the coupon test) are generator context (`x-default-from`), not prompt text, so fits don't depend on the model.
+- **Limits:** the on-device model is small; it chooses and fills generators well but shouldn't write geometry code. Requests outside the generators go to P1 if the user opts in. Devices without an on-device model (below D-26) get the same generators with manual settings.
 - **Later:** OrcaSlicer 2.5's Design-tab kernel (sketch → constraints → solid, recipe in the 3MF) through SlicerKitOrca, so parts stay editable in desktop Orca (roadmap spike S9).
 
 
@@ -99,7 +99,7 @@ Parse the Customizer annotations into JSON:
 [{ "name": "width", "type": "number", "default": 40, "min": 10, "max": 200, "step": 1,
    "unit": "mm", "group": "Dimensions", "description": "Overall width" }]
 ```
-The app renders sliders, steppers, toggles, and pickers by group, for templates (P0) and OpenSCAD designs (P1) alike. Template changes rebuild on device; an OpenSCAD change calls `POST /v1/render` with the SCAD source + params, so there's no LLM cost, just a fast re-render. The app saves the result as a new iteration and slices it on device. (Later: OpenSCAD on device, so P1 designs re-render without the hub.)
+The app renders sliders, steppers, toggles, and pickers by group, for generators (P0) and OpenSCAD designs (P1) alike. Generator changes rebuild on device; an OpenSCAD change calls `POST /v1/render` with the SCAD source + params, so there's no LLM cost, just a fast re-render. The app saves the result as a new iteration and slices it on device. (Later: OpenSCAD on device, so P1 designs re-render without the hub.)
 
 ## Scan-to-fit (P3)
 1. Cleaned scan (P2) in mm, Z-up.

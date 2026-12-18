@@ -21,7 +21,7 @@ Open one app on the iPhone or iPad and go from "I need a thing" to "it's printin
 2. One place for printer status, tunes, and settings, on iPhone and iPad, **for any printer**: connectors for Moonraker (stock Klipper printers or a Pi), OctoPrint, PrusaLink and more, and export for the rest; a Klipper Pi is an upgrade, not a prerequisite (D-39).
 3. **Slice on the device**, with the same engine and profiles everywhere, and a **choice of slicer** (OrcaSlicer, then PrusaSlicer) to try and compare (D-27).
 4. Scan-to-print and scan-to-fit, with a high-detail path through the Mac.
-5. **Create models in the app:** templates and parameters on device, help from Apple's on-device model, and the "Claude + OpenSCAD" loop as an opt-in for free-form requests.
+5. **Create models in the app:** generators and their settings on device, help from Apple's on-device model, and the "Claude + OpenSCAD" loop as an opt-in for free-form requests.
 6. Automatic provenance: every iteration records the model, parameters, slicer profile, and hardware snapshot, in folders the Mac can see, in an open format other slicers can read (D-42).
 7. **A real iPad studio:** more room means more tools on screen (inspector, side-by-side comparisons, Pencil), designed together with the iPhone layout (`ui-design.md`).
 8. **Ready for more platforms:** iOS only for now, built so native Android and web apps later share the engines, file formats, design tokens, and flows: unique per platform, unified as a product (D-29, `platforms.md`). The engines for Android and the web come right after G1 (D-40).
@@ -43,7 +43,7 @@ Each rung is useful on its own; stop at any rung.
 | 3. Slice on the phone | SlicerKit (our engine-neutral Swift package) with the OrcaSlicer engine package, published first (G1), slices on device: plate, profiles, slice, G-code preview, print, provenance. PrusaSlicer joins after G2. Discover's Featured list shows fit and print time for your printer. | iOS + SlicerKit |
 | 4. Notifications | forge-hub joins Moonraker as an agent → Lock Screen Live Activities and alerts. | iOS + hub |
 | 5. Scan-to-print | Guided capture on the phone; Mac reconstructs detailed parts; repaired, scaled mesh → slice → print. | iOS + Mac helper + hub |
-| 6. Describe-to-print | Templates + parameters filled in on device (Apple's on-device model); free-form requests through Claude + OpenSCAD on the hub if you opt in; tweak sliders; slice; print. | iOS (+ hub + LLM, opt-in) |
+| 6. Describe-to-print | Generators filled in on device (Thingforge's on-device model or Apple's); free-form requests through Claude + OpenSCAD on the hub if you opt in; tweak sliders; slice; print. | iOS (+ hub + LLM, opt-in) |
 | 7. Stretch | Image-to-3D for decorative parts, OpenSCAD on device, failure detection, Siri/Watch, AR fit checks. | Various |
 
 ## System at a glance
