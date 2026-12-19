@@ -7,7 +7,7 @@ What each early phase covers of the OpenSCAD language, and what `marble-run.scad
 **How to read it:**
 - **Phases** are §4's: S1 engine core, S2 on the iPhone, S3 in the app, S4 libraries and breadth, or Later. "UI S3" means the engine has it earlier and the app shows it at S3.
 - **Models:** GR is Gridfinity Rebuilt, YB YAPP_Box, TS threads-scad, QR scadqr, RA Round-Anything. Their uses are as research §5 found them; "all" marks basics every model uses [j].
-- **Traps** are from [research](../research/scad-engine.md) §3; "observe" means measured black-box at S0.
+- **Traps** are from [research](../research/scad-engine.md) §3, plus a few from OpenSCAD's 2021.01 release notes and the [dimforge review](../research/dimforge.md); "observe" means measured black-box at S0.
 
 | Feature | Phase | marble-run | Models | Trap |
 |---|---|---|---|---|
@@ -19,18 +19,18 @@ What each early phase covers of the OpenSCAD language, and what `marble-run.scad
 | `if`/`else` | S1 | yes | all [j] | — |
 | `let`, in expressions and as a statement | S1 | yes | QR | Sequential |
 | List comprehensions: `for`, `each`, `if`/`else`, `let`, C-style `for` | S1 | yes (`for`, `each`) | GR, QR, TS | `else` binds to the nearest `if`; nested `for` flattens |
-| Ranges, negative steps included | S1 | yes | GR, QR, TS [j] | Inclusive; not vectors; start > end swaps, with a warning |
+| Ranges, negative steps included | S1 | yes | GR, QR, TS [j] | Inclusive; not vectors; start > end swaps, with a warning; inexact steps: observe (2021.01 fixed range precision) |
 | `for` with several variables; `intersection_for` | S1 | yes (two variables) | — | They nest; an implicit union, or an intersection |
 | Recursion and tail calls | S1 | yes (both kinds) | TS, QR (deep) | Tail calls only in `?:`; none for modules; the limit's behavior is disputed |
 | `children()`, `$children` | S1 | — | GR, TS | A sub-scope is one child; `echo()` counts |
 | `include` and `use` | S1 (sandbox paths S3) | — | GR | `use` reruns the library's assignments on every call |
 | Function literals and closures | S1 | — | GR | Capture lexically; BOSL2 leans on them |
-| `assert` and `echo`, as statements and expressions | S1 (Console S3) | yes (`echo`) | GR, YB, TS, QR | An expression `echo` prints before evaluating; number format |
+| `assert` and `echo`, as statements and expressions | S1 (Console S3) | yes (`echo`) | GR, YB, TS, QR | An expression `echo` prints before evaluating; number format: the manual says five significant digits, its examples print six (observe) |
 | `undef`, truth, vectors, indexing, `.x .y .z` | S1 | yes | all | NaN and `[false]` are true; unequal vectors keep the shorter |
 | Hex literals, bitwise operators, Unicode names, `object()` (2026.11) | Later | — | — | — |
 | **Built-in functions** | | | | |
-| Math: `abs sign sin cos tan acos asin atan atan2 floor round ceil ln log pow sqrt exp min max norm cross` | S1 | yes (seven of them) | all [j] | Degrees; BOSL2 expects exact values at special angles |
-| `rands` | S1 | — | — | A seeded sequence can't match OpenSCAD's |
+| Math: `abs sign sin cos tan acos asin atan atan2 floor round ceil ln log pow sqrt exp min max norm cross` | S1 | yes (seven of them) | all [j] | Degrees; one portable math library on every platform (the plan's AD-5); exact at multiples of 90°; other exact angles and the signs of zeros: observe; BOSL2 expects exact values at special angles |
+| `rands` | S1 | — | — | A seed carries over to later calls (2021.01's notes); the sequence matches OpenSCAD's only if S0 identifies its generator black-box (the manual's example is a test vector); until then it's outside `ECHO` identity |
 | Lists: `len`, `concat`, `lookup`, `search` | S1 | yes (`len`, `concat`) | TS (`lookup`), QR (`search`, `concat`) | `search` has several match modes; `lookup` interpolates and clamps [j] |
 | Strings: `str`, `chr`, `ord` | S1 | — | QR | `str` formats numbers as `echo` does [j] |
 | Type tests: `is_undef is_bool is_num is_string is_list is_function` | S1 | — | — | — |
