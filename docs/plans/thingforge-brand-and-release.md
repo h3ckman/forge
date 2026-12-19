@@ -22,7 +22,7 @@ _Status: in progress, 2026-12-12. The name is decided and claimed: domains, emai
 | Name | What it is | Changes? |
 |---|---|---|
 | **Thingforge** | The app, the project and the brand: the only name people see | **New** |
-| Forge | Left on the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeCore`, `ForgeUI`…), targets and schemes from before the rename | Not renamed for now (Alex deciding); never in anything people read |
+| Forge | Left on the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeUI`, `ForgeTokens`…), targets and schemes from before the rename | Not renamed for now (Alex deciding); never in anything people read |
 | SlicerKit, ViewportKit, OrcaCore | Developer libraries with their own names | Stays |
 
 

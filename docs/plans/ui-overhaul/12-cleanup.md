@@ -22,7 +22,7 @@ wgpu has drawn the plate by default since #222 (D-56).
   - ViewportKit's `ViewportKitWGPU` depends on RealityKit only because `ModelScene` lives in the RealityKit product. Move `ModelScene`.
 
 ## 2. Dead code
-- **`ForgeCore`:** a LICENSE file that nothing imports. Delete it, or give it a purpose in D-35.
+- **`ForgeCore`:** done, retired 2026-12-19 (Alex): a LICENSE file that nothing imported, deleted in forge-ios; D-35 says so.
 - **`Packages/README.md`:** lists `DesignKit`, `HubClient`, `AssistantSheet` and the guide content, none of which exist any more.
 - **`PrinterStateBadge`:** used only in tests. Use it ([01](01-design-system.md)) or delete it.
 - **Settings:** `showsCancel` is never false. Old welcome-flow comments sit in `PrinterSettings` and `BonjourPrinterDiscovery`.

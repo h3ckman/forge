@@ -20,7 +20,7 @@ Components, package boundaries, and the contracts between them. The rest of the 
 | License | Packages |
 |---|---|
 | AGPL-3.0 | The engine packages (SlicerKitOrca, SlicerKitPrusa), the Forge app, `ModelViewer`/other app code |
-| MPL-2.0 (written from scratch) | SlicerKit's core, GCodeKit, GCodeKitUI (SlicerKit repo); ForgeCore, PrinterKit, ProjectFormat, ForgeTokens, CaptureKit (`forge-ios/Packages/`) |
+| MPL-2.0 (written from scratch) | SlicerKit's core, GCodeKit, GCodeKitUI (SlicerKit repo); PrinterKit, ProjectFormat, ForgeTokens, CaptureKit (`forge-ios/Packages/`) |
 
 ## Components
 
@@ -134,7 +134,6 @@ flowchart TB
     LAS["LiveActivityShared"]
   end
   subgraph Portable["Portable packages (forge, Foundation only, Linux CI)"]
-    FC["ForgeCore<br/>domain models · flows"]
     PK["PrinterKit (MPL-2.0)<br/>connectors · capabilities"]
     PF["ProjectFormat (MPL-2.0)<br/>folders · forge.json · slice.json"]
   end
@@ -158,13 +157,10 @@ flowchart TB
   APP --> LAS
   APP --> ORCA
   APP -.-> PRUSA
-  FUI --> FC
   MV --> GKUI
-  MV --> FC
   PST --> PF
-  FC --> PK
-  FC --> PF
-  FC --> SKC
+  APP --> PK
+  APP --> SKC
   GKUI --> GK
   SKC --> GK
   ORCA --> SKC
@@ -172,7 +168,7 @@ flowchart TB
 ```
 Rules (CI checks what it can):
 - **Arrows point down only.** No package imports one above it; no cycles.
-- **Portable packages** (ForgeCore, PrinterKit, ProjectFormat, and SlicerKit's SlicerKit and GCodeKit) import Foundation and Swift concurrency only, and build on Linux in CI. Apple frameworks (SwiftUI, RealityKit, SwiftData, ActivityKit, Foundation Models) appear only in the Apple-only packages and the app target.
+- **Portable packages** (PrinterKit, ProjectFormat, and SlicerKit's SlicerKit and GCodeKit) import Foundation and Swift concurrency only, and build on Linux in CI. Apple frameworks (SwiftUI, RealityKit, SwiftData, ActivityKit, Foundation Models) appear only in the Apple-only packages and the app target.
 - **Engines are plug-ins.** Only the app target imports `SlicerKitOrca` or `SlicerKitPrusa`; everything else sees `any SlicingEngine`. Adding an engine is one dependency and one line in the app.
 - **No engine names in feature code.** Settings, labels, and limits come from the engine's schema; common settings go through SlicerKit's mapping.
 - **Contracts are files.** Anything that crosses a process, device, or platform boundary (project files, slice records, hub API, preview data) has a schema in `spec/` or `api/`.

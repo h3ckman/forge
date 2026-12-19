@@ -60,7 +60,7 @@ Goal: a daily-driver app for printer control on iPhone and iPad, with projects i
 - [ ] gitleaks pre-commit hook + CI check in each repo; `.gitignore` (local configs, `.env`, build outputs, `.claude/settings.local.json`), `.env.example`, gitleaks pre-commit hook + CI check (D-14); review docs for personal details first
 - [ ] `forge-ios` layout per D-35: Xcode project, `Packages/` (all packages, portable ones built on Linux in CI), `spec/`, `design/`, extensions, String Catalog
 - [x] Signing via a gitignored local config (Team ID, bundle-ID prefix): `Config/Signing.local.xcconfig`; the Xcode project is committed with synchronized folders (D-47, [h3ckman/forge-ios#16](https://github.com/h3ckman/forge-ios/issues/16))
-- [ ] Packages in `forge-ios/Packages/`: `ForgeCore`, `PrinterKit`, `ProjectFormat`, `ForgeTokens` (portable: Foundation only, built on Linux in CI; MPL-2.0 with their own `LICENSE`)
+- [ ] Packages in `forge-ios/Packages/`: `PrinterKit`, `ProjectFormat`, `ForgeTokens` (portable: Foundation only, built on Linux in CI; MPL-2.0 with their own `LICENSE`)
 - [ ] In `forge-ios`: Xcode 27 project (iOS 27, iPhone + iPad); packages `ForgeUI`, `ProjectStore`, `ModelViewer`, `LiveActivityShared` (Apple-only) (`architecture.md`); `Forge-dev.xcworkspace` with `../SlicerKit`
 - [ ] UX review before each Phase 1 screen (D-25, `research/ux-landscape.md`): printer control in Fluidd, Mainsail, Mobileraker, OctoApp, Bambu Handy; projects and files; first entries recorded ([h3ckman/forge-ios#1](https://github.com/h3ckman/forge-ios/issues/1))
 - [ ] Adaptive shell (`ui-design.md`, `forge-ios/docs/app/navigation.md`): sidebar-adaptable `TabView` with **Discover · Create · Projects · Printer** and the Search tab; Settings from a toolbar button; `WorkspaceLayout` (compact / medium / expanded / large from the window width, plus compact height); previews and snapshot tests at every class ([h3ckman/forge-ios#2](https://github.com/h3ckman/forge-ios/issues/2))
@@ -233,7 +233,7 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 
 ## Cross-platform readiness (alongside Phases 1–5, D-29)
 No Android or web code before 1.0; only habits that keep those ports cheap (`platforms.md`).
-- [ ] Portable packages (ForgeCore, PrinterKit, ProjectFormat) build and test on Linux in CI; Apple-only frameworks stay in their own packages
+- [ ] Portable packages (PrinterKit, ProjectFormat) build and test on Linux in CI; Apple-only frameworks stay in their own packages
 - [ ] Every cross-boundary format has a JSON Schema and examples in `spec/`; the hub's API stays in `api/openapi.yaml`
 - [ ] Tokens (including G-code feature colors) and layout classes live in `design/tokens/`; domain icons in `design/icons/` as SVG
 - [ ] Strings in the String Catalog only; no platform names in shared docs, specs, or tokens

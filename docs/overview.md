@@ -58,7 +58,7 @@ Each rung is useful on its own; stop at any rung.
 Details: `architecture.md` (with `flows.md`, `data-layout.md`, `operations.md`). Scanning strategy: `scanning.md`.
 
 ## Glossary
-- **Forge** (in code): the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeCore`, `ForgeUI`…) and targets keep the name Forge from before the rename to Thingforge (D-58); it never appears in anything people read.
+- **Forge** (in code): the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeUI`, `ForgeTokens`…) and targets keep the name Forge from before the rename to Thingforge (D-58); it never appears in anything people read.
 - **Klipper**: firmware split in two. Motion planning runs on the Pi; a small MCU firmware runs on the printer board. **Moonraker** is its API server. **Fluidd/Mainsail** are web UIs; **Crowsnest** streams webcams.
 - **Agent** (Moonraker): an external program that connects to Moonraker, exposes methods to other clients, emits events, and can be called from Klipper macros. forge-hub is one.
 - **libslic3r**: the C++ slicing core shared (in forks) by PrusaSlicer, Bambu Studio, and OrcaSlicer. **SlicerKit** is our engine-neutral Swift package; each slicer comes as an **engine package** (SlicerKitOrca, SlicerKitPrusa) that plugs into it, much as database drivers plug into one API. In the app these are just *slicers*.
