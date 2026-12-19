@@ -700,10 +700,12 @@ if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$her
 else
   pass "settings fragment: no ask ends in :* (the trailing-wildcard form)"
 fi
-# Kit 1.3.0's allow list (h3ckman/forge#275): read-only commands and the app's read-only session
-# tools only. Nothing that runs code, no gh api, and nothing a deny or ask rule names.
+# Kit 1.3.0's allow list (h3ckman/forge#275): exactly this reviewed list of read-only commands and
+# the app's read-only session tools. The exact list is the guarantee; the pattern below only catches
+# an interpreter or gh api slipping in, and nothing a deny or ask rule names may be allowed.
+# magick identify is left out: it runs Ghostscript on PS, EPS and PDF files.
 if jq -e '. as $r | .permissions.allow as $a
-          | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)", "Bash(magick identify *)",
+          | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)",
                    "Bash(gh event listen *)", "mcp__ccd_session_mgmt__get_session", "mcp__ccd_session_mgmt__list_sessions",
                    "mcp__ccd_session_mgmt__list_events", "mcp__ccd_session_mgmt__get_usage", "mcp__ccd_pr__get_status",
                    "mcp__ccd_settings__get_settings"]
@@ -1245,6 +1247,18 @@ elif grep -qxF 'retired  settings.json permissions.ask: Bash(git config *)' <<<"
   pass "install --check: names each retired entry still in settings.json and says it differs"
 else
   fail "install --check: retired entries not named: $out"
+fi
+# A retired allow entry is removed on install, as retired asks and denies are (h3ckman/forge#275).
+cp -R "$tmp/inst-forge" "$tmp/inst-forge-ra"
+perl -0pi -e 's/"permissions": \{"ask": \[/"permissions": {"allow": ["Bash(retired-read *)"], "ask": [/' "$tmp/inst-forge-ra/tools/claude/install.sh"
+cp -R "$inst" "$tmp/inst-ra"
+jq '.permissions.allow += ["Bash(retired-read *)"]' "$inst/settings.json" > "$tmp/inst-ra/settings.json"
+if grep -qF '"allow": ["Bash(retired-read *)"]' "$tmp/inst-forge-ra/tools/claude/install.sh" \
+   && CLAUDE_INSTALL_HOME="$tmp/inst-ra" FORGE_REPOS_DIR="$tmp/repos" "$tmp/inst-forge-ra/tools/claude/install.sh" --yes >/dev/null 2>&1 \
+   && jq -e '(.permissions.allow | index("Bash(retired-read *)") | not) and (.permissions.allow | index("Bash(mine)"))' "$tmp/inst-ra/settings.json" >/dev/null; then
+  pass "install: removes a retired allow entry and keeps your own"
+else
+  fail "install: a retired allow entry: $(jq -c .permissions.allow "$tmp/inst-ra/settings.json" 2>&1)"
 fi
 # forge's .claude/hooks/ links into tools/claude/hooks/, so a main checkout's hook sources are
 # protected like the links: no session edits the hooks it runs under.

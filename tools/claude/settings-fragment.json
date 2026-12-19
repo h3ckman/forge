@@ -53,7 +53,6 @@
     "allow": [
       "Bash(xcrun xcresulttool get *)",
       "Bash(xcrun simctl list *)",
-      "Bash(magick identify *)",
       "Bash(gh event listen *)",
       "mcp__ccd_session_mgmt__get_session",
       "mcp__ccd_session_mgmt__list_sessions",
