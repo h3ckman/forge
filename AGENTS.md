@@ -13,7 +13,7 @@
 | The pieces and how they fit | [`docs/summary.md`](docs/summary.md), [`docs/architecture.md`](docs/architecture.md) |
 | The iOS app | `forge-ios` (`~/Development/forge-ios`, D-35), with its own agent instructions |
 | Slicing | SlicerKit (`~/Development/SlicerKit`), one product per engine; Thingforge uses its published releases (D-21, D-27, D-31) |
-| The 3D viewport | ViewportKit (D-52) |
+| The 3D library | sampo-3d (D-52; formerly ViewportKit) |
 | Android | `forge-android`, docs only until after 1.0 (D-29, [`docs/platforms.md`](docs/platforms.md)) |
 | Business detail | the private `forge-business` repo (DOC-11) |
 | The printer and the Pi | [`infra/pi`](infra/pi/README.md), [`docs/guides/print-server.md`](docs/guides/print-server.md) (D-03, D-34) |
@@ -28,7 +28,7 @@ Repos sit side by side in `~/Development` (D-02). One session per repo: read a s
 - **Use as much or as little as you want (D-36):** every feature, package and setup step works alone; nothing needs another piece set up first.
 - **On device and private by default (D-24):** every core flow works without the hub, the Mac or a cloud model; anything leaving the device is an opt-in.
 - **iPhone and iPad together (D-25):** lay out by size class, never by device ([`docs/ui-design.md`](docs/ui-design.md), *Testing all sizes*).
-- **Boundaries ([`docs/architecture.md`](docs/architecture.md)):** dependencies point down; `ForgeCore`, `PrinterKit` and `ProjectFormat` stay Foundation-only; only the app imports engines; no slicer setting names in Thingforge code.
+- **Boundaries ([`docs/architecture.md`](docs/architecture.md)):** dependencies point down; `PrinterKit` and `ProjectFormat` stay Foundation-only; only the app imports engines; no slicer setting names in Thingforge code.
 - **Reuse, don't rebuild:** printers through their own APIs, slicing through SlicerKit, capture through Object Capture, models from templates on Manifold; we write glue and UX. Klipper config, updates and logs open Fluidd in an in-app browser.
 - **Contracts first (D-29):** file formats have schemas in `spec/`; hub API changes start in `api/openapi.yaml`, then the client, then the code.
 - **Slicer changes happen in SlicerKit:** read SlicerKit's `CLAUDE.md` first, build them together in forge-ios's `Forge-dev.xcworkspace`, tag a release, then move forge-ios's pin. Thingforge-specific logic (profiles, provenance, printer upload) stays in the app repos.
