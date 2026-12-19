@@ -1,6 +1,6 @@
 # D-61 · Generators: code in one geometry core, settings as data
 
-**Status:** Decided (Alex, 2026-12-18), option A; first proposed 2026-12-12 ([h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)) · **Updated:** 2026-12-18
+**Status:** Decided (Alex, 2026-12-18), option A; first proposed 2026-12-12 ([h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)); amended for SCAD (Alex, 2026-12-19, D-69) · **Updated:** 2026-12-19
 
 **Why:** Alex wants models made on the fly from a few settings (text and signs, boxes, lithophanes, flat image prints and more) that work the same in every Thingforge app (D-29). Five settings formats, four mesh types and three geometry engines already drift apart: Create's templates (`design/templates/`), the draft generator format with its own expression language and JSON recipe, the Originals' `ShapeRecipe` and PartMaker's shapes (forge-ios), and the CSG program the AI writes (D-51). Customizers elsewhere (MakerWorld, Thingiverse) run OpenSCAD on a server, which doesn't fit "on the device and private by default" (D-24) or a store build (D-38: OpenSCAD is GPL). The plan: [`plans/generators.md`](../plans/generators.md); the research: [`research/generators.md`](../research/generators.md).
 
@@ -24,3 +24,13 @@
 - **Server-side generation** (MakerWorld's model): against D-24, and it needs hosting.
 
 **Consequences:** PartMaker, `ShapeRecipe`'s mesh code and the planned DesignKit go; `design/templates/` (format 1) is replaced by manifests and deleted at G5; `ai/create.fill-template` becomes `ai/create.fill-generator`, reading manifests; MeshKit's repair moves into the core at G7; the core joins the app's one combined Rust library (D-55, G8); Android and the web get every generator the day they get the core.
+
+**Update (2026-12-19): SCAD** ([D-69](D-69-our-own-scad-engine.md); plan [scad-engine](../plans/scad-engine.md)).
+- **SCAD generators are a second kind:** a `.scad` with a Customizer, shown in the same form, filled by the same AI step, with presets and provenance. Shipped generators stay Rust code.
+- **"Nothing is downloaded or executed" now covers shipped generators only.** SCAD from people, the AI and downloaded libraries runs in the SCAD engine's sandbox, with limits and no I/O.
+- **The settings standard grows:**
+  - For manifests from SCAD (`x-source: scad`): number-valued enums, fixed-length number lists, strings up to 1,000 characters, and more than 48 settings.
+  - For every manifest: `x-fit`, a fitting feature's fit type (press, snug, slide or loose), and `x-measure`, a size bound to a measurement.
+  - Under Alex's ruling of 2026-12-18, printing error is the slicer's calibration's to correct, so `printer.fit_clearance` leaves the context.
+- **`csg-program` format 2 is frozen:** it compiles into the CSG tree it shares with SCAD (G7's `CoreKernel`). Its future is decided after the AI's SCAD evals.
+- **The order:** G5 is paused. SCAD goes ahead of it, as a second track under the generators manager, after G2 (Text) and G3. Which G5 generators still need Rust is decided afterwards.
