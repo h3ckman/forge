@@ -1,6 +1,6 @@
 # 05 · Create, rebuilt
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S2 Create and templates: GeneratorKit from Wave 1, the Create UI once S1 merges · **Size:** XL
+**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3; Generators and the core in ViewportKit decided (Alex, 2026-12-18, D-61 option A), and Create is rebuilt in [Phase 2](phase-2.md) · **Part of:** [the UI overhaul](README.md) · **Session:** S2 Create and generators: the geometry core in ViewportKit from Wave 1, the Create UI once S1 merges · **Size:** XL · **Updated:** 2026-12-18
 
 **Goal:** Every way into Create ends in a **3D preview of a real, printable part**, made on the device, within one screen of starting. Inputs combine into one draft, and every input visibly does something.
 
@@ -34,33 +34,33 @@
 ## The new shape
 ```
 Create (tab) ─ Create home
-   ├─ "Describe what you need…"  (text or voice, with an optional photo) ─► suggestions ─► Template page
-   ├─ Measure    (camera: box, points, calipers, photos) ───────────────────────────────► Template page
+   ├─ "Describe what you need…"  (text or voice, with an optional photo) ─► suggestions ─► Generator page
+   ├─ Measure    (camera: box, points, calipers, photos) ───────────────────────────────► Generator page
    ├─ Scan       (Object Capture walk-around) ─► review ─► Build Model ─► Make printable ─► Model page
-   ├─ Templates  (gallery: spacer, box with lid, hook, bracket, knob, Gridfinity bin…) ─► Template page
+   ├─ Generators (gallery: spacer, box with lid, hook, bracket, knob, Gridfinity bin…) ─► Generator page
    ├─ Recent: drafts and parts you made (resume anywhere)
    └─ toolbar: camera (straight into Measure) · Create settings
 ```
 - **Create home** is a calm page:
   - the describe field;
-  - **four big tiles**: Measure, Scan, Templates, Describe (domain icons, Ember);
+  - **four big tiles**: Measure, Scan, Generators, Describe (domain icons, Ember);
   - *Recent*;
-  - a row of popular templates.
+  - a row of popular generators.
 
   A setting, **Open Create on: Home · Camera**, keeps camera-first for people who want it (decision 3). The camera is one press away from anywhere: Camera Control, the Action button and a Lock Screen control (the LockedCameraCapture extension).
-- **The template page is where every part lands:**
-  - **Top:** a live 3D preview (ViewportKit, studio or plate scene) that rebuilds as values change, in under 100 ms for simple templates.
+- **The generator page is where every part lands:**
+  - **Top:** a live 3D preview (ViewportKit, studio or plate scene) that rebuilds as values change, in under 100 ms for simple generators.
   - **Below,** grouped settings: Size, Fit (clearances and tolerances, with presets such as "M3 screw" and "snug / loose"), and Details.
   - **Each size field:**
     - shows where its value came from (LiDAR ±, calipers, typed, AI);
     - has a **measure** button that opens the camera aimed at *that* field, returning the value ("Measuring: inside width"). This brings back the old guided "Next: X" behaviour.
   - **Notes:** free text that the AI uses to refine ("walls a bit thicker", "fits a 25 mm rail"). This is how text fits everywhere, as an extra input rather than a fourth place to type the same thing.
   - **Actions:**
-    - **Save to Library:** a project, v1, with the template's settings stored as a recipe (`spec/generator.schema.json`) so it can be opened and edited later;
+    - **Save to Library:** a project, v1, with the generator's settings stored as a run (`spec/generator-run.schema.json`) so it can be opened and edited later;
     - **Print…**;
     - **Check fit in AR:** the part at 1:1 next to the real thing.
-- **The draft:** a single `CreateDraft` holds everything gathered (measurements, photos, notes, scan photos, the chosen template).
-  - A tray at the bottom of the camera and the template page shows it ("3 sizes · 4 photos · Box with lid").
+- **The draft:** a single `CreateDraft` holds everything gathered (measurements, photos, notes, scan photos, the chosen generator).
+  - A tray at the bottom of the camera and the generator page shows it ("3 sizes · 4 photos · Box with lid").
   - Drafts save automatically to app storage (no more temporary folders that vanish), show in Recent, and become a project when saved.
 
 ## Measure (the camera)
@@ -85,7 +85,7 @@ Create (tab) ─ Create home
 - **Make printable** (a step with a preview):
   - convert to millimetres with Z up;
   - check the scale with one caliper reading;
-  - make it watertight (MeshKit, plus Manifold's `LevelSet` remesh from GeneratorKit);
+  - make it watertight (MeshKit, plus Manifold's `LevelSet` remesh from the geometry core in ViewportKit);
   - cut a flat base on the table plane (`TrimByPlane`);
   - simplify;
   - check.
@@ -94,15 +94,16 @@ Create (tab) ─ Create home
 - **More detail later** (`after-polish`): a spike that turns Apple's poses and photos into a 2D Gaussian splat, then depth fusion, then `LevelSet` (MetalSplat MIT, gsplat or Brush Apache-2.0). "Full detail on a Mac" stays hidden until the Mac helper exists. **No dead buttons.**
 
 ## Describe
-- **Type, speak, or add a photo.** Foundation Models runs on the device by default, with `@Generable` choices: the template and its settings.
+- **Type, speak, or add a photo.** Foundation Models runs on the device by default, with `@Generable` choices: the generator and its settings.
   - It shows 1–3 suggestions with preview thumbnails.
-  - Picking one opens its template page, filled in, with each AI value marked and editable.
-- **The AI never blocks:** with AI off, the field searches templates by keyword.
+  - Picking one opens its generator page, filled in, with each AI value marked and editable.
+- **The AI never blocks:** with AI off, the field searches generators by keyword.
 - **The local Qwen model** stays an optional download. Cloud AI stays opt-in (D-24, D-51).
 
-## Geometry on the device (GeneratorKit, built first in S2)
-- **Manifold** (Apache-2.0) built for iOS, as an XCFramework or through D-61's shared core. D-61's schema covers settings and the CSG recipe. A validator checks every result is watertight, fits the bed and isn't empty.
-- **The first 8 templates,** each with tests (watertight, volume, limits) and a studio-rendered thumbnail:
+## Geometry on the device (the core in ViewportKit, built first in S2)
+- **Manifold in pure Rust** (`h3ckman/manifold-rust`, Apache-2.0) in ViewportKit's geometry core, linked into the app ([D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md) option A, D-55). Each generator's settings are a JSON Schema manifest (`spec/generator.schema.json`). A validator checks every result is watertight, fits the bed and isn't empty.
+- **Which generators come first** is [`generators.md`](../generators.md)'s (Text first; today's basic shapes aren't rebuilt, Alex, 2026-12-18). The list below is the first proposal.
+- **The first 8 generators,** each with tests (watertight, volume, limits) and a studio-rendered thumbnail:
   1. spacer / standoff
   2. round holder / cup
   3. box with a lid
@@ -112,31 +113,31 @@ Create (tab) ─ Create home
   7. knob
   8. Gridfinity bin
 - **Retired:** `PartMaker` and the `.part.json` format.
-- **Thingforge Originals in Discover become templates** (*Customize* opens the template page), so Discover and Create share one engine.
+- **Thingforge Originals in Discover become presets of generators** (*Customize* opens the generator's page), so Discover and Create share one engine.
 
 ## Bugs fixed along the way
 - Rough readings can no longer reach geometry without being confirmed.
-- The AI's template and its value labels now reach the builder.
-- Questions ("Guide me") respects the chosen template.
+- The AI's generator and its value labels now reach the builder.
+- Questions ("Guide me") respects the chosen generator.
 - Import leaves Create. It moves to Library and the plate.
 - "N more sides" no longer appears in Measure. The Part tip no longer mentions scanning.
 - Part photos are used (AI and reference) or not taken.
 
 ## Code shape
-- **Split `CreateView`** into CreateHome, CameraScreen (driven by tools), TemplatePage, ScanFlow, DescribeView and DraftStore.
+- **Split `CreateView`** into CreateHome, CameraScreen (driven by tools), GeneratorPage, ScanFlow, DescribeView and DraftStore.
 - **`CaptureGoal` is replaced** by the tool registry, and the goal branches go.
 - **Each tool has tests** with CaptureKit's fakes and recorded frames.
-- **Snapshots:** home, every tool, the template page, the scan steps. Light and dark, compact and expanded.
+- **Snapshots:** home, every tool, the generator page, the scan steps. Light and dark, compact and expanded.
 
 ## Decisions for Alex
 1. Create opens on **Home (recommended)** or Camera. A setting keeps the other.
-2. The names **Measure · Scan · Templates · Describe**, and *Template* rather than *Generator* (see [04](04-words.md)).
+2. The names **Measure · Scan · Generators · Describe**: decided, *Generator* rather than *Template* (Alex, 2026-12-18, D-61; see [04](04-words.md)).
 3. Drafts live in **Create's Recent only (recommended)**, or also in Library.
 
 ## Done when
-- [ ] Every path (Describe, Measure, Templates, Scan) ends in a 3D preview with Save and Print.
+- [ ] Every path (Describe, Measure, Generators, Scan) ends in a 3D preview with Save and Print.
 - [ ] Four parts made on the phone (spacer, box with a lid, hook, holder) slice and print.
 - [ ] Each input shows visible and haptic feedback within a second. No input is silently ignored.
-- [ ] Drafts survive quitting. A saved part reopens on its template page with its settings.
+- [ ] Drafts survive quitting. A saved part reopens on its generator page with its settings.
 - [ ] A scan builds on the device and is printable (watertight, flat base, right scale).
 - [ ] `CreateView` is gone, and the tool registry has tests.

@@ -1,6 +1,6 @@
 # Plan: The UI overhaul, one Thingforge before anything new
 
-**Status:** In progress: Phase 0 started 2026-12-14 ([h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132); the Gallery [#133](https://github.com/h3ckman/forge/issues/133), themes and patterns [#134](https://github.com/h3ckman/forge/issues/134)). Sections 01–16 are rewritten on the Phase 0 baseline before Phase 3; until then, 00's table "What Phase 0 changes" governs · **Updated:** 2026-12-17
+**Status:** In progress: Phase 0 signed off (tag `design/baseline`, Alex, 2026-12-18; [h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132)); [Phase 1](phase-1.md) in progress and [Phase 2](phase-2.md) planned ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)). The two phase plans, and D-67's trunk with one switch, replace the waves and branches in "How the work runs". Sections 01–16 are rewritten on the Phase 0 baseline before Phase 3; until then, 00's table "What Phase 0 changes" governs · **Updated:** 2026-12-18
 
 **Goal:** Every screen looks, reads and behaves like one app: Apple's structure with Thingforge's character, in light and dark, on iPhone and iPad.
 - Create, Library and Discover are rebuilt around what people actually do.
@@ -96,6 +96,8 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 | # | Sub-plan | In short | Size |
 |---|---|---|---|
 | 00 | [Phase 0 · Baseline](00-phase-0.md) | Runs first. The Gallery app ([its spec](phase-0/gallery.md)): every native control, the themes and complexions, twenty-two starter patterns, ten scenes, symbols and motion, and checks generated from one registry. It also sets the phases the rest follow. Finishing now: [the Gallery seen live](phase-0/finish.md) | XL |
+| P1 | [Phase 1 · The printer end to end, and the frame](phase-1.md) | The Printer tab, setup, the preflight and doctor, the print bar, the Live Activity and Siri, Settings, first launch, help and problem reports, rebuilt from the kit behind one switch | XL |
+| P2 | [Phase 2 · The rest of the app](phase-2.md) | Library, the model page, Discover and Search, Create with Generators, the plate, and the app-wide words, catalogs and clean-up, with Alex's decisions and the designer pass | XL |
 | 01 | [Design system from code](01-design-system.md) | Tokens with themes (the DTCG resolver), one ForgeUI component set, a live gallery and a generated design-system site; Figma optional | L |
 | 02 | [Themes, colour and appearance](02-themes-and-appearance.md) | Ember wired in, the System theme, the appearance setting, contrast, status colours, app icons | M |
 | 03 | [Type, icons, motion and feel](03-type-icons-motion.md) | Type roles everywhere, instrument numbers, our domain icons, the lock icon back, haptics and transitions | M |
@@ -177,8 +179,8 @@ Like work is batched into one session and as few PRs as possible. Sessions that 
 ```
 Wave 0  here (orchestrator)  this plan + decision updates into forge: 1 docs PR, merged at once · the milestone and issues
 Wave 1  S1 Foundation        01 02 03 04 15 + 12's UI duplicates   forge: 1 PR, merged at once · forge-ios: 1 PR
-        S2 Create+templates  05: GeneratorKit first (a new package, no clash with S1); the Create UI once S1 merges
-                                                                   forge-ios: 1 PR (2 if GeneratorKit is ready long before)
+        S2 Create+generators 05: the geometry core in ViewportKit first (D-61 option A, D-55; no clash with S1); the Create UI once S1 merges
+                                                                   forge-ios: 1 PR (2 if the core is ready long before)
         P1 SlicerKit         the printer catalogue for 09          SlicerKit: 1 PR + release
         P3 ViewportKit       13: one camera, scenes, materials, studio renders   ViewportKit: 1 PR + release
 Wave 2  after S1 merges, in parallel:
@@ -232,7 +234,7 @@ GitHub already allows admin merges: the "Release note" ruleset lets admins bypas
 ## How we'll know it's done
 - No colour, font or spacing literal outside ForgeUI, the camera and the 3D views. A CI check enforces this.
 - Both themes work everywhere, including system-presented UI, widgets, the Live Activity, Quick Look and the share extension.
-- The glossary check passes. No banned words appear ("Workspace", "Make It", "Save for Later" as a button…).
+- The glossary check passes. No banned words appear ("Workspace", "Save for Later" as a button…).
 - Every Create path ends in a 3D preview within one screen of starting it, and four parts (spacer, box with a lid, hook, holder) are made and printed from the phone.
 - In Library, a tap opens the 3D view. Share, Rename, Move and Delete work, and an inch model opens at the right size.
 - Discover's front page differs on three days in a row. It shows sites without an account (if decision 4 says yes). Every card has a real picture.
@@ -277,7 +279,7 @@ Each has my recommendation first.
     - **Print…** is the action on any model (it opens Prepare).
     - **G-code** is what slicing makes, and a **print** is a job and its record.
     - **Scan**, not capture. **Draft** for unfinished Create work.
-    - **Template**, not generator, for the designs you set sizes for (D-61's word; "generator" stays the engine's name).
+    - **Generator** for the designs you set sizes for (decided, Alex, 2026-12-18, D-61; this replaced the recommendation of *Template*). *Make It* stays a button label.
     - **Bookmark**, not save, in Discover.
     - **Plates save themselves:** a saved plate is a 3MF plate file that OrcaSlicer opens.
 

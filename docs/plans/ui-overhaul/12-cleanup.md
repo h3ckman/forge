@@ -1,6 +1,6 @@
 # 12 · Clean-up
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 (UI duplicates), S3 (RealityKit and plumbing), S7 (docs) · **Size:** M
+**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3; its app-side part runs in [Phase 2](phase-2.md)'s P2.4 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 (UI duplicates), S3 (RealityKit and plumbing), S7 (docs) · **Size:** M · **Updated:** 2026-12-18
 
 **Goal:** Remove the code that no longer earns its place, merge the duplicates into ForgeUI and shared packages, and bring the docs back in line with the code.
 
@@ -64,7 +64,7 @@ Plumbing:
   - D-33: Discover and categories.
   - D-45: the Create home.
   - D-59: MyMiniFactory without an account.
-  - D-61: started now, Templates.
+  - D-61: decided (Alex, 2026-12-18), option A: Generators, on the geometry core in ViewportKit.
   - D-08 and D-19: the Mac's role.
   - D-11: away from home.
 
