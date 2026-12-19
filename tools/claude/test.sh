@@ -1685,7 +1685,7 @@ printf 'main\nfeat/ui-overhaul\nclaude/x\n' > "$tg/branches-forge"
 printf 'main\nfeat/ui-overhaul\nfeat/baseline-finish\n' > "$tg/branches-forge-ios"
 printf 'refs/heads/feat/ui-overhaul\nrefs/heads/feat/baseline-finish\n' > "$tg/ios-include"
 out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>"$tmp/targets-err")
-want='[{"repo":"SlicerKit","branch":"main"},{"repo":"ViewportKit","branch":"main"},{"repo":"forge","branch":"feat/ui-overhaul"},{"repo":"forge","branch":"main"},{"repo":"forge-android","branch":"main"},{"repo":"forge-ios","branch":"feat/baseline-finish"},{"repo":"forge-ios","branch":"feat/ui-overhaul"},{"repo":"forge-ios","branch":"main"}]'
+want='[{"repo":"SlicerKit","branch":"main"},{"repo":"sampo-3d","branch":"main"},{"repo":"forge","branch":"feat/ui-overhaul"},{"repo":"forge","branch":"main"},{"repo":"forge-android","branch":"main"},{"repo":"forge-ios","branch":"feat/baseline-finish"},{"repo":"forge-ios","branch":"feat/ui-overhaul"},{"repo":"forge-ios","branch":"main"}]'
 if [ "$(jq -c 'sort_by(.repo, .branch)' <<<"$out")" = "$(jq -c 'sort_by(.repo, .branch)' <<<"$want")" ] && grep -q 'no branch feat/gone' "$tmp/targets-err"; then
   pass "sync-check: --targets lists each repo's main and its Shared branches that exist"
 else

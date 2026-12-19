@@ -274,7 +274,7 @@ check_worktree_remove() {
 check_worktree_sandbox() {
   [ "${args[0]:-}" = remove ] || return 0
   [ "$sandbox_off" = true ] && return 0
-  deny "git worktree remove inside Claude's sandbox deletes most of the worktree, then stops on the files the sandbox protects (.claude/settings.json, hooks, skills) and leaves it half removed (guard-bash check 10). Re-run the same command with the sandbox off (dangerouslyDisableSandbox: true). To finish your own worktree, run ~/Development/forge/tools/claude/finish-worktree.sh <worktree>, sandbox off."
+  deny "Remove a worktree with ~/Development/forge/tools/claude/finish-worktree.sh <worktree>, sandbox off. A raw git worktree remove must run with the sandbox off, so this one is refused (guard-bash check 10). Re-run the same command with the sandbox off (dangerouslyDisableSandbox: true)."
 }
 
 # 6. Pushes the asks can't see. Plain -f, --force, +<ref> and --delete stay asks, so Alex can
