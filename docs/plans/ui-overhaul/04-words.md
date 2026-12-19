@@ -1,6 +1,6 @@
 # 04 · Words
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S1, after 01–03 · **Size:** M
+**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3; Generators, *Make It* and the View and Print… rule decided (Alex, 2026-12-18), and the words land area by area in [Phase 2](phase-2.md) · **Part of:** [the UI overhaul](README.md) · **Session:** S1, after 01–03 · **Size:** M · **Updated:** 2026-12-18
 
 **Goal:** One word for one thing, and it's the word a desktop slicer uses. A beginner who learns Thingforge can then sit down at OrcaSlicer, PrusaSlicer or Bambu Studio and already know the names.
 
@@ -15,7 +15,7 @@ The audit on 2026-12-14 found the following.
 - **Other pairs:**
   - Machine and printer profile;
   - Filament and Material;
-  - Make It, Make a Model and Use this model;
+  - Make It, Make a Model and Use this model (*Make It* stays, Alex, 2026-12-18; the other two go);
   - the five words for a failed job: Stopped, Failed, Ended, Print error, and the help page's "OK"/"Healthy" pair for status.
 
 **One word, several things:**
@@ -69,14 +69,14 @@ The audit on 2026-12-14 found the following.
 | **Scan** | A model made from photos of a real object | scan | capture |
 | **Draft** | Unfinished work in Create (measurements, photos, notes, scan photos), which you can come back to | — | capture, save for later |
 | **Measurement** | A value you measured or typed, with where it came from (LiDAR ±, calipers, typed, AI) | — | number, dimension, size |
-| **Template** | A design you set sizes for; Thingforge builds it on the device (D-61). Thingforge Originals are templates | parametric model, OpenSCAD Customizer | generator (that's the engine's name) |
+| **Generator** | A design you set sizes for; Thingforge builds it on the device (D-61). Thingforge Originals become presets of generators | parametric model, OpenSCAD Customizer | template |
 | **Library** | Every project and file Thingforge reads, on this device and in folders you add | — | — |
 | **Location** | A folder you added to Library (the Files app's word) | — | group, unsorted |
 | **Bookmark** | A Discover item kept for later. No files are written | like, collection | saved |
 | **Printer health** | The checks over a printer's logs and history | — | doctor |
 
 Decisions inside the glossary:
-- **"Template" or "Generator"** for the things you set sizes for. D-61 said *Template*; Alex has been saying *Generators*. Recommendation: *Template* is the word people see, and *generator* is the engine's name in code.
+- **"Generator"** for the things you set sizes for: decided (Alex, 2026-12-18, [D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md)), replacing *Template*.
 - **Bookmarks** or **Want to Print** for Discover's saved items.
 
 ## Verbs: one per action
@@ -84,20 +84,29 @@ Decisions inside the glossary:
 |---|---|---|---|
 | A model (Discover, Library, model page) | Open on the Plate | **Print…** | Opens Prepare with this model on a new plate, using your printer's profiles |
 | A model page | (missing) | **View in AR** | AR Quick Look at real size |
-| Discover | Add to Library | **Download** (later **Open**, once it's in Library) | Saves files, source and licence to a new project, once |
+| Discover | Add to Library | **Download** (then **Show in Library**, once it's in Library) | Saves files, source and licence to a new project, once |
 | Discover | Save / Saved | **Bookmark** | Keeps it in Bookmarks |
-| A project page | Slice | **Open Plate** / **Print…** | Says what it does |
+| A project page | Slice | **Print…** | Says what it does (**Open** is never a button label, below) |
 | Plate | Slice / Slice Again | **Slice** | Unchanged |
 | Plate, after slicing | Print… / Export… | **Print…** · **Export G-code** | Hand-off |
 | Hand-off | Upload and print… → Start print | **Print** (preflight, then start) | |
 | Hand-off | Send to printer / Upload without starting | **Upload Only** | Never "send" |
 | Closing a plate | Keep / Discard | Plates **save themselves** into their project, or into Recent as "Untitled plate" until you choose **Save to Library** | iOS document behaviour; no prompt |
-| Create | Make It / Make a Model / Use this model | Template page: **Save to Library** and **Print…**. Scan: **Build Model** | |
+| Create | Make It / Make a Model / Use this model | **Make It** stays (Alex, 2026-12-18: "Make It is fine"); a generator's page: **Save to Library** and **Print…**. Scan: **Build Model** | |
 | Create | Save / Save for Later | **Save Draft** (or automatic) | |
 | Create | Type a number / Questions | **Enter a size** / **Guide me** | |
 | Library | Print Again | Only on G-code that has printed | |
 | Share sheet | Open in Thingforge | **Save to Thingforge** | Says where it went: "Saved to Library › Hook" with Open |
 | Search | Your library › Prints | **G-code** | |
+
+### Looking and printing (Alex, 2026-12-18; [Phase 2](phase-2.md), decision 3)
+- **View** (or **View in 3D** where a picture is showing) only looks: it opens the 3D viewer and never changes anything.
+- **Print…** always leads somewhere that ends in printing: the plate for a model, the preflight for G-code.
+- **Open** is never a button label: it says neither.
+- **Where it applies:**
+  - **Model page:** Print… is the one filled action; View in 3D is a glass button over the pictures (or a bordered button under the title when there are none); Download (bordered) when the model isn't in Library yet.
+  - **Library:** a tap on a model opens its model page; its long-press menu leads with View in 3D, then Print…, Share, Get Info, Show in Files. A tap on G-code opens the G-code viewer, where Print… opens the preflight (Print Again only for G-code that has printed). A project opens its page, led by Print….
+  - **Search and Discover:** cards open the model page, never the plate.
 
 ## How it lands
 1. The glossary becomes a kept-current doc in forge (`docs/glossary.md`), linked from `ui-design.md`. It replaces PR #126's word list.
@@ -107,14 +116,15 @@ Decisions inside the glossary:
 4. One pass over every string in Swift, the help pages, tips, intents and Shortcuts phrases, Info.plist, the Live Activity, notifications and the store listing.
 5. A CI word check fails on banned UI words:
    - Workspace;
-   - Make It;
    - Save for Later;
    - Keep (plate);
    - Send to printer;
    - "Prints" for files;
    - Machine;
    - Capture, except "Object Capture" in Help;
-   - Forge as the product name.
+   - Forge as the product name;
+   - Open on the Plate;
+   - Add to Library.
    It also warns on synonyms.
 6. **AI wording:** say "AI" or "Apple Intelligence", never "model", for AI features. "Download Thingforge AI (1.2 GB)".
 
