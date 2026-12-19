@@ -1,6 +1,6 @@
 # 06 · Library and the model page
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S3 Files and 3D (Wave 2; uses P3's ViewportKit release) · **Size:** L
+**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S3 Files and 3D (Wave 2; uses P3's sampo-3d release) · **Size:** L
 
 **Goal:** Library is the Files app that understands 3D printing:
 - tapping a file opens it;
@@ -39,7 +39,7 @@
 - **Filter and sort** move into a toolbar **View** menu, the way Files does it: Icons · List · Columns; Sort; Show (All · Models · G-code · Scans). The segmented bar goes.
 
 **Cards:**
-- **The picture is real.** A photo of your latest print wins; otherwise a studio render (ViewportKit, P3) for models, the toolpath for G-code, or the first photo for scans.
+- **The picture is real.** A photo of your latest print wins; otherwise a studio render (sampo-3d, P3) for models, the toolpath for G-code, or the first photo for scans.
 - **The subtitle says something useful:** "60 × 20 × 35 mm", or "2 h 10 m · 24 g", or "Printed 3× · last Tuesday".
 - **A live progress ring** sits on the card that's printing right now.
 
@@ -66,7 +66,7 @@
 ## The model page
 One page wherever a model is opened: Library, Discover, Files ("Open in"), the share sheet, Search and Spotlight.
 - **The view:**
-  - a full-bleed 3D view (ViewportKit) with a scene picker (Plate · Studio · Desk, from [13](13-viewport.md));
+  - a full-bleed 3D view (sampo-3d) with a scene picker (Plate · Studio · Desk, from [13](13-viewport.md));
   - an overlay toggle for dimensions in mm and a scale bar.
 - **A units check:** "This looks like inches. Scale ×25.4?" The answer is stored, which fixes the 25.4× bug.
 - **Actions:** **Print…**, **View in AR**, **Share**, and ⋯ (Rename, Duplicate, Show in Files, Delete).
@@ -102,7 +102,7 @@ One page wherever a model is opened: Library, Discover, Files ("Open in"), the s
 ## Fixes
 - **Add to Library:** deduplicate by source. "Already in Library, Open".
 - **Demo mode:** it gets its own library, and never saves into it by mistake ([11](11-demo.md)).
-- **File types:** PLY opens (ViewportKit can read it). STEP, SCAD and AMF say plainly "Thingforge can't open this yet". `.g` is listed. `.bgcode` opens only if SlicerKit can read it.
+- **File types:** PLY opens (sampo-3d can read it). STEP, SCAD and AMF say plainly "Thingforge can't open this yet". `.g` is listed. `.bgcode` opens only if SlicerKit can read it.
 - **The old "Forge" message** (`ProjectsStore.swift:331`): rewritten, with the action it promises.
 - **Get Info:** works for projects too.
 

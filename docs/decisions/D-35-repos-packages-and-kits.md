@@ -28,6 +28,6 @@ Licenses: D-23.
 
 **Update (2026-12-11, Alex): design lives in forge now.** Android is close, so the platform-neutral design files start in `forge/design/` (tokens, domain icons, component specs) instead of starting in forge-ios and moving later. forge-ios keeps `ForgeTokens` (generated from forge's tokens, the generated Swift committed so builds don't need forge) and `ForgeUI` (its native components).
 
-**Update (2026-12-11, Alex):** a fifth repo, **ViewportKit** (`h3ckman/ViewportKit`, MPL-2.0, `~/Development/ViewportKit`): the shared 3D viewport (D-52), a public library from the start. Dependencies point down: ViewportKit ← SlicerKit (G-code preview) ← forge-ios.
+**Update (2026-12-11, Alex):** a fifth repo, **sampo-3d** (named ViewportKit until 2026-12-19; `h3ckman/sampo-3d`, MPL-2.0, `~/Development/sampo-3d`, a folder still called `ViewportKit` until its rename PR, sampo-3d#39, merges): the shared 3D viewport (D-52), a public library from the start. Dependencies point down: sampo-3d ← SlicerKit (G-code preview) ← forge-ios.
 
 **Update (2026-12-19, Alex):** the placeholder package `ForgeCore` in forge-ios (a LICENSE file nothing imported) is retired. The portable packages are `PrinterKit` and `ProjectFormat`, with SlicerKit's core and GCodeKit.

@@ -3,7 +3,7 @@
 **Status:** Decided (Alex, 2026-12-11; updated by Alex 2026-12-11 to a reusable framework in its own repo) · **Updated:** 2026-12-12 · [h3ckman/forge#31](https://github.com/h3ckman/forge/issues/31) · Plan: [perfkit](../plans/perfkit.md)
 
 **Why:**
-- ViewportKit's timed sample test caught a main-thread freeze that a build-only CI missed (ViewportKit#8). The same can happen in slicing, G-code drawing and the AI.
+- sampo-3d's timed sample test caught a main-thread freeze that a build-only CI missed (sampo-3d#8). The same can happen in slicing, G-code drawing and the AI.
 - Defaults per device need measured numbers, and the scoreboard plans device timings (D-41).
 - Alex wants the in-app tools and the harness reusable in his other apps, not Forge-only.
 - Two benchmark screens already grew apart in one sample.
@@ -45,7 +45,7 @@ It has two thin layers over existing tools, and nothing in it knows about 3D, sl
 
 **Where things live:**
 - **PerfKit:** the facade, the backends, the harness, the screens (`PerfBenchUI`) and the run-file schema.
-- **Each library:** its own spans, suites, budgets and baselines (ViewportKit: load, render and pick; SlicerKit: slice and G-code parsing; forge-ios: the AI).
+- **Each library:** its own spans, suites, budgets and baselines (sampo-3d: load, render and pick; SlicerKit: slice and G-code parsing; forge-ios: the AI).
 - **The test corpus:** generated meshes and G-code, committed with their generators and a sha256 manifest, in a data repo.
 - **forge `spec/`:** the span names and fields every platform uses.
 - **forge-ios:** developer mode, built on PerfKit.

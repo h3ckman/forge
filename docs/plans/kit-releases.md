@@ -27,7 +27,7 @@
 
    Then, on the App's page, generate a private key (a `.pem` file) and note the **Client ID**.
 
-   Install it on only forge, forge-ios, forge-android, SlicerKit and ViewportKit. Not forge-business: it's private on GitHub Free, with no auto-merge, rulesets or protected `main`, so it's synced by hand.
+   Install it on only forge, forge-ios, forge-android, SlicerKit and sampo-3d. Not forge-business: it's private on GitHub Free, with no auto-merge, rulesets or protected `main`, so it's synced by hand.
 2. **The `kit-release` environment in forge** (Settings › Environments › New):
    - required reviewer: Alex. Leave "Prevent self-review" off: runs start from his account, since sessions sign in as him;
    - deployment branches: `main` only;

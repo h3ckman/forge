@@ -9,10 +9,10 @@ Plans for work that spans sessions: one file per topic (`pressure-advance.md`), 
 The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/`](done/).
 - [shared-viewport.md](shared-viewport.md): one 3D viewport for every 3D view (D-52, SlicerKit#36), in progress
 - [perfkit.md](perfkit.md): PerfKit, tracing and benchmarks for any app (D-54, forge#31), proposed
-- [wgpu-viewport.md](wgpu-viewport.md): one wgpu renderer for every 3D view (D-56, ViewportKit#9), in progress
-- [repo-lines-and-rust.md](repo-lines-and-rust.md): SlicerKit makes G-code, ViewportKit shows 3D, one Rust library in the app (D-55, forge#32), in progress
+- [wgpu-viewport.md](wgpu-viewport.md): one wgpu renderer for every 3D view (D-56, sampo-3d#9), in progress
+- [repo-lines-and-rust.md](repo-lines-and-rust.md): SlicerKit makes G-code, sampo-3d shows 3D, one Rust library in the app (D-55, forge#32), in progress
 - [release-notes.md](release-notes.md): release notes in every PR, Project views, versions as milestones, metrics (D-57, forge#43), in progress
-- [generators.md](generators.md): models made on the device from a few settings: text, boxes, Gridfinity, lithophanes, image prints, as Rust generators in ViewportKit with JSON Schema settings (D-61, forge#90); approved and started 2026-12-18
+- [generators.md](generators.md): models made on the device from a few settings: text, boxes, Gridfinity, lithophanes, image prints, as Rust generators in sampo-3d with JSON Schema settings (D-61, forge#90); approved and started 2026-12-18
 - [thingforge-brand-and-release.md](thingforge-brand-and-release.md): the Thingforge name, brand kit, icon, rename and App Store readiness (D-58, forge#60), in progress
 - [originals.md](originals.md): Originals worth printing, built from a script, sliced, pictured (forge#91), in progress
 - [gh-track.md](gh-track.md): `track.py` as a `gh` extension, `gh track`, so tracking runs in the sandbox without a prompt (forge#184), proposed
@@ -24,5 +24,5 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [code-state-switch-over.md](code-state-switch-over.md): code moves in one layer, into `main`: no wave or umbrella branches, worktrees cut from `origin/main` and never switched, ready means ready (D-67, forge#226), accepted; starts after the post-baseline checkpoint
 - [kit-1-2-0.md](kit-1-2-0.md): kit 1.2.0, what goes in, where, the test for each and its source (D-66, forge#220), accepted; built after `kit-v1.1.0`
 - [xcode-mcp-sessions.md](xcode-mcp-sessions.md): Xcode 27's MCP server as a second lane for sessions while Alex is present, with ten session rules (forge#248), accepted; the rules ship in kit 1.2.0
-- [scad-engine.md](scad-engine.md): our own SCAD engine in ViewportKit, so `.scad` files open, customize and print on the device; research in [`research/scad-engine.md`](../research/scad-engine.md) (D-69, forge-ios#375), accepted (Alex, 2026-12-19)
+- [scad-engine.md](scad-engine.md): our own SCAD engine in sampo-3d, so `.scad` files open, customize and print on the device; research in [`research/scad-engine.md`](../research/scad-engine.md) (D-69, forge-ios#375), accepted (Alex, 2026-12-19)
 - [scad-engine-support.md](scad-engine-support.md): the SCAD engine's support matrix for its early phases, hand-kept until S1's conformance runs generate it (D-69), accepted with the plan

@@ -76,7 +76,7 @@ Dependencies point down only.
 ### The app
 iPhone and iPad, SwiftUI.
 ### Shared kits
-- ViewportKit
+- sampo-3d
 - PrinterKit
 - SlicerKit
 ### Engines

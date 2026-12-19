@@ -12,7 +12,7 @@ with read access to Administration on the repos. Everything else is public.
 import csv, datetime, io, json, os, subprocess, sys, zipfile
 
 OWNER = "h3ckman"
-REPOS = ["forge", "forge-ios", "forge-android", "SlicerKit", "ViewportKit", "OrcaCore"]
+REPOS = ["forge", "forge-ios", "forge-android", "SlicerKit", "sampo-3d", "OrcaCore"]
 TABLES = {  # file: (columns, key columns)
     "repos.csv": (["date", "repo", "stars", "forks", "watchers", "open_issues"], ["date", "repo"]),
     "traffic.csv": (["date", "repo", "views", "unique_views", "clones", "unique_clones"], ["date", "repo"]),

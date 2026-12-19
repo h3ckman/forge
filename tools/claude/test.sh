@@ -908,6 +908,14 @@ if [ "$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out" | wc -l | tr -d 
 else
   fail "session-start: no-pin line: $out"
 fi
+# sampo-3d's clones may still have an origin named for ViewportKit or forge-core: each is a kit repo.
+for n in sampo-3d ViewportKit forge-core; do
+  git init -q "$tmp/ss-3d-$n"
+  git -C "$tmp/ss-3d-$n" remote add origin "https://github.com/h3ckman/$n.git"
+  git -C "$tmp/ss-3d-$n" commit -q --allow-empty -m init
+  out=$(session_start "$tmp/ss-3d-$n" "${ss_env[@]}")
+  if grep -q "$n has no .claude/kit.json yet" <<<"$out"; then pass "session-start: an origin named $n is a kit repo"; else fail "session-start: origin $n: $out"; fi
+done
 
 git init -q "$tmp/plain"
 git -C "$tmp/plain" remote add origin https://github.com/someone/else.git
@@ -1479,8 +1487,8 @@ xcode_case "xcode skips while a build for this checkout runs" '[ ! -f "$tmp/xcod
 rm -f "$tmp/busy"
 # Inside the sandbox, a failure that's the sandbox's is a skip with its reason; anything else, or
 # the same failure outside the sandbox, fails.
-for sig in "xcodebuild: error: Could not resolve package dependencies:\n  Failed to clone repository https://github.com/h3ckman/ViewportKit.git:" \
-           "error: Failed to clone repository https://github.com/h3ckman/ViewportKit.git" \
+for sig in "xcodebuild: error: Could not resolve package dependencies:\n  Failed to clone repository https://github.com/h3ckman/sampo-3d.git:" \
+           "error: Failed to clone repository https://github.com/h3ckman/sampo-3d.git" \
            "error: cannot execute tool 'metal' due to missing Metal Toolchain" "error: unable to find utility \"metal\", not a developer tool or in PATH" \
            "error: couldn't create cache file: Operation not permitted"; do
   printf '%b\n' "$sig" > "$tmp/xcodebuild-out"
@@ -1619,6 +1627,18 @@ if [ "$got" = 0 ] && ! grep -q 'scripts/' "$tmp/sync-sk" && ! grep -qv '^same ' 
 else
   fail "sync-check: --check --no-check-script ignores missing scripts/ (exit $got): $(cat "$tmp/sync-sk")"
 fi
+# sampo-3d's clones may still have an origin named for ViewportKit or forge-core: each gets the kit.
+for n in sampo-3d ViewportKit forge-core; do
+  git init -q "$tmp/s3d-$n"
+  git -C "$tmp/s3d-$n" remote add origin "https://github.com/h3ckman/$n.git"
+  "$sync" --no-check-script --version 1.2.3 --to "$tmp/s3d-$n" > "$tmp/sync-s3d" 2>&1
+  got=$?
+  if [ "$got" = 0 ] && [ -f "$tmp/s3d-$n/.claude/rules/coordinating-sessions.md" ]; then
+    pass "sync-check: an origin named $n gets the kit"
+  else
+    fail "sync-check: an origin named $n (exit $got): $(cat "$tmp/sync-s3d")"
+  fi
+done
 
 # sync-check and the hooks block: left alone where settings.json has no hooks, added with
 # --hooks (keeping the file's other keys), kept in step once it's there, and recorded in the pin.

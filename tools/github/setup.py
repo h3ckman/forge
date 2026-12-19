@@ -19,7 +19,7 @@ from ghlib import (GhError, OWNER, PROJECT_TITLE, STATUSES, ITERATION_START, gh,
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APPLY = "--apply" in sys.argv
-OURS = ["h3ckman/forge", "h3ckman/forge-ios", "h3ckman/forge-android", "h3ckman/SlicerKit", "h3ckman/ViewportKit"]
+OURS = ["h3ckman/forge", "h3ckman/forge-ios", "h3ckman/forge-android", "h3ckman/SlicerKit", "h3ckman/sampo-3d"]
 FORK = "h3ckman/OrcaCore"
 REPOS = OURS + [FORK]
 PRIVATE = ["h3ckman/forge-business"]  # labels and the Project only: GitHub Free gives private repos no rulesets

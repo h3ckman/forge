@@ -23,7 +23,7 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 ## Order of work across the repos
 | # | Where | What | Gate |
 |---|---|---|---|
-| 0 | The Mac | `SlicerKit`, `ViewportKit`, `forge`, and `forge-ios` side by side in `~/Development` (repos exist on GitHub; D-35) | — |
+| 0 | The Mac | `SlicerKit`, `sampo-3d`, `forge`, and `forge-ios` side by side in `~/Development` (repos exist on GitHub; D-35) | — |
 | 1 | SlicerKit | **Day one:** start `engines/orca/scripts/build-core.sh --slice ios-simulator`; it runs for hours | — |
 | 2 | The printer | Phase 0: Klipper with `forge/infra/pi` (flash the card, boot, `deploy.sh mcu-flash`, D-34). Alex does the hands-on work; Claude helps with configs and never touches the printer without asking | — |
 | 3 | SlicerKit | M0 track B: package skeleton, `SKTestEngine`, ABI schemas, Linux and simulator CI | — |
@@ -66,7 +66,7 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 ## Keep going; Alex is the bottleneck
 Act without waiting where it's reversible (Alex, 2026-12-11): merge PRs once their checks pass (auto-merge is on in every public repo, [`github.md`](github.md)), fix and re-run CI, start parallel sessions for the obvious next features, decide small things and note them. Fail fast and fix. Only the list below waits for Alex.
 
-**Releases (Alex, 2026-12-11):** library and asset releases are routine: SlicerKit, ViewportKit, OrcaCore cores, engine and Rust binaries, the AI model and other GitHub release assets. Publish them without asking once their tests pass.
+**Releases (Alex, 2026-12-11):** library and asset releases are routine: SlicerKit, sampo-3d, OrcaCore cores, engine and Rust binaries, the AI model and other GitHub release assets. Publish them without asking once their tests pass.
 
 ## Ask Alex first (every repo)
 Posting anything public (Reddit, forums); shipping an app to the public: App Store, TestFlight or Google Play builds and submissions, store listings, public app downloads and announcements; flashing firmware; editing `printer.cfg` or `moonraker.conf` on the real printer; anything that moves the printer or starts a print; spending on paid APIs; creating GitHub repos; contacting the OrcaSlicer or PrusaSlicer maintainers or opening upstream PRs; changing licenses or public API names after 0.1.0.

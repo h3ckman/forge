@@ -100,4 +100,4 @@ Add `"MAX_MCP_OUTPUT_TOKENS": "8000"` to the `env` of Alex's settings to cap eac
 ## Not covered
 - **Xcode 27's documentation search** (local and private, maybe offline) wasn't tested: it needs Alex to approve the agent in Xcode first. Worth a test; if it works offline, the skill could prefer it for Apple's APIs.
 - **The keyless rate limit** isn't published.
-- **Publishing our own docs with Docs7** (SlicerKit, ViewportKit) is a separate, outward-facing question for Alex. It isn't part of this plan.
+- **Publishing our own docs with Docs7** (SlicerKit, sampo-3d) is a separate, outward-facing question for Alex. It isn't part of this plan.

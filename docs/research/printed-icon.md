@@ -138,7 +138,7 @@ Both are ruled out by "no new dependencies" and by D-63's "design happens in Swi
 
 - **What already exists:**
   - SlicerKit's `GCodePreview` (GCodeKitUI, already linked by forge-ios's Preview mode) takes `layers: Binding<ClosedRange<Int>>` and `move: Binding<Int?>`, and draws a tool marker at the move;
-  - orbit and zoom come from ViewportKit;
+  - orbit and zoom come from sampo-3d;
   - `.gcodePreviewControls(.hidden)`, an environment value, hides its sliders.
 - **Playback:** a `TimelineView` advances `move` and `layers` with no new API. The person can drag to turn the anvil while it prints.
 - **What it needs:**

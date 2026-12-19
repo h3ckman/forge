@@ -106,7 +106,7 @@ Goal: **SlicerKit 0.1.0 with its OrcaSlicer engine published on GitHub** (D-31):
 - [x] Guidance framework first (D-49): TipKit with Thingforge's rules and style, `WalkthroughSheet`, the content format in `design/app-guides/`, Help pages; then user paths (2026-12-11: framework forge-ios#32; renamed app guides; first paths and the welcome in forge-ios#48)
 - [x] AI layer (D-51): instruction sets, tools and output schemas as data; `AIProvider` with on-device first, then the user's own account; one eval set across providers (2026-12-11, forge-ios#39)
 - [x] Spike: on-device models compared on our eval sets (Apple's model, with an adapter, open models in llama.cpp; old iPhone and mid-range Android), then decide on an optional offline AI pack (D-51) (2026-12-11: done as the model pick; Qwen3.5 2B ships via llama.cpp, forge-ios#44; Apple's model run still to record)
-- [x] App Store size measured on every forge-ios PR and kept under budget: 100 MB worst-case download, Apple's cellular limit 200 MB (forge-ios `docs/app/size.md`, [h3ckman/forge-ios#53](https://github.com/h3ckman/forge-ios/issues/53)). New native pieces (ViewportKit, the wgpu G-code renderer) ship device-only, symbols stripped, Rust in release profiles with LTO and `strip`.
+- [x] App Store size measured on every forge-ios PR and kept under budget: 100 MB worst-case download, Apple's cellular limit 200 MB (forge-ios `docs/app/size.md`, [h3ckman/forge-ios#53](https://github.com/h3ckman/forge-ios/issues/53)). New native pieces (sampo-3d, the wgpu G-code renderer) ship device-only, symbols stripped, Rust in release profiles with LTO and `strip`.
 - [x] System integration, first: notifications, Live Activity, App Intents (forge-ios#50); Quick Look previews and thumbnails, the share extension, View in AR (forge-ios#49), 2026-12-11. Next from `research/apple-frameworks.md`: widgets, vision, NFC, PencilKit
 - [ ] (rest of) System integration (`research/apple-frameworks.md`), first: Live Activities and notifications for print progress, Quick Look previews for STL/3MF/G-code, the share extension, App Intents
 - [x] G-code renderer on wgpu (D-53, SlicerKit): one renderer for iPhone, Android and the web; the default since SlicerKit 0.2.0, Metal as its fallback. The plate on wgpu too (D-56): the default in forge-ios since 2026-12-13, device gate waived by Alex, RealityKit a developer fallback ([h3ckman/forge-ios#218](https://github.com/h3ckman/forge-ios/issues/218)); next: remove the RealityKit plate ([h3ckman/forge-ios#219](https://github.com/h3ckman/forge-ios/issues/219)) and move the Quick Look preview to wgpu ([h3ckman/forge-ios#220](https://github.com/h3ckman/forge-ios/issues/220))
@@ -180,9 +180,9 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 ## Phase 5: Model creation (L)
 **On device first (D-09):**
 - [ ] Spike S10: Foundation Models guided generation → template + parameters on the eval set; quality and speed on the floor device
-- [ ] **Generators** on one geometry core (D-61 option A, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): Rust generators with JSON Schema settings in ViewportKit, on Manifold in pure Rust; started 2026-12-18, alongside the overhaul
+- [ ] **Generators** on one geometry core (D-61 option A, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): Rust generators with JSON Schema settings in sampo-3d, on Manifold in pure Rust; started 2026-12-18, alongside the overhaul
   - [ ] G0 decisions, the settings standard and conformance vectors (forge, [h3ckman/forge#262](https://github.com/h3ckman/forge/issues/262))
-  - [ ] G1 the core; G2 parity with PartMaker and the Originals' shapes, both retired; G3 Generators in Create (ViewportKit, forge-ios)
+  - [ ] G1 the core; G2 parity with PartMaker and the Originals' shapes, both retired; G3 Generators in Create (sampo-3d, forge-ios)
   - [ ] G4 Text (name keychain, name plate); G5 Fit Test, Box, Gridfinity Bin, Mini Bases and format 1's last four; G6 Lithophane, Image Print (core settings only; proposed: Text first; the order after parity is still Alex's)
   - [ ] G7 mesh repair in the core, MeshKit retired, `csg-program` evaluated for real; G8 one Rust library in the app
 - [ ] Design mode in the Workspace: parameters in the inspector, live rebuild in the canvas, checks (fits bed, walls, overhangs), save as an iteration, slice
@@ -255,7 +255,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [ ] `sk_engine.h` published as a versioned spec with `SlicerKitConformance` as its test
 - [ ] **Scoreboard (D-41):** CI publishes conformance and golden results per engine and version as a static page; device timings and memory once real devices run them
 - [ ] **Tracing and benchmarks (D-54, [plan](plans/perfkit.md)):** PerfKit, a reusable framework: one trace vocabulary across Swift, Rust and Kotlin; one benchmark harness for tests, the command line and the app; budgets and per-hardware baselines; a generated corpus; developer mode in forge-ios
-- [ ] **Repo lines and Rust (D-55, [plan](plans/repo-lines-and-rust.md)):** link spike, component map, one Rust guide, the G-code renderer to ViewportKit, one combined Rust library in the app
+- [ ] **Repo lines and Rust (D-55, [plan](plans/repo-lines-and-rust.md)):** link spike, component map, one Rust guide, the G-code renderer to sampo-3d, one combined Rust library in the app
 - [x] **Docs check ([plan](plans/done/docs-check.md)):** fail on broken links, missing statuses and index mismatches; warn when related docs weren't touched; run before commit with gitleaks; no more log conflicts; learns the layout from `docs/layout.toml` (twelve checks, h3ckman/forge#179)
 
 ## Open records (D-41, D-42)

@@ -6,7 +6,7 @@ _Researched 2026-12-19 ([h3ckman/forge-ios#375](https://github.com/h3ckman/forge
 - Claims are marked **[v]** (verified at the link) or **[j]** (judgment).
 - (unverified) marks single-source claims, or claims no source settles.
 - "Plan line n" means [`plans/scad-engine.md` at `c4a886c`](https://github.com/h3ckman/forge/blob/c4a886c/docs/plans/scad-engine.md), before this review's changes landed.
-- A second pass on the same day checked the facts against primary sources. It corrected when UniFFI checks its contract, whether doc comments change its checksums, what `libm`'s `arch` switch does and what its sources say of accuracy, the state of wgpu's Metal fix, and which types ViewportKit's public APIs use.
+- A second pass on the same day checked the facts against primary sources. It corrected when UniFFI checks its contract, whether doc comments change its checksums, what `libm`'s `arch` switch does and what its sources say of accuracy, the state of wgpu's Metal fix, and which types sampo-3d's public APIs use.
 - No OpenSCAD source or test was read. Its README, user manual and release notes were read as documentation.
 - Written for readers who don't use Rust. A *crate* is a Rust library. A *feature* is a compile-time switch in a crate. *FFI* is the boundary where Swift or Kotlin calls into Rust.
 
@@ -22,7 +22,7 @@ _Researched 2026-12-19 ([h3ckman/forge-ios#375](https://github.com/h3ckman/forge
   - Naga, the translator wgpu uses to turn shaders into Metal's language, has given silently wrong results on Metal, and the fix hasn't landed.
   - None of their sources mentions iOS [v].
   - GPU compute stays out of the SCAD roadmap through S7 [j].
-- **UniFFI, our FFI, already checks its contract:** the generated Swift at the first call into Rust, Kotlin when its library loads, and both stop on a mismatch [v]. ViewportKit's CI already fails on stale bindings and runs Swift tests that call into Rust, so SCAD joins those checks and needs no ABI check of its own.
+- **UniFFI, our FFI, already checks its contract:** the generated Swift at the first call into Rust, Kotlin when its library loads, and both stop on a mismatch [v]. sampo-3d's CI already fails on stale bindings and runs Swift tests that call into Rust, so SCAD joins those checks and needs no ABI check of its own.
 - **No parry** (Alex, 2026-12-19): viewport step 3 uses manifold-rust's own `ray_cast`, `hull` and `min_gap`.
 - **What the plan took** (Alex, 2026-12-19): portable math, a fixed order, each crate built alone, a degenerate-geometry corpus and a timing table. Two recommendations changed: types at crate boundaries are plain arrays in small named types, not glam's, and GPU geometry is a plain non-goal, with no conditions for revisiting it ([What it means for us](#what-it-means-for-us)).
 
@@ -55,8 +55,8 @@ _Researched 2026-12-19 ([h3ckman/forge-ios#375](https://github.com/h3ckman/forge
 - **The cost:** building several crates together, with `--workspace` or several `-p` flags, unifies their dependencies' switches, which hides a crate that fails on its own [v, [Cargo's resolver](https://doc.rust-lang.org/cargo/reference/resolver.html)]. So their CI dry-runs the publish of each crate separately [v, [CI](https://raw.githubusercontent.com/dimforge/parry/master/.github/workflows/parry-ci-build.yml)].
 - **For us** [j]:
   - SCAD is 3D (with 2D shapes) and f64 only, so the variant trick buys nothing.
-  - The per-crate check does matter: plan line 305 promises that `viewportkit-scad-syntax` works "alone".
-  - ViewportKit's crates are `publish = false` [v, ViewportKit's `rust/Cargo.toml`], so one `cargo build -p` per crate stands in for the dry-run. Building alone doesn't prove "no geometry", though: that takes a dependency check.
+  - The per-crate check does matter: plan line 305 promises that `sampo3d-scad-syntax` works "alone".
+  - sampo-3d's crates are `publish = false` [v, sampo-3d's `rust/Cargo.toml`], so one `cargo build -p` per crate stands in for the dry-run. Building alone doesn't prove "no geometry", though: that takes a dependency check.
 
 ## 3. Math types: nalgebra, then glam
 - **Why they moved:**
@@ -72,7 +72,7 @@ _Researched 2026-12-19 ([h3ckman/forge-ios#375](https://github.com/h3ckman/forge
   - its SIMD covers only f32 types (`Vec3A`, `Vec4`, `Quat`, `Mat2`, `Mat3A`, `Mat4`, `Affine2`, `Affine3A`), so its f64 types are scalar;
   - its f64 math calls Rust's own functions unless its `libm` feature is on.
 - **For a library like ours** [j]:
-  - ViewportKit's public APIs already use plain arrays: `Solid::cube(size: [f64; 3])`, `Shape::polygon(points: &[[f64; 2]])`, mesh positions as `[f32; 3]`. glam (0.30, `ViewportKit/rust/Cargo.toml:28`) is only inside the renderer, and manifold-rust's own f64 `Vec3` only inside `viewportkit-geometry` [v, ViewportKit `c774bd4`].
+  - sampo-3d's public APIs already use plain arrays: `Solid::cube(size: [f64; 3])`, `Shape::polygon(points: &[[f64; 2]])`, mesh positions as `[f32; 3]`. glam (0.30, `sampo-3d/rust/Cargo.toml:28`) is only inside the renderer, and manifold-rust's own f64 `Vec3` only inside `sampo3d-geometry` [v, sampo-3d `c774bd4`].
   - Whatever math type appears in a public API ties your releases to its releases.
   - So use one vocabulary at the API (glam: `Vec3` and `Mat4` for drawing, `DVec3` and `DMat4` for CSG) and keep manifold-rust's types behind one adapter. Alex chose plain arrays in small named types instead (the plan's AD-4).
   - glam 0.30 supports Rust 1.68.2 and later, and glam 0.34 needs 1.85 [v, [versions](https://crates.io/api/v1/crates/glam/versions)]. Nothing forces a bump now.
@@ -122,7 +122,7 @@ _Researched 2026-12-19 ([h3ckman/forge-ios#375](https://github.com/h3ckman/forge
 - **License:** MIT from 0.2.12 on, including 0.2.16, published 2026-01-24; 0.2.9 to 0.2.11 were "MIT AND (MIT OR Apache-2.0)" [v, [crates.io](https://crates.io/api/v1/crates/libm)].
   - The repository's [LICENSE.txt](https://raw.githubusercontent.com/rust-lang/compiler-builtins/master/libm/LICENSE.txt) says "available for use under the MIT license".
   - It adds third-party notices: musl libc (Rich Felker et al.), whose math code carries Sun Microsystems, FreeBSD-era and Arm notices "licensed under extremely permissive terms", and CORE-MATH routines "under the MIT license on a per-file basis".
-  - It fits D-23, and it's already in ViewportKit: its `Cargo.lock` has 0.2.16 through core_maths, num-traits and naga, and its `NOTICE.md` lists it [v, ViewportKit `c774bd4`].
+  - It fits D-23, and it's already in sampo-3d: its `Cargo.lock` has 0.2.16 through core_maths, num-traits and naga, and its `NOTICE.md` lists it [v, sampo-3d `c774bd4`].
 - **Accuracy:** the [README](https://github.com/rust-lang/compiler-builtins/tree/master/libm) and [docs](https://docs.rs/libm/0.2.16/libm/) state no bound, but the sources do: `exp` and `log` are "less than 1 ulp"; `sin`, `cos` and `pow` are "nearly rounded"; `pow` returns "the correct integer provided it is representable" [v, [the 0.2.16 sources](https://docs.rs/crate/libm/0.2.16/source/)].
 - **Why it gives one answer everywhere** [v]: its functions are plain Rust, compiled the same for every target, from FreeBSD's msun by way of musl, with `cbrt` from CORE-MATH (the sources' `// origin:` lines). That's why rapier relies on it [j].
 - **The default `arch` switch** is undocumented ([features](https://docs.rs/crate/libm/0.2.16/features)), but it swaps in hardware instructions only for exactly rounded operations (`ceil`, `floor`, `fabs`, `rint`, `sqrt`, `trunc`, `fma`). So it can't change a result, and there's no need to test with and without it [v, [`src/math/arch/mod.rs`](https://docs.rs/crate/libm/0.2.16/source/src/math/arch/mod.rs)].
@@ -165,12 +165,12 @@ _Researched 2026-12-19 ([h3ckman/forge-ios#375](https://github.com/h3ckman/forge
   - `-compat` packages that embed the wasm as base64 for bundlers that choke on `.wasm`.
 - **Python:** PyO3, generated, kept thin. No Swift or Kotlin [v, [README](https://github.com/dimforge/rapier)].
 - **Docs:** snippets are compiled, and the C and Python ones are run [v].
-- **UniFFI already does the ABI check** [v, UniFFI 0.29.5, ViewportKit's version: [Swift template](https://github.com/mozilla/uniffi-rs/blob/v0.29.5/uniffi_bindgen/src/bindings/swift/templates/wrapper.swift), [`Helpers.swift`](https://github.com/mozilla/uniffi-rs/blob/v0.29.5/uniffi_bindgen/src/bindings/swift/templates/Helpers.swift), [Kotlin template](https://github.com/mozilla/uniffi-rs/blob/v0.29.5/uniffi_bindgen/src/bindings/kotlin/templates/NamespaceLibraryTemplate.kt)]:
+- **UniFFI already does the ABI check** [v, UniFFI 0.29.5, sampo-3d's version: [Swift template](https://github.com/mozilla/uniffi-rs/blob/v0.29.5/uniffi_bindgen/src/bindings/swift/templates/wrapper.swift), [`Helpers.swift`](https://github.com/mozilla/uniffi-rs/blob/v0.29.5/uniffi_bindgen/src/bindings/swift/templates/Helpers.swift), [Kotlin template](https://github.com/mozilla/uniffi-rs/blob/v0.29.5/uniffi_bindgen/src/bindings/kotlin/templates/NamespaceLibraryTemplate.kt)]:
   - At the first call into Rust, the generated Swift compares the library's contract version and every exported item's checksum against what the bindings expect. `makeRustCall` runs the check before every call.
   - On a mismatch it calls `fatalError("UniFFI contract version mismatch…")` or `fatalError("UniFFI API checksum mismatch…")`. Kotlin checks when its library loads, and throws a `RuntimeException`.
   - `omit_checksums` can switch the checksums off.
 - **Doc comments are part of the checksum:** each item's metadata ends with its docstring, and the checksum is FNV over that metadata, so editing a doc comment changes it [v, [`fnsig.rs`](https://github.com/mozilla/uniffi-rs/blob/v0.29.5/uniffi_macros/src/fnsig.rs), [`metadata.rs`](https://github.com/mozilla/uniffi-rs/blob/v0.29.5/uniffi_core/src/metadata.rs)].
-- **ViewportKit already runs the fix the field reports below arrive at:** its PR and release workflows regenerate the Swift bindings and fail on any difference ("The committed Swift bindings match the crates"), and run `swift test` against the library [v, ViewportKit's `rust.yml` and `release.yml`].
+- **sampo-3d already runs the fix the field reports below arrive at:** its PR and release workflows regenerate the Swift bindings and fail on any difference ("The committed Swift bindings match the crates"), and run `swift test` against the library [v, sampo-3d's `rust.yml` and `release.yml`].
 - **Field reports** (unverified, from projects' PRs):
   - Doc-comment edits changed the checksums ([rowel #543](https://github.com/fwdai/rowel/pull/543)), as above.
   - A dependency bump without regenerating the bindings crashed an iOS extension ([rowel #579](https://github.com/fwdai/rowel/pull/579)).
@@ -214,9 +214,9 @@ The **Rec.** column is the researcher's. The plan took it with two changes (Alex
 |---|---|---|---|---|
 | AD-5, "Numbers are `f64`" (395); §4, "identical `ECHO` lines" (255) and D-61's bars on iOS, Linux and WASM (256) | Portable math, no SIMD shortcuts, fixed order (§5) | **Adapt** | Rust's own trig "varies by platform" [v]; `libm` gives one answer [v] | Low |
 | AD-4, node hashing (379) and LRU builder (380) | `indexmap` for a fixed order | **Adopt** | Ordered maps in the evaluator; hashes from canonical float bits (`-0` the same as `0`, one NaN) | Small |
-| AD-4, "a 4×4 matrix per transform" (378); §2 gap `Solid::transform(matrix)` (135) | Keep other crates' types out of the API (§3) | **Adopt** | glam's `DMat4` and `DVec3` in `viewportkit-csg`; manifold-rust's types behind `viewportkit-geometry` | One adapter |
-| AD-2, `viewportkit-scad-syntax` usable "alone" (305) | A per-crate publish dry-run | **Adopt** | Shows the syntax crate builds alone, natively and for wasm. ViewportKit's crates are `publish = false`, so separate builds stand in, and a dependency check proves "no geometry" | One CI job |
-| AD-2, `viewportkit-scad-ffi` through UniFFI (307) | An ABI check at start-up | **Adapt** | UniFFI checks already, and stops on a mismatch [v]. ViewportKit's CI already has the bindings-drift check and Swift tests that call Rust; SCAD joins them | None new |
+| AD-4, "a 4×4 matrix per transform" (378); §2 gap `Solid::transform(matrix)` (135) | Keep other crates' types out of the API (§3) | **Adopt** | glam's `DMat4` and `DVec3` in `sampo3d-csg`; manifold-rust's types behind `sampo3d-geometry` | One adapter |
+| AD-2, `sampo3d-scad-syntax` usable "alone" (305) | A per-crate publish dry-run | **Adopt** | Shows the syntax crate builds alone, natively and for wasm. sampo-3d's crates are `publish = false`, so separate builds stand in, and a dependency check proves "no geometry" | One CI job |
+| AD-2, `sampo3d-scad-ffi` through UniFFI (307) | An ABI check at start-up | **Adapt** | UniFFI checks already, and stops on a mismatch [v]. sampo-3d's CI already has the bindings-drift check and Swift tests that call Rust; SCAD joins them | None new |
 | AD-3, `SCADRender` and `SCADError` (342–356) | Result structs (parry 0.31) | **No change** | Already done | — |
 | AD-9 testing (461–466) | Benchmarks published; a long tail of degenerate cases | **Adapt** | Add a degenerate-polyhedron corpus; publish criterion timings against the oracle | Small, ongoing |
 | AD-9, D-61's vectors on WASM (465) | A deterministic wasm build | **Adapt** | Run the SCAD corpus on wasm from S1, or line 256 waits for S7 | CI time |
@@ -229,7 +229,7 @@ The **Rec.** column is the researcher's. The plan took it with two changes (Alex
 
 ## What it means for us
 **What Alex decided** (2026-12-19, [plan §8](../plans/scad-engine.md#8-decisions-alex-2026-12-19)):
-- items 1, 3 and 4 below as ranked; item 3's bindings check and Swift test already run in ViewportKit's CI;
+- items 1, 3 and 4 below as ranked; item 3's bindings check and Swift test already run in sampo-3d's CI;
 - item 2 as plain arrays wrapped in small named types (`Point3`, `Size3`, `Affine3`), not glam's, so the compiler catches swapped meanings; glam is allowed inside a crate, with its `libm` feature on (AD-4);
 - item 5 as a plain non-goal, without the revisit conditions.
 
@@ -240,8 +240,8 @@ The **Rec.** column is the researcher's. The plan took it with two changes (Alex
    - S1's "done when" (line 231) gains: identical `echo` lines on macOS, Linux and wasm.
    - Line 255's comparison with OpenSCAD keeps a triage class for last-bit mismatches.
 2. **One math vocabulary.** S0 specifies it ("the geometry additions specified", line 230); S1 builds it.
-   - `viewportkit-csg` speaks glam `DMat4` and `DVec3`.
-   - manifold-rust's types stay inside `viewportkit-geometry`.
+   - `sampo3d-csg` speaks glam `DMat4` and `DVec3`.
+   - manifold-rust's types stay inside `sampo3d-geometry`.
    - No glam bump is needed.
 3. **Build hygiene.** S1, and S2 for the FFI.
    - Each SCAD crate builds alone, natively and for wasm.
@@ -257,10 +257,10 @@ The **Rec.** column is the researcher's. The plan took it with two changes (Alex
    - naga's Metal loop fix has shipped;
    - our wgpu pin reaches 30.
 
-   Any GPU preview would be WGSL inside `viewportkit-render`, not a geometry path.
+   Any GPU preview would be WGSL inside `sampo3d-render`, not a geometry path.
 
 **Two questions:**
-- **Should ViewportKit standardize on one math library?**
+- **Should sampo-3d standardize on one math library?**
   - Yes: glam. Use `Vec3` and `Mat4` for drawing, and `DVec3` and `DMat4` for CSG and SCAD, on the version we already pin.
   - manifold-rust's own `Vec3` stays inside one adapter, so a Manifold change or a glam upgrade touches one crate. Without parry, glamx isn't needed.
   - Alex chose plain arrays in small named types for crate boundaries instead (plan AD-4).
@@ -276,4 +276,4 @@ The **Rec.** column is the researcher's. The plan took it with two changes (Alex
 - **nexus's license:** the README says MIT OR Apache-2.0; the sidebar shows Apache-2.0 only.
 - **simba's activity:** dates not shown.
 - **Dimforge depends on one person,** with funding pulling toward GPU physics and robotics. This matters less now that parry is out.
-- **Versions checked:** ViewportKit's main checkout (glam 0.30, wgpu 26.0.1, Rust 1.85.1), and `feat/generators` at `c774bd4`, which matches (glam 0.30.10, wgpu 26.0.1, UniFFI 0.29.5, Rust 1.85).
+- **Versions checked:** sampo-3d's main checkout (glam 0.30, wgpu 26.0.1, Rust 1.85.1), and `feat/generators` at `c774bd4`, which matches (glam 0.30.10, wgpu 26.0.1, UniFFI 0.29.5, Rust 1.85).

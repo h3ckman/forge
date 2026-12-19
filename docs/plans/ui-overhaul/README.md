@@ -110,7 +110,7 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 | 10 | [Data](10-data.md) | A small SQLite index (GRDB) for history, search and caches; the files stay the truth | M |
 | 11 | [Demo mode](11-demo.md) | A full tour: printer, webcam, history, captures; its own library; used for screenshots | S–M |
 | 12 | [Clean-up](12-cleanup.md) | Remove RealityKit from the plate and Quick Look; merge duplicates; fix docs that have drifted | M |
-| 13 | [ViewportKit and scenes](13-viewport.md) | One camera everywhere; light and backdrop presets; filament materials; a printed look; studio renders for thumbnails | L |
+| 13 | [sampo-3d and scenes](13-viewport.md) | One camera everywhere; light and backdrop presets; filament materials; a printed look; studio renders for thumbnails | L |
 | 14 | [Platform features](14-platform.md) | What we adopt now, next and later (widgets, controls, Visual Intelligence, NFC spools…) | — |
 | 15 | [Screens kit and design hand-off](15-screens-kit.md) | A repeatable zip of every screen in every variant; a brief template for design models | S |
 | 16 | [The docs pass](16-docs-pass.md) | A final pass over every repo's docs and the in-app help: old facts out, new docs in, details filled | M |
@@ -120,7 +120,7 @@ One name for the project, **the UI overhaul** (Alex, 2026-12-16), with these par
 - **Phase 0 · Baseline,** in four steps: **Baseline: Gallery**, **Baseline: themes and patterns**, **Baseline: conventions** and **Baseline: checks**. A step ends with its review: **the Gallery review**, **the themes and patterns review**, and so on.
 - **Sessions** are named for their step and task: **Conventions: docs**, **Conventions: cards**, **Conventions: controls**, **Conventions: app shell**, **Conventions: audit**, **Conventions: follow-ups**, **Conventions: review** (the review against Apple's guidelines) and **Conventions: review fixes** (three packages: navigation and lists; cards and controls; glass and motion). Their sub-plans are named the same way.
 - **Later phases:** **Phase 1 · Pilot**, **Phase 2 · Build** and **Phase 3 · Docs**, then **Ship**: `feat/ui-overhaul` → `main`.
-- **Phase 2 · Build** runs in **waves**: **Wave 0** (this plan into forge), **Wave 1** (the foundation), **Wave 2** (Files and 3D, Discover, Printers), **Wave 3** (finish) and **Wave 4** (the docs pass). Their sessions are **S1** to **S7**, plus **P1** (SlicerKit) and **P3** (ViewportKit), as in "Waves" below.
+- **Phase 2 · Build** runs in **waves**: **Wave 0** (this plan into forge), **Wave 1** (the foundation), **Wave 2** (Files and 3D, Discover, Printers), **Wave 3** (finish) and **Wave 4** (the docs pass). Their sessions are **S1** to **S7**, plus **P1** (SlicerKit) and **P3** (sampo-3d), as in "Waves" below.
 - **Decisions** are **UO-1** and on, in [Phase 0's table](00-phase-0.md#decisions), so they don't clash with forge's D-xx.
 - **Branches** keep the codes they were cut with: `feat/gallery-0a` was Baseline: Gallery's, `feat/gallery-0b` Baseline: themes and patterns', and `feat/phase-0c` is Baseline: conventions' integration branch. Each later phase or wave gets an integration branch named for it.
 
@@ -179,10 +179,10 @@ Like work is batched into one session and as few PRs as possible. Sessions that 
 ```
 Wave 0  here (orchestrator)  this plan + decision updates into forge: 1 docs PR, merged at once · the milestone and issues
 Wave 1  S1 Foundation        01 02 03 04 15 + 12's UI duplicates   forge: 1 PR, merged at once · forge-ios: 1 PR
-        S2 Create+generators 05: the geometry core in ViewportKit first (D-61 option A, D-55; no clash with S1); the Create UI once S1 merges
+        S2 Create+generators 05: the geometry core in sampo-3d first (D-61 option A, D-55; no clash with S1); the Create UI once S1 merges
                                                                    forge-ios: 1 PR (2 if the core is ready long before)
         P1 SlicerKit         the printer catalogue for 09          SlicerKit: 1 PR + release
-        P3 ViewportKit       13: one camera, scenes, materials, studio renders   ViewportKit: 1 PR + release
+        P3 sampo-3d       13: one camera, scenes, materials, studio renders   sampo-3d: 1 PR + release
 Wave 2  after S1 merges, in parallel:
         S3 Files and 3D      06 08 10 + 12's RealityKit removal + 13 in the app   forge-ios: 1–2 PRs
         S4 Discover          07 (the model page last, once S3's model page lands)   forge-ios: 1 PR
@@ -208,7 +208,7 @@ In total that's **about 8–10 forge-ios PRs, so 8–10 macOS runs.** One PR per
   Use `gh pr merge <n> --admin --squash` after the local docs check (`tools/docs/check.py`). Do it during the session, not left for the end.
 - **Batch across repos:**
   - one forge PR per session;
-  - SlicerKit and ViewportKit release once per wave;
+  - SlicerKit and sampo-3d release once per wave;
   - the app's pin bump rides in the PR that uses it;
   - one string table per area, so parallel PRs don't collide.
 - **A shorter queue:** today's p90 wait for a macOS runner is 31 minutes. The self-hosted Mac runner (the `MACOS_RUNNER` fallback) would cut that. Decision 11.
@@ -274,7 +274,7 @@ Each has my recommendation first.
    - Ship Apple's on-device `.reduced` with Manifold repair now, called "shape scan".
    - Spike our own detail step (2DGS splats to a mesh, all permissively licensed).
    - **Keep "full detail on a Mac" hidden until the Mac helper exists.**
-9. **ViewportKit's name:** **keep it, and make the app actually use its camera and input,** which was D-52's intent. Renaming only makes sense if we drop that.
+9. **ViewportKit's name:** **keep it, and make the app actually use its camera and input,** which was D-52's intent. Renaming only makes sense if we drop that. (Alex renamed it sampo-3d on 2026-12-19.)
 10. **The words** ([04](04-words.md)):
     - **Print…** is the action on any model (it opens Prepare).
     - **G-code** is what slicing makes, and a **print** is a job and its record.

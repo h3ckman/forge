@@ -38,6 +38,18 @@ class DocPathTests(RepoCase):
         })
         self.assertEqual(self.kinds(), [])
 
+    def test_sampo3d_and_its_old_folder_name_are_other_repos(self) -> None:
+        self.repo({"README.md": "sampo-3d's `docs/a.md`, and in ViewportKit `docs/b.md`.\n"})
+        self.assertEqual(self.kinds(), [])
+
+    def test_a_repo_in_the_old_folder_counts_sampo3d_as_itself(self) -> None:
+        # sampo-3d's checkout sits in ~/Development/ViewportKit until it's moved (forge#269).
+        self.root = self.tmp / "ViewportKit"
+        self.root.mkdir()
+        git(self.root, "init", "-q", "-b", "main")
+        self.repo({"README.md": "Here in sampo-3d: `docs/gone.md`.\n"})
+        self.assertEqual([(r, n) for r, n, _ in self.kinds()], [("README.md", 1)])
+
     def test_issue_links_dont_count_as_another_repo(self) -> None:
         self.repo({"README.md": "Built ([forge-ios#47](https://github.com/h3ckman/forge-ios/issues/47)), see `docs/gone.md`.\n"})
         self.assertEqual([(r, n) for r, n, _ in self.kinds()], [("README.md", 1)])

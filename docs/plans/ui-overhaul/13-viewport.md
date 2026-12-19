@@ -1,11 +1,11 @@
-# 13 · ViewportKit and scenes
+# 13 · sampo-3d and scenes
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** P3 (the ViewportKit repo, beside S1), then S3 to use it in the app · **Size:** L
+**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** P3 (the sampo-3d repo, beside S1), then S3 to use it in the app · **Size:** L
 
 **Goal:** Every 3D view in Thingforge uses one camera, one gesture set and one renderer. Models look like the thing you'll print, in a scene that suits the moment: the plate for printing, the studio for thumbnails and print cards, a desk or outdoors for fun.
 
 ## Today
-- **What ViewportKit (0.2.0) has:**
+- **What sampo-3d (0.2.0) has:**
   - a camera, input (touch, Pencil, trackpad, keys; 28 test vectors) and overlays (view cube, axes, scale bar);
   - Rust readers for STL, OBJ, PLY, 3MF and glTF, and USDZ snapshots;
   - a RealityKit product;
@@ -18,7 +18,7 @@
 - **Scenes and materials** are step 8 of `wgpu-viewport.md`, not started.
 
 ## The name
-**Keep "ViewportKit"** (decision 9), and make it true. A viewport is exactly camera + input + overlays + rendering, which is what D-52 asked for: the app adopts `ViewportCamera` and `ViewportInput`, and the other two cameras go.
+**Keep the viewport's scope** (decision 9, which kept the name ViewportKit; Alex renamed it sampo-3d on 2026-12-19), and make it true. A viewport is exactly camera + input + overlays + rendering, which is what D-52 asked for: the app adopts `ViewportCamera` and `ViewportInput`, and the other two cameras go.
 
 If we ever give up on that and only use the renderer, rename it after what it does ("RenderKit"). There's no reason to do that now.
 
@@ -40,10 +40,10 @@ If we ever give up on that and only use the renderer, rename it after what it do
    - the C and Swift API;
    - snapshots for each scene and material;
    - a device check at 120 Hz on iPhone 18 Pro.
-   - Release ViewportKit, then move the app's pin.
+   - Release sampo-3d, then move the app's pin.
 
 ## Done when
 - [ ] One camera and gesture set in the plate, the model page, the G-code preview and Quick Look.
-- [ ] Plate, Studio, Desk and Outdoor scenes, the filament materials and the printed look are released in ViewportKit.
+- [ ] Plate, Studio, Desk and Outdoor scenes, the filament materials and the printed look are released in sampo-3d.
 - [ ] Library and Discover thumbnails are studio renders, and the model page has the scene picker.
 - [ ] The device check runs at 120 Hz.

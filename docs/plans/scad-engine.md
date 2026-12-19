@@ -4,7 +4,7 @@
 
 **Goal:** Thingforge opens any `.scad` file, shows its Customizer, renders it on the iPhone or iPad within OpenSCAD's own tolerances, and hands it to the plate, the slicer and the printer. One engine of our own, MPL-2.0, serves iOS, Android and the web, and also feeds the AI and the generators.
 
-**The question:** how we build that engine: better and bigger than ScadBox, cleanly architected, idiomatic Swift on the surface, on ViewportKit's pure-Rust Manifold core. The direction is set (Alex: "If ScadBox did this, we could too"); this plan is about *how*.
+**The question:** how we build that engine: better and bigger than ScadBox, cleanly architected, idiomatic Swift on the surface, on sampo-3d's pure-Rust Manifold core. The direction is set (Alex: "If ScadBox did this, we could too"); this plan is about *how*.
 
 **What it changes:**
 - D-69 records the decision, and D-61 and D-55 are amended with it.
@@ -20,7 +20,7 @@ Each change is listed in [§9](#9-what-it-changes).
 
 ## In short
 - **Decided: architecture A, or C1 if Alex's fork of OpenRSCAD passes review.**
-  - A is our own tree-walking interpreter in Rust, in ViewportKit. It evaluates `.scad` into a **CSG tree shared with `csg-program`**, and the core builds that tree on our Manifold port, caching each subtree, behind an `async`, cancelable Swift API (`ViewportKitSCAD`) that reports errors with their source locations.
+  - A is our own tree-walking interpreter in Rust, in sampo-3d. It evaluates `.scad` into a **CSG tree shared with `csg-program`**, and the core builds that tree on our Manifold port, caching each subtree, behind an `async`, cancelable Swift API (`Sampo3DSCAD`) that reports errors with their source locations.
   - S0 first reviews **`h3ckman/openrscad`**, Alex's fork of OpenRSCAD, a permissive Rust engine that claims to be clean-room. If it's solid and its license is clean, we start from the fork (C1) instead.
 - **SCAD's role: several.**
   - It's the format Thingforge **opens** (Customizer models from every site), shown in the generators' own form.
@@ -35,7 +35,7 @@ Each change is listed in [§9](#9-what-it-changes).
 - **Alex accepted the twelve decisions on 2026-12-19,** with five changes ([§8](#8-decisions-alex-2026-12-19)).
   - SCAD is a second track under the generators manager, ahead of the paused G5.
   - The editor is built in forge-ios first.
-  - The rename is still pending.
+  - The library is renamed sampo-3d (Sampo3D), formerly ViewportKit (Alex, 2026-12-19).
 
 ## 1. The research, in brief
 **ScadBox** (research §1):
@@ -107,11 +107,11 @@ Each change is listed in [§9](#9-what-it-changes).
 - SwiftUI's `TextEditor` takes attributed text, so our own lexer can highlight it.
 
 ## 2. Our code, and where SCAD fits
-Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned manifold-rust `8eb0202`, forge `main`, and forge-ios `main` and `docs/make-it-proposal`.
+Read through git: sampo-3d `origin/feat/generators` at `c774bd4`, the pinned manifold-rust `8eb0202`, forge `main`, and forge-ios `main` and `docs/make-it-proposal`.
 
-**ViewportKit:**
+**sampo-3d:**
 - **The workspace:** Rust 1.85, edition 2024, MPL-2.0, UniFFI 0.29, one XCFramework. Crates for mesh, geometry, generators (with a derive and an FFI), text, the catalog, the readers and the renderer.
-- **`viewportkit-geometry`:**
+- **`sampo3d-geometry`:**
   - `Solid`: `cube`, `cylinder_segments`, `sphere_segments`, `from_mesh`, hulls, booleans and their batches, `translate`, `rotate` (X, Y, Z), `scale`, `mirror`, `split_by_plane`, measures.
   - `Shape`: `polygons` (non-zero fill), booleans, `offset` (round, miter, square), `hull`, `extrude_with` (twist, taper), `revolve_with`.
   - Failed solids carry their error; `cx.checkpoint()` cancels; one thread runs a build; round things default to 96 segments.
@@ -120,7 +120,7 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
   - `SettingSpec` takes number, integer, boolean, string or a string `Enum`, with `kind: color`, groups, `visible_when` and `default_from`; at most 48 settings and 200 characters.
   - `Parts` are named meshes. `Context` carries the printer, including the `fit_clearance` that Alex's ruling removes, and a `CancelFlag`. A `Finding` is a localization key with arguments.
   - In Swift, `Generators.build(_:values:context:) async throws -> GeneratorResult` runs on its own `OperationQueue` and throws `CancellationError`. JSON crosses the boundary, so a new generator never changes the FFI.
-- **`viewportkit-text`:** rustybuzz and ttf-parser over bundled OFL fonts, sized by cap height.
+- **`sampo3d-text`:** rustybuzz and ttf-parser over bundled OFL fonts, sized by cap height.
 
 **What the core gives SCAD:**
 - solids, 2D and extrusions;
@@ -148,7 +148,7 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 - forge-ios's `CSGChecker` resolves it into a `CSGNode` tree for a `GeometryKernel`. Only `BoundsKernel` exists; G7 plans a `CoreKernel`.
 - Make It's option B has large models write it. ai.md keeps it off the device, since it needs 32k of context.
 
-**Where SCAD lives:** ViewportKit, beside the geometry (D-55: "reads, makes, fixes and shows").
+**Where SCAD lives:** sampo-3d, beside the geometry (D-55: "reads, makes, fixes and shows").
 
 **What changes in G1–G8:**
 - **G1:** none; SCAD starts on G1's release.
@@ -160,7 +160,7 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 
 ## 3. Three architectures
 **(A) Our own interpreter, then a shared CSG tree.**
-- **How it works:** Rust syntax, a resolver, and a tree-walking evaluator over resolved name slots, with dynamic `$` frames. It produces an in-memory **CSG tree** (`viewportkit-csg`) with every parameter resolved (fragment counts, matrices, colors). The core builds the tree, memoized by each subtree's hash. `csg-program` compiles into the same tree.
+- **How it works:** Rust syntax, a resolver, and a tree-walking evaluator over resolved name slots, with dynamic `$` frames. It produces an in-memory **CSG tree** (`sampo3d-csg`) with every parameter resolved (fragment counts, matrices, colors). The core builds the tree, memoized by each subtree's hash. `csg-program` compiles into the same tree.
 - **Coverage:** all of 2021.01 by design; marble-run and the five models at S1, BOSL2 at S4.
 - **Work:**
 
@@ -179,7 +179,7 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 - **Phone performance:** evaluation is cheap next to geometry, and the cache means a setting change or a `$t` frame rebuilds only what changed. The kernel's `parallel` feature stays bit-identical.
 - **Licensing:** MPL-2.0, under a clean room we control.
 - **App Store:** §3.3.1(B).
-- **Fit:** ViewportKit's crates, mesh and renderer; SlicerKit untouched.
+- **Fit:** sampo-3d's crates, mesh and renderer; SlicerKit untouched.
 - **Android and the web:** the same crates, through UniFFI for Kotlin and wasm-bindgen.
 - **D-61, `csg-program` and Make It:** `csg-program` becomes a front end, and Make It's option B can write SCAD.
 
@@ -230,8 +230,8 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 | Phase | What lands | Size | Done when |
 |---|---|---|---|
 | S0 Decisions, clean room | §8's decisions; the clean-room protocol and log; the corpus manifest; an oracle job running OpenSCAD 2026.11 on Linux CI; the review of `h3ckman/openrscad`; the geometry additions specified; a numbers probe, black-box: trig at special angles (signs of zero included), degree conversion, `echo`'s number format, inexact range steps, `rands`, and which math library OpenSCAD's results match | S | Expectations committed as numbers; the review decides A or C1 |
-| S1 Engine core | `viewportkit-csg`, `viewportkit-scad-syntax`, `viewportkit-scad`; the geometry additions; a test CLI | L | marble-run and the five models within tolerance on macOS and Linux; every corpus file prints the same `ECHO` lines and piece counts on macOS, Linux and WASM, on two runs; the parser fuzzed with no panic |
-| S2 On the iPhone (**the first slice**) | `viewportkit-scad-ffi`, `ViewportKitSCAD`, manifests from the Customizer | M | The budgets below, on an A17 Pro |
+| S1 Engine core | `sampo3d-csg`, `sampo3d-scad-syntax`, `sampo3d-scad`; the geometry additions; a test CLI | L | marble-run and the five models within tolerance on macOS and Linux; every corpus file prints the same `ECHO` lines and piece counts on macOS, Linux and WASM, on two runs; the parser fuzzed with no panic |
+| S2 On the iPhone (**the first slice**) | `sampo3d-scad-ffi`, `Sampo3DSCAD`, manifests from the Customizer | M | The budgets below, on an A17 Pro |
 | S3 In the app | Open from Files and Share; Customize with the generators' form; Save with provenance; *Print…*; animation; Console; *Edit as Code* | M–L | A model from a site opens, customizes, slices and prints on the Ender |
 | S4 Libraries and breadth | A library store; `text` parity, `import`, `surface`, `projection`; 2026.11 additions as files use them | L | BOSL2 tests ≥99% of blocks; OpenSCAD's CC0 examples ≥95% (ScadBox reports 94% on its own samples) |
 | S5 The AI writes SCAD | `create.scad` on larger models, `check_scad` and `render_views` tools, evals rerun; `csg-program` to SCAD | M | Evals beat `create.csg-program` on the same cases |
@@ -239,7 +239,7 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 | S7 Android and the web | Kotlin and WASM bindings of the same crates; for the web, also a package that embeds the WASM for bundlers that can't load it (rapier's `-compat`, dimforge research §6) | M each | The corpus passes on both |
 
 **Order** (Alex, 2026-12-19):
-- SCAD runs **under the generators manager as a second track in ViewportKit**, not as a separate effort.
+- SCAD runs **under the generators manager as a second track in sampo-3d**, not as a separate effort.
 - It goes after G2 (Text) and G3, and **ahead of G5, which is paused**. Which G5 generators still need Rust is decided afterwards.
 - S3 needs G3's form. It's built last, together with G3 and the UI overhaul's Phase 2 Create work (that plan's C1).
 
@@ -291,7 +291,7 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 
 ## 5. Architecture decisions
 ### AD-1 · The engine's language: Rust, with an idiomatic Swift surface
-- **Choice:** Rust, in ViewportKit's workspace, beside the geometry.
+- **Choice:** Rust, in sampo-3d's workspace, beside the geometry.
 - **Weighed:** Swift (ScadBox's likely route).
 - **Why:**
   - **Android and the web** get the same engine, through UniFFI and WASM. Swift would need Swift on Android and SwiftWasm, and would still cross into Rust for every geometry call.
@@ -304,12 +304,12 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 
 ### AD-2 · Packages, products and targets
 - **Choice:**
-  - **Rust crates** in ViewportKit `rust/crates/`:
-    - `viewportkit-csg`: the tree, its hashing and its cached builder;
-    - `viewportkit-scad-syntax`: lexer, parser, AST, formatter, Customizer; no geometry, so editors and the web can use it alone;
-    - `viewportkit-scad`: resolver, evaluator, built-ins, libraries;
-    - `viewportkit-scad-ffi`: UniFFI, linked into the one XCFramework.
-  - **Swift:** the product `ViewportKitSCAD` (`Sources/ViewportKitSCAD` with `ViewportKitSCAD.docc`), over an internal `ViewportKitSCADRust` target of generated bindings; tests in `Tests/ViewportKitSCADTests`. It depends on `ViewportKitGeometry` for manifests, values, results and context.
+  - **Rust crates** in sampo-3d `rust/crates/`:
+    - `sampo3d-csg`: the tree, its hashing and its cached builder;
+    - `sampo3d-scad-syntax`: lexer, parser, AST, formatter, Customizer; no geometry, so editors and the web can use it alone;
+    - `sampo3d-scad`: resolver, evaluator, built-ins, libraries;
+    - `sampo3d-scad-ffi`: UniFFI, linked into the one XCFramework.
+  - **Swift:** the product `Sampo3DSCAD` (`Sources/Sampo3DSCAD` with `Sampo3DSCAD.docc`), over an internal `Sampo3DSCADRust` target of generated bindings; tests in `Tests/Sampo3DSCADTests`. It depends on `Sampo3DGeometry` for manifests, values, results and context.
   - **Who owns what:**
     - forge-ios: the screens (Open, Create, the editor screen, the library store) and a `CodeEditor` view. The view is built in the app first and moves to ForgeUI, shown in the Gallery, after the UI overhaul's freeze (Alex, 2026-12-19).
     - forge: decisions, this plan, and the extensions to `spec/generator.schema.json`.
@@ -318,7 +318,7 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
   - SCAD inside the generators' FFI (an app using generators only would link SCAD);
   - a repo of its own (D-55 rejects one).
 - **Why:** each product works alone (D-36), and the names follow the family and Swift's acronym rule (`SCAD` stays uppercase).
-- **Cost:** four crates and two Swift targets. A rename (§7) renames them all once.
+- **Cost:** four crates and two Swift targets. The rename to sampo-3d (§7) named them all at once.
 
 ### AD-3 · The Swift API
 - **Choice** (key signatures, named under the Swift API Design Guidelines):
@@ -368,12 +368,12 @@ public struct SCADDiagnostic: Hashable, Sendable {
     public func saveValuesToCode()
 }
 ```
-  - In Rust: `parse(source, file) -> Parse` (never panics), `customizer(&Parse) -> Customizer`, `Engine::render(&Parse, &values, &Run, &Context) -> Result<Rendered, ScadError>`, and `viewportkit_csg::build(&Node, &Cache, &Context) -> Result<Parts, BuildError>`.
+  - In Rust: `parse(source, file) -> Parse` (never panics), `customizer(&Parse) -> Customizer`, `Engine::render(&Parse, &values, &Run, &Context) -> Result<Rendered, ScadError>`, and `sampo3d_csg::build(&Node, &Cache, &Context) -> Result<Parts, BuildError>`.
 - **Weighed:** typed throws (`throws(SCADError)`); a Swift AST; callbacks.
 - **Why:**
   - **Untyped `throws`, as `Generators.build` does:** SE-0413 advises against typed throws in public APIs, and cancellation already uses `CancellationError`. The error is still a typed value with locations.
   - **Values:** documents, results and diagnostics are values.
-  - **Reuse:** results, manifests, values and findings are ViewportKitGeometry's own, so the plate, the form and provenance need no SCAD-specific path.
+  - **Reuse:** results, manifests, values and findings are Sampo3DGeometry's own, so the plate, the form and provenance need no SCAD-specific path.
   - **The AST stays in Rust.**
   - **`ECHO` text is the engine's:** Rust formats it as OpenSCAD prints it, and it reaches Swift as one argument that's never localized, so every device prints `0.5`, never `0,5`.
 - **Cost:** `GeneratorPart` gains an optional color, and the `@MainActor` model hops off the main actor for renders.
@@ -385,12 +385,12 @@ public struct SCADDiagnostic: Hashable, Sendable {
   - **The builder:** memoizes `Solid`s and `Shape`s per engine in an LRU cache capped by triangles (256 MB on a phone).
   - **Top-level objects** stay separate parts until export, so a `$t` frame rebuilds no union.
   - **Colors** ride Manifold's original IDs through booleans, and parts are grouped by color.
-  - **Order:** nothing that reaches output iterates a hash map. Parts, color groups, Customizer groups and warnings keep the order they were made in (`indexmap`, already in ViewportKit's tree; dimforge research §5), and so will 2026.11's objects.
+  - **Order:** nothing that reaches output iterates a hash map. Parts, color groups, Customizer groups and warnings keep the order they were made in (`indexmap`, already in sampo-3d's tree; dimforge research §5), and so will 2026.11's objects.
   - **Types at crate boundaries** (Alex, 2026-12-19): plain arrays wrapped in small named types, so the compiler refuses to mix them up. An AI-maintained codebase should let the compiler catch swapped meanings.
     - `Point3` (`[f64; 3]`), `Size3` (`[f64; 3]`) and `Affine3` (`[[f64; 4]; 3]`, rows);
     - glam is allowed inside a crate for heavy math, with its `libm` feature on;
     - rotations are built from the kernel's `sind` and `cosd`;
-    - manifold-rust's types stay inside `viewportkit-geometry`.
+    - manifold-rust's types stay inside `sampo3d-geometry`.
 - **How generators, SCAD and AI output meet:**
   - one **settings model**: the manifest;
   - one **tree**: SCAD and `csg-program` compile into it, while shipped generators keep calling `Solid`;
@@ -404,7 +404,7 @@ public struct SCADDiagnostic: Hashable, Sendable {
   - The OpenSCAD 2021.01 language, plus the 2026.11 additions real files use.
   - `version()` reports `[2021, 1, 0]` until 2026.11's features are in, so a file that gates on it takes a branch we run (OpenRSCAD does the same).
   - **Numbers are `f64`, and print the same on every platform.** Rust documents its own `sin`, `cos`, `exp`, `powf` and `to_radians` as varying "by platform, Rust version" [v], so the evaluator's math is one portable library (dimforge research §5):
-    - `libm` (MIT, already in ViewportKit's tree and `NOTICE.md`) for `asin`, `acos`, `atan`, `atan2`, `exp`, `ln`, `log`, `pow` and `^`;
+    - `libm` (MIT, already in sampo-3d's tree and `NOTICE.md`) for `asin`, `acos`, `atan`, `atan2`, `exp`, `ln`, `log`, `pow` and `^`;
     - `sin`, `cos` and `tan` take degrees, reduced as the kernel's `sind` and `cosd` are, so multiples of 90° come out exact; other exact angles, and the sign of each zero, follow S0's probe;
     - degrees become radians through one fixed constant, never `to_radians`;
     - `min` and `max` follow a fixed rule for `-0` and `0`, which Rust's leave open;
@@ -426,7 +426,7 @@ public struct SCADDiagnostic: Hashable, Sendable {
 - **Cost:** a small library store and a review per catalog entry.
 
 ### AD-7 · The Customizer as the generators' settings model, with fit and measurement
-- **Choice:** `viewportkit-scad-syntax` turns Customizer comments into a format-2 manifest (`x-source: scad`), so **one SwiftUI form** (G3's) serves generators and SCAD.
+- **Choice:** `sampo3d-scad-syntax` turns Customizer comments into a format-2 manifest (`x-source: scad`), so **one SwiftUI form** (G3's) serves generators and SCAD.
   - **Groups:** tabs become `form.groups`; `[Hidden]` assignments aren't settings; `[Global]` is the first group.
   - **Titles:** descriptions give `description` and a title (else the name, humanized).
   - **Numbers:** ranges become `minimum`, `maximum` and `multipleOf`; whole values become `integer`.
@@ -481,8 +481,8 @@ shaft_gap = 0.1; // [0:0.05:0.5]
     - a conformance runner on Linux CI, comparing the corpus (research §5) with the oracle to §4's tolerances;
     - D-61's vectors on iOS, Linux and WASM, and the SCAD corpus on WASM from S1 (a WASI build under wasmtime);
     - criterion benches;
-    - each SCAD crate built on its own, natively and for WASM, with one `cargo build -p` each: building packages together merges their dependencies' features, which can hide a crate that doesn't build alone [v, [Cargo](https://doc.rust-lang.org/cargo/reference/resolver.html)]. A dependency check fails if `viewportkit-scad-syntax` reaches `viewportkit-geometry` or `manifold-rust` (AD-2's "no geometry");
-    - the SCAD crates join ViewportKit's existing checks: `WASM_CRATES`, *The committed Swift bindings match the crates*, and `swift test` with the library. UniFFI's Swift checks the contract version and every checksum at the first call into Rust and stops the app on a mismatch, and a doc-comment edit changes a checksum [v, dimforge research §6], so that diff step keeps a stale binding off a phone;
+    - each SCAD crate built on its own, natively and for WASM, with one `cargo build -p` each: building packages together merges their dependencies' features, which can hide a crate that doesn't build alone [v, [Cargo](https://doc.rust-lang.org/cargo/reference/resolver.html)]. A dependency check fails if `sampo3d-scad-syntax` reaches `sampo3d-geometry` or `manifold-rust` (AD-2's "no geometry");
+    - the SCAD crates join sampo-3d's existing checks: `WASM_CRATES`, *The committed Swift bindings match the crates*, and `swift test` with the library. UniFFI's Swift checks the contract version and every checksum at the first call into Rust and stops the app on a mismatch, and a doc-comment edit changes a checksum [v, dimforge research §6], so that diff step keeps a stale binding off a phone;
     - a degenerate-geometry corpus beside the conformance corpus (touching and coplanar faces, zero-thickness walls, self-intersecting `polyhedron`s, collinear hulls, huge and tiny coordinates): each gives a valid mesh or a finding, never a panic (dimforge research §5);
     - a timing table against the oracle on the same Linux runner, published beside the support matrix (AD-10).
   - **In Swift Testing:** parse, manifest, render, cancellation and errors with locations; `@Test(arguments:)` over the corpus; the editor model; performance on a pinned iPhone with signposts.
@@ -493,9 +493,9 @@ shaft_gap = 0.1; // [0:0.05:0.5]
 
 ### AD-10 · Documentation
 - **Choice:**
-  - **DocC** for `ViewportKitSCAD`: rendering a file, the Customizer and its annotations, libraries and paths, limits and cancellation.
+  - **DocC** for `Sampo3DSCAD`: rendering a file, the Customizer and its annotations, libraries and paths, limits and cancellation.
   - **rustdoc** for the crates, whose examples run as tests; each DocC snippet has a Swift Testing twin.
-  - **A language support matrix,** generated from the conformance results into ViewportKit's docs and linked from DocC and the app's help. Until S1's runs exist, the hand-kept [support matrix](scad-engine-support.md) stands in.
+  - **A language support matrix,** generated from the conformance results into sampo-3d's docs and linked from DocC and the app's help. Until S1's runs exist, the hand-kept [support matrix](scad-engine-support.md) stands in.
   - **The clean-room log** beside it.
 - **Weighed:** a hand-kept matrix (it drifts).
 - **Why:** one fact, one place (DOC-1).
@@ -512,7 +512,7 @@ shaft_gap = 0.1; // [0:0.05:0.5]
   - **SCAD generators** (a `.scad` with a Customizer) become a second kind, sharing the form, AI fill, presets, fit types, measurements and provenance, for community, user and AI parts.
   - **Our own catalog** could ship `.scad` later without an app update. That's Alex's call, since it changes D-61's "nothing downloaded".
 
-## 7. ScadBox's six components, and a new name for ViewportKit
+## 7. ScadBox's six components, and a new name for the library
 **ScadBox's six components** (dates and licenses [v]; uses [j]; the dependency-tree evidence is in research §1):
 
 | Component | Repo, docs | Release | License | Alive? | ScadBox's use | For us |
@@ -548,7 +548,7 @@ shaft_gap = 0.1; // [0:0.05:0.5]
 
 USPTO and EUIPO weren't searched directly.
 
-**The rename is pending** (Alex, 2026-12-19). He questions "Kit" for a cross-platform library and leans toward "thing" or "forge" names. Nothing is renamed yet; the list above is a record of the candidates, and a rename still comes before the library is announced (D-55).
+**Renamed sampo-3d (Sampo3D)** (Alex, 2026-12-19), a name outside this list: he questioned "Kit" for a cross-platform library. The list above is a record of the candidates checked.
 
 ## 8. Decisions (Alex, 2026-12-19)
 **All twelve are accepted as written, with these changes,** which override anything earlier on the subject. They're recorded in [D-69](../decisions/D-69-our-own-scad-engine.md).
@@ -570,7 +570,7 @@ USPTO and EUIPO weren't searched directly.
    It applies the 2026-12-18 ruling (AD-7). Accepted.
 9. **The editor:** *Edit as Code* and *Open*, a split view on iPad, no Code tab. Accepted, with a change: it's **built in forge-ios first, and moves to ForgeUI after the UI overhaul's freeze,** not into ForgeUI now.
 10. **Order.** Changed:
-    - **SCAD runs under the generators manager** as a second track in ViewportKit, not as a separate effort.
+    - **SCAD runs under the generators manager** as a second track in sampo-3d, not as a separate effort.
     - **G5 is paused.** SCAD goes ahead of it, after G2 (Text) and G3, and which G5 generators still need Rust is decided afterwards.
     - **The UI overhaul's Phase 2 Create work (its C1) is built last,** together with G3 and S3.
 11. **`csg-program` and an on-device model:** format 2 is frozen and compiled into the shared tree, with its future decided after S5. The SCAD model stays research (S6), on Qwen, with Apple's adapters set aside. Accepted.
@@ -583,7 +583,6 @@ USPTO and EUIPO weren't searched directly.
 - **GPU geometry:** a plain non-goal, with no conditions for revisiting it (§4's risks).
 
 **Still open:**
-- **The rename:** Alex questions "Kit" for a cross-platform library and leans toward "thing" or "forge" names (§7). Nothing is renamed yet.
 - **An MCP server on the Mac:** later.
 
 ## 9. What it changes
@@ -606,7 +605,7 @@ USPTO and EUIPO weren't searched directly.
   - The AI's free-form format becomes SCAD on larger models.
   - "Models never run code" becomes "model-written SCAD runs only in the engine's sandbox, with limits and checks".
   - An MCP server later uses the MCP Swift SDK.
-- **D-55:** ViewportKit also runs the OpenSCAD language (AD-2's crates and product). The rename is pending, with §7's candidates.
+- **D-55:** sampo-3d also runs the OpenSCAD language (AD-2's crates and product). Renamed sampo-3d on 2026-12-19 (§7).
 - **D-61:**
   - SCAD generators are a second kind.
   - "Nothing downloaded or executed" is narrowed.
@@ -615,7 +614,7 @@ USPTO and EUIPO weren't searched directly.
   - `Context.printer.fit_clearance` goes, per Alex's ruling.
 - **The generators plan:**
   - §8.4 is replaced by this plan.
-  - G7's `CoreKernel` uses `viewportkit-csg`.
+  - G7's `CoreKernel` uses `sampo3d-csg`.
   - §10's "Never: OpenSCAD, NopSCADlib…" means our code, not files a user adds.
   - G8 adds the SCAD crates.
   - SCAD is a second track under the generators manager, after G2 (Text) and G3.

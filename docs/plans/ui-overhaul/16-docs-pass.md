@@ -40,7 +40,7 @@ Help pages may show pictures from the screens kit ([15](15-screens-kit.md)), in 
 ## forge
 - **The core docs:**
   - `docs/README.md` (the doc map), `overview.md` and `platforms.md`;
-  - `architecture.md`: the index instead of SwiftData; GeneratorKit; ViewportKit's camera; themes;
+  - `architecture.md`: the index instead of SwiftData; GeneratorKit; sampo-3d's camera; themes;
   - `scanning.md`: shape scans on the device, the detail spike, the Mac's role.
 - **`roadmap.md`:**
   - untick Create's five modes;
@@ -73,7 +73,7 @@ Help pages may show pictures from the screens kit ([15](15-screens-kit.md)), in 
 - **The pitch kit:** offer to refresh it with the `pitch` skill in the private forge-business repo once the screens are final. That's Alex's call.
 
 ## forge-ios
-- `CLAUDE.md`: themes and tokens only, the glossary, string tables per area, the index, ViewportKit's camera, the CI budget.
+- `CLAUDE.md`: themes and tokens only, the glossary, string tables per area, the index, sampo-3d's camera, the CI budget.
 - `docs/`:
   - `app/overview.md`, `app/navigation.md`, `ui/components.md`;
   - `features/create.md`: rewritten for the Create home;
@@ -87,7 +87,7 @@ Help pages may show pictures from the screens kit ([15](15-screens-kit.md)), in 
 ## The other repos
 - **forge-android:** the themes (Ember and Dynamic), the glossary, the token resolver, the index schema through SQLDelight, and how each platform maps to the others.
 - **SlicerKit:** the printer catalogue API, `profiles.md` (D-44's progress), `CLAUDE.md` and `AGENTS.md`.
-- **ViewportKit:** the API docs (camera, input, scenes, materials, renders), and step 8 of the `wgpu-viewport` plan.
+- **sampo-3d:** the API docs (camera, input, scenes, materials, renders), and step 8 of the `wgpu-viewport` plan.
 
 ## Checks
 - `tools/docs/check.py` passes in every repo. There are no broken links.
@@ -103,7 +103,7 @@ Help pages may show pictures from the screens kit ([15](15-screens-kit.md)), in 
 - Every new decision is linked from the README table and from the docs it changed.
 
 ## PRs
-- **Docs only, merged at once** (`--admin`): one PR each in forge, SlicerKit, ViewportKit and forge-android.
+- **Docs only, merged at once** (`--admin`): one PR each in forge, SlicerKit, sampo-3d and forge-android.
 - **One forge-ios PR:** the help pages are app resources with snapshot tests, so this one gets a single macOS run.
 
 ## Done when

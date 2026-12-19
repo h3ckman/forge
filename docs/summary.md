@@ -49,7 +49,7 @@ flowchart TB
 
 ## Where it stands (2026-12-12)
 - **Printer:** an Ender 3 Pro running Klipper on a Raspberry Pi 5, set up from a Mac by the scripts in [`infra/pi`](../infra/pi/README.md).
-- **Releases:** SlicerKit 0.1.0, with its OrcaSlicer engine, was published on 2026-12-11, passing gate G1 (the developer launch, D-43); SlicerKit 0.2.0 followed on 2026-12-12, passing OrcaSlicer's error detail to apps. OrcaCore publishes the Orca core (`core-v2.5.3-r2`), and ViewportKit 0.2.0 draws the app's 3D views.
+- **Releases:** SlicerKit 0.1.0, with its OrcaSlicer engine, was published on 2026-12-11, passing gate G1 (the developer launch, D-43); SlicerKit 0.2.0 followed on 2026-12-12, passing OrcaSlicer's error detail to apps. OrcaCore publishes the Orca core (`core-v2.5.3-r2`), and sampo-3d 0.2.0 draws the app's 3D views.
 - **App:** builds on those releases. A plate slices on the device with OrcaSlicer 2.5.3 (SlicerKit's golden tests match the desktop app's G-code), previews its G-code, and sends through a printer connector or exports, with a slice record. The Printer tab works against the real printer; the first print started from the app is still ahead. Discover has Featured, Thingforge's own Originals, and sign-in to MyMiniFactory and Thingiverse, tested live (D-59). The navigation rework (five tabs: Discover · Create · Library · Printer · Search, D-33) is landing in forge-ios.
 - **Our own engine:** its first milestone, N0, landed on 2026-12-10 (walls-only and spiral-vase slices in Rust, D-32).
 - **Next:** the TestFlight pipeline is ready and the Apple Developer Program enrolment is done, so the public TestFlight beta (D-43) is next, then a free App Store release as Thingforge (D-58); PrusaSlicer as the second slicer (G2) runs alongside.

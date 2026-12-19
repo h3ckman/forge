@@ -15,11 +15,11 @@ Forge's developer mode and the sample apps are the first users. A new app gets a
 | **PerfKit** (new, MPL-2.0; name decided by Alex 2026-12-11) | Swift: `PerfTrace` (facade and backends), `PerfBench` (harness), `PerfBenchXCTest` (the test runner), `PerfBenchUI` (overlay, trace recording, benchmark list); Rust: `perfkit-trace`; later Kotlin `perfkit-android`; `schemas/run.schema.json`. No 3D, slicing or Forge |
 | **forge-corpus** (new, data) | generated meshes and G-code, their generators and `manifest.json` (Part 4) |
 | **forge** `spec/` | `trace-names.md`: every span name and field the libraries use |
-| ViewportKit, SlicerKit, forge-ios | their own spans, suites, budgets and `benchmarks/baselines/` |
+| sampo-3d, SlicerKit, forge-ios | their own spans, suites, budgets and `benchmarks/baselines/` |
 
-**ViewportKit keeps its name.** D-55 defines it as "shows anything 3D": readers, the renderer, the camera and the G-code view all feed or draw a viewport. If the readers are ever used without one, they move to a package of their own.
+**sampo-3d's scope** (named ViewportKit until 2026-12-19): D-55 defines it as "shows anything 3D": readers, the renderer, the camera and the G-code view all feed or draw a viewport. If the readers are ever used without one, they move to a package of their own.
 
-**Tracing isn't re-exported by ViewportKit.** Every library emits spans through the facade, and the app picks the backends, the way swift-log works.
+**Tracing isn't re-exported by sampo-3d.** Every library emits spans through the facade, and the app picks the backends, the way swift-log works.
 
 ## Part 1: Trace
 **The vocabulary** (the shape of `OSSignposter`, Perfetto track events and Rust `tracing`):
@@ -33,7 +33,7 @@ Forge's developer mode and the sample apps are the first users. A new app gets a
 
 **Swift `PerfTrace`:** no dependencies, `Sendable`, builds on Linux (the parts that need `os` are guarded by `canImport(os)`).
 ```swift
-let trace = Tracer(subsystem: "org.viewportkit", category: "load")       // like OSSignposter(subsystem:category:)
+let trace = Tracer(subsystem: "org.sampo3d", category: "load")       // like OSSignposter(subsystem:category:)
 let mesh = try await trace.interval("load.read", ["bytes": .int(size)]) { try read(url) }
 let span = trace.beginInterval("load.meshes"); defer { span.end(["triangles": .int(n)]) }
 trace.emitEvent("render.hitch", ["ms": .double(34)])
@@ -99,13 +99,13 @@ BenchmarkSuite("viewport.load", tags: [.load]) {
 | `soak` | open and close a 5M model 50 times | one long run | peak and leaked footprint, thermal drift |
 | `launch` | cold and warm app start | 5 | `XCTApplicationLaunchMetric` (XCTest only) |
 
-**Interaction scripts:** `InteractionScript` drives the subject directly (camera poses over time, layer indices), not through synthetic touches, so a script replays the same way every time. ViewportKit provides `orbit`, `zoom`, `pan` and `scrub`. Frame metrics come from the renderer's `render.frame` spans: `gpu_ns` is a field, and the gap between frames gives frame time.
+**Interaction scripts:** `InteractionScript` drives the subject directly (camera poses over time, layer indices), not through synthetic touches, so a script replays the same way every time. sampo-3d provides `orbit`, `zoom`, `pan` and `scrub`. Frame metrics come from the renderer's `render.frame` spans: `gpu_ns` is a field, and the gap between frames gives frame time.
 
 **Metrics:** each is a `Metric` with a unit and a direction (lower is better, or higher).
 - `wallClock`, and `cpuTime` for the thread and the process (`thread_info`, `getrusage`).
 - `memoryPeak`: `phys_footprint` from `task_vm_info`, sampled every 10 ms; PSS on Android.
 - `allocations`: malloc counts, on hosts only.
-- `mainThreadStall`: a probe that asks the main actor every 5 ms, generalized from ViewportKit's `LoadBudgetTests`.
+- `mainThreadStall`: a probe that asks the main actor every 5 ms, generalized from sampo-3d's `LoadBudgetTests`.
 - `frameTimes` and `gpuTime`.
 - `stages(pattern)`: durations of recorded spans matching the pattern. That's the link to Part 1: name a stage once and it becomes a metric.
 
@@ -132,7 +132,7 @@ BenchmarkSuite("viewport.load", tags: [.load]) {
 { "schema": 1, "runner": "xctest",
   "environment": { "fingerprint": { "model": "iPhone18,1", "os": "iOS 27.2", "runtime": "device",
                                     "arch": "arm64", "build": "release", "renderer": "wgpu" },
-                   "versions": { "app": "0.4.0", "ViewportKit": "0.1.0", "commit": "28d908f" },
+                   "versions": { "app": "0.4.0", "sampo-3d": "0.1.0", "commit": "28d908f" },
                    "thermal": "nominal", "lowPower": false, "charging": true },
   "benchmarks": [ { "id": "viewport.load/open-to-first-frame[file=scan-1m.stl]", "version": 2,
                     "cold": { "wallClock": 1.21 },
@@ -187,7 +187,7 @@ An exporter writes the history tool's format (Bencher or github-action-benchmark
   - installs `RecorderSink` and `LogSink`; `SignpostSink` is always on;
   - shows `TraceOverlay`: fps with a frame-time graph, memory, a main-thread-stall light, and the latest top-level spans as a tree;
   - offers **Record trace** (N seconds to a Perfetto-ready file, shared through the share sheet) and **Export log**;
-  - lists **Benchmarks**: the suites of ViewportKit, SlicerKit and the app, run against this device's baseline. Run files go out only through the share sheet (D-24).
+  - lists **Benchmarks**: the suites of sampo-3d, SlicerKit and the app, run against this device's baseline. Run files go out only through the share sheet (D-24).
 - **The sample apps** use the same `PerfBenchUI` screens, so ViewingModels' two benchmark screens become one list of suites.
 
 ## Testing PerfKit itself
@@ -209,9 +209,9 @@ An exporter writes the history tool's format (Bencher or github-action-benchmark
 | 2 | `PerfTrace` (facade, signpost, recorder, Chrome writer, log sink) and `perfkit-trace` (signpost, host and Chrome layers, `export_install!`), with overhead benchmarks and golden traces | PerfKit | Swift and Rust spans from a simulator run share one Perfetto timeline; off-cost under 5 ns | not started |
 | 3 | `PerfBench` (definitions, kinds, metrics, policy, statistics, run file and schema), plus the XCTest and CLI runners | PerfKit | one sample suite runs in both runners, and the run files validate | not started |
 | 4 | Corpus v1: generators, manifest, committed files, `corpus fetch` | forge-corpus | every id regenerates to its sha256 | not started |
-| 5 | ViewportKit adopts PerfKit: spans for read, meshes, frame and pick; suites `viewport.load`, `.render` and `.pick`; the budgets from `LoadBudgetTests` and the UI test move in; `ModelLoadTimings` is filled from spans | ViewportKit | CI fails a deliberate main-actor stall | not started |
-| 6 | Baselines: fingerprints, `perfbench baseline`, comparisons, `device-lab.md`; first Release baselines on the iPhone 18 Pro and the Mac | PerfKit, ViewportKit, forge | a deliberate 10 % slowdown fails on that device and passes elsewhere | not started |
-| 7 | `PerfBenchUI` (overlay, recording, the benchmark list); forge-ios developer mode; the samples switch to it | PerfKit, forge-ios, ViewportKit | Alex records a trace and runs `standard` on his phone | not started |
+| 5 | sampo-3d adopts PerfKit: spans for read, meshes, frame and pick; suites `viewport.load`, `.render` and `.pick`; the budgets from `LoadBudgetTests` and the UI test move in; `ModelLoadTimings` is filled from spans | sampo-3d | CI fails a deliberate main-actor stall | not started |
+| 6 | Baselines: fingerprints, `perfbench baseline`, comparisons, `device-lab.md`; first Release baselines on the iPhone 18 Pro and the Mac | PerfKit, sampo-3d, forge | a deliberate 10 % slowdown fails on that device and passes elsewhere | not started |
+| 7 | `PerfBenchUI` (overlay, recording, the benchmark list); forge-ios developer mode; the samples switch to it | PerfKit, forge-ios, sampo-3d | Alex records a trace and runs `standard` on his phone | not started |
 | 8 | SlicerKit: the `sk_engine.h` trace callback, spans in the shims and the native engine, suites `slice.*` and `gcode.parse` | SlicerKit | a slice shows engine stages in Instruments and in the run file | not started |
 | 9 | Android: the Kotlin `Tracer`, `ATraceLayer`, the Jetpack-based runner | PerfKit | the same suite ids run on a Pixel | not started |
 

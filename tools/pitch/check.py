@@ -19,7 +19,7 @@ Fails (exit 1) on:
   image     an image the sources use that images.json doesn't list, or an images.json entry without
             file, what, licence or from
   draws-on  a `<!-- draws on: … -->` item that doesn't exist (repo-root relative; D-NN is docs/decisions/D-NN-*.md;
-            forge-ios:/SlicerKit:/ViewportKit: paths are looked up in the side-by-side checkout when there is one)
+            forge-ios:/SlicerKit:/sampo-3d: paths are looked up in the side-by-side checkout when there is one)
   overflow  text estimated not to fit its box on a slide, or a summary longer than its pages (2 unless the
             front matter says `pages: N`)
   size      a built file over 10 MB
@@ -43,7 +43,9 @@ REPO = build.REPO
 MAX_BYTES = 10 * 1024 * 1024
 FORGE = re.compile(r"\bForge\b")
 URL = re.compile(r"(?:https?://|www\.)\S+|\b[\w.-]+\.(?:app|com|org|dev)/\S*")
-SIBLINGS = {"forge-ios", "forge-android", "SlicerKit", "ViewportKit", "OrcaCore"}
+SIBLINGS = {"forge-ios", "forge-android", "SlicerKit", "sampo-3d", "ViewportKit", "OrcaCore"}
+# The folders a repo may sit in: sampo-3d's is still ViewportKit until it's moved (forge#269).
+FOLDERS = {"sampo-3d": ("ViewportKit", "sampo-3d"), "ViewportKit": ("ViewportKit", "sampo-3d")}
 
 
 def forge_hits(text: str) -> list[tuple[int, str]]:
@@ -67,7 +69,7 @@ def resolve_draws_on(item: str) -> tuple[bool | None, Path | None]:
         if repo == "forge":
             p = REPO / path
             return p.exists(), p
-        for base in (REPO.parent / repo, Path.home() / "Development" / repo):
+        for base in [root / name for name in FOLDERS.get(repo, (repo,)) for root in (REPO.parent, Path.home() / "Development")]:
             if (base / ".git").exists():
                 return (base / path).exists(), base / path
         return None, None

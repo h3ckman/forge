@@ -2,7 +2,7 @@
 
 **Status:** Current · **Updated:** 2026-12-16
 
-The shared doc rules for every Forge-family repo: forge, forge-ios, forge-android, SlicerKit and ViewportKit (D-46). A repo's own `docs/conventions/docs.md` may add rules for its folders and names; it links here and restates none of these. Cite a rule as `DOC-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
+The shared doc rules for every Forge-family repo: forge, forge-ios, forge-android, SlicerKit and sampo-3d (D-46). A repo's own `docs/conventions/docs.md` may add rules for its folders and names; it links here and restates none of these. Cite a rule as `DOC-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
 ## Staying accurate without getting long
 

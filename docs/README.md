@@ -1,6 +1,6 @@
 # Docs
 
-The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt with credit. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`); SlicerKit and ViewportKit keep their own docs. The rules for writing docs in every repo are in [`conventions/docs.md`](conventions/docs.md).
+The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt with credit. App screens live in the app repos (`forge-ios/docs/`, `forge-android/docs/`); SlicerKit and sampo-3d keep their own docs. The rules for writing docs in every repo are in [`conventions/docs.md`](conventions/docs.md).
 
 ## Where to start
 
