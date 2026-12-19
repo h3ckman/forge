@@ -1,14 +1,15 @@
 # Plan: our own SCAD engine, on the device ([h3ckman/forge-ios#375](https://github.com/h3ckman/forge-ios/issues/375))
 
-**Status:** Proposal, for Alex (2026-12-18): not for merge until he decides · **Updated:** 2026-12-18
+**Status:** Accepted (Alex, 2026-12-19): the twelve decisions as written, with five changes ([§8](#8-decisions-alex-2026-12-19)); recorded as [D-69](../decisions/D-69-our-own-scad-engine.md) · **Updated:** 2026-12-19
 
 **Goal:** Thingforge opens any `.scad` file, shows its Customizer, renders it on the iPhone or iPad within OpenSCAD's own tolerances, and hands it to the plate, the slicer and the printer. One engine of our own, MPL-2.0, serves iOS, Android and the web, and also feeds the AI and the generators.
 
 **The question:** how we build that engine: better and bigger than ScadBox, cleanly architected, idiomatic Swift on the surface, on ViewportKit's pure-Rust Manifold core. The direction is set (Alex: "If ScadBox did this, we could too"); this plan is about *how*.
 
-**This proposal would change:**
-- decisions D-38 (wording), D-51, D-55 and D-61;
-- the generators plan, the Make It proposal and forge-ios `docs/features/ai.md`.
+**What it changes:**
+- D-69 records the decision, and D-61 and D-55 are amended with it.
+- D-38's and D-51's wording follows with their owners.
+- So do the generators plan, the Make It proposal and forge-ios `docs/features/ai.md`.
 
 Each change is listed in [§9](#9-what-it-changes).
 
@@ -17,7 +18,9 @@ Each change is listed in [§9](#9-what-it-changes).
 - Claims are marked **[v]** (verified, linked there or here) or **[j]** (judgment).
 
 ## In short
-- **Recommended: architecture A.** Our own tree-walking interpreter in Rust, in ViewportKit. It evaluates `.scad` into a **CSG tree shared with `csg-program`**, and the core builds that tree on our Manifold port, caching each subtree, behind an `async`, cancelable Swift API (`ViewportKitSCAD`) that reports errors with their source locations. First, a day's independent review of **OpenRSCAD**, a permissive Rust engine that claims to be clean-room, decides whether we adopt it instead (C).
+- **Decided: architecture A, or C1 if Alex's fork of OpenRSCAD passes review.**
+  - A is our own tree-walking interpreter in Rust, in ViewportKit. It evaluates `.scad` into a **CSG tree shared with `csg-program`**, and the core builds that tree on our Manifold port, caching each subtree, behind an `async`, cancelable Swift API (`ViewportKitSCAD`) that reports errors with their source locations.
+  - S0 first reviews **`h3ckman/openrscad`**, Alex's fork of OpenRSCAD, a permissive Rust engine that claims to be clean-room. If it's solid and its license is clean, we start from the fork (C1) instead.
 - **SCAD's role: several.**
   - It's the format Thingforge **opens** (Customizer models from every site), shown in the generators' own form.
   - It's the **AI's free-form format** for larger models, where today the AI writes `csg-program`.
@@ -28,7 +31,10 @@ Each change is listed in [§9](#9-what-it-changes).
   - Each must match OpenSCAD 2026.11 within 0.1% of volume and 0.5% of surface, with the same pieces and echo.
   - marble-run renders in ≤300 ms, a setting change in ≤100 ms, and its animation runs at ≥30 fps.
 - **The product:** I found no App Store app that finds a model, customizes its `.scad`, slices and prints on the device for any printer. ScadBox stops at the model, and Bambu Handy customizes on a server for one brand [j, research §9].
-- Twelve decisions for Alex are in [§8](#8-decisions-for-alex).
+- **Alex accepted the twelve decisions on 2026-12-19,** with five changes ([§8](#8-decisions-alex-2026-12-19)).
+  - SCAD is a second track under the generators manager, ahead of the paused G5.
+  - The editor is built in forge-ios first.
+  - The rename is still pending.
 
 ## 1. The research, in brief
 **ScadBox** (research §1):
@@ -202,20 +208,26 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 | Fit and conventions | Native | A format to grow | Retrofit |
 
 ## 4. Recommendation
-**A**, with C as an accelerant rather than a base [j]:
+**Decided (Alex, 2026-12-19): A, unless S0's review passes Alex's fork of OpenRSCAD, in which case C1 replaces it.** The recommendation as written was A, with C as an accelerant rather than a base [j]:
 - **Why:**
   - It's the only option that's cleanly ours: provenance, conventions, caching, cancellation, findings and one settings model.
   - It turns G7 into a byproduct.
   - ScadBox shows a small team ships this in months with agentic coding.
 - **What it takes from C:**
   - OpenRSCAD and BelfrySCAD run as **black-box second oracles** in CI, and their gap lists serve as checklists.
-  - **S0 also holds a one-day review of OpenRSCAD** by a separate session, which writes a report and no engine code. If it finds clean, well-tested code whose author confirms the clean room, adopting it (C1) is cheaper, and this plan switches.
+  - **S0 holds a one-day review of Alex's fork, `h3ckman/openrscad`** (from `matthova/openrscad`), by a separate session that writes a report and no engine code. It checks:
+    - code quality and tests;
+    - clean-room provenance, confirmed with the author where possible;
+    - the license: GitHub detects none, so the Apache-2.0 and MIT files are verified, and every dependency is checked against D-23;
+    - whether its `Kernel` trait can take our pure-Rust Manifold in place of the C++ one.
+
+    **If it passes, we start from the fork (C1) and C1 replaces A; if it fails, A stands** (Alex, 2026-12-19).
 
 **Phases:**
 
 | Phase | What lands | Size | Done when |
 |---|---|---|---|
-| S0 Decisions, clean room | §8's decisions; the clean-room protocol and log; the corpus manifest; an oracle job running OpenSCAD 2026.11 on Linux CI; the OpenRSCAD review; the geometry additions specified | S | Expectations committed as numbers; the review read |
+| S0 Decisions, clean room | §8's decisions; the clean-room protocol and log; the corpus manifest; an oracle job running OpenSCAD 2026.11 on Linux CI; the review of `h3ckman/openrscad`; the geometry additions specified | S | Expectations committed as numbers; the review decides A or C1 |
 | S1 Engine core | `viewportkit-csg`, `viewportkit-scad-syntax`, `viewportkit-scad`; the geometry additions; a test CLI | L | marble-run and the five models within tolerance on macOS and Linux; the parser fuzzed with no panic |
 | S2 On the iPhone (**the first slice**) | `viewportkit-scad-ffi`, `ViewportKitSCAD`, manifests from the Customizer | M | The budgets below, on an A17 Pro |
 | S3 In the app | Open from Files and Share; Customize with the generators' form; Save with provenance; *Print…*; animation; Console; *Edit as Code* | M–L | A model from a site opens, customizes, slices and prints on the Ender |
@@ -224,7 +236,10 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 | S6 An on-device model (research) | Data, a fine-tuned Qwen3.5 0.8B or 2B, a GBNF grammar, research §8's harness | L | A go/no-go report against a bar Alex sets |
 | S7 Android and the web | Kotlin and WASM bindings of the same crates | M each | The corpus passes on both |
 
-S1 starts after G1's release, in its own session and ViewportKit PR, beside G2–G5. S3 needs G3's form.
+**Order** (Alex, 2026-12-19):
+- SCAD runs **under the generators manager as a second track in ViewportKit**, not as a separate effort.
+- It goes after G2 (Text) and G3, and **ahead of G5, which is paused**. Which G5 generators still need Rust is decided afterwards.
+- S3 needs G3's form. It's built last, together with G3 and the UI overhaul's Phase 2 Create work (that plan's C1).
 
 **The first slice, and how it's measured** (budgets [j], on an A17 Pro, the generators plan's device):
 
@@ -242,7 +257,7 @@ S1 starts after G1's release, in its own session and ViewportKit PR, beside G2�
 - **The measurement:** a Rust conformance runner in CI, and a signposted Swift Testing suite on a pinned iPhone (median of five).
 - **Peak memory:** ≤300 MB.
 - **[j]:** several of these are libraries or projects more than single Customizer files. Alex may swap one for a favorite, once its license is checked.
-- **Feature by feature:** what each phase covers, and what marble-run and the five models need, is in the [support matrix](#appendix-support-matrix-for-the-early-phases).
+- **Feature by feature:** what each phase covers, and what marble-run and the five models need, is in the [support matrix](scad-engine-support.md).
 
 **The product picture** [j]:
 - **The whole chain, on the device, for any printer:** find a model, open its `.scad`, customize it, slice it on the device, print it through Moonraker, keep the record. I found no App Store app that does all of it.
@@ -292,7 +307,7 @@ S1 starts after G1's release, in its own session and ViewportKit PR, beside G2�
     - `viewportkit-scad-ffi`: UniFFI, linked into the one XCFramework.
   - **Swift:** the product `ViewportKitSCAD` (`Sources/ViewportKitSCAD` with `ViewportKitSCAD.docc`), over an internal `ViewportKitSCADRust` target of generated bindings; tests in `Tests/ViewportKitSCADTests`. It depends on `ViewportKitGeometry` for manifests, values, results and context.
   - **Who owns what:**
-    - forge-ios: the screens (Open, Create, the editor screen, the library store), with a generic `CodeEditor` in ForgeUI, shown in the Gallery.
+    - forge-ios: the screens (Open, Create, the editor screen, the library store) and a `CodeEditor` view. The view is built in the app first and moves to ForgeUI, shown in the Gallery, after the UI overhaul's freeze (Alex, 2026-12-19).
     - forge: decisions, this plan, and the extensions to `spec/generator.schema.json`.
 - **Weighed:**
   - one SCAD crate (the web editor would carry the evaluator);
@@ -432,7 +447,7 @@ shaft_gap = 0.1; // [0:0.05:0.5]
 ### AD-8 · The editor
 - **Choice:**
   - **Entry:** *Edit as Code* in a part's menu, and *Open* for `.scad`; no Code tab.
-  - **The view:** ForgeUI's `CodeEditor` is a `TextEditor` with attributed runs from `tokens(in:)`, diagnostics underlined with their message, and a gutter.
+  - **The view:** a `CodeEditor`, built in forge-ios and moved to ForgeUI after the overhaul's freeze. It's a `TextEditor` with attributed runs from `tokens(in:)`, diagnostics underlined with their message, and a gutter.
   - **iPad:** a split view of code, viewport and the form as an inspector.
   - **iPhone:** code full screen, with the model and the form in sheets.
   - **Keyboard:** a symbol row (`⇥ { } [ ] ( ) ; = " # $`); on a hardware keyboard, ⌘R to render, ⌘/ to comment, ⌘[ and ⌘] to indent, and find.
@@ -459,7 +474,7 @@ shaft_gap = 0.1; // [0:0.05:0.5]
 - **Choice:**
   - **DocC** for `ViewportKitSCAD`: rendering a file, the Customizer and its annotations, libraries and paths, limits and cancellation.
   - **rustdoc** for the crates.
-  - **A language support matrix,** generated from the conformance results into ViewportKit's docs and linked from DocC and the app's help. Until S1's runs exist, the hand-kept [appendix](#appendix-support-matrix-for-the-early-phases) stands in.
+  - **A language support matrix,** generated from the conformance results into ViewportKit's docs and linked from DocC and the app's help. Until S1's runs exist, the hand-kept [support matrix](scad-engine-support.md) stands in.
   - **The clean-room log** beside it.
 - **Weighed:** a hand-kept matrix (it drifts).
 - **Why:** one fact, one place (DOC-1).
@@ -492,7 +507,7 @@ shaft_gap = 0.1; // [0:0.05:0.5]
 
 | Rank | Name | Why | Clashes found |
 |---|---|---|---|
-| 1 | **ShapeKit** (recommended) | Plain; covers read, make, fix, show and run; sits with SlicerKit and CaptureKit; crates `shapekit-*` are free | Minor: a dormant LGPL iOS GIS library ([mweisman/ShapeKit](https://github.com/mweisman/ShapeKit)), an npm canvas package |
+| 1 | **ShapeKit** (the proposal's pick) | Plain; covers read, make, fix, show and run; sits with SlicerKit and CaptureKit; crates `shapekit-*` are free | Minor: a dormant LGPL iOS GIS library ([mweisman/ShapeKit](https://github.com/mweisman/ShapeKit)), an npm canvas package |
 | 2 | **ThingKit** | Ties to Thingforge and the makers' "thing" | Minor: a 2015 research IoT framework; ThingsKit (IoT) as a near-name |
 | 3 | **Thingsmith** | The smith of the forge family; its crate is free | Minor: an old repo, a demo site |
 | 4 | **Billet** | The bar a smith shapes; short | Minor: its crate is reserved; SketchBillet (CAD) as a near-name |
@@ -510,34 +525,52 @@ shaft_gap = 0.1; // [0:0.05:0.5]
 - Platen and Hearth (crowded);
 - GeometryKit and MakeKit (taken, or too near MakerKit).
 
-USPTO and EUIPO weren't searched directly. **[j]:** keep ViewportKit until Alex chooses, and rename before the library is announced (D-55).
+USPTO and EUIPO weren't searched directly.
 
-## 8. Decisions for Alex
-1. **Build our own engine (A),** after S0's one-day OpenRSCAD review, which can switch it to adopting OpenRSCAD (C1). Recommended.
-2. **SCAD's roles:** open first; the AI's free-form format on larger models (S5); SCAD generators as a second kind. Shipped generators stay Rust. Recommended.
-3. **Narrow D-61's "nothing downloaded or executed"** to shipped generators: user, AI and library SCAD run in the engine's sandbox. Recommended.
-4. **The library catalog offers permissive libraries only** (BOSL2, Gridfinity Rebuilt, Round-Anything, threads-scad), pinned and downloaded on request. People may add others from Files. Recommended.
-5. **The clean-room protocol** (research §6): OpenSCAD runs only as a CI oracle, never in an app. Recommended.
-6. **Compatibility:** 2021.01 plus the 2026.11 additions as used; `version()` reports 2021.01. Recommended.
-7. **Bundle Liberation Sans, Serif and Mono** (OFL-1.1, checked against D-23) for OpenSCAD's default text. Recommended.
+**The rename is pending** (Alex, 2026-12-19). He questions "Kit" for a cross-platform library and leans toward "thing" or "forge" names. Nothing is renamed yet; the list above is a record of the candidates, and a rename still comes before the library is announced (D-55).
+
+## 8. Decisions (Alex, 2026-12-19)
+**All twelve are accepted as written, with these changes,** which override anything earlier on the subject. They're recorded in [D-69](../decisions/D-69-our-own-scad-engine.md).
+1. **Our own engine (A), or Alex's fork of OpenRSCAD (C1).**
+   - Changed: Alex forked OpenRSCAD as `h3ckman/openrscad`, from `matthova/openrscad`.
+   - We start from that fork **if, and only if,** it's solid and its license is clean.
+   - S0's one-day review of the fork (§4) decides: if it passes, C1 replaces A; if it fails, A stands.
+2. **SCAD's roles:** open first; the AI's free-form format on larger models (S5); SCAD generators as a second kind. Shipped generators stay Rust. Accepted.
+3. **D-61's "nothing downloaded or executed"** now covers shipped generators only: user, AI and library SCAD runs in the engine's sandbox. Accepted.
+4. **The library catalog offers permissive libraries only** (BOSL2, Gridfinity Rebuilt, Round-Anything, threads-scad), pinned and downloaded on request. People may add others from Files. Accepted.
+5. **The clean-room protocol** (research §6): OpenSCAD runs only as a CI oracle, never in an app. Accepted.
+6. **Compatibility:** 2021.01 plus the 2026.11 additions as used; `version()` reports 2021.01. Accepted.
+7. **Liberation Sans, Serif and Mono are bundled** (OFL-1.1, checked against D-23) for OpenSCAD's default text. Accepted.
 8. **Fit and measurement in SCAD:**
    - the `@fit` and `@measure` comment annotations;
    - a fit picker in place of the number;
    - one gap table in the standard.
 
-   It applies the 2026-12-18 ruling (AD-7). Recommended.
-9. **The editor:** *Edit as Code* and *Open*, a split view on iPad, no Code tab. Recommended.
-10. **Order:** S1 starts after G1's release, beside G2–G5, in its own session and PR; S3 follows G3. Recommended.
-11. **`csg-program` and an on-device model:**
-    - freeze format 2 and compile it into the shared tree, deciding its future after S5;
-    - make the SCAD model research only (S6), on Qwen, setting Apple's adapters aside.
+   It applies the 2026-12-18 ruling (AD-7). Accepted.
+9. **The editor:** *Edit as Code* and *Open*, a split view on iPad, no Code tab. Accepted, with a change: it's **built in forge-ios first, and moves to ForgeUI after the UI overhaul's freeze,** not into ForgeUI now.
+10. **Order.** Changed:
+    - **SCAD runs under the generators manager** as a second track in ViewportKit, not as a separate effort.
+    - **G5 is paused.** SCAD goes ahead of it, after G2 (Text) and G3, and which G5 generators still need Rust is decided afterwards.
+    - **The UI overhaul's Phase 2 Create work (its C1) is built last,** together with G3 and S3.
+11. **`csg-program` and an on-device model:** format 2 is frozen and compiled into the shared tree, with its future decided after S5. The SCAD model stays research (S6), on Qwen, with Apple's adapters set aside. Accepted.
+12. **`marble-run.scad`:** ScadBox's file, with no license, so it stays local. Ask its maker before using it in CI; our committed corpus gets a look-alike of our own. Accepted.
 
-    Recommended.
-12. **`marble-run.scad`:** ScadBox's file, with no license, so it stays local. Ask its maker before using it in CI; our committed corpus gets a look-alike of our own. Recommended.
-
-Also Alex's to decide: the rename (§7), and an MCP server on the Mac, later.
+**Still open:**
+- **The rename:** Alex questions "Kit" for a cross-platform library and leans toward "thing" or "forge" names (§7). Nothing is renamed yet.
+- **An MCP server on the Mac:** later.
 
 ## 9. What it changes
+**Done with the acceptance (2026-12-19):**
+- [D-69](../decisions/D-69-our-own-scad-engine.md) records the decision.
+- [D-61](../decisions/D-61-generators-one-format-built-on-the-device.md) and [D-55](../decisions/D-55-repo-lines-and-rust.md) carry the updates below.
+
+**To follow, with each owner:**
+- D-38's and D-51's wording.
+- The generators plan, including G5's pause and SCAD's track.
+- The Make It proposal.
+- forge-ios's `ai.md`.
+- The overhaul's Phase 2 order.
+
 - **D-38:**
   - The engine is MPL, with no copyleft.
   - Script libraries aren't part of the binary: the catalog is permissive, and user-added ones are the user's.
@@ -546,7 +579,7 @@ Also Alex's to decide: the rename (§7), and an MCP server on the Mac, later.
   - The AI's free-form format becomes SCAD on larger models.
   - "Models never run code" becomes "model-written SCAD runs only in the engine's sandbox, with limits and checks".
   - An MCP server later uses the MCP Swift SDK.
-- **D-55:** ViewportKit also runs the OpenSCAD language (AD-2's crates and product), and the rename gets candidates.
+- **D-55:** ViewportKit also runs the OpenSCAD language (AD-2's crates and product). The rename is pending, with §7's candidates.
 - **D-61:**
   - SCAD generators are a second kind.
   - "Nothing downloaded or executed" is narrowed.
@@ -558,6 +591,8 @@ Also Alex's to decide: the rename (§7), and an MCP server on the Mac, later.
   - G7's `CoreKernel` uses `viewportkit-csg`.
   - §10's "Never: OpenSCAD, NopSCADlib…" means our code, not files a user adds.
   - G8 adds the SCAD crates.
+  - SCAD is a second track under the generators manager, after G2 (Text) and G3.
+  - G5 is paused until it's decided which of its generators still need Rust.
   - Under the ruling, the Fit Test generator and `x-default-from: printer.fit_clearance` give way to fit types and the slicer's calibration.
 - **The Make It proposal:**
   - Option B can write SCAD instead of `csg-program`.
@@ -604,85 +639,3 @@ Also Alex's to decide: the rename (§7), and an MCP server on the Mac, later.
 - **Ours:**
   - manifold-rust's speed on a phone for SCAD workloads, and every budget in §4, until S2 measures them;
   - the fit table's gaps, which belong to the ruling's own work.
-
-## Appendix: support matrix for the early phases
-_A hand-kept matrix for the decision (2026-12-18). AD-10's generated matrix replaces it once S1's conformance runs exist._
-
-**How to read it:**
-- **Phases** are §4's: S1 engine core, S2 on the iPhone, S3 in the app, S4 libraries and breadth, or Later. "UI S3" means the engine has it earlier and the app shows it at S3.
-- **Models:** GR is Gridfinity Rebuilt, YB YAPP_Box, TS threads-scad, QR scadqr, RA Round-Anything. Their uses are as research §5 found them; "all" marks basics every model uses [j].
-- **Traps** are from research §3; "observe" means measured black-box at S0.
-
-| Feature | Phase | marble-run | Models | Trap |
-|---|---|---|---|---|
-| **Syntax and evaluation** | | | | |
-| Literals and operators: arithmetic, `^`, comparisons, logic, `?:` | S1 | yes | all | `^` is 2021.01 |
-| Assignment and hoisting | S1 | yes | all | The last one wins, at the first one's place, with a warning |
-| Scopes: braces, `if`, each `for` pass, local functions and modules | S1 | yes | all | A bare `{}` isn't a scope; nothing leaks out |
-| Functions and modules: defaults, named arguments | S1 | yes | all | Defaults may read globals; extra or missing arguments: observe |
-| `if`/`else` | S1 | yes | all [j] | — |
-| `let`, in expressions and as a statement | S1 | yes | QR | Sequential |
-| List comprehensions: `for`, `each`, `if`/`else`, `let`, C-style `for` | S1 | yes (`for`, `each`) | GR, QR, TS | `else` binds to the nearest `if`; nested `for` flattens |
-| Ranges, negative steps included | S1 | yes | GR, QR, TS [j] | Inclusive; not vectors; start > end swaps, with a warning |
-| `for` with several variables; `intersection_for` | S1 | yes (two variables) | — | They nest; an implicit union, or an intersection |
-| Recursion and tail calls | S1 | yes (both kinds) | TS, QR (deep) | Tail calls only in `?:`; none for modules; the limit's behavior is disputed |
-| `children()`, `$children` | S1 | — | GR, TS | A sub-scope is one child; `echo()` counts |
-| `include` and `use` | S1 (sandbox paths S3) | — | GR | `use` reruns the library's assignments on every call |
-| Function literals and closures | S1 | — | GR | Capture lexically; BOSL2 leans on them |
-| `assert` and `echo`, as statements and expressions | S1 (Console S3) | yes (`echo`) | GR, YB, TS, QR | An expression `echo` prints before evaluating; number format |
-| `undef`, truth, vectors, indexing, `.x .y .z` | S1 | yes | all | NaN and `[false]` are true; unequal vectors keep the shorter |
-| Hex literals, bitwise operators, Unicode names, `object()` (2026.11) | Later | — | — | — |
-| **Built-in functions** | | | | |
-| Math: `abs sign sin cos tan acos asin atan atan2 floor round ceil ln log pow sqrt exp min max norm cross` | S1 | yes (seven of them) | all [j] | Degrees; BOSL2 expects exact values at special angles |
-| `rands` | S1 | — | — | A seeded sequence can't match OpenSCAD's |
-| Lists: `len`, `concat`, `lookup`, `search` | S1 | yes (`len`, `concat`) | TS (`lookup`), QR (`search`, `concat`) | `search` has several match modes; `lookup` interpolates and clamps [j] |
-| Strings: `str`, `chr`, `ord` | S1 | — | QR | `str` formats numbers as `echo` does [j] |
-| Type tests: `is_undef is_bool is_num is_string is_list is_function` | S1 | — | — | — |
-| `version`, `version_num` | S1 | — | QR | Report 2021.01; BOSL2 asserts at least 20210100 |
-| `parent_module`, `$parent_modules` | S4 | — | — | Counts the instantiation stack |
-| `textmetrics`, `fontmetrics`, `fragments` (2026.11) | Later | — | — | Metrics match to about 0.01 mm |
-| **2D** | | | | |
-| `circle`, `square` | S1 | — | QR (`square`), all [j] | A circle is inscribed, its first vertex on +X |
-| `polygon` with points and paths | S1 | — | GR, RA | Path order and holes: observe |
-| `offset` with `r`, `delta`, `chamfer` | S1 | — | GR | Round joins' fragments: observe |
-| `text` in Liberation Sans: size, alignment, spacing | S1 | — | YB | Size is the ascent, not the cap height: observe |
-| `text` in any font, with `direction`, `language`, `script` | S4 | — | — | Font fallback differs by platform |
-| `import` of SVG and DXF | S4 | — | — | Units and layers |
-| `fill()`, `roof()` | Later | — | — | `roof` is experimental |
-| **3D** | | | | |
-| `cube`, `sphere`, `cylinder` (`r`, `d`, `r1`/`r2`, `d1`/`d2`, `center`) | S1 | yes (four cylinder forms) | all | Sphere rings are undocumented: observe; `r` and `d` need names |
-| `polyhedron` | S1 | — | GR, TS | Faces clockwise from outside; often not manifold (the robust engine) |
-| `linear_extrude`: `height`, `center`, `twist`, `slices`, `scale` | S1 | — | YB (`scale`), QR | The twist is left-handed |
-| `rotate_extrude` with `angle` | S1 | — | GR (`angle = 90`) | Starts at 180° without `angle`; a profile crossing the axis is ignored |
-| `hull`, 2D and 3D | S1 | yes (over a `for`) | GR, YB, TS | One hull of all the children |
-| `minkowski`, 2D and 3D | S1 | — | GR, YB, RA | Slow for shapes that aren't convex |
-| `surface` | S4 | — | — | The height map's orientation; `invert` |
-| `import` of STL, OFF, 3MF, OBJ, AMF | S4 | — | — | Paths relative to the file; one object from a multi-object 3MF |
-| **Transforms and CSG** | | | | |
-| `translate`, `scale`, `mirror` | S1 | yes (`translate`) | all; GR (`mirror`) | `mirror` reflects through a plane at the origin |
-| `rotate` | S1 | yes (a scalar) | all [j] | A scalar turns about Z; a vector turns X, then Y, then Z |
-| `multmatrix` | S1 | — | GR | 3×4 or 4×4 rows |
-| `resize` | S1 | — | — | `auto` axes |
-| `union`, `difference`, `intersection` | S1 | yes (`union`, `difference`) | all | An implicit union at the top level |
-| `color`: names, hex, alpha | S1 | yes (hex) | YB (alpha) | Colors through a difference: observe |
-| `render` | S1 | — | — | A hint; `convexity` does nothing here |
-| `projection` with `cut` | S4 | — | — | `cut = true` slices at z = 0 |
-| Modifiers `#`, `%`, `!`, `*` | S1 (preview UI S3) | — | — | `#` and `%` show only in preview |
-| Mixing 2D and 3D | S1 | — | — | Undocumented: observe |
-| **Special variables** | | | | |
-| `$fn`, `$fa`, `$fs` | S1 | yes (`$fn` global and per call) | TS | The fragment formula; `$fn` wins; at least 5 without it |
-| `$t` | S1 (playback S3) | yes | — | Runs from 0 to 1 − 1/steps |
-| `$preview` | S1 (toggle S3) | — | YB | True only in preview |
-| `$vpr`, `$vpt`, `$vpd`, `$vpf` | S3 | — | — | The main file's top level only |
-| **The Customizer and our annotations** | | | | |
-| Literal assignments before the first `{`, with descriptions | S2 (form S3) | yes | GR | Expressions aren't settings |
-| Tabs, `[Hidden]`, `[Global]` | S2 | yes | GR | `[Global]` shows on every tab |
-| Sliders `[max]`, `[min:max]`, `[min:step:max]`; spin steps | S2 | yes | GR | `[50]` is only a maximum |
-| Dropdowns, plain and labeled (`[10:S, 20:M]`) | S2 | yes (plain) | GR (labeled) | Values may be numbers or strings |
-| Checkboxes | S2 | yes | GR | — |
-| Strings with a maximum length (`//8`) | S2 | yes (colors) | — | — |
-| Vectors of up to four numbers | S2 | — | — | One range for every element |
-| Hex color strings as color wells (ours) | S2 (wells S3) | yes | — | An extension; OpenSCAD shows a text box |
-| Parameter sets (OpenSCAD's JSON) and ScadBox's preset comments | S2 (presets S3) | yes (ScadBox's) | — | Every value is a string |
-| `@fit` with press, snug, slide or loose (ours) | S2 (picker S3) | — | — | On its own line above the description; OpenSCAD ignores it |
-| `@measure` with hole, shaft, gap, inside or outside (ours) | S2 (binding S3) | — | — | Make It binds it; the model never writes it |

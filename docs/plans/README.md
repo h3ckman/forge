@@ -24,4 +24,5 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [code-state-switch-over.md](code-state-switch-over.md): code moves in one layer, into `main`: no wave or umbrella branches, worktrees cut from `origin/main` and never switched, ready means ready (D-67, forge#226), accepted; starts after the post-baseline checkpoint
 - [kit-1-2-0.md](kit-1-2-0.md): kit 1.2.0, what goes in, where, the test for each and its source (D-66, forge#220), accepted; built after `kit-v1.1.0`
 - [xcode-mcp-sessions.md](xcode-mcp-sessions.md): Xcode 27's MCP server as a second lane for sessions while Alex is present, with ten session rules (forge#248), accepted; the rules ship in kit 1.2.0
-- [scad-engine.md](scad-engine.md): our own SCAD engine in ViewportKit, so `.scad` files open, customize and print on the device; research in [`research/scad-engine.md`](../research/scad-engine.md) (forge-ios#375), proposal, for Alex
+- [scad-engine.md](scad-engine.md): our own SCAD engine in ViewportKit, so `.scad` files open, customize and print on the device; research in [`research/scad-engine.md`](../research/scad-engine.md) (D-69, forge-ios#375), accepted (Alex, 2026-12-19)
+- [scad-engine-support.md](scad-engine-support.md): the SCAD engine's support matrix for its early phases, hand-kept until S1's conformance runs generate it (D-69), accepted with the plan

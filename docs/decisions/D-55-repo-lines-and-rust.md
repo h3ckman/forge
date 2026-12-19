@@ -1,6 +1,6 @@
 # D-55 · Repo lines and Rust across the family
 
-**Status:** Decided (Alex, 2026-12-11); ViewportKit's job widened (Alex, 2026-12-18) · **Updated:** 2026-12-18 · [h3ckman/forge#32](https://github.com/h3ckman/forge/issues/32) · Plan: [repo-lines-and-rust](../plans/repo-lines-and-rust.md)
+**Status:** Decided (Alex, 2026-12-11); ViewportKit's job widened (Alex, 2026-12-18); it runs the OpenSCAD language too (Alex, 2026-12-19, D-69) · **Updated:** 2026-12-19 · [h3ckman/forge#32](https://github.com/h3ckman/forge/issues/32) · Plan: [repo-lines-and-rust](../plans/repo-lines-and-rust.md)
 
 **Decision:**
 1. **One line between the libraries.**
@@ -24,3 +24,9 @@
 - A Rust repo: it would split each feature's Swift and Kotlin API from its core, so every change becomes two PRs and two releases.
 - Rust in forge: forge holds the plan, docs, Pi setup and hub, not app libraries.
 - One combined library for outside users: it would put AGPL engine code into MPL ViewportKit.
+
+**Update (2026-12-19): ViewportKit also runs the OpenSCAD language** ([D-69](D-69-our-own-scad-engine.md); plan [scad-engine](../plans/scad-engine.md)).
+- **The crates,** beside the geometry core: `viewportkit-csg`, `viewportkit-scad-syntax`, `viewportkit-scad` and `viewportkit-scad-ffi`.
+- **The Swift product:** `ViewportKitSCAD`, still in the one XCFramework.
+- **The work:** a second track under the generators manager.
+- **The rename is pending.** Alex questions "Kit" for a cross-platform library and leans toward "thing" or "forge" names. The plan's §7 records the candidates checked so far. Nothing is renamed yet, and a rename still comes before the library is announced anywhere.

@@ -459,7 +459,7 @@ Never OpenSCAD's tests (GPL), NonCommercial models, or `marble-run.scad`, which 
 - *To avoid:* floating, draggable panels on a phone, which fight the platform: use sheets and inspectors, and a split view on iPad.
 
 ## What it means for us
-- **Build our own engine:** the [plan](../plans/scad-engine.md) proposes our own interpreter in Rust, on our Manifold port, with OpenRSCAD reviewed first as the alternative.
+- **Build our own engine:** the [plan](../plans/scad-engine.md), accepted as [D-69](../decisions/D-69-our-own-scad-engine.md) on 2026-12-19, builds our own interpreter in Rust on our Manifold port. It starts instead from Alex's fork of OpenRSCAD if S0's review passes the fork.
 - **Copy ScadBox's bar, then raise it:** 0.1% of volume and 0.5% of surface against OpenSCAD, and BOSL2's own tests.
 - **Measure what the manual leaves out:** sphere rings, the top-level union, 2D and 3D mixing, and argument edge cases, black-box from OpenSCAD's outputs. Never from its source.
 - **Let AI write SCAD on larger models.** A small on-device model is a research question, not a plan.
