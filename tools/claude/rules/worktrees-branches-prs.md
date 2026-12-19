@@ -25,7 +25,7 @@
 - **Stacking:** stack a branch on another only when it needs the other's unmerged work.
   - When the base moves, merge it into the stack.
   - Once the base merges, retarget the stacked PR to `main`.
-- **Kit releases** (D-66) reach `main` and each branch in a repo's "Shared branches" ruleset by the Kit release workflow's PRs, and no other way: a new umbrella or integration branch goes into that ruleset (Alex) the day it's cut, or it misses releases.
+- **Kit releases** (D-66) reach each repo's `main` by the Kit release workflow's PRs, and no other way (Alex, 2026-12-19). A live umbrella or integration branch takes a release when it next merges `main`: the one-time crossing, run with the sandbox off (`sandbox-and-commands.md`, "Crossing a kit release").
 
 ## Pull requests
 - **One PR per deliverable, and as few as possible.** Batch like work into one session and one PR: macOS CI is scarce and shared.

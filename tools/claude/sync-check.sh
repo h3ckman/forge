@@ -32,8 +32,9 @@
 #   --release <tag>    write that release's files, read from forge's tag, whatever is checked out:
 #                      how forge-business and OrcaCore are synced by hand
 #   --targets          print the release workflow's targets as JSON, [{"repo", "branch"}]: each
-#                      public kit repo's main and every branch its "Shared branches" ruleset names
-#                      and that exists. Needs gh (SYNC_CHECK_GH for tests); a pattern there fails.
+#                      public kit repo's main, and nothing else (Alex, 2026-12-19, forge#273). Other
+#                      branches take a release when they next merge main. Needs gh (SYNC_CHECK_GH
+#                      for tests), to check that each main exists.
 # Exit status: 0 when every copy matches (or was written), 1 when --check finds a difference or
 # --targets can't list them, 2 on a usage error.
 #
@@ -89,24 +90,11 @@ if [ "$list_targets" = 1 ]; then
   for repo in $release_repos; do
     branches=$("$gh" api "repos/h3ckman/$repo/branches" --paginate --jq '.[].name') \
       || { echo "sync-check: can't list h3ckman/$repo's branches" >&2; exit 1; }
-    id=$("$gh" api "repos/h3ckman/$repo/rulesets" --jq '.[] | select(.name == "Shared branches") | .id') \
-      || { echo "sync-check: can't read h3ckman/$repo's rulesets" >&2; exit 1; }
-    shared=""
-    if [ -n "$id" ]; then
-      shared=$("$gh" api "repos/h3ckman/$repo/rulesets/$id" --jq '.conditions.ref_name.include[]') \
-        || { echo "sync-check: can't read h3ckman/$repo's Shared branches ruleset" >&2; exit 1; }
+    if ! grep -qxF -- main <<<"$branches"; then
+      echo "sync-check: h3ckman/$repo has no branch main; left out" >&2
+      continue
     fi
-    for ref in main $shared; do
-      branch=${ref#refs/heads/}
-      case "$branch" in
-        *'*'*|*'?'*|*'['*|'~'*) echo "sync-check: h3ckman/$repo's Shared branches names a pattern ($ref); name each branch" >&2; exit 1 ;;
-      esac
-      if ! grep -qxF -- "$branch" <<<"$branches"; then
-        echo "sync-check: h3ckman/$repo has no branch $branch; left out" >&2
-        continue
-      fi
-      out=$(jq -c --arg r "$repo" --arg b "$branch" '. + [{repo: $r, branch: $b}] | unique' <<<"$out")
-    done
+    out=$(jq -c --arg r "$repo" '. + [{repo: $r, branch: "main"}] | unique' <<<"$out")
   done
   printf '%s\n' "$out"
   exit 0
