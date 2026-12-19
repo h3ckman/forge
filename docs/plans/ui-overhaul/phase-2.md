@@ -43,7 +43,7 @@ Most of the app by size: **Library** (the project page, Get Info, Print Again, k
    - **Then your work:** Drafts and Plates in progress, as rows or a shelf.
    - A setting, **Open Create on the Camera**, for people who scan first, and Camera Control or the Action button opening it from anywhere.
    - This amends D-45 (camera first becomes camera headlined); its update goes into the decision with the Create area.
-6. **The plate: agreed.** The Gallery's plate scene and its floating glass controls, overlays and buttons are inspiration, not the canvas: the plate is built around the real 3D viewport (ModelViewer on ViewportKit, wgpu), with controls that suit 3D (orbit, the view cube or home view, selection and transform on the canvas, the tool palette, the inspector, Undo and Redo, Slice). RealityKit leaves the plate and Quick Look (#219, #220).
+6. **The plate: agreed.** The Gallery's plate scene and its floating glass controls, overlays and buttons are inspiration, not the canvas: the plate is built around the real 3D viewport (ModelViewer on sampo-3d, wgpu), with controls that suit 3D (orbit, the view cube or home view, selection and transform on the canvas, the tool palette, the inspector, Undo and Redo, Slice). RealityKit leaves the plate and Quick Look (#219, #220).
 7. **The model page: pictures first,** falling back to a render of the model itself:
    - **Photos** (the catalog's, later your own prints) → **the catalog's renders** → **a render of the model file** when it's on the device (Library items and downloaded models: the same render Library's thumbnails and the Quick Look extension already make, or a slowly turning, non-interactive 3D hero from ModelViewer) → **art** for a catalog model that isn't downloaded and has no pictures. View in 3D always opens the full viewer.
    - "Like" waits for the index (#376).
@@ -52,7 +52,7 @@ Most of the app by size: **Library** (the project page, Get Info, Print Again, k
    - **For:** one review and one switch-on PR; no mixed states (a rebuilt Library linking to an old model page); simpler code paths.
    - **Against:** nothing ships until everything is approved; old and new views both live on `main` longer (more code, both sets of snapshots); a late problem in one area holds back the rest. The switch-on PR will be large.
    - **Mitigation:** areas still land on `main` as they're done (behind the one switch), each with its own pictures for Alex, so the final switch-on is a review of what he has already seen.
-10. **The geometry core: [D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md) option A** (forge#263): generators are code in ViewportKit's geometry core, with their settings as JSON Schema manifests; the plan is [`generators.md`](../generators.md) (G0–G8). **Today's basic shapes aren't rebuilt** (Alex): the Generators shelf shows the new generators as they land, Text first. Make a Part keeps PartMaker's four shapes until Alex decides what Make It builds (a proposal pending with the generators' manager).
+10. **The geometry core: [D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md) option A** (forge#263): generators are code in sampo-3d's geometry core, with their settings as JSON Schema manifests; the plan is [`generators.md`](../generators.md) (G0–G8). **Today's basic shapes aren't rebuilt** (Alex): the Generators shelf shows the new generators as they land, Text first. Make a Part keeps PartMaker's four shapes until Alex decides what Make It builds (a proposal pending with the generators' manager).
 
 ## Designer pass (2026-12-18)
 A designer helper reviewed this plan against the Gallery scenes, 17 reference shots across 11 apps, and the rulebooks; the overhaul's lead session cross-checked its citations against the rules. Alex said "start the phase 2 design pass"; the marks below, and the camera as a cover, await his review. Each item: **Take**, **Change** or **Drop**.
@@ -78,7 +78,7 @@ A designer helper reviewed this plan against the Gallery scenes, 17 reference sh
 
 **Search:** landing with Suggested, then a Browse grid of the same category tiles (the App Store's Search): **Take**. Results with a top result, then Library, then each site with See All, then Printers and Help; scopes: **Take**.
 
-**The plate:** a floating add `Menu` (From Library, Import a File, Generators…, Test Cube; Keynote's and Shortcuts' floating add): **Take**. View controls as Home · Fit All · a View menu in one glass group: **Take**. Slice turns into Print… once sliced: **Take**. Prepare · Preview on one canvas with the layer scrubber: **Change**, to a stretch goal once ViewportKit's wgpu renderer draws G-code in the plate; the separate G-code viewer first.
+**The plate:** a floating add `Menu` (From Library, Import a File, Generators…, Test Cube; Keynote's and Shortcuts' floating add): **Take**. View controls as Home · Fit All · a View menu in one glass group: **Take**. Slice turns into Print… once sliced: **Take**. Prepare · Preview on one canvas with the layer scrubber: **Change**, to a stretch goal once sampo-3d's wgpu renderer draws G-code in the plate; the separate G-code viewer first.
 
 **G-code viewer:** reader chrome (close, one tool capsule with Color By, a "Layer 120 of 340" capsule), `LayerScrubber` over Print…: **Take**.
 

@@ -1,6 +1,6 @@
 # 05 · Create, rebuilt
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3; Generators and the core in ViewportKit decided (Alex, 2026-12-18, D-61 option A), and Create is rebuilt in [Phase 2](phase-2.md) · **Part of:** [the UI overhaul](README.md) · **Session:** S2 Create and generators: the geometry core in ViewportKit from Wave 1, the Create UI once S1 merges · **Size:** XL · **Updated:** 2026-12-18
+**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3; Generators and the core in sampo-3d decided (Alex, 2026-12-18, D-61 option A), and Create is rebuilt in [Phase 2](phase-2.md) · **Part of:** [the UI overhaul](README.md) · **Session:** S2 Create and generators: the geometry core in sampo-3d from Wave 1, the Create UI once S1 merges · **Size:** XL · **Updated:** 2026-12-18
 
 **Goal:** Every way into Create ends in a **3D preview of a real, printable part**, made on the device, within one screen of starting. Inputs combine into one draft, and every input visibly does something.
 
@@ -49,7 +49,7 @@ Create (tab) ─ Create home
 
   A setting, **Open Create on: Home · Camera**, keeps camera-first for people who want it (decision 3). The camera is one press away from anywhere: Camera Control, the Action button and a Lock Screen control (the LockedCameraCapture extension).
 - **The generator page is where every part lands:**
-  - **Top:** a live 3D preview (ViewportKit, studio or plate scene) that rebuilds as values change, in under 100 ms for simple generators.
+  - **Top:** a live 3D preview (sampo-3d, studio or plate scene) that rebuilds as values change, in under 100 ms for simple generators.
   - **Below,** grouped settings: Size, Fit (clearances and tolerances, with presets such as "M3 screw" and "snug / loose"), and Details.
   - **Each size field:**
     - shows where its value came from (LiDAR ±, calipers, typed, AI);
@@ -85,7 +85,7 @@ Create (tab) ─ Create home
 - **Make printable** (a step with a preview):
   - convert to millimetres with Z up;
   - check the scale with one caliper reading;
-  - make it watertight (MeshKit, plus Manifold's `LevelSet` remesh from the geometry core in ViewportKit);
+  - make it watertight (MeshKit, plus Manifold's `LevelSet` remesh from the geometry core in sampo-3d);
   - cut a flat base on the table plane (`TrimByPlane`);
   - simplify;
   - check.
@@ -100,8 +100,8 @@ Create (tab) ─ Create home
 - **The AI never blocks:** with AI off, the field searches generators by keyword.
 - **The local Qwen model** stays an optional download. Cloud AI stays opt-in (D-24, D-51).
 
-## Geometry on the device (the core in ViewportKit, built first in S2)
-- **Manifold in pure Rust** (`h3ckman/manifold-rust`, Apache-2.0) in ViewportKit's geometry core, linked into the app ([D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md) option A, D-55). Each generator's settings are a JSON Schema manifest (`spec/generator.schema.json`). A validator checks every result is watertight, fits the bed and isn't empty.
+## Geometry on the device (the core in sampo-3d, built first in S2)
+- **Manifold in pure Rust** (`h3ckman/manifold-rust`, Apache-2.0) in sampo-3d's geometry core, linked into the app ([D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md) option A, D-55). Each generator's settings are a JSON Schema manifest (`spec/generator.schema.json`). A validator checks every result is watertight, fits the bed and isn't empty.
 - **Which generators come first** is [`generators.md`](../generators.md)'s (Text first; today's basic shapes aren't rebuilt, Alex, 2026-12-18). The list below is the first proposal.
 - **The first 8 generators,** each with tests (watertight, volume, limits) and a studio-rendered thumbnail:
   1. spacer / standoff

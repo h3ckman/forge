@@ -1,6 +1,6 @@
 # How we track work on GitHub
 
-_D-37. Applies to every repo: forge, forge-ios, forge-android, SlicerKit, ViewportKit, and the OrcaCore fork (h3ckman/OrcaCore). Claude follows this automatically (the `track-work` skill and each repo's agent file); it's written so a person can read it and do the same by hand. Free on public repos under a personal account._
+_D-37. Applies to every repo: forge, forge-ios, forge-android, SlicerKit, sampo-3d, and the OrcaCore fork (h3ckman/OrcaCore). Claude follows this automatically (the `track-work` skill and each repo's agent file); it's written so a person can read it and do the same by hand. Free on public repos under a personal account._
 
 ## Where things live (one fact, one place)
 | Kind of thing | Home |
@@ -32,8 +32,8 @@ Run as `~/Development/forge/tools/github/track.py …` (Claude types it that way
 | **Iteration** | Weekly, Monday to Sunday, from 2026-12-07 | Set when work starts and when it closes |
 | **Start date / Target date** | Dates: when the work started and when it closed | Automatic (D-57): `track.py start` and `close` set them, and `track.py sync` backfills items closed some other way (a merged PR) from GitHub's own dates. Nobody edits them by hand; a planned target is optional |
 | **Gate** | G1 · G2 · Beta · Store · Own engine · 1.0 (`roadmap.md`) | The gate the item serves, when it serves one (D-57) |
-| **Product** | Forge iOS · Forge Android · SlicerKit · ViewportKit · OrcaCore · Printer/Hub | Automatic from the repo (`track.py open` and `sync`); forge's own issues get one only when they serve a product (the Pi setup is Printer/Hub), and family-wide work leaves it empty |
-| **Milestone** (repo) | Versions (D-57). forge-ios: Forge 0.1 beta, Forge 0.2 beta · SlicerKit: 0.0.1 and 0.1.0 (closed), 0.1.2, 0.2.0 (G2) · ViewportKit: 0.2.0 · OrcaCore: core-v2.5.3, core-v2.5.3 platforms · forge-android: Forge Android 0.1 · forge: Phase 0 (the Pi setup; closes with its issues) | On open, if it belongs to one |
+| **Product** | Forge iOS · Forge Android · SlicerKit · ViewportKit (sampo-3d's; the option keeps its old name until it's renamed in the Project) · OrcaCore · Printer/Hub | Automatic from the repo (`track.py open` and `sync`); forge's own issues get one only when they serve a product (the Pi setup is Printer/Hub), and family-wide work leaves it empty |
+| **Milestone** (repo) | Versions (D-57). forge-ios: Forge 0.1 beta, Forge 0.2 beta · SlicerKit: 0.0.1 and 0.1.0 (closed), 0.1.2, 0.2.0 (G2) · sampo-3d: 0.2.0 · OrcaCore: core-v2.5.3, core-v2.5.3 platforms · forge-android: Forge Android 0.1 · forge: Phase 0 (the Pi setup; closes with its issues) | On open, if it belongs to one |
 | **Labels** | One `type:` (task, bug, feature, research, docs, idea) + any `area:` (printer, pi, slicing, engine-build, discover, scanning, design, ui, ci, licensing, upstream, github) | On open; list in `tools/github/labels.tsv` |
 
 **Initiatives (the big picture, D-57):** a handful of issues in forge with the `initiative` label, one per outcome a stakeholder cares about: forge#49 G1: SlicerKit published (done) · forge#50 Forge public beta on TestFlight · forge#51 One 3D viewport for every screen · forge#52 SlicerKit and the Orca engine on every platform · forge#53 Our own slicing engine · forge#54 Forge 1.0: scan, create, and help when prints fail · forge#55 Alex's Ender 3 Pro on Klipper · forge#56 Forge on Android · forge#57 How we build. Every piece of work is a **sub-issue** of one initiative (`track.py open … --parent forge#N`, or the issue's "Parent issue" field), in any repo. An initiative's Status and dates come from its sub-issues (`track.py sync`), and its progress bar is GitHub's. Add an initiative only for a new outcome, such as the store launch when its work starts; an initiative closes when its outcome is true. Big work inside an initiative can have its own sub-issues.
@@ -60,7 +60,7 @@ Run as `~/Development/forge/tools/github/track.py …` (Claude types it that way
 
 **Branch name:** `<type>/<short-slug>`, with the type from Conventional Commits: `feat/` (a new capability), `fix/`, `docs/`, `chore/` (housekeeping, dependencies), `refactor/`, `test/`, `ci/`, `perf/`, `build/`. For example `feat/real-slicing`, `fix/g90-extrusion`, `docs/guidance-plan`. Push under that name whatever the local branch is called (Claude's worktrees get an app-chosen name): `git push -u origin HEAD:refs/heads/feat/real-slicing`, then open the PR from it. Claude's settings deny a bare `git push` and a push to `claude/` ([`claude-config.md`](claude-config.md)). The OrcaSlicer fork keeps its own `core/<tag>` branches.
 
-**Push when it's ready for CI:** commit as often as you like, but run the tests locally and push a branch when it's ready to be checked, not after every commit. Every push to a PR starts its CI again (cancelling the last run), and macOS runs are slow and shared by forge-ios, SlicerKit, ViewportKit and OrcaCore (five at a time on the free plan). While a PR is still changing, open it as a draft (`gh pr create --draft`): in forge-ios the App tests don't run on drafts and its `App / required` gate fails until `gh pr ready N` (h3ckman/forge-ios#213). Then add auto-merge.
+**Push when it's ready for CI:** commit as often as you like, but run the tests locally and push a branch when it's ready to be checked, not after every commit. Every push to a PR starts its CI again (cancelling the last run), and macOS runs are slow and shared by forge-ios, SlicerKit, sampo-3d and OrcaCore (five at a time on the free plan). While a PR is still changing, open it as a draft (`gh pr create --draft`): in forge-ios the App tests don't run on drafts and its `App / required` gate fails until `gh pr ready N` (h3ckman/forge-ios#213). Then add auto-merge.
 
 **Merges are squash merges** (Alex, 2026-12-15): one commit on `main` titled "<PR title> (#N)", with the branch's commit messages as its body, so their `Fixes` lines still close issues. Every repo's settings allow squash, take the title from the PR and delete merged branches:
 ```bash
@@ -74,7 +74,7 @@ gh pr merge N --repo <owner/repo> --merge --match-head-commit <the SHA you revie
 ```
 Today only forge-ios allows merge commits, for its `feat/ui-overhaul`, and its "Main" ruleset keeps `main` itself squash only. Turning merge commits on in another repo goes together with a squash-only rule on that repo's `main`; GitHub then refuses a merge commit into `main` from anyone ([`claude-config.md`](claude-config.md), "GitHub settings").
 
-**Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (as above, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check: in forge-ios it waits for the App build whenever the PR touches the app. Not for drafts, and not for anything on the *Ask Alex before* list.
+**Auto-merge:** on in every h3ckman repo (forge, forge-ios, forge-android, SlicerKit, sampo-3d, OrcaCore; Alex, 2026-12-13). Once a PR is ready and nothing else needs Alex, add `--auto` to the merge command (as above, or the app's *Merge when ready*): GitHub merges it as soon as the required checks pass, so nobody waits on CI to click Merge. It never skips a required check: in forge-ios it waits for the App build whenever the PR touches the app. Not for drafts, and not for anything on the *Ask Alex before* list.
 
 ## Templates (the single source)
 `tools/github/templates/` holds the issue forms (task, bug, feature, research, idea) and the PR template; every repo's `.github/` is a copy. Forms add new issues to the Forge Project automatically (`projects: ["h3ckman/1"]`). Change a template there, then copy it to the four repos in the same commit series.
@@ -82,7 +82,7 @@ Today only forge-ios allows merge commits, for its `feat/ui-overhaul`, and its "
 ## The Project: set up once by hand
 `tools/github/setup.py --apply` made the fields, statuses and README, and keeps the Project private (since 2026-12-15); D-57 added Gate, Product and the views through the GraphQL API. The API can set a view's name, layout, filter and table columns, but not its grouping, sorting, board columns, roadmap dates, charts, or workflows, so those are clicks (about 10 minutes).
 
-**Repo settings** (each repo › Settings), on in forge, forge-ios, forge-android, SlicerKit, ViewportKit and OrcaCore:
+**Repo settings** (each repo › Settings), on in forge, forge-ios, forge-android, SlicerKit, sampo-3d and OrcaCore:
 - *Auto-close issues with merged linked pull requests* (General): merging a PR closes the issues it links.
 - *Allow GitHub Actions to create and approve pull requests* (Actions › General › Workflow permissions), in SlicerKit and forge-ios: the release-watch and Update SlicerKit workflows open PRs.
 
@@ -92,7 +92,7 @@ Today only forge-ios allows merge commits, for its `feat/ui-overhaul`, and its "
 1. *Item added to project* → Status **Backlog**.
 2. *Item closed* → **Done**; *Pull request merged* → **Done**; *Item reopened* → **In progress**; *Pull request linked to issue* → **In progress**.
 3. *Auto-close issue* (closes an issue when its Status becomes Done): on.
-4. *Auto-add to project*: on, filter `is:issue,pr is:open`, for each repo (forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore). Each repo needs its own copy of the workflow (⋯ › Duplicate); a personal account may allow only a few, and the issue forms add new issues anyway (`projects: ["h3ckman/1"]`).
+4. *Auto-add to project*: on, filter `is:issue,pr is:open`, for each repo (forge, forge-ios, forge-android, SlicerKit, sampo-3d, OrcaCore). Each repo needs its own copy of the workflow (⋯ › Duplicate); a personal account may allow only a few, and the issue forms add new issues anyway (`projects: ["h3ckman/1"]`).
 5. *Auto-add sub-issues to project*: on. *Auto-archive items*, *Code changes requested*, *Code review approved*: off.
 6. *Sync with issue status* (under Statuses): off. It links the Status field both ways to GitHub's issue statuses (public preview since 2026-11-23, opt-in since 2026-12-10), so moving a card to Done would close the issue, and the workflows above would set the matching issue status instead of their own value. We don't use issue statuses, `track.py` already keeps Status current, and *Next* has no matching status. Revisit when issue statuses leave preview ([docs](https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issue-statuses)).
 

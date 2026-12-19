@@ -156,7 +156,7 @@ jobs:
           client-id: ${{ vars.KIT_APP_CLIENT_ID }}
           private-key: ${{ secrets.KIT_APP_PRIVATE_KEY }}
           owner: h3ckman
-          repositories: forge,forge-ios,forge-android,SlicerKit,ViewportKit
+          repositories: forge,forge-ios,forge-android,SlicerKit,sampo-3d
           permission-contents: write
           permission-pull-requests: write
           permission-checks: read
@@ -245,7 +245,7 @@ jobs:
           client-id: ${{ vars.KIT_APP_CLIENT_ID }}
           private-key: ${{ secrets.KIT_APP_PRIVATE_KEY }}
           owner: h3ckman
-          repositories: forge,forge-ios,forge-android,SlicerKit,ViewportKit
+          repositories: forge,forge-ios,forge-android,SlicerKit,sampo-3d
           permission-contents: write
           permission-pull-requests: write
           permission-checks: read

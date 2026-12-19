@@ -104,9 +104,10 @@ else
   repos_dir=$(cd "$(git -C "$forge" rev-parse --path-format=absolute --git-common-dir)/../.." && pwd) \
     || { echo "install: can't find the folder of the repos; set FORGE_REPOS_DIR" >&2; exit 1; }
 fi
-forge_repos="forge forge-ios forge-android SlicerKit ViewportKit OrcaCore forge-business"
+# Matched by the origin's name; sampo-3d's clones may still name ViewportKit or forge-core.
+forge_repos="forge forge-ios forge-android SlicerKit sampo-3d ViewportKit forge-core OrcaCore forge-business"
 # The repos with the kit's .claude/ copies, whose settings register the hooks after the switch-over.
-kit_repos="forge forge-ios forge-android SlicerKit ViewportKit forge-business"
+kit_repos="forge forge-ios forge-android SlicerKit sampo-3d ViewportKit forge-core forge-business"
 default_managed="/Library/Application Support/ClaudeCode"
 managed_dir=${CLAUDE_MANAGED_DIR:-$default_managed}
 managed_file="$managed_dir/managed-settings.json"

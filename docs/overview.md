@@ -48,17 +48,17 @@ Each rung is useful on its own; stop at any rung.
 
 ## System at a glance
 - **iPhone and iPad app** (`forge-ios`): Discover (a model catalogue), printer control through connectors (D-39), **on-device slicing (SlicerKit, choice of slicer)**, Object Capture, model creation, projects in **iCloud Drive** (or a folder you pick). It uses published SlicerKit versions only.
-- **3D viewing:** ViewportKit (`h3ckman/ViewportKit`, MPL-2.0, D-52): one camera and set of touch, Pencil, trackpad and keyboard controls for every 3D view, standalone with common formats; SlicerKit's G-code preview and the apps plug their renderers in.
+- **3D viewing:** sampo-3d (`h3ckman/sampo-3d`, MPL-2.0, D-52): one camera and set of touch, Pencil, trackpad and keyboard controls for every 3D view, standalone with common formats; SlicerKit's G-code preview and the apps plug their renderers in.
 - **Slicing stack:** our OrcaSlicer fork (`h3ckman/OrcaCore`) builds Orca's core per platform (iOS first) and publishes it; SlicerKit wraps it behind its engine-neutral Swift API and publishes versions; the app depends on those (`summary.md`).
 - **Raspberry Pi 5:** Klipper + Moonraker + Fluidd (+ Crowsnest with a camera), installed on first boot by `infra/pi`; optional **forge-hub** in Docker as a Moonraker agent (notifications, macro hooks) plus opt-in heavy jobs (free-form AI design, OpenSCAD, repair of meshes too big for the device, estimates).
-- **Mac:** the code lives side by side in `~/Development` (`forge`, `forge-ios`, `forge-android`, `SlicerKit` and `ViewportKit`, public on GitHub under `h3ckman`, D-35); optional reconstruction helper for detailed scans; desktop Orca/Cura on the same iCloud project folders.
+- **Mac:** the code lives side by side in `~/Development` (`forge`, `forge-ios`, `forge-android`, `SlicerKit` and `sampo-3d`, public on GitHub under `h3ckman`, D-35); optional reconstruction helper for detailed scans; desktop Orca/Cura on the same iCloud project folders.
 - **Cloud, opt-in only:** Apple's Private Cloud Compute model or Claude for harder design requests; APNs for notifications.
 - **Tailscale** for access away from home.
 
 Details: `architecture.md` (with `flows.md`, `data-layout.md`, `operations.md`). Scanning strategy: `scanning.md`.
 
 ## Glossary
-- **Forge** (in code): the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeCore`, `ForgeUI`…) and targets keep the name Forge from before the rename to Thingforge (D-58); it never appears in anything people read.
+- **Forge** (in code): the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeUI`, `ForgeTokens`…) and targets keep the name Forge from before the rename to Thingforge (D-58); it never appears in anything people read.
 - **Klipper**: firmware split in two. Motion planning runs on the Pi; a small MCU firmware runs on the printer board. **Moonraker** is its API server. **Fluidd/Mainsail** are web UIs; **Crowsnest** streams webcams.
 - **Agent** (Moonraker): an external program that connects to Moonraker, exposes methods to other clients, emits events, and can be called from Klipper macros. forge-hub is one.
 - **libslic3r**: the C++ slicing core shared (in forks) by PrusaSlicer, Bambu Studio, and OrcaSlicer. **SlicerKit** is our engine-neutral Swift package; each slicer comes as an **engine package** (SlicerKitOrca, SlicerKitPrusa) that plugs into it, much as database drivers plug into one API. In the app these are just *slicers*.

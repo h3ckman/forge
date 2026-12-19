@@ -10,9 +10,9 @@
 - **ScadBox shows an engine of one's own works on an iPhone.**
 
 **Decision:**
-- **Our own engine for the OpenSCAD language,** clean-room and MPL-2.0, in ViewportKit beside the geometry core (D-55).
+- **Our own engine for the OpenSCAD language,** clean-room and MPL-2.0, in sampo-3d beside the geometry core (D-55).
   - A Rust interpreter evaluates `.scad` into a CSG tree shared with `csg-program`.
-  - The core builds the tree on our pure-Rust Manifold, caching each subtree, behind the Swift product `ViewportKitSCAD`.
+  - The core builds the tree on our pure-Rust Manifold, caching each subtree, behind the Swift product `Sampo3DSCAD`.
   - The same crates serve Android and the web.
 - **Alex's fork `h3ckman/openrscad` is the starting point only if S0's review passes it.** The review covers:
   - code quality and tests;
@@ -43,7 +43,7 @@
 - **Liberation Sans, Serif and Mono** (OFL-1.1) are bundled for OpenSCAD's default text.
 - **The editor:** *Edit as Code* and *Open*, with no Code tab. It's built in forge-ios first, and moves to ForgeUI after the UI overhaul's freeze.
 - **Order:**
-  - SCAD runs under the generators manager as a second track in ViewportKit.
+  - SCAD runs under the generators manager as a second track in sampo-3d.
   - It comes after G2 (Text) and G3, and ahead of G5, which is paused; which G5 generators still need Rust is decided afterwards.
   - The overhaul's Phase 2 Create work is built last, with G3 and SCAD's S3.
 - **`csg-program`:** format 2 is frozen and compiles into the shared tree; its future is decided after the AI phase's evals.
@@ -62,10 +62,12 @@
   - "Nothing downloaded or executed" covers shipped generators only.
   - The settings standard gains SCAD's extensions, plus `x-fit` and `x-measure`.
   - `csg-program` compiles into the shared tree.
-- **D-55:** ViewportKit also runs the OpenSCAD language. The rename stays pending: Alex questions "Kit" for a cross-platform library and leans toward "thing" or "forge" names.
+- **D-55:** sampo-3d also runs the OpenSCAD language. The rename was pending then; it's done (below).
 - **To follow with their owners:**
   - D-38's and D-51's wording;
   - the generators plan;
   - the Make It proposal;
   - forge-ios `docs/features/ai.md`;
   - the overhaul's Phase 2 order.
+
+**Update (2026-12-19):** ViewportKit renamed sampo-3d (Sampo3D).

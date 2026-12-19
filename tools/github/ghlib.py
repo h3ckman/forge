@@ -12,10 +12,25 @@ STATUSES = [  # name, color, description (the Project's Status field)
 ]
 SIZES = {"S": 1, "M": 3, "L": 8}   # Size field: S = a session or less, M = a few sessions, L = multi-week
 ITERATION_START = "2026-12-07"      # weekly iterations, Monday to Sunday
+# A repo's earlier names, still accepted: sampo-3d was ViewportKit, then briefly forge-core (2026-12-19).
+REPO_ALIASES = {"ViewportKit": "sampo-3d", "forge-core": "sampo-3d"}
 PRODUCTS = {  # Product field (D-57) by repo; forge's family-wide work has none
     "forge-ios": "Forge iOS", "forge-android": "Forge Android", "SlicerKit": "SlicerKit",
-    "ViewportKit": "ViewportKit", "OrcaCore": "OrcaCore", "OrcaSlicer": "OrcaCore",
+    # The Project's option keeps its old name until it's renamed in the Project.
+    "sampo-3d": "ViewportKit", "OrcaCore": "OrcaCore", "OrcaSlicer": "OrcaCore",
 }
+
+
+def repo_name(name):
+    """A repo's current name for one of ours given by an earlier name ('ViewportKit' → 'sampo-3d')."""
+    return REPO_ALIASES.get(name, name)
+
+
+def full_repo(repo):
+    """'forge-ios' or 'h3ckman/ViewportKit' → 'h3ckman/<current name>'; another owner's repo as given."""
+    owner, _, name = repo.rpartition("/")
+    owner = owner or OWNER
+    return f"{owner}/{repo_name(name) if owner.lower() == OWNER else name}"
 
 
 class GhError(RuntimeError):
@@ -44,7 +59,7 @@ def parse_ref(ref):
     m = re.match(r"(?:https://github\.com/)?(?:([\w.-]+)/)?([\w.-]+)(?:#|/issues/)(\d+)$", ref)
     if not m:
         raise ValueError(f"not an issue reference: {ref}")
-    return f"{m.group(1) or OWNER}/{m.group(2)}", int(m.group(3))
+    return full_repo(f"{m.group(1) or OWNER}/{m.group(2)}"), int(m.group(3))
 
 
 def project():

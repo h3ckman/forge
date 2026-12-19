@@ -77,9 +77,10 @@ fi
 
 forge=$(cd "$(dirname "$0")/../.." && pwd)
 kit="$forge/tools/claude"
-repos="forge forge-ios forge-android SlicerKit ViewportKit OrcaCore forge-business"
+# A repo is matched by its origin's name; sampo-3d's clones may still name ViewportKit or forge-core.
+repos="forge forge-ios forge-android SlicerKit sampo-3d ViewportKit forge-core OrcaCore forge-business"
 # The repos the release workflow writes; forge-business and OrcaCore are synced by hand.
-release_repos="forge forge-ios forge-android SlicerKit ViewportKit"
+release_repos="forge forge-ios forge-android SlicerKit sampo-3d"
 skills="start-child child-handback track-work docs-lookup"
 
 if [ "$list_targets" = 1 ]; then

@@ -19,12 +19,13 @@ were closed some other way (a merged PR) from GitHub's own opened and closed dat
 Initiatives (label `initiative`, the Roadmap's rows) take their Start date and Status from their
 sub-issues; every piece of work belongs to one (--parent).
 
-<repo> is forge, forge-ios, forge-android, SlicerKit, ViewportKit, OrcaCore, forge-business (owner h3ckman), or owner/name.
+<repo> is forge, forge-ios, forge-android, SlicerKit, sampo-3d, OrcaCore, forge-business (owner h3ckman), or owner/name.
+ViewportKit and forge-core, sampo-3d's earlier names, still work.
 <ref> is forge#8, h3ckman/forge#8, or an issue URL. Prints the issue URL.
 """
 import argparse, datetime, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ghlib import OWNER, PRODUCTS, gh, graphql, parse_ref, project, item_for, set_field, field_values
+from ghlib import OWNER, PRODUCTS, full_repo, gh, graphql, parse_ref, project, item_for, set_field, field_values
 
 TODAY = datetime.date.today().isoformat()
 
@@ -71,7 +72,7 @@ def sync():
             if not c or "number" not in c:
                 continue
             have = {v["field"]["name"]: v.get("date") or v.get("name") for v in it["fieldValues"]["nodes"] if v and v.get("field")}
-            want = {"Product": PRODUCTS.get(c["repository"]["name"])}
+            want = {"Product": PRODUCTS.get(full_repo(c["repository"]["name"]).split("/")[1])}
             status = have.get("Status")
             if c["state"] == "CLOSED" or status in ("In progress", "Done"):
                 want["Start date"] = c["createdAt"][:10]
@@ -123,7 +124,7 @@ def main():
         return
 
     if a.cmd == "open":
-        repo = a.repo if "/" in a.repo else f"{OWNER}/{a.repo}"
+        repo = full_repo(a.repo)
         args = ["issue", "create", "-R", repo, "--title", a.title, "--body", body_from(a), "--label", f"type:{a.type}"]
         for x in a.area:
             args += ["--label", f"area:{x}"]

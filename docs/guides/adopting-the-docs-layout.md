@@ -1,6 +1,6 @@
 # Adopting the docs layout in a repo
 
-_How a Forge-family repo (forge-android, SlicerKit, ViewportKit, forge-business, or a new one) takes on the agent front door and the shared docs layout: the steps in order, each with the check that proves it's done. The rules themselves are in [`conventions/docs.md`](../conventions/docs.md); this page says how to get there. forge-ios did it first (h3ckman/forge-ios#303, issue h3ckman/forge-ios#297); its files are the worked example at the end._
+_How a Forge-family repo (forge-android, SlicerKit, sampo-3d, forge-business, or a new one) takes on the agent front door and the shared docs layout: the steps in order, each with the check that proves it's done. The rules themselves are in [`conventions/docs.md`](../conventions/docs.md); this page says how to get there. forge-ios did it first (h3ckman/forge-ios#303, issue h3ckman/forge-ios#297); its files are the worked example at the end._
 
 ## Before you start
 - **One repo, one session, one PR** (D-02, D-46). The session works in its own worktree of the repo it changes. Links that sibling repos hold into this one are fixed by a session in each sibling, with a linked PR.

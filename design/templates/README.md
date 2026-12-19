@@ -1,6 +1,6 @@
 # Create templates (frozen)
 
-**Frozen (2026-12-18, D-61):** these format-1 templates are replaced by generator manifests (the settings standard, `spec/generator.schema.json`), whose generators are code in the geometry core (ViewportKit). Nothing new goes here. The folder is deleted at G5, once all seven templates are generators (`docs/plans/generators.md`). The AI reads manifests now (`ai/create.fill-generator.json`).
+**Frozen (2026-12-18, D-61):** these format-1 templates are replaced by generator manifests (the settings standard, `spec/generator.schema.json`), whose generators are code in the geometry core (sampo-3d). Nothing new goes here. The folder is deleted at G5, once all seven templates are generators (`docs/plans/generators.md`). The AI reads manifests now (`ai/create.fill-generator.json`).
 
 What they were: the parametric parts Create was to build on device (`docs/design-pipeline.md`, P0; D-45, D-51), each app writing the geometry natively; these files were what the UI, the AI and the geometry engine agreed on: ids, parameters, ranges, defaults and the rules between parameters. Licensed CC BY 4.0, like the docs.
 

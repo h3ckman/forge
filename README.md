@@ -6,7 +6,7 @@
 
 New here? [`docs/summary.md`](docs/summary.md) is the whole project in one page.
 
-**Repos:** this one holds the plan for every repo, the Raspberry Pi setup, and later the optional hub. The iPhone and iPad app is [forge-ios](https://github.com/h3ckman/forge-ios); the Android app, planned after 1.0, is [forge-android](https://github.com/h3ckman/forge-android); slicing is [SlicerKit](https://github.com/h3ckman/SlicerKit) (D-35), whose OrcaSlicer engine is built from our fork [h3ckman/OrcaCore](https://github.com/h3ckman/OrcaCore) (`core/<version>` branches, one release per OrcaSlicer version with a core per platform); every 3D view is built on [ViewportKit](https://github.com/h3ckman/ViewportKit) (D-52).
+**Repos:** this one holds the plan for every repo, the Raspberry Pi setup, and later the optional hub. The iPhone and iPad app is [forge-ios](https://github.com/h3ckman/forge-ios); the Android app, planned after 1.0, is [forge-android](https://github.com/h3ckman/forge-android); slicing is [SlicerKit](https://github.com/h3ckman/SlicerKit) (D-35), whose OrcaSlicer engine is built from our fork [h3ckman/OrcaCore](https://github.com/h3ckman/OrcaCore) (`core/<version>` branches, one release per OrcaSlicer version with a core per platform); every 3D view is built on [sampo-3d](https://github.com/h3ckman/sampo-3d) (D-52).
 
 ## The big picture, kept focused
 The long-term goal is an all-in-one studio that also comes to Android and the web, with its own slicing library ([SlicerKit](https://github.com/h3ckman/SlicerKit)) that other apps can use. That's a lot, so the work is cut into gates, and each phase ships something used daily:

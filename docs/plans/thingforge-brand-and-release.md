@@ -22,8 +22,8 @@ _Status: in progress, 2026-12-12. The name is decided and claimed: domains, emai
 | Name | What it is | Changes? |
 |---|---|---|
 | **Thingforge** | The app, the project and the brand: the only name people see | **New** |
-| Forge | Left on the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeCore`, `ForgeUI`…), targets and schemes from before the rename | Not renamed for now (Alex deciding); never in anything people read |
-| SlicerKit, ViewportKit, OrcaCore | Developer libraries with their own names | Stays |
+| Forge | Left on the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeUI`, `ForgeTokens`…), targets and schemes from before the rename | Not renamed for now (Alex deciding); never in anything people read |
+| SlicerKit, sampo-3d, OrcaCore | Developer libraries with their own names | Stays |
 
 
 ## Native first (the rule for every step)
@@ -128,9 +128,9 @@ _Done 2026-12-12: `color.accentText` and `design/tokens/brand.tokens.json`; `git
 | Legal checks before any paid build | Alex | Tracked in the private forge-business repo; not blocking TestFlight |
 
 ### 7. Docs and repos
-**Done 2026-12-12:** the READMEs of forge, forge-ios, forge-android, SlicerKit and ViewportKit, and forge's overview, summary, pitch kit (now private), roadmap and `CLAUDE.md`, say Thingforge; the icon heads forge's and forge-ios's READMEs. Each repo's GitHub description names Thingforge, with `thingforge.app` as the homepage of forge and forge-ios.
+**Done 2026-12-12:** the READMEs of forge, forge-ios, forge-android, SlicerKit and sampo-3d, and forge's overview, summary, pitch kit (now private), roadmap and `CLAUDE.md`, say Thingforge; the icon heads forge's and forge-ios's READMEs. Each repo's GitHub description names Thingforge, with `thingforge.app` as the homepage of forge and forge-ios.
 - READMEs, the overview and summary docs name Thingforge, and nothing else (Alex, 2026-12-12: no "built on Forge", no dated status in READMEs).
-- **The social preview (Alex, by hand: GitHub has no API for it):** for **forge** and **forge-ios**, open the repo › **Settings** › General › **Social preview** › **Edit** › **Upload an image…**, and choose `design/brand/icon/export/github/social-preview-1280x640.png` from a forge checkout (1280×640, under GitHub's 1 MB). SlicerKit and ViewportKit are libraries and keep GitHub's default card.
+- **The social preview (Alex, by hand: GitHub has no API for it):** for **forge** and **forge-ios**, open the repo › **Settings** › General › **Social preview** › **Edit** › **Upload an image…**, and choose `design/brand/icon/export/github/social-preview-1280x640.png` from a forge checkout (1280×640, under GitHub's 1 MB). SlicerKit and sampo-3d are libraries and keep GitHub's default card.
 - The roadmap's launch track and the Project's "Store" gate link this plan. Repo names don't change.
 
 ## Order and size

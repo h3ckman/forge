@@ -83,7 +83,7 @@ The defaults per role (Alex, 2026-12-16):
 | Engineer | leave it out when you run on the default (Opus); otherwise the Opus id | `medium`; `high` for risky work: concurrency, file writes, printer control, security |
 | Reviewer | as for an engineer | `medium`; `high` for a gate or a release |
 | Architect | leave it out when you run on the default (Opus); otherwise the Opus id | `high` |
-| Verifier, Researcher | the Sonnet id from the app's model picker | `medium` |
+| Verifier, Researcher | as for an engineer (no Sonnet model is enabled on Alex's account, 2026-12-19) | `medium` |
 
 - Max only when Alex asks. To change a running child's model or effort, use `set_session_model` and `set_session_effort`.
 - **Read-only or mechanical work** (surveys, audits, link and docs checks) shares the checkout. Two exceptions get their own worktree (step 8): a verifier, which builds and checks out branches, and an architect, which writes its plan on a branch of its own.
@@ -140,7 +140,7 @@ Any role may split its work (`coordinating-sessions.md`, "Splitting the work"); 
 - **Related parallel sessions talk directly** (Alex, 2026-12-16), not through a relay session. Their parent gives them a narrow rule in their briefs: what to tell each other and when (a shared interface changed, a file to stay out of, a finding the other must act on). Each such message copies the parent.
 - **A UI wave has a conventions lead** (Alex, 2026-12-16): a pinned `Reviewer` session that reviews every UI PR before it merges. The director merges only on its "ok", at the SHA it checked. Its must-fixes go back to the PR's session; its notes don't block. The director and managers ask it the convention questions, and children may too, copying their parent.
 - **Merging on reviews:** every reviewer leaves exactly one review entry on the PR at the commit it reviewed, `Approved at <full SHA>. …` or `Changes requested at <full SHA>: 1. …`, posted with `gh pr review N --comment` (a reviewer agent returns the line, and its parent posts it). Before merging, run `gh pr view N --json reviews,headRefOid`, and merge only when each named reviewer's latest entry starts `Approved at` and names the current `headRefOid`. A new push voids every earlier entry. Never `--approve` or `--request-changes`: PRs are opened from Alex's account, and GitHub rejects an author's own approval.
-- **The disk:** `guard-bash` refuses builds under 20 GB free, and `session-start` warns under 25 GB. Then the director archives merged worktrees. A removed worktree leaves its DerivedData folder behind (on 2026-12-17, about 23 GB for ten forge-ios worktrees), so the director's sweep also deletes the DerivedData folders whose `info.plist` `WorkspacePath` names a worktree that's gone, their Rust `target/` folders, and the empty `.claude/.cc-writes` folder a self-removal leaves. Children never delete things to make room; they tell their parent.
+- **The disk:** `guard-bash` refuses builds under 20 GB free, and `session-start` warns under 25 GB. Then the director archives merged worktrees: each child removes its own with `finish-worktree.sh`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). A removed worktree leaves its DerivedData folder behind (on 2026-12-17, about 23 GB for ten forge-ios worktrees), so the director's sweep also deletes the DerivedData folders whose `info.plist` `WorkspacePath` names a worktree that's gone, their Rust `target/` folders, and the empty `.claude/.cc-writes` folder a self-removal leaves. Children never delete things to make room; they tell their parent.
 
 ## Refresh points: new settings and rules
 - **Settings reload by themselves.** Claude Code watches the settings files, so permission, sandbox and hook changes reach running sessions without a pause. Model and effort are the exception (step 7).
@@ -181,7 +181,7 @@ Messages reach a session in any permission mode (`crossSessionInbound` is `accep
 `/start-child --dry-run <role> <keyword>` does steps 1, 3, 5 and 7 and starts nothing:
 - it skips `get_usage` in step 1 and the subagent in step 6, since nothing will run;
 - the brief goes to `$TMPDIR/start-child/<role>-<keyword>.md` (Write tool), with made-up facts marked as samples;
-- it prints the title, model, effort and the `start_session` call it would make; where the model picker isn't at hand, it prints the alias (`sonnet`) in place of the Sonnet id;
+- it prints the title, model, effort and the `start_session` call it would make; where the model picker isn't at hand, it prints the alias (`opus`) in place of the Opus id;
 - it opens no issue and sends no message.
 
 To test the limits, a dry run may take pretend counts in place of the live ones: `--sessions <n>` (live in the family), `--level <n>` (this session's levels below the director), `--children <n>` (this session's live children) and `--idle <n>` (how many of them are idle or unread). Step 1 then:

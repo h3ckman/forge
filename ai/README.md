@@ -5,7 +5,7 @@ Every AI feature in Forge, written once and run on whichever model the person pi
 ## Layout
 - `<feature>.json`: one instruction set per feature, named by its id (`create.fill-generator.json`). Format: [`spec/instruction-set.schema.json`](spec/instruction-set.schema.json).
 - `evals/<feature>.json`: the feature's eval set, inputs and checks on the structured output, run against every provider. Format: [`spec/eval-set.schema.json`](spec/eval-set.schema.json).
-- Data a feature reads comes from where it lives: generators' manifests from the geometry core (ViewportKit), in the format of [`../spec/generator.schema.json`](../spec/generator.schema.json).
+- Data a feature reads comes from where it lives: generators' manifests from the geometry core (sampo-3d), in the format of [`../spec/generator.schema.json`](../spec/generator.schema.json).
 
 ## An instruction set
 | Field | Meaning |

@@ -20,7 +20,7 @@ Components, package boundaries, and the contracts between them. The rest of the 
 | License | Packages |
 |---|---|
 | AGPL-3.0 | The engine packages (SlicerKitOrca, SlicerKitPrusa), the Forge app, `ModelViewer`/other app code |
-| MPL-2.0 (written from scratch) | SlicerKit's core, GCodeKit, GCodeKitUI (SlicerKit repo); ForgeCore, PrinterKit, ProjectFormat, ForgeTokens, CaptureKit (`forge-ios/Packages/`) |
+| MPL-2.0 (written from scratch) | SlicerKit's core, GCodeKit, GCodeKitUI (SlicerKit repo); PrinterKit, ProjectFormat, ForgeTokens, CaptureKit (`forge-ios/Packages/`) |
 
 ## Components
 
@@ -67,7 +67,7 @@ flowchart LR
 Away from home, the same connections run over **Tailscale** (`forge-pi.<tailnet>.ts.net`, HTTPS via `tailscale serve`).
 
 ### iOS app (`forge-ios` repo, D-35)
-Discover · Create · Projects · Printer plus Search, a tab bar that becomes a sidebar on iPad (D-33), and a Workspace for each project (`forge-ios/docs/app/overview.md`, `ui-design.md`). Talks to Moonraker through `PrinterHost`; slices with **SlicerKit** and the engine packages it links (published releases from their own repos); captures with Object Capture; creates models on device with ViewportKit's geometry core and generators (`ViewportKitGeometry`, D-61); keeps projects in **ProjectStore**; calls the optional hub for free-form design, repairs too big for the device, and estimates via a client generated from `api/openapi.yaml`. Credentials in the Keychain.
+Discover · Create · Projects · Printer plus Search, a tab bar that becomes a sidebar on iPad (D-33), and a Workspace for each project (`forge-ios/docs/app/overview.md`, `ui-design.md`). Talks to Moonraker through `PrinterHost`; slices with **SlicerKit** and the engine packages it links (published releases from their own repos); captures with Object Capture; creates models on device with sampo-3d's geometry core and generators (`Sampo3DGeometry`, D-61); keeps projects in **ProjectStore**; calls the optional hub for free-form design, repairs too big for the device, and estimates via a client generated from `api/openapi.yaml`. Credentials in the Keychain.
 
 ### ProjectFormat and ProjectStore (`forge-ios/Packages/`)
 `ProjectFormat` (portable, MPL-2.0) defines the folder layout, `forge.json`, slice records, and G-code header parsing; `ProjectStore` (Apple-only) finds, coordinates, and indexes the folders on iOS:
@@ -134,7 +134,6 @@ flowchart TB
     LAS["LiveActivityShared"]
   end
   subgraph Portable["Portable packages (forge, Foundation only, Linux CI)"]
-    FC["ForgeCore<br/>domain models · flows"]
     PK["PrinterKit (MPL-2.0)<br/>connectors · capabilities"]
     PF["ProjectFormat (MPL-2.0)<br/>folders · forge.json · slice.json"]
   end
@@ -143,8 +142,8 @@ flowchart TB
     GKUI["GCodeKitUI"]
     GK["GCodeKit (MPL-2.0)"]
   end
-  subgraph VK["ViewportKit repo (MPL-2.0)"]
-    VKG["ViewportKitGeometry<br/>geometry core · generators (D-61)"]
+  subgraph VK["sampo-3d repo (MPL-2.0)"]
+    VKG["Sampo3DGeometry<br/>geometry core · generators (D-61)"]
   end
   subgraph Eng["SlicerKit engines (AGPL)"]
     ORCA["SlicerKitOrca"]
@@ -158,13 +157,10 @@ flowchart TB
   APP --> LAS
   APP --> ORCA
   APP -.-> PRUSA
-  FUI --> FC
   MV --> GKUI
-  MV --> FC
   PST --> PF
-  FC --> PK
-  FC --> PF
-  FC --> SKC
+  APP --> PK
+  APP --> SKC
   GKUI --> GK
   SKC --> GK
   ORCA --> SKC
@@ -172,7 +168,7 @@ flowchart TB
 ```
 Rules (CI checks what it can):
 - **Arrows point down only.** No package imports one above it; no cycles.
-- **Portable packages** (ForgeCore, PrinterKit, ProjectFormat, and SlicerKit's SlicerKit and GCodeKit) import Foundation and Swift concurrency only, and build on Linux in CI. Apple frameworks (SwiftUI, RealityKit, SwiftData, ActivityKit, Foundation Models) appear only in the Apple-only packages and the app target.
+- **Portable packages** (PrinterKit, ProjectFormat, and SlicerKit's SlicerKit and GCodeKit) import Foundation and Swift concurrency only, and build on Linux in CI. Apple frameworks (SwiftUI, RealityKit, SwiftData, ActivityKit, Foundation Models) appear only in the Apple-only packages and the app target.
 - **Engines are plug-ins.** Only the app target imports `SlicerKitOrca` or `SlicerKitPrusa`; everything else sees `any SlicingEngine`. Adding an engine is one dependency and one line in the app.
 - **No engine names in feature code.** Settings, labels, and limits come from the engine's schema; common settings go through SlicerKit's mapping.
 - **Contracts are files.** Anything that crosses a process, device, or platform boundary (project files, slice records, hub API, preview data) has a schema in `spec/` or `api/`.

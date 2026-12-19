@@ -1,6 +1,6 @@
 # Generator conformance vectors
 
-Values in, the expected volume, bounds and piece count out, for G2's five generators (D-61, [`docs/plans/generators.md`](../../../docs/plans/generators.md)): Spacer, Round Holder, Box with Lid, Block and Basic Shape. One file per generator, in the format of [`generator-vectors.schema.json`](../../generator-vectors.schema.json). Every platform's CI builds each case with the geometry core (ViewportKit) and compares within the file's `tolerance`:
+Values in, the expected volume, bounds and piece count out, for G2's five generators (D-61, [`docs/plans/generators.md`](../../../docs/plans/generators.md)): Spacer, Round Holder, Box with Lid, Block and Basic Shape. One file per generator, in the format of [`generator-vectors.schema.json`](../../generator-vectors.schema.json). Every platform's CI builds each case with the geometry core (sampo-3d) and compares within the file's `tolerance`:
 
 - **Volume** within 0.1% (`0.001`, relative), every output together.
 - **Bounds** within 1 µm (`0.001` mm) on each of the six, every output together, as placed.

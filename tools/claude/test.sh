@@ -90,6 +90,8 @@ expect_guard() {
   [ "$1" = deny ] && printf '%s\0' "$3" "$4" "$more" >> "$tmp/refused"
   expect "$@"
 }
+# More tool_input for a call that runs with the sandbox off.
+off='{"dangerouslyDisableSandbox": true}'
 
 echo "== guard-bash: the header"
 # Each section's heading says how many checks it lists, as in "Generic checks, in every folder (eight):".
@@ -234,7 +236,8 @@ for c in 'git config --get core.hooksPath' 'git config core.hooksPath' 'git conf
   expect_guard allow "$guard" "$tmp/repo" "$c"
 done
 
-echo "== guard-bash: forced worktree removals that would lose commits"
+echo "== guard-bash: forced worktree removals that would lose commits (check 5)"
+# Check 10 refuses every remove inside the sandbox, so the cases check 5 lets through run with it off.
 # A repo with a remote; worktree "lose" has two commits no remote has, "clean" has none.
 git init -q --bare "$tmp/up.git"
 git init -q "$tmp/wtr"
@@ -257,14 +260,32 @@ expect_guard deny  "$guard" "$tmp/wtr" "git status && git worktree remove --forc
 expect_guard deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/nothere" "Couldn't find"
 expect_guard deny  "$guard" "$tmp/wtr" "cd .. && git worktree remove --force wtr-lose" 'full path'
 GUARD_BASH_GH=false expect_guard deny "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" "Couldn't ask GitHub"
-expect_guard allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-clean"
-expect_guard allow "$guard" "$tmp/wtr" "git worktree remove $tmp/wtr-lose"
+expect_guard deny  "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" 'second unpushed' "$off"
+expect_guard allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-clean" '' "$off"
+expect_guard allow "$guard" "$tmp/wtr" "git worktree remove $tmp/wtr-lose" '' "$off"
 expect_guard allow "$guard" "$tmp/wtr" "grep -n 'git worktree remove --force' notes.md"
 # The tip is a merged PR's head, so it and the commit under it are kept.
 echo "$tip" > "$tmp/bin/merged-heads"
-expect_guard allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose"
-expect_guard allow "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove -f wtr-lose"
+expect_guard allow "$guard" "$tmp/wtr" "git worktree remove --force $tmp/wtr-lose" '' "$off"
+expect_guard allow "$guard" "$tmp/repo" "git -C $tmp/wtr worktree remove -f wtr-lose" '' "$off"
 : > "$tmp/bin/merged-heads"
+
+echo "== guard-bash: a worktree remove inside the sandbox (check 10)"
+# Inside the sandbox every remove is refused, forced or not, with or without a folder named;
+# the same command with the sandbox off passes (check 5 above still applies to it).
+for c in "git worktree remove $tmp/wtr-clean" "git worktree remove --force $tmp/wtr-clean" \
+         "git -C $tmp/wtr worktree remove wtr-clean" "cd $tmp/wtr && git worktree remove $tmp/wtr-clean" \
+         "git status; git worktree remove $tmp/wtr-clean" "sh -c 'git worktree remove $tmp/wtr-clean'" \
+         'git worktree remove'; do
+  expect_guard deny  "$guard" "$tmp/wtr" "$c" 'Re-run the same command with the sandbox off'
+  expect_guard allow "$guard" "$tmp/wtr" "$c" '' "$off"
+done
+expect_guard deny  "$guard" "$tmp/wtr" "git worktree remove $tmp/wtr-clean" 'finish-worktree.sh' '{"dangerouslyDisableSandbox": false}'
+# The rest of git worktree, and a mention in quotes, still pass inside the sandbox.
+expect_guard allow "$guard" "$tmp/wtr" 'git worktree list'
+expect_guard allow "$guard" "$tmp/wtr" "git worktree add $tmp/wtr-new main"
+expect_guard allow "$guard" "$tmp/wtr" "git worktree prune"
+expect_guard allow "$guard" "$tmp/wtr" "git commit -m 'git worktree remove is refused in the sandbox'"
 
 echo "== guard-bash: --admin keyed on the PR's repo, from any folder (check 9)"
 expect_guard deny  "$guard" "$tmp/other" 'gh pr merge 241 --repo h3ckman/forge --admin --squash' 'This PR also changes'
@@ -319,11 +340,11 @@ chmod +x "$tmp/guard-no-read.sh"
 expect_guard deny "$tmp/guard-no-read.sh" "$tmp/repo" 'git status' "can't read its own lines"
 # Words a check reads past the end of, and commands with nothing after them, still pass.
 for c in git 'git push' 'git stash' 'git switch' 'git checkout' 'git restore' 'git reset' 'git merge' 'git rebase' \
-         'gh' 'gh pr' 'export' 'env' 'FOO=1' 'git worktree remove' 'git -C'; do
+         'gh' 'gh pr' 'export' 'env' 'FOO=1' 'git worktree' 'git -C'; do
   expect_guard allow "$guard" "$tmp/repo" "$c"
 done
 
-echo "== guard-bash: the crossing, a sandboxed checkout over protected files (checks 7 and 10)"
+echo "== guard-bash: the crossing, a sandboxed checkout over protected files (check 7)"
 # kit has an h3ckman origin and kit-other someone else's. Each branch changes one kind of file
 # from main; origin/<branch> refs stand in for fetched ones.
 kit_repo() {  # <folder> <origin>
@@ -353,7 +374,6 @@ kit=$HOME/Development/kit
 mkdir -p "$HOME/Development"
 kit_repo "$kit" https://github.com/h3ckman/forge.git
 kit_repo "$tmp/kit-other" git@github.com:someone/else.git
-off='{"dangerouslyDisableSandbox": true}'
 for c in 'git switch hooks' 'git switch --detach origin/agents' 'git checkout skills' 'git checkout -b x settings' \
          'git checkout hooks -- .claude/hooks' 'git merge agents' 'git rebase skills' 'git rebase --onto hooks main' \
          'git reset --hard settings' 'git reset --keep hooks' 'git switch --orphan fresh'; do
@@ -680,13 +700,15 @@ if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$her
 else
   pass "settings fragment: no ask ends in :* (the trailing-wildcard form)"
 fi
-# Item 12 of kit 1.2.0: gh, the build tools and track.py by its ~/ path run outside the sandbox.
+# Item 12 of kit 1.2.0: gh, the build tools and track.py by its ~/ path run outside the sandbox;
+# kit 1.3.0 adds finish-worktree.sh by its ~/ path.
 # An entry matches the command as typed and ~ isn't expanded, so none names an absolute home path.
 if jq -e '.sandbox.excludedCommands as $e
           | (["gh *", "xcodebuild *", "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
-              "python3 ~/Development/forge/tools/github/track.py *"] - $e) == []
+              "python3 ~/Development/forge/tools/github/track.py *",
+              "~/Development/forge/tools/claude/finish-worktree.sh *"] - $e) == []
             and ($e | map(select(test("/Users/|/home/"))) | length) == 0' "$here/settings-fragment.json" >/dev/null; then
-  pass "settings fragment: excludes gh, the build tools and track.py by its ~/ path, and names no home folder"
+  pass "settings fragment: excludes gh, the build tools, track.py and finish-worktree.sh by their ~/ paths, and names no home folder"
 else
   fail "settings fragment: excludedCommands is $(jq -c .sandbox.excludedCommands "$here/settings-fragment.json")"
 fi
@@ -886,6 +908,14 @@ if [ "$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out" | wc -l | tr -d 
 else
   fail "session-start: no-pin line: $out"
 fi
+# sampo-3d's clones may still have an origin named for ViewportKit or forge-core: each is a kit repo.
+for n in sampo-3d ViewportKit forge-core; do
+  git init -q "$tmp/ss-3d-$n"
+  git -C "$tmp/ss-3d-$n" remote add origin "https://github.com/h3ckman/$n.git"
+  git -C "$tmp/ss-3d-$n" commit -q --allow-empty -m init
+  out=$(session_start "$tmp/ss-3d-$n" "${ss_env[@]}")
+  if grep -q "$n has no .claude/kit.json yet" <<<"$out"; then pass "session-start: an origin named $n is a kit repo"; else fail "session-start: origin $n: $out"; fi
+done
 
 git init -q "$tmp/plain"
 git -C "$tmp/plain" remote add origin https://github.com/someone/else.git
@@ -1160,7 +1190,7 @@ if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install"
         and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",
                                           "git worktree *", "git remote *", "gh *", "xcodebuild *",
                                           "git -C * fetch *", "git -C * ls-remote *", "git -C * worktree *",
-                                          "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
+                                          "~/Development/forge/tools/claude/finish-worktree.sh *", "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
                                           "python3 ~/Development/forge/tools/github/track.py *"]' \
         "$tmp/inst-shape/settings.json" >/dev/null \
    && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check); then
@@ -1457,8 +1487,8 @@ xcode_case "xcode skips while a build for this checkout runs" '[ ! -f "$tmp/xcod
 rm -f "$tmp/busy"
 # Inside the sandbox, a failure that's the sandbox's is a skip with its reason; anything else, or
 # the same failure outside the sandbox, fails.
-for sig in "xcodebuild: error: Could not resolve package dependencies:\n  Failed to clone repository https://github.com/h3ckman/ViewportKit.git:" \
-           "error: Failed to clone repository https://github.com/h3ckman/ViewportKit.git" \
+for sig in "xcodebuild: error: Could not resolve package dependencies:\n  Failed to clone repository https://github.com/h3ckman/sampo-3d.git:" \
+           "error: Failed to clone repository https://github.com/h3ckman/sampo-3d.git" \
            "error: cannot execute tool 'metal' due to missing Metal Toolchain" "error: unable to find utility \"metal\", not a developer tool or in PATH" \
            "error: couldn't create cache file: Operation not permitted"; do
   printf '%b\n' "$sig" > "$tmp/xcodebuild-out"
@@ -1597,6 +1627,18 @@ if [ "$got" = 0 ] && ! grep -q 'scripts/' "$tmp/sync-sk" && ! grep -qv '^same ' 
 else
   fail "sync-check: --check --no-check-script ignores missing scripts/ (exit $got): $(cat "$tmp/sync-sk")"
 fi
+# sampo-3d's clones may still have an origin named for ViewportKit or forge-core: each gets the kit.
+for n in sampo-3d ViewportKit forge-core; do
+  git init -q "$tmp/s3d-$n"
+  git -C "$tmp/s3d-$n" remote add origin "https://github.com/h3ckman/$n.git"
+  "$sync" --no-check-script --version 1.2.3 --to "$tmp/s3d-$n" > "$tmp/sync-s3d" 2>&1
+  got=$?
+  if [ "$got" = 0 ] && [ -f "$tmp/s3d-$n/.claude/rules/coordinating-sessions.md" ]; then
+    pass "sync-check: an origin named $n gets the kit"
+  else
+    fail "sync-check: an origin named $n (exit $got): $(cat "$tmp/sync-s3d")"
+  fi
+done
 
 # sync-check and the hooks block: left alone where settings.json has no hooks, added with
 # --hooks (keeping the file's other keys), kept in step once it's there, and recorded in the pin.
@@ -1643,7 +1685,7 @@ printf 'main\nfeat/ui-overhaul\nclaude/x\n' > "$tg/branches-forge"
 printf 'main\nfeat/ui-overhaul\nfeat/baseline-finish\n' > "$tg/branches-forge-ios"
 printf 'refs/heads/feat/ui-overhaul\nrefs/heads/feat/baseline-finish\n' > "$tg/ios-include"
 out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>"$tmp/targets-err")
-want='[{"repo":"SlicerKit","branch":"main"},{"repo":"ViewportKit","branch":"main"},{"repo":"forge","branch":"feat/ui-overhaul"},{"repo":"forge","branch":"main"},{"repo":"forge-android","branch":"main"},{"repo":"forge-ios","branch":"feat/baseline-finish"},{"repo":"forge-ios","branch":"feat/ui-overhaul"},{"repo":"forge-ios","branch":"main"}]'
+want='[{"repo":"SlicerKit","branch":"main"},{"repo":"sampo-3d","branch":"main"},{"repo":"forge","branch":"feat/ui-overhaul"},{"repo":"forge","branch":"main"},{"repo":"forge-android","branch":"main"},{"repo":"forge-ios","branch":"feat/baseline-finish"},{"repo":"forge-ios","branch":"feat/ui-overhaul"},{"repo":"forge-ios","branch":"main"}]'
 if [ "$(jq -c 'sort_by(.repo, .branch)' <<<"$out")" = "$(jq -c 'sort_by(.repo, .branch)' <<<"$want")" ] && grep -q 'no branch feat/gone' "$tmp/targets-err"; then
   pass "sync-check: --targets lists each repo's main and its Shared branches that exist"
 else
@@ -2046,6 +2088,107 @@ if out=$(python3 -B "$here/skills/docs-lookup/test_lookup.py" 2>&1); then
   pass "docs-lookup: lookup.py's offline tests"
 else
   fail "docs-lookup: lookup.py's offline tests: $out"
+fi
+
+echo "== finish-worktree"
+# fw: a repo with a remote, main pushed, and worktrees in each state the helper sorts. The gh
+# stand-in answers pr list from $tmp/bin/merged-heads.
+fw_bin="$here/finish-worktree.sh"
+fw=$tmp/fw
+git init -q --bare "$tmp/fw-up.git"
+git init -q "$fw"
+git -C "$fw" commit -q --allow-empty -m base
+git -C "$fw" remote add origin "$tmp/fw-up.git"
+git -C "$fw" push -q origin main
+git -C "$fw" fetch -q origin
+fw_wt() {  # fw_wt <name> [<commit subject>...]: a worktree on feat/<name> with those commits
+  local n=$1 s
+  shift
+  git -C "$fw" worktree add -q -b "feat/$n" "$tmp/fw-$n" origin/main
+  for s in "$@"; do git -C "$tmp/fw-$n" commit -q --allow-empty -m "$s"; done
+}
+fw_case() {  # fw_case <want: removed|refused> <name> <worktree> <text the output must contain> [args...]
+  local want=$1 name=$2 dir=$3 text=$4 out rc got
+  shift 4
+  out=$(FINISH_WORKTREE_GH="${FINISH_WORKTREE_GH:-$tmp/bin/gh}" "$fw_bin" "$@" "$dir" 2>&1)
+  rc=$?
+  if [ "$rc" = 0 ] && [ ! -e "$dir" ]; then got=removed
+  elif [ "$rc" = 1 ] && [ -d "$dir" ]; then got=refused
+  else got="exit $rc, folder $([ -e "$dir" ] && echo kept || echo gone)"; fi
+  if [ "$got" = "$want" ] && grep -qF -- "$text" <<<"$out"; then pass "finish-worktree: $name"; else fail "finish-worktree: $name (got $got: $out)"; fi
+}
+: > "$tmp/bin/merged-heads"
+# Merged: its commit was pushed and is a merged PR's head; the app's .claude/.cc-writes/ stays behind.
+fw_wt merged "merged work"
+git -C "$tmp/fw-merged" push -q origin HEAD:refs/heads/feat/merged
+git -C "$tmp/fw-merged" rev-parse HEAD > "$tmp/bin/merged-heads"
+mkdir -p "$tmp/fw-merged/.claude/.cc-writes" && : > "$tmp/fw-merged/.claude/.cc-writes/x"
+fw_case removed "removes a merged worktree, deletes its branch and lists the rest" "$tmp/fw-merged" "$fw "
+if git -C "$fw" rev-parse -q --verify refs/heads/feat/merged >/dev/null; then fail "finish-worktree: left the branch feat/merged"; else pass "finish-worktree: deleted the branch feat/merged"; fi
+: > "$tmp/bin/merged-heads"
+# Nothing of its own: no GitHub call is needed, so a gh that fails doesn't matter.
+fw_wt idle
+out=$(FINISH_WORKTREE_GH=false "$fw_bin" "$tmp/fw-idle" 2>&1) && [ ! -e "$tmp/fw-idle" ] \
+  && pass "finish-worktree: removes a worktree with no commits of its own without asking GitHub" \
+  || fail "finish-worktree: a worktree with no commits of its own: $out"
+# Unpushed, and pushed but not merged: refused, naming each commit and where it is.
+fw_wt lose "first unpushed" "second unpushed"
+fw_case refused "refuses unpushed commits and names them" "$tmp/fw-lose" 'second unpushed (on no remote)'
+fw_case refused "refuses with the base named, too" "$tmp/fw-lose" 'first unpushed (on no remote)' --base origin/main
+fw_wt open "open PR"
+git -C "$tmp/fw-open" push -q origin HEAD:refs/heads/feat/open
+fw_case refused "refuses pushed commits that aren't merged" "$tmp/fw-open" 'open PR (pushed, not merged)'
+FINISH_WORKTREE_GH=false fw_case refused "refuses when it can't ask GitHub" "$tmp/fw-open" "couldn't ask GitHub"
+# Uncommitted work: a modified file, a staged one, an untracked one.
+fw_wt dirty
+echo a > "$tmp/fw-dirty/a.txt"
+fw_case refused "refuses an untracked file" "$tmp/fw-dirty" '?? a.txt'
+git -C "$tmp/fw-dirty" add a.txt
+fw_case refused "refuses a staged file" "$tmp/fw-dirty" 'A  a.txt'
+git -C "$tmp/fw-dirty" commit -q -m "a" && git -C "$tmp/fw-dirty" push -q origin HEAD:refs/heads/main && git -C "$fw" fetch -q origin
+echo b > "$tmp/fw-dirty/a.txt"
+fw_case refused "refuses a modified file" "$tmp/fw-dirty" ' M a.txt'
+# --base must be a remote branch: HEAD or a local branch would wave unpushed commits through.
+fw_case refused "refuses --base HEAD" "$tmp/fw-lose" "isn't a remote branch" --base HEAD
+fw_case refused "refuses --base <local branch>" "$tmp/fw-lose" "isn't a remote branch" --base feat/lose
+fw_case refused "refuses --base <commit>" "$tmp/fw-lose" "isn't a remote branch" --base "$(git -C "$tmp/fw-lose" rev-parse HEAD)"
+# A detached HEAD at a merged commit: removed, with no branch to delete.
+git -C "$fw" worktree add -q --detach "$tmp/fw-detached" origin/main
+fw_case removed "removes a detached worktree" "$tmp/fw-detached" 'worktree'
+# A path with spaces.
+git -C "$fw" worktree add -q -b feat/spaced "$tmp/fw spaced dir" origin/main
+fw_case removed "removes a worktree whose path has spaces" "$tmp/fw spaced dir" 'feat/spaced'
+# A worktree cut from an integration branch: its base is named, and then it passes.
+git -C "$fw" push -q origin origin/main:refs/heads/feat/wave
+git -C "$fw" worktree add -q -b feat/wave-child "$tmp/fw-wave" origin/main
+git -C "$tmp/fw-wave" commit -q --allow-empty -m "wave work"
+git -C "$tmp/fw-wave" push -q origin HEAD:refs/heads/feat/wave
+fw_case refused "refuses an integration branch's commits against main" "$tmp/fw-wave" 'wave work (pushed, not merged)'
+fw_case removed "removes it with --base origin/feat/wave" "$tmp/fw-wave" 'worktree' --base origin/feat/wave
+# A protected file it can't write stands in for the sandbox: refused before anything is deleted.
+fw_wt boxed
+mkdir -p "$tmp/fw-boxed/.claude"
+echo '{}' > "$tmp/fw-boxed/.claude/settings.json"
+git -C "$tmp/fw-boxed" add .claude/settings.json && git -C "$tmp/fw-boxed" commit -q -m settings
+git -C "$tmp/fw-boxed" push -q origin HEAD:refs/heads/main
+git -C "$fw" fetch -q origin
+chmod 444 "$tmp/fw-boxed/.claude/settings.json"
+fw_case refused "refuses when it can't write a protected file, before deleting anything" "$tmp/fw-boxed" 'sandbox off'
+if [ -f "$tmp/fw-boxed/.claude/settings.json" ]; then pass "finish-worktree: left the refused worktree whole"; else fail "finish-worktree: deleted files before refusing"; fi
+chmod 644 "$tmp/fw-boxed/.claude/settings.json"
+# The sandbox keeps .git/worktrees read-only apart from a session's own entry: refused there too.
+chmod 555 "$fw/.git/worktrees"
+fw_case refused "refuses when it can't write .git/worktrees, before deleting anything" "$tmp/fw-boxed" "$fw/.git/worktrees"
+chmod 755 "$fw/.git/worktrees"
+# Not a linked worktree, or bad arguments.
+fw_case refused "refuses a main checkout" "$fw" 'main checkout'
+fw_case refused "refuses a folder outside git" "$tmp/home" "isn't in a git worktree"
+if "$fw_bin" >/dev/null 2>&1; [ "$?" = 2 ]; then pass "finish-worktree: no worktree is a usage error"; else fail "finish-worktree: no worktree didn't exit 2"; fi
+mode=$(stat -c %a "$fw_bin" 2>/dev/null || stat -f %Lp "$fw_bin")
+if [ "$mode" = 755 ] && sed -n 2p "$fw_bin" | grep -q '^# SPDX-License-Identifier: MPL-2.0$'; then
+  pass "finish-worktree: executable, with its SPDX line"
+else
+  fail "finish-worktree: mode $mode, or no SPDX line on line 2"
 fi
 
 if [ "$failed" -ne 0 ]; then

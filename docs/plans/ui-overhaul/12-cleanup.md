@@ -15,20 +15,20 @@ wgpu has drawn the plate by default since #222 (D-56).
   - `removeOldChoice` (`ForgeApp.swift:35`);
   - the problem-report tag (`RootView.swift:207, 232`);
   - `PlateRendererTests`.
-- **#220, Quick Look.** Draw `ModelPreviewView` with ViewportKit's wgpu renderer instead of `RealityView`. The app's new model page ([06](06-library.md)) uses the same view. Then remove `MeshBuilding.swift`.
+- **#220, Quick Look.** Draw `ModelPreviewView` with sampo-3d's wgpu renderer instead of `RealityView`. The app's new model page ([06](06-library.md)) uses the same view. Then remove `MeshBuilding.swift`.
 - **RealityKit that stays:** AR Quick Look and its USDZ writer, Object Capture, CaptureKit's ARKit camera and `PhotogrammetrySession`, and MeshKit's conversion.
 - **In the other repos:**
-  - SlicerKit's G-code preview keeps a Metal fallback (`GCodeKitUI/PreviewBackend.swift`). Retire it once the app uses ViewportKit's G-code layer.
-  - ViewportKit's `ViewportKitWGPU` depends on RealityKit only because `ModelScene` lives in the RealityKit product. Move `ModelScene`.
+  - SlicerKit's G-code preview keeps a Metal fallback (`GCodeKitUI/PreviewBackend.swift`). Retire it once the app uses sampo-3d's G-code layer.
+  - sampo-3d's `Sampo3DWGPU` depends on RealityKit only because `ModelScene` lives in the RealityKit product. Move `ModelScene`.
 
 ## 2. Dead code
-- **`ForgeCore`:** a LICENSE file that nothing imports. Delete it, or give it a purpose in D-35.
+- **`ForgeCore`:** done, retired 2026-12-19 (Alex): a LICENSE file that nothing imported, deleted in forge-ios; D-35 says so.
 - **`Packages/README.md`:** lists `DesignKit`, `HubClient`, `AssistantSheet` and the guide content, none of which exist any more.
 - **`PrinterStateBadge`:** used only in tests. Use it ([01](01-design-system.md)) or delete it.
 - **Settings:** `showsCancel` is never false. Old welcome-flow comments sit in `PrinterSettings` and `BonjourPrinterDiscovery`.
 - **Migrations from pre-beta builds:** `PrinterLibrary.swift:73-93`, `PrinterConnectors.swift:101-107`, `LibraryFolders.swift:49`, `PlateRenderer.swift:16-32`. Remove them once Alex's devices have run them.
 - **`SettingsView`** lives in `Placeholders.swift`. Give it its own folder, with one file per section.
-- **ViewportKit:** the app links 1 of its 5 products. Fixed by [13](13-viewport.md) (camera and input adopted).
+- **sampo-3d:** the app links 1 of its 5 products. Fixed by [13](13-viewport.md) (camera and input adopted).
 
 ## 3. Duplicates to merge
 UI duplicates move into ForgeUI ([01](01-design-system.md)):
@@ -44,8 +44,8 @@ Plumbing:
 |---|---|
 | 3 Keychain wrappers (printers, site sign-ins, AI keys) | one `Keychain` in a small shared package |
 | 4 `JSONValue` types (PrinterKit, ForgeAI, Diagnostics, ForgeTokens) | one, in the same shared package |
-| 3 orbit cameras (ModelViewer, SlicerKit's `GCodeKitUI`, ViewportKit's unused `ViewportCamera`) | ViewportKit's ([13](13-viewport.md)) |
-| 2 STL readers (ModelViewer, MeshKit) | ViewportKitFormats (Rust), or MeshKit's |
+| 3 orbit cameras (ModelViewer, SlicerKit's `GCodeKitUI`, sampo-3d's unused `ViewportCamera`) | sampo-3d's ([13](13-viewport.md)) |
+| 2 STL readers (ModelViewer, MeshKit) | Sampo3DFormats (Rust), or MeshKit's |
 | 2 `MachineDefinition` types (`PrinterRecord`, ModelViewer `Plate`) | one |
 | 2 rows for past jobs (Search, Printer health) | one `PrintRow` |
 | Sidebar and Search symbols for the same kinds | the symbol table ([03](03-type-icons-motion.md)) |
@@ -64,7 +64,7 @@ Plumbing:
   - D-33: Discover and categories.
   - D-45: the Create home.
   - D-59: MyMiniFactory without an account.
-  - D-61: decided (Alex, 2026-12-18), option A: Generators, on the geometry core in ViewportKit.
+  - D-61: decided (Alex, 2026-12-18), option A: Generators, on the geometry core in sampo-3d.
   - D-08 and D-19: the Mac's role.
   - D-11: away from home.
 

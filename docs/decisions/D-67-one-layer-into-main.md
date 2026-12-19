@@ -86,7 +86,7 @@ Alex asked how code should move between many sessions, "without any pre-concepti
 - **Researcher:** unchanged.
 
 **Option 4, the organization move:**
-- Moving forge, forge-ios, forge-android, SlicerKit and ViewportKit to a free organization gives them merge queues (public repos only). Native stacked PRs then land through the queue as one group.
+- Moving forge, forge-ios, forge-android, SlicerKit and sampo-3d to a free organization gives them merge queues (public repos only). Native stacked PRs then land through the queue as one group.
 - **The costs:**
   - remotes and Swift package URLs follow GitHub's redirects, but should be updated;
   - D-66's GitHub App is reinstalled, and the rulesets recreated;
