@@ -1,6 +1,6 @@
 # Plan: our own SCAD engine, on the device ([h3ckman/forge-ios#375](https://github.com/h3ckman/forge-ios/issues/375))
 
-**Status:** Accepted (Alex, 2026-12-19): the twelve decisions as written, with five changes ([§8](#8-decisions-alex-2026-12-19)); recorded as [D-69](../decisions/D-69-our-own-scad-engine.md) · **Updated:** 2026-12-19
+**Status:** Accepted (Alex, 2026-12-19): the twelve decisions as written, with five changes, then the dimforge review's changes ([§8](#8-decisions-alex-2026-12-19)); recorded as [D-69](../decisions/D-69-our-own-scad-engine.md) · **Updated:** 2026-12-19
 
 **Goal:** Thingforge opens any `.scad` file, shows its Customizer, renders it on the iPhone or iPad within OpenSCAD's own tolerances, and hands it to the plate, the slicer and the printer. One engine of our own, MPL-2.0, serves iOS, Android and the web, and also feeds the AI and the generators.
 
@@ -15,6 +15,7 @@ Each change is listed in [§9](#9-what-it-changes).
 
 **How to read it:**
 - The research and its sources are in [`research/scad-engine.md`](../research/scad-engine.md), cited below as "research §n".
+- The dimforge review (determinism, math types, bindings, GPU) is in [`research/dimforge.md`](../research/dimforge.md), cited as "dimforge research §n".
 - Claims are marked **[v]** (verified, linked there or here) or **[j]** (judgment).
 
 ## In short
@@ -81,7 +82,7 @@ Each change is listed in [§9](#9-what-it-changes).
 - **OpenRSCAD** (Apache-2.0 or MIT) is a complete Rust engine on C++ Manifold. It says "no OpenSCAD (GPL) source is ever consulted", and passes echo 35/35, geometry 125/125 and BOSL2 511/513 pinned blocks.
 - **BelfrySCAD** (MIT) is a set of parsers and evaluators by BOSL2's author.
 - **tree-sitter-openscad** (MIT) is a grammar.
-- **manifold-rust**, our pinned kernel, already has the matrix transform, `minkowski_sum`, `project`, `slice`, hull, a robust engine for non-manifold meshes, original IDs, cancellation and an opt-in `parallel` feature.
+- **manifold-rust**, our pinned kernel, already has the matrix transform, `minkowski_sum`, `project`, `slice`, hull, a robust engine for non-manifold meshes, original IDs, cancellation, an opt-in `parallel` feature, and portable trig (`math`; `sind` and `cosd`, exact at multiples of 90°).
 - **openscad-rs** vendors OpenSCAD's GPL tests, so it's not usable.
 
 **Libraries and models** (research §5):
@@ -219,7 +220,8 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
     - code quality and tests;
     - clean-room provenance, confirmed with the author where possible;
     - the license: GitHub detects none, so the Apache-2.0 and MIT files are verified, and every dependency is checked against D-23;
-    - whether its `Kernel` trait can take our pure-Rust Manifold in place of the C++ one.
+    - whether its `Kernel` trait can take our pure-Rust Manifold in place of the C++ one;
+    - whether its numbers are portable and its output order fixed (AD-4, AD-5): Rust's own float functions and hash-map iteration would both need replacing.
 
     **If it passes, we start from the fork (C1) and C1 replaces A; if it fails, A stands** (Alex, 2026-12-19).
 
@@ -227,14 +229,14 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 
 | Phase | What lands | Size | Done when |
 |---|---|---|---|
-| S0 Decisions, clean room | §8's decisions; the clean-room protocol and log; the corpus manifest; an oracle job running OpenSCAD 2026.11 on Linux CI; the review of `h3ckman/openrscad`; the geometry additions specified | S | Expectations committed as numbers; the review decides A or C1 |
-| S1 Engine core | `viewportkit-csg`, `viewportkit-scad-syntax`, `viewportkit-scad`; the geometry additions; a test CLI | L | marble-run and the five models within tolerance on macOS and Linux; the parser fuzzed with no panic |
+| S0 Decisions, clean room | §8's decisions; the clean-room protocol and log; the corpus manifest; an oracle job running OpenSCAD 2026.11 on Linux CI; the review of `h3ckman/openrscad`; the geometry additions specified; a numbers probe, black-box: trig at special angles (signs of zero included), degree conversion, `echo`'s number format, inexact range steps, `rands`, and which math library OpenSCAD's results match | S | Expectations committed as numbers; the review decides A or C1 |
+| S1 Engine core | `viewportkit-csg`, `viewportkit-scad-syntax`, `viewportkit-scad`; the geometry additions; a test CLI | L | marble-run and the five models within tolerance on macOS and Linux; every corpus file prints the same `ECHO` lines and piece counts on macOS, Linux and WASM, on two runs; the parser fuzzed with no panic |
 | S2 On the iPhone (**the first slice**) | `viewportkit-scad-ffi`, `ViewportKitSCAD`, manifests from the Customizer | M | The budgets below, on an A17 Pro |
 | S3 In the app | Open from Files and Share; Customize with the generators' form; Save with provenance; *Print…*; animation; Console; *Edit as Code* | M–L | A model from a site opens, customizes, slices and prints on the Ender |
 | S4 Libraries and breadth | A library store; `text` parity, `import`, `surface`, `projection`; 2026.11 additions as files use them | L | BOSL2 tests ≥99% of blocks; OpenSCAD's CC0 examples ≥95% (ScadBox reports 94% on its own samples) |
 | S5 The AI writes SCAD | `create.scad` on larger models, `check_scad` and `render_views` tools, evals rerun; `csg-program` to SCAD | M | Evals beat `create.csg-program` on the same cases |
 | S6 An on-device model (research) | Data, a fine-tuned Qwen3.5 0.8B or 2B, a GBNF grammar, research §8's harness | L | A go/no-go report against a bar Alex sets |
-| S7 Android and the web | Kotlin and WASM bindings of the same crates | M each | The corpus passes on both |
+| S7 Android and the web | Kotlin and WASM bindings of the same crates; for the web, also a package that embeds the WASM for bundlers that can't load it (rapier's `-compat`, dimforge research §6) | M each | The corpus passes on both |
 
 **Order** (Alex, 2026-12-19):
 - SCAD runs **under the generators manager as a second track in ViewportKit**, not as a separate effort.
@@ -253,6 +255,7 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 | Round-Anything (its demo) | ≤1 s | ≤300 ms | `polyRound`, `minkowski` |
 
 - **Tolerances against OpenSCAD 2026.11 with Manifold:** volume within 0.1%, surface within 0.5% (ScadBox's own bar), bounds within 0.01 mm, the same piece count, identical `ECHO` lines.
+  - **A math-library difference isn't a failure** (Alex, 2026-12-19). OpenSCAD very likely uses its platform's C math library (glibc on the oracle's Linux runner), and ours is portable (AD-5). When an `ECHO` line differs, CI reruns the file on a build of our engine that uses the runner's own math library. If that run matches OpenSCAD, the line counts as a math-library difference and doesn't fail. That build never ships.
 - **Across platforms:** D-61's bars, on iOS, Linux and WASM.
 - **The measurement:** a Rust conformance runner in CI, and a signposted Swift Testing suite on a pinned iPhone (median of five).
 - **Peak memory:** ≤300 MB.
@@ -279,6 +282,7 @@ Read through git: ViewportKit `origin/feat/generators` at `c774bd4`, the pinned 
 **Risks, and what would change the pick:**
 - **The long tail of compatibility:** the oracle corpus and BOSL2's tests, from S1.
 - **BOSL2 speed on a phone:** measured at S4; a bytecode VM or `parallel` answers it.
+- **GPU geometry** (signed-distance meshing, image-based CSG): not planned (Alex, 2026-12-19). It couldn't meet §4's tolerances or Manifold's watertight result. Manifold's CPU booleans stay the only geometry engine, and GPU work stays in the renderer (D-56; dimforge research §4).
 - **The young port:** upstream Manifold is at 4.0 and our fork tracks 3.5.4; D-61's fallback is the C API, with Alex's word.
 - **Clean-room slips through AI authorship:** the log, the review, and a rule in every brief.
 - **App Review:** the precedent, and review notes calling scripts part files.
@@ -371,20 +375,27 @@ public struct SCADDiagnostic: Hashable, Sendable {
   - **Values:** documents, results and diagnostics are values.
   - **Reuse:** results, manifests, values and findings are ViewportKitGeometry's own, so the plate, the form and provenance need no SCAD-specific path.
   - **The AST stays in Rust.**
+  - **`ECHO` text is the engine's:** Rust formats it as OpenSCAD prints it, and it reaches Swift as one argument that's never localized, so every device prints `0.5`, never `0,5`.
 - **Cost:** `GeneratorPart` gains an optional color, and the `@MainActor` model hops off the main actor for renders.
 
 ### AD-4 · The boundary between language and geometry, and caching
 - **Choice:** the evaluator produces a **CSG tree**, not `csg-program` JSON and not kernel calls.
-  - **Nodes:** primitives with resolved fragment counts, 2D shapes, extrusions, a 4×4 matrix per transform, booleans, `hull`, `minkowski`, `projection`, imports by SHA-256, `color`, and the modifiers `#` `%` `!` `*`.
-  - **Hashing:** each node's hash covers its kind, its parameters and its children's hashes.
+  - **Nodes:** primitives with resolved fragment counts, 2D shapes, extrusions, an affine 3×4 matrix per transform (`multmatrix` forces its fourth row to `[0,0,0,1]`, and the kernel transforms by a 3×4), booleans, `hull`, `minkowski`, `projection`, imports by SHA-256, `color`, and the modifiers `#` `%` `!` `*`.
+  - **Hashing:** each node's key covers its kind, its parameters and its children's keys. Parameters are made canonical when the node is built (`-0` becomes `0`, and every NaN becomes one NaN), so equal keys build equal geometry. The hash function is a fixed one, not Rust's per-process random one, and a cache hit compares keys, not only hashes.
   - **The builder:** memoizes `Solid`s and `Shape`s per engine in an LRU cache capped by triangles (256 MB on a phone).
   - **Top-level objects** stay separate parts until export, so a `$t` frame rebuilds no union.
   - **Colors** ride Manifold's original IDs through booleans, and parts are grouped by color.
+  - **Order:** nothing that reaches output iterates a hash map. Parts, color groups, Customizer groups and warnings keep the order they were made in (`indexmap`, already in ViewportKit's tree; dimforge research §5), and so will 2026.11's objects.
+  - **Types at crate boundaries** (Alex, 2026-12-19): plain arrays wrapped in small named types, so the compiler refuses to mix them up. An AI-maintained codebase should let the compiler catch swapped meanings.
+    - `Point3` (`[f64; 3]`), `Size3` (`[f64; 3]`) and `Affine3` (`[[f64; 4]; 3]`, rows);
+    - glam is allowed inside a crate for heavy math, with its `libm` feature on;
+    - rotations are built from the kernel's `sind` and `cosd`;
+    - manifold-rust's types stay inside `viewportkit-geometry`.
 - **How generators, SCAD and AI output meet:**
   - one **settings model**: the manifest;
   - one **tree**: SCAD and `csg-program` compile into it, while shipped generators keep calling `Solid`;
   - one **result**: `Parts` to `ViewportMesh`, the plate, SlicerKit, and a 3MF with `generator.json` (`source: scad`, the file's SHA-256, the engine version, the values).
-- **Weighed:** kernel calls during evaluation (no cache across edits); a JSON IR (B); caching evaluated values (closures and `$` variables make the keys unsound).
+- **Weighed:** kernel calls during evaluation (no cache across edits); a JSON IR (B); caching evaluated values (closures and `$` variables make the keys unsound); glam's `DVec3` and `DMat4` at crate boundaries (glam's releases would become ours, dimforge research §3).
 - **Why:** each half tests alone; the tree is inspectable; preview modes are cheap; G7 shares it.
 - **Cost:** the tree's memory on huge scenes, bounded by AD-6's limits.
 
@@ -392,12 +403,17 @@ public struct SCADDiagnostic: Hashable, Sendable {
 - **Choice:**
   - The OpenSCAD 2021.01 language, plus the 2026.11 additions real files use.
   - `version()` reports `[2021, 1, 0]` until 2026.11's features are in, so a file that gates on it takes a branch we run (OpenRSCAD does the same).
-  - Numbers are `f64`.
+  - **Numbers are `f64`, and print the same on every platform.** Rust documents its own `sin`, `cos`, `exp`, `powf` and `to_radians` as varying "by platform, Rust version" [v], so the evaluator's math is one portable library (dimforge research §5):
+    - `libm` (MIT, already in ViewportKit's tree and `NOTICE.md`) for `asin`, `acos`, `atan`, `atan2`, `exp`, `ln`, `log`, `pow` and `^`;
+    - `sin`, `cos` and `tan` take degrees, reduced as the kernel's `sind` and `cosd` are, so multiples of 90° come out exact; other exact angles, and the sign of each zero, follow S0's probe;
+    - degrees become radians through one fixed constant, never `to_radians`;
+    - `min` and `max` follow a fixed rule for `-0` and `0`, which Rust's leave open;
+    - clippy's `disallowed-methods` bans `f64::sin` and its kin in the SCAD crates.
   - Fragments follow the manual; sphere rings and undocumented cases follow black-box measurement.
   - Text is sized as OpenSCAD sizes it, in Liberation fonts.
-- **Weighed:** reporting 2026.11 (files would take branches we can't run); the generators' 96-gon (wrong volumes against OpenSCAD).
+- **Weighed:** reporting 2026.11 (files would take branches we can't run); the generators' 96-gon (wrong volumes against OpenSCAD); Rust's own float functions (their last bits differ by platform).
 - **Why:** tolerance-level parity is what makes a Customizer file print the same.
-- **Cost:** a SCAD-only tessellation path beside the 96-gon.
+- **Cost:** a SCAD-only tessellation path beside the 96-gon; a lint, and S0's numbers probe.
 
 ### AD-6 · SCAD files in the app: types, paths, libraries and limits
 - **Choice:**
@@ -458,14 +474,19 @@ shaft_gap = 0.1; // [0:0.05:0.5]
 
 ### AD-9 · Testing
 - **Choice:**
+  - **Small units that catch mistakes,** in Rust and in Swift: sanity tests named in plain words, so Alex can read the test names, such as "four 90° turns give the shape back unchanged", "a move and its reverse give it back unchanged", "a 2×2×2 cube has volume 8" and "`sin(90)` is exactly 1".
   - **In Rust:**
     - unit tests per built-in and per semantic rule, from our own fixtures;
     - `cargo-fuzz` on the parser (never a panic) and on the evaluator under limits;
     - a conformance runner on Linux CI, comparing the corpus (research §5) with the oracle to §4's tolerances;
-    - D-61's vectors on iOS, Linux and WASM;
-    - criterion benches.
+    - D-61's vectors on iOS, Linux and WASM, and the SCAD corpus on WASM from S1 (a WASI build under wasmtime);
+    - criterion benches;
+    - each SCAD crate built on its own, natively and for WASM, with one `cargo build -p` each: building packages together merges their dependencies' features, which can hide a crate that doesn't build alone [v, [Cargo](https://doc.rust-lang.org/cargo/reference/resolver.html)]. A dependency check fails if `viewportkit-scad-syntax` reaches `viewportkit-geometry` or `manifold-rust` (AD-2's "no geometry");
+    - the SCAD crates join ViewportKit's existing checks: `WASM_CRATES`, *The committed Swift bindings match the crates*, and `swift test` with the library. UniFFI's Swift checks the contract version and every checksum at the first call into Rust and stops the app on a mismatch, and a doc-comment edit changes a checksum [v, dimforge research §6], so that diff step keeps a stale binding off a phone;
+    - a degenerate-geometry corpus beside the conformance corpus (touching and coplanar faces, zero-thickness walls, self-intersecting `polyhedron`s, collinear hulls, huge and tiny coordinates): each gives a valid mesh or a finding, never a panic (dimforge research §5);
+    - a timing table against the oracle on the same Linux runner, published beside the support matrix (AD-10).
   - **In Swift Testing:** parse, manifest, render, cancellation and errors with locations; `@Test(arguments:)` over the corpus; the editor model; performance on a pinned iPhone with signposts.
-  - **The oracles:** OpenSCAD 2026.11 runs only in CI, never in an app; OpenRSCAD and BelfrySCAD triage disagreements.
+  - **The oracles:** OpenSCAD 2026.11 runs only in CI, never in an app; OpenRSCAD and BelfrySCAD triage disagreements, and the rerun on the runner's own math library triages last-bit ones (§4).
 - **Weighed:** golden meshes (byte-identical isn't a goal, D-61).
 - **Why:** behavior within tolerance is the measure.
 - **Cost:** CI minutes on Linux.
@@ -473,7 +494,7 @@ shaft_gap = 0.1; // [0:0.05:0.5]
 ### AD-10 · Documentation
 - **Choice:**
   - **DocC** for `ViewportKitSCAD`: rendering a file, the Customizer and its annotations, libraries and paths, limits and cancellation.
-  - **rustdoc** for the crates.
+  - **rustdoc** for the crates, whose examples run as tests; each DocC snippet has a Swift Testing twin.
   - **A language support matrix,** generated from the conformance results into ViewportKit's docs and linked from DocC and the app's help. Until S1's runs exist, the hand-kept [support matrix](scad-engine-support.md) stands in.
   - **The clean-room log** beside it.
 - **Weighed:** a hand-kept matrix (it drifts).
@@ -555,6 +576,12 @@ USPTO and EUIPO weren't searched directly.
 11. **`csg-program` and an on-device model:** format 2 is frozen and compiled into the shared tree, with its future decided after S5. The SCAD model stays research (S6), on Qwen, with Apple's adapters set aside. Accepted.
 12. **`marble-run.scad`:** ScadBox's file, with no license, so it stays local. Ask its maker before using it in CI; our committed corpus gets a look-alike of our own. Accepted.
 
+**The dimforge review** (Alex, 2026-12-19; [research](../research/dimforge.md)): its changes across this plan are approved as proposed, with four decisions:
+- **The `ECHO` bar:** a line that differs from OpenSCAD's is rerun on the runner's own math library, and last-bit differences are counted, not failed (§4).
+- **Types at crate boundaries:** plain arrays in small named types (`Point3`, `Size3`, `Affine3`), not glam's, so the compiler catches swapped meanings (AD-4).
+- **D-69** records the portable math (AD-5).
+- **GPU geometry:** a plain non-goal, with no conditions for revisiting it (§4's risks).
+
 **Still open:**
 - **The rename:** Alex questions "Kit" for a cross-platform library and leans toward "thing" or "forge" names (§7). Nothing is renamed yet.
 - **An MCP server on the Mac:** later.
@@ -624,6 +651,8 @@ USPTO and EUIPO weren't searched directly.
   - sphere tessellation and the cases the manual leaves out (black-box at S0);
   - two manual pages that look vandalized;
   - 2026.11 RC1's date (sources disagree);
+  - which math library OpenSCAD uses: inferred to be each platform's C library, never stated; S0's probe measures it;
+  - `echo`'s precision: the manual's text says five significant digits, and its examples print six;
   - whether OpenSCAD's widget parser tolerates extra text, which is why AD-7 keeps annotations on their own lines.
 - **Prior art:**
   - OpenRSCAD's provenance and its corpus's origin;
@@ -638,4 +667,5 @@ USPTO and EUIPO weren't searched directly.
 - **The law:** some court texts read only through extracts (BAILII, EUR-Lex and Justia blocked fetching); trademark registries not searched.
 - **Ours:**
   - manifold-rust's speed on a phone for SCAD workloads, and every budget in §4, until S2 measures them;
+  - how often `libm` and glibc differ on the corpus's own calls (S0);
   - the fit table's gaps, which belong to the ruling's own work.

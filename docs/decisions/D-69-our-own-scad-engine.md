@@ -1,6 +1,6 @@
 # D-69 · Our own SCAD engine, on the device
 
-**Status:** Decided (Alex, 2026-12-19: the plan's twelve decisions as written, with five changes) · **Updated:** 2026-12-19 · [h3ckman/forge-ios#375](https://github.com/h3ckman/forge-ios/issues/375) · Plan: [scad-engine](../plans/scad-engine.md) · Research: [scad-engine](../research/scad-engine.md)
+**Status:** Decided (Alex, 2026-12-19: the plan's twelve decisions as written, with five changes); amended from the dimforge review (Alex, 2026-12-19) · **Updated:** 2026-12-19 · [h3ckman/forge-ios#375](https://github.com/h3ckman/forge-ios/issues/375) · Plan: [scad-engine](../plans/scad-engine.md) · Research: [scad-engine](../research/scad-engine.md), [dimforge](../research/dimforge.md)
 
 **Why:**
 - **The models already exist:** thousands of customizable `.scad` models on the model sites.
@@ -31,7 +31,8 @@
 - **Compatibility:**
   - OpenSCAD 2021.01, plus the 2026.11 additions files use;
   - `version()` reports 2021.01;
-  - results within 0.1% of volume and 0.5% of surface of OpenSCAD's own.
+  - results within 0.1% of volume and 0.5% of surface of OpenSCAD's own;
+  - one portable math library, so iOS, Android and the web print the same `echo`; last-bit differences from OpenSCAD's own math library are counted, not failed.
 - **Files and libraries:**
   - `.scad` opens from Files and Share into a project, and the person's own file is never written (D-12).
   - The library catalog offers permissive libraries only, pinned and downloaded on request; people add others from Files.
