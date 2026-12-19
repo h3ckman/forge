@@ -700,6 +700,20 @@ if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$her
 else
   pass "settings fragment: no ask ends in :* (the trailing-wildcard form)"
 fi
+# Kit 1.3.0's allow list (h3ckman/forge#275): read-only commands and the app's read-only session
+# tools only. Nothing that runs code, no gh api, and nothing a deny or ask rule names.
+if jq -e '. as $r | .permissions.allow as $a
+          | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)", "Bash(magick identify *)",
+                   "Bash(gh event listen *)", "mcp__ccd_session_mgmt__get_session", "mcp__ccd_session_mgmt__list_sessions",
+                   "mcp__ccd_session_mgmt__list_events", "mcp__ccd_session_mgmt__get_usage", "mcp__ccd_pr__get_status",
+                   "mcp__ccd_settings__get_settings"]
+            and ([$a[] | select(test("python|node|ruby|perl|\\b(ba|z)?sh\\b|eval|gh api"))] | length) == 0
+            and ([$a[] as $x | ($r.permissions.deny + $r.permissions.ask) | index($x) | select(. != null)] | length) == 0' \
+     "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: allows only its read-only commands and session tools"
+else
+  fail "settings fragment: permissions.allow is $(jq -c .permissions.allow "$here/settings-fragment.json")"
+fi
 # Item 12 of kit 1.2.0: gh, the build tools and track.py by its ~/ path run outside the sandbox;
 # kit 1.3.0 adds finish-worktree.sh by its ~/ path.
 # An entry matches the command as typed and ~ isn't expanded, so none names an absolute home path.
@@ -1158,7 +1172,7 @@ else
   fail "rules: the Xcode lane, its rules or start-child's line is missing, or the old Simulator rule is back"
 fi
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
-if jq -e '.model == "x" and (.permissions.allow == ["Bash(mine)"]) and (.permissions.ask | index("Bash(avrdude *)"))
+if jq -e '.model == "x" and .permissions.allow[0] == "Bash(mine)" and (.permissions.allow | index("Bash(gh event listen *)")) and (.permissions.ask | index("Bash(avrdude *)"))
           and .hooks.Notification and .hooks.SessionStart and (.permissions.ask | index("Edit(**/scripts/claude-check.sh)") | not)' \
      "$inst/settings.json" >/dev/null; then
   pass "install: merges the fragment, keeps your own entries, drops retired ones"
@@ -1202,6 +1216,7 @@ jq --slurpfile f "$here/settings-fragment.json" '{
 if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes >/dev/null \
    && jq -e --slurpfile f "$here/settings-fragment.json" '
         (.permissions.ask | sort) == ($f[0].permissions.ask | sort)
+        and .permissions.allow == (["Bash(mine)"] + $f[0].permissions.allow)
         and (.permissions.deny | index("Read(**/.env*)")) and ($f[0].permissions.deny - .permissions.deny == [])
         and (.sandbox.filesystem.denyWrite | sort) == (.sandbox.filesystem.denyWrite | sort)
         and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",

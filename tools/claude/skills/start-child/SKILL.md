@@ -50,14 +50,15 @@ Every child has one, opened or found before it starts. In Forge repos, use the `
 - Copy the role's template and fill in every `{{…}}` from steps 2–4 and the plan. Leave out a line that doesn't apply rather than writing "n/a". Check that no `{{` is left.
 - **What every brief does** (the templates carry it):
   - opens with **Your role**: the role, its parent, and what's in and out of its lane;
-  - says the goal, the acceptance criteria, and that done means every box is ticked or named as not done;
+  - **leads with the outcome:** the goal, the checks that prove it (the acceptance criteria, each with its command or evidence: commands with their output, screenshots), and the references to follow; done means every box is ticked or named as not done;
   - names the interfaces and invariants it must keep, and what it must not change;
   - gives the repo, worktree path, branch, PR and tracking issue;
   - says what's already written, and anything uncommitted or unpushed that the child inherits;
   - says what to read first: the repo's CLAUDE.md, the plan, the decisions, the issue and the PR;
   - **points at its sub-plan** in forge `docs/plans/` (Alex, 2026-12-15), where the steps, files and checks are written out, and restates the wave's mantra and its don'ts;
-  - lists the steps in order, with the tests and how to run them here: builds and tests as plain commands in the background (`sandbox-and-commands.md`), the Terminal tab only when one can't run that way; the snapshot pictures and the browser tools for UI, and for interactive UI work while Alex is present, Xcode's tools (`sandbox-and-commands.md`, "The Xcode lane");
+  - lists steps only where their order or safety matters (branches, pushes, kit files, the printer, anything shared); elsewhere the outcome and its checks are enough. It says how to run the tests here: builds and tests as plain commands in the background (`sandbox-and-commands.md`), the Terminal tab only when one can't run that way; the snapshot pictures and the browser tools for UI, and for interactive UI work while Alex is present, Xcode's tools (`sandbox-and-commands.md`, "The Xcode lane");
   - names the folders the child owns, the CI budget, and what goes through its parent;
+  - says **what stops it:** the fix-round cap (3), and a time or step budget where one makes sense; past it, the child reports and stops;
   - says how to finish: a self-review of its diff (the `code-review` skill at medium) with what it finds fixed; the repo's `./scripts/check.sh` passing (`check-before-stop` runs it too); the report on its issue and the PR body; and a short message to its parent ("How children report", below). A reviewer, verifier or researcher changes no files, so its brief skips the self-review, `check.sh` and the PR body, and keeps the report;
 - **Its working folder is its own worktree** (`cwd`, or its own worktree at start), so it never needs `cd` into another repo or worktree. **A brief never asks a child to work in a second worktree or repo.** That work gets its own session: Terminal-panel commands run outside the sandbox and ask Alex every time.
 - **Snapshot tests** (Alex, 2026-12-15):
