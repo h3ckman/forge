@@ -8,7 +8,7 @@
   - uncommitted or unpushed work;
   - whether the branch is behind its base.
 - **A session cleans up after itself** (Alex, 2026-12-17): once its PR has merged and its parent says it's done, it runs `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, with the sandbox off, typed by that `~/` path. The helper refuses, changing nothing, when the worktree has uncommitted changes or commits that aren't merged, and names them; otherwise it removes the worktree, deletes its branch and prints `git worktree list`. Ignored files (`Config/Signing.local.xcconfig`, build output) go with the worktree. A worktree cut from an integration branch adds `--base origin/<that branch>`; the base must be a remote branch.
-  - **Remove a worktree with `finish-worktree.sh`.** A raw `git worktree remove` must run with the sandbox off, and `guard-bash` refuses it otherwise (check 10). `git worktree add` runs with the sandbox off too.
+  - **A raw `git worktree add` or `remove` runs with the sandbox off** (`dangerouslyDisableSandbox: true`); `guard-bash` refuses a `remove` otherwise (check 10).
   - A plain `git worktree remove --force`, sandbox off, only when everything uncommitted in it is a stale copy and nothing is unpushed, and its parent agrees, from the evidence (dirty files compared with `main`, commits compared with merged PRs). `guard-bash` refuses a forced removal that would lose unpushed commits.
   - Never another session's live worktree, and never one with unpushed commits.
   - Removing its worktree is its last action, since the session has no folder afterwards: it reports first, and the parent logs the result from `git worktree list`.
@@ -31,7 +31,7 @@
 - **One PR per deliverable, and as few as possible.** Batch like work into one session and one PR: macOS CI is scarce and shared.
 - **Draft while it changes** (`gh pr create --draft`). Run the tests locally, then:
   - mark it ready once: `gh pr ready N`;
-  - set auto-merge: `gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>`.
+  - set auto-merge, as below.
 - **Merges are squash merges** (Alex, 2026-12-15): `gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>`. `main` takes squash only, titled with the PR title, so the commit on `main` is "<PR title> (#N)" (GitHub's ruleset on `main` allows squash only).
   - Except `main` into an umbrella or integration branch (Alex, 2026-12-16): `gh pr merge N --repo <owner/repo> --merge --match-head-commit <SHA>`, so the branch records `main` as a parent.
 - **Never push just to see whether CI passes.** When CI fails for infrastructure reasons, re-run it instead of pushing again.

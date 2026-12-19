@@ -209,7 +209,7 @@ Step 6 of the repo-first config ([h3ckman/forge-ios#297](https://github.com/h3ck
    ```bash
    ~/Development/forge/tools/claude/install.sh --switch-over
    ```
-5. Check: in a new session, `/hooks` lists `guard-bash` once, from user settings, and the other three hooks once each, from project settings; `get_usage`'s "Memory files" falls by the four rules; `install.sh --check` says everything matches. Then move `~/.claude/hooks/guard-bash.sh` aside, see any Bash command refused, and put it back.
+5. Check: in a new session, `/hooks` lists `guard-bash` once, from user settings, and the other three hooks once each, from project settings; `get_usage`'s "Memory files" falls by the kit's rules (five since kit 1.3.0); `install.sh --check` says everything matches. Then move `~/.claude/hooks/guard-bash.sh` aside, see any Bash command refused, and put it back.
 6. Update what still speaks of the `~/.claude` copies: forge's `CLAUDE.md` and `AGENTS.md`, D-64, and the instruction files listed on h3ckman/forge#185.
 
 **To undo it,** copy the backup back, with the command the switch-over prints. It restores the whole `settings.json` as it was before the switch-over, so any change made to it since is lost; compare the two first if there might be one:
@@ -226,6 +226,51 @@ Alex's user settings set `"crossSessionInbound": "accept"` (2026-12-17), so a me
 - each message to an idle session starts a turn that re-sends its whole context ([costs](https://code.claude.com/docs/en/costs#why-usage-climbs-in-a-long-session)).
 
 How sessions use them is `start-child`, "Messages".
+
+## Writing files and output
+The rule is `rules/files-and-output.md`; this section holds its reasons and examples (h3ckman/forge#275). Three things went wrong on 2026-12-19:
+- a 52 KB, 545-line plan written in one `Write` call failed with "Couldn't write file";
+- a nested fence cut a pasted command short;
+- two commands for Alex broke when pasted.
+
+**Big files in sections.** One tool call can be cut off at the model's per-reply output limit, and a cut-off `Write` fails whole. So a long doc is built in steps:
+1. `Write` the file with its title, status line and first one or two sections.
+2. `Edit` once per remaining section, matching the last line written so far and appending the next section after it.
+3. Read it back by line range, or run the docs check, at the end.
+
+A `~` path is a second suspect, so the file tools always get full paths (`/Users/…`).
+
+**Docs stay in size** (DOC-6). A plan that will pass 700 lines is split before it's written: the plan keeps its decisions, steps and status, and an appendix or sub-doc takes the research tables and long examples.
+
+**Body files.** An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-501`). A shared file name once put one PR's body on another, so each body file gets a unique name, `/tmp/claude-501/<repo>-<issue>-body.md`. Writing it with the `Write` tool keeps it out of a heredoc, where quoting and fences go wrong.
+
+**Fences that nest.** A fence closes at the first line with at least as many of the same character. So text that holds a ```` ``` ```` block needs a longer or different outer fence:
+
+~~~markdown
+````markdown
+## Release note
+```release-note
+Fixed: the legend shows every line type.
+```
+````
+~~~
+
+The outer four backticks, or `~~~`, survive the inner three.
+
+**Commands for a person.** A paste loses `\` continuations, so the rest of the command runs alone, and Alex's zsh doesn't treat `#` as a comment at the prompt (`interactive_comments` is off), so `git diff   # note` fails with `fatal: ambiguous argument '#'`. Instead of:
+
+~~~text
+gh pr create --repo h3ckman/forge \
+  --title "Kit: x"   # then add the body
+~~~
+
+write one complete command per line, with the note in the text around the block:
+
+~~~text
+gh pr create --repo h3ckman/forge --draft --title "Kit: x" --body-file /tmp/claude-501/forge-275-body.md
+~~~
+
+Steps only Alex can run are numbered, so he can say which one failed.
 
 ## Personal and machine-specific parts
 forge is public, so the settings fragment holds only the hook-related entries; Alex's full `settings.json` (certificates, cloud config, temp folders) stays on his Mac. Some of what's here is specific to his setup:

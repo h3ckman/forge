@@ -1125,6 +1125,23 @@ if [ "$(wc -c < "$rule")" -le 3596 ] \
 else
   fail "rules/coordinating-sessions.md: over 3,596 bytes (500 under the 4 KB cap), or start-child lost its moved detail"
 fi
+# Every session loads every rule: none grows past 59 lines (sandbox-and-commands' length on
+# 2026-12-19, h3ckman/forge#275); detail moves to forge's docs/guides/claude-config.md.
+long=''
+for f in "$here"/rules/*.md; do [ "$(wc -l < "$f")" -le 59 ] || long+=" ${f##*/}"; done
+if [ -z "$long" ]; then pass "rules: none is over 59 lines"; else fail "rules: over 59 lines:$long"; fi
+# The files-and-output rule: short, covering its points, linked to the guide's section.
+rule="$here/rules/files-and-output.md"
+guide="$here/../../docs/guides/claude-config.md"
+if [ -f "$rule" ] && [ "$(wc -l < "$rule")" -le 30 ] \
+   && grep -qF '"Writing files and output"' "$rule" && grep -qx '## Writing files and output' "$guide" \
+   && grep -qF 'Big files go in sections' "$rule" && grep -qF 'Full paths in file tools' "$rule" \
+   && grep -qF 'Docs stay in size' "$rule" && grep -qF 'Read long output in ranges' "$rule" \
+   && grep -qF 'Fences that nest' "$rule" && grep -qF 'Commands for a person paste cleanly' "$rule"; then
+  pass "rules/files-and-output.md: at most 30 lines, its six points, linked to the guide's section"
+else
+  fail "rules/files-and-output.md: missing, over 30 lines, a point missing, or not linked to claude-config's section"
+fi
 if grep -qF 'a manager starts its own children: by a card (`start_session`, `own_initiative`) or on Alex'"'"'s word in its session. The director starts only managers and its own direct children.' \
      "$here/skills/start-child/SKILL.md"; then
   pass "start-child: a manager starts its own children; the director only managers and its direct children"
