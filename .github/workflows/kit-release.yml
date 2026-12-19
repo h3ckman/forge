@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Kit release (D-66, docs/plans/kit-releases.md): publishes kit-vX.Y.Z, forge's tools/claude/ and
-# tools/docs/, and writes it into main and every "Shared branches" branch of the five public kit
-# repos, one PR each. Run by hand from main; a dry run is the default.
+# tools/docs/, and writes it into the main branch of each of the five public kit repos, one PR
+# each (main only since forge#273; other branches take a release when they merge main). Run by hand from main; a dry run is the default.
 # - check: no secrets. Tests the kit, checks the version and its CHANGELOG.md entry, lists the
 #   targets, and syncs and checks each one in the runner. A dry run ends here, with what a real
 #   run would do in the summary.
@@ -97,7 +97,7 @@ jobs:
       - name: List the targets
         id: targets
         env:
-          GH_TOKEN: ${{ github.token }}   # the public repos' branches and rulesets
+          GH_TOKEN: ${{ github.token }}   # the public repos' branches
         run: echo "targets=$(tools/claude/sync-check.sh --targets)" >> "$GITHUB_OUTPUT"
 
       # Target code runs only here, in a job with no secrets. This step proves it: it fails if a
@@ -252,8 +252,8 @@ jobs:
           permission-statuses: read
           permission-actions: read
 
-      # No auto-merge: GitHub refuses it on a PR that's already mergeable, and shared branches
-      # have no required checks to wait for. A PR with no checks at all isn't merged.
+      # No auto-merge: GitHub refuses it on a PR that's already mergeable. A PR with no checks at
+      # all isn't merged.
       - name: Merge each PR once its checks pass
         env:
           GH_TOKEN: ${{ steps.merge-token.outputs.token }}

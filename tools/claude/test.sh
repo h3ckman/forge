@@ -1663,36 +1663,32 @@ sync_case "brings a hooks block back in step without --hooks, and drops a repo-l
   'grep -q "^copied   forge-ios  .claude/settings.json hooks" "$tmp/sync-out" && jq -e --slurpfile b "$here/settings-hooks.json" ".hooks.Stop == \$b[0].hooks.Stop and (.hooks | has(\"PreToolUse\") | not)" "$tmp/ios/.claude/settings.json" >/dev/null' --version 1.2.3
 sync_case "keeps a repo's own hook events" 0 'jq -e ".hooks.Notification[0].hooks[0].command == \"own\"" "$tmp/ios/.claude/settings.json" >/dev/null && grep -q "^same     forge-ios  .claude/settings.json hooks" "$tmp/sync-out"' --check
 
-# --targets: each public kit repo's main and the branches its "Shared branches" ruleset names that
-# exist; a pattern there fails. A stand-in gh answers from files.
+# --targets: each public kit repo's main and nothing else (forge#273); it reads no ruleset, and a
+# repo without main is left out. A stand-in gh answers from files and records ruleset reads.
 tg="$tmp/targets"
 mkdir -p "$tg"
 cat > "$tg/gh" <<'EOF'
 #!/bin/bash
 d=$(dirname "$0")
 case "$2" in
+  repos/h3ckman/forge-ios/branches) [ -f "$d/fail" ] && exit 1; cat "$d/branches-forge-ios" ;;
   repos/h3ckman/*/branches) r=${2#repos/h3ckman/}; r=${r%/branches}; cat "$d/branches-$r" 2>/dev/null || echo main ;;
-  repos/h3ckman/forge/rulesets) echo 7 ;;
-  repos/h3ckman/forge-ios/rulesets) [ -f "$d/fail" ] && exit 1; echo 9 ;;
-  repos/h3ckman/*/rulesets) ;;
-  repos/h3ckman/forge/rulesets/7) printf 'refs/heads/feat/ui-overhaul\nrefs/heads/feat/gone\n' ;;
-  repos/h3ckman/forge-ios/rulesets/9) cat "$d/ios-include" ;;
+  repos/h3ckman/*/rulesets*) echo "$2" >> "$d/ruleset-reads"; exit 1 ;;
   *) exit 1 ;;
 esac
 EOF
 chmod +x "$tg/gh"
 printf 'main\nfeat/ui-overhaul\nclaude/x\n' > "$tg/branches-forge"
 printf 'main\nfeat/ui-overhaul\nfeat/baseline-finish\n' > "$tg/branches-forge-ios"
-printf 'refs/heads/feat/ui-overhaul\nrefs/heads/feat/baseline-finish\n' > "$tg/ios-include"
+printf 'trunk\n' > "$tg/branches-forge-android"
 out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>"$tmp/targets-err")
-want='[{"repo":"SlicerKit","branch":"main"},{"repo":"sampo-3d","branch":"main"},{"repo":"forge","branch":"feat/ui-overhaul"},{"repo":"forge","branch":"main"},{"repo":"forge-android","branch":"main"},{"repo":"forge-ios","branch":"feat/baseline-finish"},{"repo":"forge-ios","branch":"feat/ui-overhaul"},{"repo":"forge-ios","branch":"main"}]'
-if [ "$(jq -c 'sort_by(.repo, .branch)' <<<"$out")" = "$(jq -c 'sort_by(.repo, .branch)' <<<"$want")" ] && grep -q 'no branch feat/gone' "$tmp/targets-err"; then
-  pass "sync-check: --targets lists each repo's main and its Shared branches that exist"
+want='[{"repo":"SlicerKit","branch":"main"},{"repo":"forge","branch":"main"},{"repo":"forge-ios","branch":"main"},{"repo":"sampo-3d","branch":"main"}]'
+if [ "$(jq -c 'sort_by(.repo, .branch)' <<<"$out")" = "$(jq -c 'sort_by(.repo, .branch)' <<<"$want")" ] \
+   && grep -q 'forge-android has no branch main' "$tmp/targets-err" && [ ! -e "$tg/ruleset-reads" ]; then
+  pass "sync-check: --targets lists each repo's main only, reads no ruleset, and leaves out a repo without main"
 else
-  fail "sync-check: --targets gave $out $(cat "$tmp/targets-err")"
+  fail "sync-check: --targets gave $out $(cat "$tmp/targets-err") (ruleset reads: $(cat "$tg/ruleset-reads" 2>/dev/null))"
 fi
-printf 'refs/heads/feat/*\n' > "$tg/ios-include"
-if out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>&1); then fail "sync-check: --targets passed a pattern: $out"; elif grep -q 'names a pattern' <<<"$out"; then pass "sync-check: --targets fails on a pattern in Shared branches"; else fail "sync-check: --targets on a pattern: $out"; fi
 touch "$tg/fail"
 if out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>&1); then fail "sync-check: --targets passed when GitHub didn't answer"; else pass "sync-check: --targets fails when GitHub doesn't answer"; fi
 

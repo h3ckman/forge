@@ -1,8 +1,8 @@
 # Plan: kit releases, pinned in every repo ([h3ckman/forge#220](https://github.com/h3ckman/forge/issues/220))
 
-**Status:** in progress: `kit-v1.0.0` released 2026-12-17 (run 50138606692), all 8 release PRs merged, and Alex installed the user part; the switch-over waits on forge-business's hand sync, and the five workflow-pin PRs (step 9) aren't done. `kit-v1.1.0` is ready, its dry run passed, held until the baseline is tagged · **Updated:** 2026-12-17
+**Status:** in progress: `kit-v1.0.0` released 2026-12-17 (run 50138606692), all 8 release PRs merged, and Alex installed the user part; the switch-over waits on forge-business's hand sync, and the five workflow-pin PRs (step 9) aren't done. `kit-v1.1.0` is ready, its dry run passed, held until the baseline is tagged · **Updated:** 2026-12-19
 
-**Goal:** no Forge repo runs forge *live*. Each repo carries a released, pinned copy of the kit and the docs check. Once Alex approves a release, it reaches `main` and every live branch of the five public kit repos in one run, with forge-business synced by hand. After `kit-v1.0.0`, the kit changes only by release. This plan builds option 1 of D-66.
+**Goal:** no Forge repo runs forge *live*. Each repo carries a released, pinned copy of the kit and the docs check. Once Alex approves a release, it reaches `main` of the five public kit repos in one run, with forge-business synced by hand; live branches take it when they next merge `main` (`main` only since 2026-12-19, h3ckman/forge#273). After `kit-v1.0.0`, the kit changes only by release. This plan builds option 1 of D-66.
 
 ## Alex's asks (2026-12-17)
 - **The workflow stays short and readable** and follows GitHub's conventions: named steps, pinned actions, the least permissions, no clever shell.
@@ -22,7 +22,7 @@
    - **Contents:** read and write (the `kit/…` branches, merges);
    - **Pull requests:** read and write (the PRs);
    - **Checks, Commit statuses** and **Actions:** read only. `gh pr checks` reads each PR's check runs, statuses and workflow runs, and an App token without them gets "Resource not accessible by integration" (checked 2026-12-17, the release PR's survey);
-   - **Metadata:** read (always on). It's enough to read each repo's rulesets, which the public repos show to anyone (checked 2026-12-17 without a token);
+   - **Metadata:** read (always on). It was enough to read each repo's rulesets (the targets read only branches since 2026-12-19), which the public repos show to anyone (checked 2026-12-17 without a token);
    - nothing else: no **Administration**, no **Workflows** (the App never edits `.github/`).
 
    Then, on the App's page, generate a private key (a `.pem` file) and note the **Client ID**.
@@ -73,7 +73,7 @@ Steps 2 to 4 and 6 touch `tools/claude/` and docs only, so one engineer builds t
 
 ## Cutting a release (the director's checklist)
 1. The changelog's `## Unreleased` section lists every change since the last tag. Pick major, minor or patch by D-66's rule (during the freeze, a patch carries fixes only), and land a PR that renames it to `## X.Y.Z`: `main` takes PRs only, and the workflow refuses a version with no entry.
-2. Every live umbrella and integration branch is in its repo's "Shared branches" ruleset; ask Alex to add any that's missing (`guides/claude-config.md`, "GitHub settings").
+2. **Dropped (2026-12-19, h3ckman/forge#273):** no branch needs to be in a "Shared branches" ruleset. Releases target `main` only, a live branch takes one when it next merges `main`, and the ruleset stays for its protection only.
 3. Minor and major releases wait for a wave boundary: no child is part-way through work on a branch older than the release.
 4. Start the Kit release workflow with the version as a dry run (`gh workflow run kit-release.yml --repo h3ckman/forge -f version=X.Y.Z -f issue=<N>`), and read its summary. Then start it with `-f dry_run=false` and ask Alex to approve it. Watch the summary until every PR has merged or been handled.
 5. forge-business and OrcaCore: have each one's session sync it by hand (`~/Development/forge/tools/claude/sync-check.sh --release kit-vX.Y.Z --hooks --to <worktree>`, no `--hooks` for OrcaCore, run by Alex from a terminal), one PR each.
