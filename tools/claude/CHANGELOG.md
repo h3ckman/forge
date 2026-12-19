@@ -6,6 +6,10 @@ What each kit release changes: forge's `tools/claude/` (rules, agents, hooks, ki
 
 ## Unreleased
 - **The kit's tests pass on a release's own commit** (patch): `test.sh` skips its "refuses to write without a kit tag" case when forge's HEAD is a `kit-v*` tag, so re-running a release (to finish a target that moved while it waited for approval) no longer fails "Test the kit". Nothing to do.
+- **`guard-bash` refuses a `git worktree remove` inside the sandbox** (minor; check 10, h3ckman/forge#269): there it deletes most of the worktree, then stops on the protected `.claude` files and leaves it half removed. Re-run the same command with the sandbox off. Check 5 (a forced remove that would lose commits) runs first and is unchanged.
+- **New helper, `tools/claude/finish-worktree.sh`** (minor): a session's last step, once its PR has merged and its parent agrees. Run `~/Development/forge/tools/claude/finish-worktree.sh <your worktree>` with the sandbox off (add `--base origin/<branch>` for a worktree cut from an integration branch). It refuses, changing nothing, on uncommitted changes, on commits that aren't in the base or a merged PR (naming each, and whether it's on a remote), and when it can't write the sandbox's protected files; otherwise it removes the worktree, deletes its branch and prints `git worktree list`. The settings fragment runs it outside the sandbox by that `~/` path. `worktrees-branches-prs.md`, `sandbox-and-commands.md`, `child-handback` and `start-child` now say to use it, and that worktree add and remove always run with the sandbox off.
+- **The `researcher` and `verifier` agents run on Opus** (patch): no Sonnet model is enabled on Alex's account. `start-child`'s model table says the same for verifier and researcher sessions. Nothing to do.
+- **The user part changes: run `install.sh --release kit-v1.3.0`.**
 
 ## 1.2.0
 - **`session-start` reminds after a compaction** (minor): when a session's context is compacted, its next turn opens with one line, "re-read your brief and your issue's latest note", and the hook's other checks are skipped. Nothing to do.

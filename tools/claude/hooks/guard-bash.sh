@@ -6,7 +6,7 @@
 # rule can't express into an instant, explained denial. GitHub's rulesets and the settings' deny
 # rules hold the rest; forge's guide maps them (docs/guides/claude-config.md, "Where each guard
 # lives").
-# Generic checks, in every folder (eight):
+# Generic checks, in every folder (nine):
 #   1. Starting a build with under 20 GB free.
 #   2. A GIT_* variable set for a command: it sets config keys or programs git runs.
 #   3. git --config-env, or git -c with a key check 4 doesn't allow.
@@ -21,6 +21,9 @@
 #   8. Uncommitted work: git reset --hard, checkout [<ref>] -- <path>, checkout -f,
 #      switch -f/--discard-changes, restore, or stash drop/clear when they'd discard changes
 #      no commit holds. checkout or restore --ours/--theirs passes when every path is unmerged.
+#  10. A git worktree remove run inside the sandbox: it deletes most files, then stops on the
+#      ones the sandbox protects and leaves the worktree half removed. With the sandbox off it
+#      runs. (Numbered after 9 so the older checks keep their numbers.)
 # Forge checks, for h3ckman repos (one):
 #   9. gh pr merge --admin, which skips CI, on a PR that changes more than docs. Keyed on the
 #      PR's repo: --repo/-R, GH_REPO or a PR URL, else the folder's origin.
@@ -195,7 +198,7 @@ check_seg() {
 
   case "$sub" in
     config) check_config ;;
-    worktree) check_worktree_remove ;;
+    worktree) check_worktree_remove; check_worktree_sandbox ;;
     push) check_push ;;
     switch|checkout|merge|rebase|reset|restore|stash) check_tree ;;
   esac
@@ -264,6 +267,14 @@ check_worktree_remove() {
   done
   left=$(git -C "$wt" log --format='%h %s' HEAD ${kept[@]+"${kept[@]}"} --not --remotes 2>/dev/null | head -5 | tr '\n' ';')
   [ -z "$left" ] || deny "$refused These commits are on no remote and in no merged PR: ${left%;}. Push them (git push origin HEAD:refs/heads/<branch>), or get your parent's call."
+}
+
+# 10. git worktree remove inside the sandbox. Check 5 runs first, so a remove that would lose
+#     commits is refused for that, with or without the sandbox.
+check_worktree_sandbox() {
+  [ "${args[0]:-}" = remove ] || return 0
+  [ "$sandbox_off" = true ] && return 0
+  deny "git worktree remove inside Claude's sandbox deletes most of the worktree, then stops on the files the sandbox protects (.claude/settings.json, hooks, skills) and leaves it half removed (guard-bash check 10). Re-run the same command with the sandbox off (dangerouslyDisableSandbox: true). To finish your own worktree, run ~/Development/forge/tools/claude/finish-worktree.sh <worktree>, sandbox off."
 }
 
 # 6. Pushes the asks can't see. Plain -f, --force, +<ref> and --delete stay asks, so Alex can

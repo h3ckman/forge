@@ -206,6 +206,7 @@
       "git -C * fetch *",
       "git -C * ls-remote *",
       "git -C * worktree *",
+      "~/Development/forge/tools/claude/finish-worktree.sh *",
       "gh *",
       "xcodebuild *",
       "swift *",

@@ -1,6 +1,6 @@
 # D-65 · One command guard for every folder, installed once above the repos
 
-**Status:** Decided (Alex, 2026-12-17) · **Updated:** 2026-12-17
+**Status:** Decided (Alex, 2026-12-17) · **Updated:** 2026-12-19
 
 **Why:**
 - The switch-over ([h3ckman/forge#185](https://github.com/h3ckman/forge/issues/185), PR [h3ckman/forge#214](https://github.com/h3ckman/forge/pull/214)) moves Claude Code's hooks into the six Forge repos. Every other folder on this Mac would lose `guard-bash`: OrcaCore, ui-kit-toolkit, the research repos, anything new.
@@ -22,6 +22,7 @@
       - `git checkout -- <path>` or `git restore <path>` with changes in those paths (`restore --staged` alone passes);
       - `git stash drop` or `clear` of an entry whose changes aren't already in the working tree;
     - the crossing check (D-66, [h3ckman/forge#221](https://github.com/h3ckman/forge/pull/221)): a `git switch`, `checkout`, `merge`, `rebase` or `reset`, run without `dangerouslyDisableSandbox`, is refused when its target changes `.claude/agents`, `hooks` or `skills`, or `.claude/settings*.json`, with the fix "re-run it with the sandbox off". Claude Code protects those paths in every repo;
+    - **a sandboxed worktree remove** (Alex, 2026-12-19, [h3ckman/forge#269](https://github.com/h3ckman/forge/issues/269)): `git worktree remove`, run without `dangerouslyDisableSandbox`, is refused with the fix "re-run it with the sandbox off". Inside the sandbox it deletes most of the worktree, then stops on the protected files; sessions finish their worktrees with `tools/claude/finish-worktree.sh`, sandbox off;
   - **Forge checks**:
     - `gh pr merge --admin` only for a docs-only squash merge, keyed on the repo the PR belongs to (`--repo`/`-R`, `GH_REPO` or a PR URL, else the folder's `origin`), so a merge run from another folder is still checked;
     - the crossing check's Forge paths, `scripts/check.sh` and `scripts/docs-check/`, keyed on the folder's `origin` being an `h3ckman` repo.
