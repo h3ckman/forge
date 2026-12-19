@@ -2145,6 +2145,19 @@ echo a > "$tmp/fw-dirty/a.txt"
 fw_case refused "refuses an untracked file" "$tmp/fw-dirty" '?? a.txt'
 git -C "$tmp/fw-dirty" add a.txt
 fw_case refused "refuses a staged file" "$tmp/fw-dirty" 'A  a.txt'
+git -C "$tmp/fw-dirty" commit -q -m "a" && git -C "$tmp/fw-dirty" push -q origin HEAD:refs/heads/main && git -C "$fw" fetch -q origin
+echo b > "$tmp/fw-dirty/a.txt"
+fw_case refused "refuses a modified file" "$tmp/fw-dirty" ' M a.txt'
+# --base must be a remote branch: HEAD or a local branch would wave unpushed commits through.
+fw_case refused "refuses --base HEAD" "$tmp/fw-lose" "isn't a remote branch" --base HEAD
+fw_case refused "refuses --base <local branch>" "$tmp/fw-lose" "isn't a remote branch" --base feat/lose
+fw_case refused "refuses --base <commit>" "$tmp/fw-lose" "isn't a remote branch" --base "$(git -C "$tmp/fw-lose" rev-parse HEAD)"
+# A detached HEAD at a merged commit: removed, with no branch to delete.
+git -C "$fw" worktree add -q --detach "$tmp/fw-detached" origin/main
+fw_case removed "removes a detached worktree" "$tmp/fw-detached" 'worktree'
+# A path with spaces.
+git -C "$fw" worktree add -q -b feat/spaced "$tmp/fw spaced dir" origin/main
+fw_case removed "removes a worktree whose path has spaces" "$tmp/fw spaced dir" 'feat/spaced'
 # A worktree cut from an integration branch: its base is named, and then it passes.
 git -C "$fw" push -q origin origin/main:refs/heads/feat/wave
 git -C "$fw" worktree add -q -b feat/wave-child "$tmp/fw-wave" origin/main
@@ -2163,6 +2176,10 @@ chmod 444 "$tmp/fw-boxed/.claude/settings.json"
 fw_case refused "refuses when it can't write a protected file, before deleting anything" "$tmp/fw-boxed" 'sandbox off'
 if [ -f "$tmp/fw-boxed/.claude/settings.json" ]; then pass "finish-worktree: left the refused worktree whole"; else fail "finish-worktree: deleted files before refusing"; fi
 chmod 644 "$tmp/fw-boxed/.claude/settings.json"
+# The sandbox keeps .git/worktrees read-only apart from a session's own entry: refused there too.
+chmod 555 "$fw/.git/worktrees"
+fw_case refused "refuses when it can't write .git/worktrees, before deleting anything" "$tmp/fw-boxed" "$fw/.git/worktrees"
+chmod 755 "$fw/.git/worktrees"
 # Not a linked worktree, or bad arguments.
 fw_case refused "refuses a main checkout" "$fw" 'main checkout'
 fw_case refused "refuses a folder outside git" "$tmp/home" "isn't in a git worktree"

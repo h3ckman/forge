@@ -13,6 +13,7 @@ import csv, datetime, io, json, os, subprocess, sys, zipfile
 
 OWNER = "h3ckman"
 REPOS = ["forge", "forge-ios", "forge-android", "SlicerKit", "sampo-3d", "OrcaCore"]
+RENAMED = {"ViewportKit": "sampo-3d", "forge-core": "sampo-3d"}  # earlier rows join the repo's history
 TABLES = {  # file: (columns, key columns)
     "repos.csv": (["date", "repo", "stars", "forks", "watchers", "open_issues"], ["date", "repo"]),
     "traffic.csv": (["date", "repo", "views", "unique_views", "clones", "unique_clones"], ["date", "repo"]),
@@ -35,8 +36,13 @@ def load(d, name):
     if not os.path.exists(path):
         return {}
     keys = TABLES[name][1]
+    rows = {}
     with open(path) as f:
-        return {tuple(r[k] for k in keys): r for r in csv.DictReader(f)}
+        for r in csv.DictReader(f):
+            if "repo" in r:
+                r["repo"] = RENAMED.get(r["repo"], r["repo"])
+            rows[tuple(r[k] for k in keys)] = r
+    return rows
 
 
 def save(d, name, rows):

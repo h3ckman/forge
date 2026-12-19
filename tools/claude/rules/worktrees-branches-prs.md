@@ -7,10 +7,10 @@
 - **Before starting or briefing a session,** check `git worktree list` and each related worktree's `git status`:
   - uncommitted or unpushed work;
   - whether the branch is behind its base.
-- **A session cleans up after itself** (Alex, 2026-12-17): once its PR has merged and its parent says it's done, it runs `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, with the sandbox off, typed by that `~/` path. The helper refuses, changing nothing, when the worktree has uncommitted changes or commits that aren't merged, and names them; otherwise it removes the worktree, deletes its branch and prints `git worktree list`. A worktree cut from an integration branch adds `--base origin/<that branch>`.
+- **A session cleans up after itself** (Alex, 2026-12-17): once its PR has merged and its parent says it's done, it runs `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, with the sandbox off, typed by that `~/` path. The helper refuses, changing nothing, when the worktree has uncommitted changes or commits that aren't merged, and names them; otherwise it removes the worktree, deletes its branch and prints `git worktree list`. Ignored files (`Config/Signing.local.xcconfig`, build output) go with the worktree. A worktree cut from an integration branch adds `--base origin/<that branch>`; the base must be a remote branch.
   - **Worktree add and remove always run with the sandbox off.** Inside it, git stops halfway on the files the sandbox protects; `guard-bash` refuses a sandboxed `git worktree remove` (check 10).
   - A plain `git worktree remove --force`, sandbox off, only when everything uncommitted in it is a stale copy and nothing is unpushed, and its parent agrees, from the evidence (dirty files compared with `main`, commits compared with merged PRs). `guard-bash` refuses a forced removal that would lose unpushed commits.
-  - Never another session's worktree, and never one with unpushed commits.
+  - Never another session's live worktree, and never one with unpushed commits.
   - Removing its worktree is its last action, since the session has no folder afterwards: it reports first, and the parent logs the result from `git worktree list`.
   - An empty `.claude/.cc-writes` folder may stay behind (the app's, which the sandbox can't delete). Leave it: the director removes it when archiving the session.
 
