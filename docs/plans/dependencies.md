@@ -67,10 +67,10 @@ Steps 1 and 2 build at once (two of the two build slots); 2a builds in OrcaCore'
   - **Token:** the kit release's GitHub App token (`actions/create-github-app-token`), with read access to Dependabot alerts and contents; whether `GITHUB_TOKEN`'s `security-events: read` lists Dependabot alerts is unverified, so the job doesn't rely on it.
   - **Output:** one comment on forge's standing "Weekly maintenance" issue, edited in place each week per repo: a line per finding (alert with severity and age; toolchain *n* releases behind; dependency held back by the pin, with the version it would take; major version behind; kit behind). "Nothing to report" when clean.
   - **Fails** (red) only for a critical or high alert open more than seven days, or a toolchain four or more releases behind; everything else is a line, not a failure.
-  - **Changes nothing:** no branch, PR or lock-file edit; Dependabot's draft PRs do the moving.
+  - **Changes nothing:** no branch, PR or lock-file edit; Dependabot's version PRs do the moving.
   - **Tests:** `tools/claude/test.sh` runs it against fixtures: a toolchain two releases behind, a capped dependency, a clean repo.
 
-Version PRs come from Dependabot version updates (`.github/dependabot.yml`: `cargo`, `rust-toolchain`, `swift`, `github-actions`, weekly, grouped, a seven-day cooldown), opened as drafts that the weekly comment lists. **Who watches:** the weekly comment is the director's to triage within the week; a high or critical alert goes to Alex the same day.
+Version PRs come from Dependabot version updates (`.github/dependabot.yml`: `cargo`, `rust-toolchain`, `swift`, `github-actions`, weekly, grouped, a seven-day cooldown). Dependabot has no draft option, so they open ready; each gets one dispatched Mac run before its merge (kit 1.4's D-70, [forge#287](https://github.com/h3ckman/forge/issues/287)), and the weekly comment lists them. **Who watches:** the weekly comment is the director's to triage within the week; a high or critical alert goes to Alex the same day.
 
 ## Decisions (Alex, 2026-12-20)
 Alex approved the plan and took the recommendations, except where noted.
