@@ -14,15 +14,17 @@ Needs the GitHub CLI logged in as h3ckman with the project scope:
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ghlib import (GhError, OWNER, PROJECT_TITLE, STATUSES, ITERATION_START, gh, graphql,
-                   project, item_for, set_field)
+from ghlib import (GhError, OWNER, PROJECT_TITLE, STATUSES, ITERATION_START, LABELS_FILE, PRODUCTS, gh, graphql,
+                   family_repos, project, item_for, set_field)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APPLY = "--apply" in sys.argv
-OURS = ["h3ckman/forge", "h3ckman/forge-ios", "h3ckman/forge-android", "h3ckman/SlicerKit", "h3ckman/sampo-3d"]
-FORK = "h3ckman/OrcaCore"
-REPOS = OURS + [FORK]
-PRIVATE = ["h3ckman/forge-business"]  # labels and the Project only: GitHub Free gives private repos no rulesets
+# The family's repos from family.json. Private ones get labels and the Project only: GitHub Free
+# gives private repos no rulesets.
+OURS = family_repos(fork=False, private=False)
+FORKS = family_repos(fork=True, private=False)
+REPOS = OURS + FORKS
+PRIVATE = family_repos(private=True)
 manual = []
 
 
@@ -37,7 +39,7 @@ def do(desc, fn, *args, **kw):
 
 
 data = json.load(open(os.path.join(HERE, "backlog.json")))
-labels = [l.rstrip("\n").split("\t") for l in open(os.path.join(HERE, "labels.tsv")) if l.strip() and not l.startswith("#")]
+labels = [l.rstrip("\n").split("\t") for l in open(LABELS_FILE) if l.strip() and not l.startswith("#")]
 
 print("Checking gh…")
 gh("auth", "status")
@@ -45,7 +47,7 @@ gh("auth", "status")
 # ---------------------------------------------------------------- repo settings
 for r in REPOS:
     print(f"\n{r}: settings")
-    if r == FORK:
+    if r in FORKS:
         do("enable Issues in the fork", gh, "repo", "edit", r, "--enable-issues")
     do("wiki off", gh, "repo", "edit", r, "--enable-wiki=false")
     do("secret scanning + push protection", gh, "api", "-X", "PATCH", f"repos/{r}", "--input", "-", input=json.dumps(
@@ -100,6 +102,11 @@ if proj:
            f=f["Status"]["id"])
         if APPLY and res is None:
             manual.append("Status field: options Backlog · Next · In progress · Done (in that order)")
+    # Product options are only reported, never rewritten: replacing them would clear every item's Product.
+    have_products = {o["name"] for o in f.get("Product", {}).get("options", [])}
+    missing = sorted(set(PRODUCTS.values()) - have_products)
+    if missing:
+        manual.append("Product field: add or rename options to match family.json: " + ", ".join(missing))
     if f.get("Size", {}).get("dataType") == "SINGLE_SELECT":   # an earlier run made Size S/M/L; charts need a number
         do("replace Size (S/M/L) with a number field", gh, "project", "field-delete", "--id", f["Size"]["id"])
         f.pop("Size")

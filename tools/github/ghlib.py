@@ -1,24 +1,65 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Small helpers over the GitHub CLI for setup.py and track.py (D-37)."""
-import datetime, json, re, subprocess
+"""Small helpers over the GitHub CLI for setup.py and track.py (D-37).
 
-OWNER = "h3ckman"
-PROJECT_TITLE = "Forge"
-STATUSES = [  # name, color, description (the Project's Status field)
-    ("Backlog", "GRAY", "Not planned yet: ideas and later work"),
-    ("Next", "BLUE", "Planned; starts soon"),
-    ("In progress", "YELLOW", "Being worked on now"),
-    ("Done", "GREEN", "Finished; the issue is closed"),
-]
-SIZES = {"S": 1, "M": 3, "L": 8}   # Size field: S = a session or less, M = a few sessions, L = multi-week
-ITERATION_START = "2026-12-07"      # weekly iterations, Monday to Sunday
-# A repo's earlier names, still accepted: sampo-3d was ViewportKit, then briefly forge-core (2026-12-19).
-REPO_ALIASES = {"ViewportKit": "sampo-3d", "forge-core": "sampo-3d"}
-PRODUCTS = {  # Product field (D-57) by repo; forge's family-wide work has none
-    "forge-ios": "Forge iOS", "forge-android": "Forge Android", "SlicerKit": "SlicerKit",
-    # The Project's option keeps its old name until it's renamed in the Project.
-    "sampo-3d": "ViewportKit", "OrcaCore": "OrcaCore", "OrcaSlicer": "OrcaCore",
-}
+The family's repos and the Project's settings come from family.json (its shape: family.schema.json).
+"""
+import datetime, json, os, re, subprocess
+
+FAMILY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "family.json")
+FAMILY_VERSIONS = (1,)
+REPO_KEYS = {"product", "aliases", "fork", "private", "localDir"}
+
+
+class FamilyError(ValueError):
+    pass
+
+
+def load_family(path=FAMILY_FILE):
+    """family.json, checked against the shape family.schema.json describes; a bad file fails loudly."""
+    with open(path) as f:
+        fam = json.load(f)
+    if fam.get("version") not in FAMILY_VERSIONS:
+        raise FamilyError(f"{path}: version {fam.get('version')!r}; this reader knows {FAMILY_VERSIONS}")
+    for key in ("owner", "project", "labels", "repos"):
+        if key not in fam:
+            raise FamilyError(f"{path}: no {key!r}")
+    for key in ("title", "iterationStart", "status", "sizes"):
+        if key not in fam["project"]:
+            raise FamilyError(f"{path}: project has no {key!r}")
+    if not fam["repos"]:
+        raise FamilyError(f"{path}: no repos")
+    seen = {}
+    for name, repo in fam["repos"].items():
+        if "product" not in repo:
+            raise FamilyError(f"{path}: repo {name!r} has no 'product' (null for none)")
+        extra = set(repo) - REPO_KEYS
+        if extra:
+            raise FamilyError(f"{path}: repo {name!r} has unknown keys {sorted(extra)}")
+        for n in [name, *repo.get("aliases", [])]:
+            if n in seen:
+                raise FamilyError(f"{path}: {n!r} names both {seen[n]!r} and {name!r}")
+            seen[n] = name
+    return fam
+
+
+FAMILY = load_family()
+OWNER = FAMILY["owner"]
+PROJECT_TITLE = FAMILY["project"]["title"]
+STATUSES = [(s["name"], s["color"], s["description"]) for s in FAMILY["project"]["status"]]
+SIZES = FAMILY["project"]["sizes"]  # Size field: S = a session or less, M = a few sessions, L = multi-week
+ITERATION_START = FAMILY["project"]["iterationStart"]  # weekly iterations, Monday to Sunday
+LABELS_FILE = os.path.join(os.path.dirname(FAMILY_FILE), FAMILY["labels"])
+REPOS = FAMILY["repos"]
+# A repo's earlier names, still accepted.
+REPO_ALIASES = {alias: name for name, r in REPOS.items() for alias in r.get("aliases", [])}
+# The Product field (D-57) by repo and its earlier names; forge's family-wide work has none.
+PRODUCTS = {n: r["product"] for name, r in REPOS.items() if r["product"] for n in [name, *r.get("aliases", [])]}
+
+
+def family_repos(fork=None, private=None):
+    """'owner/name' of the family's repos, optionally only forks (or not) and private ones (or not)."""
+    return [f"{OWNER}/{name}" for name, r in REPOS.items()
+            if (fork is None or r.get("fork", False) == fork) and (private is None or r.get("private", False) == private)]
 
 
 def repo_name(name):
@@ -55,8 +96,8 @@ def graphql(query, **variables):
 
 
 def parse_ref(ref):
-    """'forge#8', 'h3ckman/forge#8', or an issue URL → (owner/repo, number)."""
-    m = re.match(r"(?:https://github\.com/)?(?:([\w.-]+)/)?([\w.-]+)(?:#|/issues/)(\d+)$", ref)
+    """'forge#8', 'h3ckman/forge#8', or an issue or pull request URL → (owner/repo, number)."""
+    m = re.match(r"(?:https://github\.com/)?(?:([\w.-]+)/)?([\w.-]+)(?:#|/issues/|/pull/)(\d+)$", ref)
     if not m:
         raise ValueError(f"not an issue reference: {ref}")
     return full_repo(f"{m.group(1) or OWNER}/{m.group(2)}"), int(m.group(3))

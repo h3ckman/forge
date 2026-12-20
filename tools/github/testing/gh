@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
+"""A stand-in for the GitHub CLI in the tracking tools' tests: put its folder first on PATH.
+
+It never reaches GitHub. It answers from the rules in $FAKE_GH_FIXTURES (a JSON list) and
+appends each call to $FAKE_GH_LOG (one JSON object per line: {"args": [...], "stdin": "..."}).
+
+A rule: {"match": ["substring", ...], "stdout": "...", "stderr": "", "exit": 0, "once": false}.
+Every substring must appear in the call's arguments joined by spaces, or in its stdin. The
+first rule that matches answers; a rule with "once" is used up by its first match. A call that
+no rule matches exits 1 and names itself, so a test fails loudly on a call it didn't expect.
+"""
+import json, os, sys
+
+
+def main():
+    args = sys.argv[1:]
+    stdin = "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
+    with open(os.environ["FAKE_GH_LOG"], "a") as log:
+        log.write(json.dumps({"args": args, "stdin": stdin}) + "\n")
+    path = os.environ["FAKE_GH_FIXTURES"]
+    with open(path) as f:
+        rules = json.load(f)
+    hay = " ".join(args) + "\n" + stdin
+    for i, rule in enumerate(rules):
+        if all(m in hay for m in rule["match"]):
+            if rule.get("once"):
+                del rules[i]
+                with open(path, "w") as f:
+                    json.dump(rules, f)
+            sys.stdout.write(rule.get("stdout", ""))
+            sys.stderr.write(rule.get("stderr", ""))
+            return rule.get("exit", 0)
+    sys.stderr.write(f"fake gh: no fixture for: gh {' '.join(args)}\n")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
