@@ -1,0 +1,7 @@
+{
+  "https://static.rust-lang.org/dist/channel-rust-stable.toml": "channel-rust-stable.toml",
+  "https://crates.io/api/v1/crates/serde": "crate-serde.json",
+  "https://crates.io/api/v1/crates/wgpu": "crate-wgpu.json",
+  "https://crates.io/api/v1/crates/zip": "crate-zip.json",
+  "https://crates.io/api/v1/crates/textwrap": "crate-textwrap.json"
+}

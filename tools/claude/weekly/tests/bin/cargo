@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
+"""A stand-in for `cargo +stable update --dry-run`, for the weekly run's offline tests.
+
+WEEKLY_CARGO names a JSON file mapping "<workspace folder name>:<fallback|allow>" to the
+stderr cargo would print (CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS picks the mode). A missing
+key fails, as cargo would.
+"""
+import json, os, sys
+
+args = sys.argv[1:]
+if args[:3] != ["+stable", "update", "--dry-run"] or "--manifest-path" not in args:
+    sys.stderr.write(f"stand-in cargo: unexpected arguments {args}\n")
+    sys.exit(2)
+manifest = args[args.index("--manifest-path") + 1]
+key = f"{os.path.basename(os.path.dirname(os.path.abspath(manifest)))}:{os.environ['CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS']}"
+with open(os.environ["WEEKLY_CARGO"], encoding="utf-8") as f:
+    table = json.load(f)
+if key not in table:
+    sys.stderr.write(f"error: no fixture for {key}\n")
+    sys.exit(101)
+sys.stderr.write(table[key])

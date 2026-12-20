@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # The docs check (D-46, docs/plans/done/docs-check.md): fails on broken links and merge markers, warns on
 # the rest. On pull requests it also warns when a doc that mentions a changed file wasn't updated.
-# Runs here on every push and pull request, with the kit check (forge's .claude/ copies match its
-# .claude/kit.json) after it. Every repo's main runs its own pinned check (D-66); only branches that haven't
-# taken the pinned workflow yet (forge-ios's feat/ui-overhaul and feat/baseline-finish) still call this one:
+# Reusable only: forge's ci.yml calls it on every push and pull request, with the kit check (forge's
+# .claude/ copies match its .claude/kit.json) after it. Every repo's main runs its own pinned check
+# (D-66); only branches that haven't taken the pinned workflow yet (forge-ios's feat/baseline-finish,
+# 2026-12-20) still call this one:
 #   jobs:
 #     docs:
 #       uses: h3ckman/forge/.github/workflows/docs-check.yml@main
@@ -12,9 +13,6 @@
 name: Docs check
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_call:
     inputs:
       strict:
@@ -50,9 +48,10 @@ jobs:
           SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: |
           set -f; args=()
+          if [ -n "$STRICT" ]; then args+=("$STRICT"); fi
           for glob in $EXEMPT; do args+=(--exempt "$glob"); done
           if [ -n "$SINCE" ]; then args+=(--since "$SINCE"); fi
-          python3 forge-tools/tools/docs/check.py repo $STRICT "${args[@]}"
+          python3 forge-tools/tools/docs/check.py repo "${args[@]}"
       - name: Kit check
         if: github.repository == 'h3ckman/forge'
         working-directory: repo
