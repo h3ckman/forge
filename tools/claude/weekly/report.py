@@ -17,9 +17,6 @@ ISSUE_BODY = (
     "https://github.com/h3ckman/forge/blob/main/docs/guides/weekly-run.md\n\n"
     "Keep this issue open; the run opens a new one if it's closed."
 )
-PAGE = 100
-
-
 def marker(job):
     """The first line of a job's comment, which finds it again next week."""
     return f"<!-- weekly-run:{job} -->"
@@ -50,41 +47,44 @@ def summarize(text, summary_path):
             f.write(text + "\n")
 
 
-def _pages(path):
-    sep = "&" if "?" in path else "?"
-    page = 1
-    while True:
-        items = outside.gh_api(f"{path}{sep}per_page={PAGE}&page={page}")
-        yield from items
-        if len(items) < PAGE:
-            return
-        page += 1
-
-
 def ensure_label(slug):
     try:
         outside.gh_api(f"repos/{slug}/labels/{LABEL}")
     except outside.OutsideError as e:
         if e.status != 404:
             raise
-        outside.gh_api(f"repos/{slug}/labels", "POST",
-                       {"name": LABEL, "color": LABEL_COLOR, "description": LABEL_DESCRIPTION})
+        try:
+            outside.gh_api(f"repos/{slug}/labels", "POST",
+                           {"name": LABEL, "color": LABEL_COLOR, "description": LABEL_DESCRIPTION})
+        except outside.OutsideError as e:
+            if e.status != 422:   # 422: the other job created it first
+                raise
+
+
+def _open_issues(slug):
+    return sorted(i["number"] for i in outside.gh_list(f"repos/{slug}/issues?labels={LABEL}&state=open")
+                  if "pull_request" not in i)
 
 
 def find_or_create_issue(slug):
-    """The repo's open weekly-maintenance issue (the oldest, if there are several), created if missing."""
+    """The repo's open weekly-maintenance issue (the oldest, if there are several), created if missing.
+    The run's jobs start together, so two may each create one on the first run: after creating, the
+    oldest open one wins, and this job closes its own if that isn't it."""
     ensure_label(slug)
-    issues = [i for i in _pages(f"repos/{slug}/issues?labels={LABEL}&state=open") if "pull_request" not in i]
+    issues = _open_issues(slug)
     if issues:
-        return min(issues, key=lambda i: i["number"])["number"]
-    created = outside.gh_api(f"repos/{slug}/issues", "POST", {"title": TITLE, "body": ISSUE_BODY, "labels": [LABEL]})
-    return created["number"]
+        return issues[0]
+    mine = outside.gh_api(f"repos/{slug}/issues", "POST", {"title": TITLE, "body": ISSUE_BODY, "labels": [LABEL]})["number"]
+    oldest = (_open_issues(slug) or [mine])[0]
+    if oldest < mine:
+        outside.gh_api(f"repos/{slug}/issues/{mine}", "PATCH", {"state": "closed", "state_reason": "not_planned"})
+    return min(oldest, mine)
 
 
 def post(slug, job, text):
     """Write a job's report into the issue: edit its comment in place, or add it. Returns the comment's URL."""
     number = find_or_create_issue(slug)
-    mine = [c for c in _pages(f"repos/{slug}/issues/{number}/comments") if c["body"].startswith(marker(job))]
+    mine = [c for c in outside.gh_list(f"repos/{slug}/issues/{number}/comments") if c["body"].startswith(marker(job))]
     if mine:
         comment = outside.gh_api(f"repos/{slug}/issues/comments/{mine[0]['id']}", "PATCH", {"body": text})
     else:

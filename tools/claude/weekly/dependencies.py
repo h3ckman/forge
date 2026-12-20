@@ -81,7 +81,7 @@ def compat_key(text):
 # ---- Dependabot alerts ----
 def alerts(slug, findings):
     try:
-        items = list(report._pages(f"repos/{slug}/dependabot/alerts?state=open"))
+        items = outside.gh_list(f"repos/{slug}/dependabot/alerts?state=open")
     except outside.OutsideError as e:
         if e.status == 403:
             findings.unchecked("Dependabot alerts", "not readable until the workflow gets vulnerability-alerts: read (kit 1.4.1)")
@@ -179,9 +179,13 @@ def held_back(repo, root, manifests, findings):
         findings.unchecked(f"cargo update --dry-run in {where}", e)
         return
     for name, (old, new) in sorted(past.items()):
-        if within.get(name, (None, old))[1] != new:
-            now = within[name][1] if name in within else old
-            findings.add(f"**Held back by rust-version {pin}:** {where} `{name}` would take v{new} past it (v{now} under it).")
+        under = within[name][1] if name in within else old
+        if under == new:
+            continue
+        if under is None:
+            findings.add(f"**Held back by rust-version {pin}:** {where} `{name}` v{new} is added past it.")
+        else:
+            findings.add(f"**Held back by rust-version {pin}:** {where} `{name}` would take v{new} past it (v{under} under it).")
 
 
 def direct_dependencies(manifests):
@@ -284,11 +288,12 @@ def triggers(workflow):
 
 
 def allowed_pr_job(slug, job_id, on):
-    """D-70's one exception: forge-ios's test job, once per PR when it's opened or marked ready."""
+    """D-70's one exception: forge-ios's test job, once per PR into main when it's opened or marked ready."""
     if not slug.endswith("/forge-ios") or job_id != "test" or "push" in on or "pull_request_target" in on:
         return False
-    types = (on.get("pull_request") or {}).get("types") or []
-    return bool(types) and set(types) <= {"opened", "ready_for_review"}
+    pr = on.get("pull_request") or {}
+    types = pr.get("types") or []
+    return pr.get("branches") == ["main"] and bool(types) and set(types) <= {"opened", "ready_for_review"}
 
 
 def mac_jobs(repo, slug, newest, findings):

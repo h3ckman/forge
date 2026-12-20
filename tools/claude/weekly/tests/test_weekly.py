@@ -32,7 +32,7 @@ class Offline(unittest.TestCase):
         self.state_path = os.path.join(self.tmp, "gh-state.json")
         self.cargo_path = os.path.join(self.tmp, "cargo.json")
         self.routes = {
-            f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100&page=1": ok([]),
+            f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100": ok([]),
             "GET repos/h3ckman/forge/releases?per_page=100": ok(fixture("kit-releases.json")),
             "GET repos/actions/runner-images/contents/images/macos": ok(fixture("runner-images.json")),
         }
@@ -55,9 +55,9 @@ class Offline(unittest.TestCase):
         with open(full, "w", encoding="utf-8") as f:
             f.write(text)
 
-    def save(self, labels=None, issues=None, comments=None):
+    def save(self, labels=None, issues=None, comments=None, **more):
         with open(self.state_path, "w", encoding="utf-8") as f:
-            json.dump({"routes": self.routes, "labels": labels or [], "issues": issues or [], "comments": comments or {}}, f)
+            json.dump({"routes": self.routes, "labels": labels or [], "issues": issues or [], "comments": comments or {}, **more}, f)
         with open(self.cargo_path, "w", encoding="utf-8") as f:
             json.dump(self.cargo, f)
 
@@ -104,14 +104,17 @@ class Dependencies(Offline):
                    '[dependencies]\nwgpu = { workspace = true }\nzip = ">=2.6, <3"\nlocal = { path = "../local" }\n'
                    '[dev-dependencies]\ntextwrap = "0.16"\n')
         self.cargo["rust:fallback"] = "    Updating crates.io index\n     Locking 1 package to Rust 1.98 compatible versions\n    Updating textwrap v0.16.1 -> v0.16.2\n"
-        self.cargo["rust:allow"] = ("    Updating crates.io index\n     Locking 2 packages to latest compatible versions\n"
-                                    "    Updating textwrap v0.16.1 -> v0.16.4\n    Updating zopfli v0.8.1 -> v0.8.4\n")
+        self.cargo["rust:allow"] = ("    Updating crates.io index\n     Locking 3 packages to latest compatible versions\n"
+                                    "    Updating textwrap v0.16.1 -> v0.16.4\n    Updating zopfli v0.8.1 -> v0.8.4\n"
+                                    "      Adding simd-adler32 v0.3.8\n")
 
     def test_capped_dependency(self):
         self.capped_workspace()
         f = self.deps()
         self.assertIn("**Held back by rust-version 1.98:** `rust/` `textwrap` would take v0.16.4 past it (v0.16.2 under it).", f.lines)
         self.assertIn("**Held back by rust-version 1.98:** `rust/` `zopfli` would take v0.8.4 past it (v0.8.1 under it).", f.lines)
+        self.assertIn("**Held back by rust-version 1.98:** `rust/` `simd-adler32` v0.3.8 is added past it.", f.lines)
+        self.assertFalse(any("vNone" in line for line in f.lines), f.lines)
         self.assertIn("**Capped by hand:** `rust/crates/core/Cargo.toml` holds `zip` at `>=2.6, <3`; the rule asks for an issue link beside it.", f.lines)
         self.assertIn("**Major version behind:** `rust/Cargo.toml` asks for `wgpu` `=26.0.1`; crates.io has 31.0.1.", f.lines)
         self.assertIn("**Major version behind:** `rust/crates/core/Cargo.toml` asks for `zip` `>=2.6, <3`; crates.io has 9.10.0.", f.lines)
@@ -141,7 +144,7 @@ class Dependencies(Offline):
 
 class Alerts(Offline):
     def test_alerts_either_side_of_seven_days(self):
-        self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100&page=1"] = ok(fixture("alerts.json"))
+        self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100"] = ok(fixture("alerts.json"))
         f = self.deps()
         self.assertEqual(len(f.lines), 3, f.lines)
         self.assertTrue(f.lines[0].startswith("**Alert, medium, open 50 days:** `png`"), f.lines[0])
@@ -152,7 +155,7 @@ class Alerts(Offline):
         self.assertEqual(f.failures, ["a high alert open 8 days (zip)"])
 
     def test_a_failing_week_exits_one_and_still_reports(self):
-        self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100&page=1"] = ok(fixture("alerts.json"))
+        self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100"] = ok(fixture("alerts.json"))
         code, out = self.run_main(dependencies, "--repo", self.repo, "--slug", SLUG)
         self.assertEqual(code, 1)
         issues = self.state()["issues"]
@@ -160,15 +163,15 @@ class Alerts(Offline):
         self.assertIn("**Alert, high, open 8 days:**", self.state()["comments"]["1"][0]["body"])
 
     def test_unreadable_alerts_are_named(self):
-        self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100&page=1"] = {"status": 403, "body": "Resource not accessible by integration"}
+        self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100"] = {"status": 403, "body": "Resource not accessible by integration"}
         f = self.deps()
         self.assertEqual(f.lines, ["**Not checked:** Dependabot alerts: not readable until the workflow gets vulnerability-alerts: read (kit 1.4.1)"])
         self.assertEqual(f.failures, [])
 
     def test_other_alert_errors_are_named(self):
-        self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100&page=1"] = {"status": 500, "body": "Server Error"}
+        self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100"] = {"status": 500, "body": "Server Error"}
         f = self.deps()
-        self.assertTrue(f.lines[0].startswith("**Not checked:** Dependabot alerts: gh api -X GET"), f.lines)
+        self.assertTrue(f.lines[0].startswith("**Not checked:** Dependabot alerts: gh api --paginate repos/h3ckman/example/dependabot/alerts"), f.lines)
         self.assertIn("HTTP 500", f.lines[0])
 
 
@@ -191,11 +194,22 @@ class MacJobs(Offline):
         self.assertEqual(self.deps().lines, ["**Mac job on pull_request:** `.github/workflows/ci.yml` job `apple` calls "
                                              "`./.github/workflows/apple.yml`, whose jobs run on a Mac (D-70: releases, the weekly run and dispatch only)."])
 
+    def test_forge_ios_test_job_on_any_branch_is_flagged(self):
+        self.write(".github/workflows/apple.yml", (
+            "on:\n  pull_request:\n    types: [opened, ready_for_review]\njobs:\n"
+            "  test:\n    runs-on: xcode-27\n    steps: [{run: xcodebuild test}]\n"))
+        self.routes["GET repos/h3ckman/forge-ios/dependabot/alerts?state=open&per_page=100"] = ok([])
+        self.save()
+        with contextlib.redirect_stderr(io.StringIO()):
+            lines = dependencies.check(self.repo, "h3ckman/forge-ios").lines
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
+
     def test_forge_ios_test_job_once_per_ready_pr(self):
         self.write(".github/workflows/apple.yml", (
             "on:\n  pull_request:\n    branches: [main]\n    types: [opened, ready_for_review]\n  workflow_dispatch:\njobs:\n"
             "  test:\n    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}\n    steps: [{run: xcodebuild test}]\n"))
-        self.routes["GET repos/h3ckman/forge-ios/dependabot/alerts?state=open&per_page=100&page=1"] = ok([])
+        self.routes["GET repos/h3ckman/forge-ios/dependabot/alerts?state=open&per_page=100"] = ok([])
         self.save()
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(dependencies.check(self.repo, "h3ckman/forge-ios").lines, [])
@@ -247,6 +261,22 @@ class Issue(Offline):
         self.assertEqual(list(s["comments"]), ["12"])
         self.assertNotIn(f"POST repos/{SLUG}/issues", s["calls"])
         self.assertNotIn(f"POST repos/{SLUG}/labels", s["calls"])
+
+    def test_label_made_by_the_other_job_meanwhile(self):
+        self.save(label_race=True)
+        report.post(SLUG, "branches", "<!-- weekly-run:branches -->\nx\n")
+        s = self.state()
+        self.assertEqual(s["labels"], ["weekly-maintenance"])
+        self.assertEqual(len(s["issues"]), 1)
+
+    def test_two_jobs_creating_the_issue_at_once_keep_one(self):
+        twin = {"number": 1, "title": "Weekly maintenance", "body": "", "labels": ["weekly-maintenance"], "state": "open"}
+        self.save(labels=["weekly-maintenance"], issue_race=[twin])
+        report.post(SLUG, "dependencies", "<!-- weekly-run:dependencies -->\nx\n")
+        s = self.state()
+        self.assertEqual([(i["number"], i["state"]) for i in s["issues"]], [(1, "open"), (2, "closed")])
+        self.assertEqual(list(s["comments"]), ["1"])
+        self.assertIn(f"PATCH repos/{SLUG}/issues/2", s["calls"])
 
     def test_dry_run_writes_nothing(self):
         code, _ = self.run_main(dependencies, "--repo", self.repo, "--slug", SLUG, "--dry-run")

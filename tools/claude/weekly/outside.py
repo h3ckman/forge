@@ -7,7 +7,7 @@ offline tests (test.sh) replace the outside with fixture files and stand-in comm
 - gh and cargo are found on PATH, where the tests put stand-ins first;
 - WEEKLY_NOW (an ISO 8601 time) fixes the clock.
 """
-import datetime, json, os, re, subprocess, time, urllib.error, urllib.request
+import datetime, json, os, re, subprocess, time, urllib.error, urllib.parse, urllib.request
 
 # crates.io's crawler policy: at most one request a second, and a User-Agent that says who's asking.
 _THROTTLE = {"crates.io": 1.0}
@@ -48,7 +48,7 @@ def fetch(url, agent):
             raise OutsideError(entry.get("message", "fixture error"), entry.get("status"))
         with open(os.path.join(fixtures, entry), "rb") as f:
             return f.read()
-    host = urllib.request.urlparse(url).hostname or ""
+    host = urllib.parse.urlparse(url).hostname or ""
     gap = next((g for h, g in _THROTTLE.items() if host == h or host.endswith("." + h)), 0)
     if gap:
         wait = _last_request.get(host, 0) + gap - time.monotonic()
@@ -81,6 +81,22 @@ def gh_api(path, method="GET", body=None):
         message = result.stderr.strip().splitlines()[-1] if result.stderr.strip() else "no output"
         raise OutsideError(f"gh api -X {method} {path}: {message}", int(status.group(1)) if status else None)
     return json.loads(result.stdout) if result.stdout.strip() else None
+
+
+def gh_list(path):
+    """Every item of a list endpoint, following GitHub's next links (page numbers or, as for
+    Dependabot alerts, the `after` cursor) through `gh api --paginate`."""
+    sep = "&" if "?" in path else "?"
+    argv = ["gh", "api", "--paginate", "--slurp", f"{path}{sep}per_page=100"]
+    try:
+        result = subprocess.run(argv, capture_output=True, text=True)
+    except FileNotFoundError as e:
+        raise OutsideError(f"gh isn't installed: {e}") from e
+    if result.returncode != 0:
+        status = re.search(r"\(HTTP (\d{3})\)", result.stderr)
+        message = result.stderr.strip().splitlines()[-1] if result.stderr.strip() else "no output"
+        raise OutsideError(f"gh api --paginate {path}: {message}", int(status.group(1)) if status else None)
+    return [item for page in json.loads(result.stdout or "[]") for item in page]
 
 
 def gh_graphql(query, variables):

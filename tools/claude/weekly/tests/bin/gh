@@ -21,7 +21,7 @@ def done(status=200, body=None):
         sys.stderr.write(f"gh: {body or 'Not Found'} (HTTP {status})\n")
         sys.exit(1)
     if body is not None:
-        json.dump(body, sys.stdout)
+        json.dump([body] if slurp else body, sys.stdout)   # --slurp: one page
     sys.exit(0)
 
 
@@ -29,10 +29,12 @@ args = sys.argv[1:]
 if not args or args[0] != "api":
     sys.stderr.write(f"stand-in gh: only `gh api` is supported, got {args}\n")
     sys.exit(2)
-method, path, payload, rest = "GET", None, None, args[1:]
+method, path, payload, rest, slurp = "GET", None, None, args[1:], False
 while rest:
     a = rest.pop(0)
-    if a == "-X":
+    if a in ("--paginate", "--slurp"):
+        slurp = slurp or a == "--slurp"
+    elif a == "-X":
         method = rest.pop(0)
     elif a == "--input":
         rest.pop(0)
@@ -51,6 +53,9 @@ repo = r"repos/[^/]+/[^/]+"
 if (m := re.fullmatch(repo + r"/labels/([^/]+)", bare)) and method == "GET":
     done(200, {"name": m.group(1)}) if m.group(1) in labels else done(404)
 if re.fullmatch(repo + r"/labels", bare) and method == "POST":
+    if payload["name"] in labels or state.get("label_race"):
+        labels.append(payload["name"]) if payload["name"] not in labels else None
+        done(422, "Validation Failed: already_exists")
     labels.append(payload["name"])
     done(201, {"name": payload["name"]})
 if re.fullmatch(repo + r"/issues", bare) and method == "GET":
@@ -58,10 +63,18 @@ if re.fullmatch(repo + r"/issues", bare) and method == "GET":
     found = [i for i in issues if params.get("labels") in i["labels"] and i["state"] == params.get("state", "open")]
     done(200, found if page == 1 else [])
 if re.fullmatch(repo + r"/issues", bare) and method == "POST":
+    for twin in state.pop("issue_race", []):   # another job's issue, made at the same moment
+        issues.append(twin)
     number = max([i["number"] for i in issues] + [0]) + 1
     issue = {"number": number, "title": payload["title"], "body": payload["body"], "labels": payload["labels"], "state": "open"}
     issues.append(issue)
     done(201, issue)
+if (m := re.fullmatch(repo + r"/issues/(\d+)", bare)) and method == "PATCH":
+    for i in issues:
+        if i["number"] == int(m.group(1)):
+            i.update(payload)
+            done(200, i)
+    done(404)
 if (m := re.fullmatch(repo + r"/issues/(\d+)/comments", bare)) and method == "GET":
     done(200, comments.get(m.group(1), []) if params.get("page", "1") == "1" else [])
 if (m := re.fullmatch(repo + r"/issues/(\d+)/comments", bare)) and method == "POST":
