@@ -12,6 +12,7 @@ The source of the safeguards around Claude Code sessions in the Forge repos (D-6
 | `hooks/check-before-stop.sh` | Stop: runs `scripts/check.sh` and sends a failing session back, up to three times |
 | `hooks/session-start.sh` | SessionStart: git hooks on, a background fetch, and short warnings, such as copies that differ from the repo's pin or a `guard-bash` that differs from the installed one |
 | `hooks/agent-guard.sh` | PreToolUse for the role agents, called from their frontmatter: no push or `gh` for any role, and each role's own limits |
+| `hooks/subagent-handback.sh` | SubagentStop for the five role agents: sends one back once when it stopped without a delivered `SubagentHandback` |
 | `rules/` | The rules files, copied into each repo's `.claude/rules/`: `coordinating-sessions`, `worktrees-branches-prs`, `sandbox-and-commands`, `plan-and-docs-passes`, `files-and-output`, `dependencies` and `ci`, and `engineering`, which loads only for source files and manifests |
 | `agents/` | The role agents (`architect`, `engineer`, `reviewer`, `researcher`, `verifier`), copied into each repo's `.claude/agents/` |
 | `skills/` | The skills: `child-handback`, `track-work`, `docs-lookup` (library docs, D-68) and `start-child` with a brief template per role, copied into each repo's `.claude/skills/`; `kit-release` (only Alex starts it) and `merge-slice` (kit 1.4) |
