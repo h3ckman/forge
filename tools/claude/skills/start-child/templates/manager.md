@@ -53,7 +53,8 @@ To the director with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines t
 - at each checkpoint {{checkpoints}}: what merged, the integration branch's SHA, each check with its result;
 - your Ruling lines and your children's, from {{issue}}: `Ruling: what — why — cost if wrong`;
 - anything for Alex: one short list of decisions, each with a recommendation;
-- at the end: the PR at its reviewed SHA, the verifier's and reviewer's verdicts, what's not done, and the follow-ups as issues.
+- at the end: the PR at its reviewed SHA, the verifier's and reviewer's verdicts, what's not done, and the follow-ups as issues;
+- every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 ---
 This brief is `{{parent folder}}/docs/briefs/{{file}}`, in your parent's own folder. If you edit it, use the Write or Edit tool, never the shell: it sits outside your worktree, where you run no shell commands.

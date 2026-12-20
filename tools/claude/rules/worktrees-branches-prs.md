@@ -18,10 +18,11 @@
 - **One branch per deliverable,** named for its Conventional Commits type: `feat/…`, `fix/…`, `docs/…`, `chore/…` (a deny rule refuses pushes to `claude/`). Name it before the first push.
 - **Session branches (`claude/…`) are scratch.**
   - Push to the deliverable's branch explicitly: `git push origin HEAD:refs/heads/feat/x` (a deny rule refuses a bare `git push`). Then check that the PR's head SHA matches `git rev-parse HEAD`.
-  - A helper's branch merges into the deliverable's branch, never into `main`.
-- **A wave works on one integration branch per repo** (Alex, 2026-12-15): the director or the effort's manager cuts it (`feat/<wave>`, such as `feat/phase-0c`), with the plan committed there. Each session cuts its own branch from it, and its PR targets the integration branch. The same session reviews and merges each one in.
+  - A helper's branch merges into the deliverable's branch, never into `main`. A parent that merges it without a PR deletes its GitHub branch in the same step: `gh api -X DELETE repos/h3ckman/<repo>/git/refs/heads/<branch>`.
+- **A wave works on one integration branch per repo** (Alex, 2026-12-15): the director or the effort's manager cuts it (`feat/<wave>`, such as `feat/phase-0c`), with the plan committed there. Each session cuts its own branch from it, and its PR targets the integration branch. The same session reviews and merges each one in. Once its own PR merges (into the umbrella branch or `main`), the branch is retired: Alex takes it out of the Shared branches ruleset, and it's deleted.
 - **A project's waves land on one umbrella branch** before `main` (Alex, 2026-12-15): for the UI overhaul, `feat/ui-overhaul`. Each wave's integration branch merges into it through one PR, which runs CI once; the umbrella branch goes to `main` when Alex calls the project done.
 - **Never rename the branch of an open PR:** GitHub closes the PR.
+- **Stale branches** show up in each repo's weekly report (its `branches` listing, which deletes nothing); clear them at the plan pass.
 - **Stacking:** stack a branch on another only when it needs the other's unmerged work.
   - When the base moves, merge it into the stack.
   - Once the base merges, retarget the stacked PR to `main`.
@@ -49,4 +50,4 @@
 - **Check the combined result, not each piece:**
   - review the combined diff for duplicated helpers and clashing names;
   - run the tests on it, not only on each branch.
-- **Keep `main` releasable.** After a wave merges, check the next nightly or full run on `main`, and fix a red one before starting new work.
+- **Keep `main` releasable.** After a wave merges, check its run on `main` (in an Apple repo, dispatch one: `gh workflow run apple.yml --ref main`), and fix a red one before starting new work.

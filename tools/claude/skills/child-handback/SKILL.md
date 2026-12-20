@@ -19,7 +19,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
   | `BLOCKED` | blocked |
   | none, an error, or work outside its brief | failed or drifting |
 
-  A report with no status word, or over 15 lines with nothing linked, goes back for one. It doesn't count as a fix round.
+  A report with no status word, or over 15 lines with nothing linked, goes back for one. It doesn't count as a fix round. A bare `#N` in it becomes its full GitHub URL before anything reaches Alex.
 - **Question or blocked:** answer it from the docs and decisions with `SendMessage` to its `local_…` id, or add it to Alex's list. Stop here.
 - **Failed or drifting:** go to step 6.
 - **Done or checkpoint:** find the child's role in its title, and check that it handed back what its role owes:
@@ -65,7 +65,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 ## 4. Decide
 - **Fixes needed:** send them back to the same child with `SendMessage`, numbered and specific, and say which round it is. It has the context: don't fix them yourself or start a new session for them. Wait for its next hand-back and run this skill again.
 - **At most 3 fix rounds** to one child. After the third, send no fourth. Either rule on what's left yourself (a Ruling line on the issue), take it to your own parent (the director takes it to Alex), or, if the child is stuck, go to step 6.
-- **A checkpoint, or a change people will see:** tell Alex in a few lines:
+- **A checkpoint, or a change people will see:** tell Alex in a few lines, with each issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`:
   - what changed;
   - what to run or look at;
   - the decisions, each with a recommendation.
@@ -84,7 +84,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - Retarget or update branches stacked on it.
 - **Keep every child open,** finished ones included, until the director says it's OK to archive, and archive only then. A manager asks the director; the director asks Alex when he hasn't said. Auto-archive is off, so nothing archives a session but its parent.
 - Tell the child it's done: it removes its own worktree and branch with `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). If the helper refuses, the child reports what it named (uncommitted changes, unmerged commits); decide from the evidence. Check that it's gone with `git worktree list`. Never remove a child's worktree yourself.
-- Check the next nightly or full run on `main`.
+- Check the run on `main` after the merge; after a wave, the dispatched Mac run in an Apple repo (`worktrees-branches-prs.md`, "Keep `main` releasable").
 
 ## 6. Stuck, failing or drifting
 - **What counts:** a child ends on an error, repeats the same failure three times, wanders outside its folders or scope, or still has must-fixes after 3 rounds.
