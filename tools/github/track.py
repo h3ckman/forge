@@ -105,7 +105,7 @@ def goal(repo, number, ref, set_file):
     print(goal_line(ref, issue["title"], items))
 
 
-PR_FIELDS = "number,title,url,body,headRefName"
+PR_FIELDS = "number,title,url,body,headRefName,mergedAt"
 REF_WORDS = re.compile(r"\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\b:?[ \t]+"
                        r"(https://github\.com/[\w.-]+/[\w.-]+/issues/\d+|(?:[\w.-]+/)?[\w.-]*#\d+)", re.I)
 
@@ -125,16 +125,25 @@ def pr_text(pr, repo):
     return "\n".join([pr["body"] or ""] + [f"{c['messageHeadline']}\n{c['messageBody']}" for c in commits])
 
 
-def landed_prs(repo, top):
-    """The PR, then every PR merged into its branch and into theirs (an umbrella's slices), once each."""
-    prs, seen, todo = [top], {top["baseRefName"]}, [top["headRefName"]]
+def landed_prs(repo, top, default):
+    """The PR, then every PR merged into its branch and into theirs (an umbrella's slices), once each.
+
+    Left out: a PR from the default branch (a "main into the umbrella" catch-up, which carries every
+    commit of main's), and a PR merged after the top one (a later wave on a reused branch name)."""
+    prs, seen, numbers, todo = [top], {top["baseRefName"], default}, {top["number"]}, [top["headRefName"]]
     while todo:
         branch = todo.pop(0)
         if branch in seen:
             continue
         seen.add(branch)
-        for pr in json.loads(gh("pr", "list", "-R", repo, "--base", branch, "--state", "merged", "--limit", "200",
-                                "--json", PR_FIELDS)):
+        listed = json.loads(gh("pr", "list", "-R", repo, "--base", branch, "--state", "merged", "--limit", "200",
+                               "--json", PR_FIELDS))
+        if len(listed) >= 200:
+            print(f"warning: 200 or more PRs merged into {branch}; only the latest 200 were read", file=sys.stderr)
+        for pr in listed:
+            if pr["number"] in numbers or pr["headRefName"] == default or pr["mergedAt"] > top["mergedAt"]:
+                continue
+            numbers.add(pr["number"])
             # Commits one PR at a time: asked for in the list, they overrun GitHub's query limit.
             pr["commits"] = json.loads(gh("pr", "view", str(pr["number"]), "-R", repo, "--json", "commits"))["commits"]
             prs.append(pr)
@@ -145,7 +154,7 @@ def landed_prs(repo, top):
 def land(repo, number, dry_run):
     """Close the issues a merged PR and its slices fix, note the ones they reference; skip what's done already."""
     top = json.loads(gh("pr", "view", str(number), "-R", repo, "--json",
-                        PR_FIELDS + ",commits,state,mergedAt,mergeCommit,baseRefName"))
+                        PR_FIELDS + ",commits,state,mergeCommit,baseRefName"))
     ref = f"{repo}#{number}"
     if top["state"] != "MERGED":
         sys.exit(f"{ref} is {top['state'].lower()}, not merged: land runs after the merge")
@@ -155,7 +164,7 @@ def land(repo, number, dry_run):
     day, sha = top["mergedAt"][:10], top["mergeCommit"]["oid"]
     marker = f"<!-- track.py land {ref} -->"
     targets = {}  # (repo, number) → [closes, the PR that names it]
-    for pr in landed_prs(repo, top):
+    for pr in landed_prs(repo, top, default):
         for target, closes in references(pr_text(pr, repo), repo).items():
             seen = targets.setdefault(target, [closes, pr])
             seen[0] = seen[0] or closes
@@ -213,15 +222,18 @@ def fields(repo, number, only_if_empty=(), **values):
 
 
 def sync(apply):
-    """Fill missing Product, Start date and Target date on every issue in the Project, and list (or with
-    apply, close) the open In progress issues that pull requests reference and whose every one has merged."""
+    """Fill missing Product, Start date and Target date on every issue in the Project, and list the open
+    In progress issues that no open pull request references and that at least one PR merged into its repo's
+    default branch references (a PR closed without merging doesn't count). With apply, close those that such a merged PR closes (Fixes/Closes/Resolves), as land would;
+    a PR merged only into an integration branch doesn't count."""
     p = project()
     q = """query($login:String!,$c:String){ user(login:$login){ projectV2(number:%d){ items(first:100, after:$c){
         pageInfo{ hasNextPage endCursor } nodes{ id
         content{ ... on Issue{ number state createdAt closedAt repository{ name } labels(first:20){ nodes{ name } }
           subIssues(first:100){ nodes{ state createdAt closedAt } }
+          closedByPullRequestsReferences(first:20, includeClosedPrs:true){ nodes{ url } }
           timelineItems(itemTypes:[CROSS_REFERENCED_EVENT], last:50){ pageInfo{ hasPreviousPage } nodes{ ... on CrossReferencedEvent{
-            source{ ... on PullRequest{ number state url mergedAt } } } } } } }
+            source{ ... on PullRequest{ number state url mergedAt baseRefName repository{ defaultBranchRef{ name } } } } } } } } }
         fieldValues(first:30){ nodes{
           ... on ProjectV2ItemFieldDateValue{ date field{ ... on ProjectV2FieldCommon{ name } } }
           ... on ProjectV2ItemFieldSingleSelectValue{ name field{ ... on ProjectV2FieldCommon{ name } } } } } } } } } }""" % p["number"]
@@ -257,31 +269,39 @@ def sync(apply):
                     changed += 1
             timeline = c["timelineItems"]
             prs = {n["source"]["url"]: n["source"] for n in timeline["nodes"] if n and (n.get("source") or {}).get("url")}
+            landed = {u: pr for u, pr in prs.items() if pr["state"] == "MERGED"
+                      and pr["baseRefName"] == pr["repository"]["defaultBranchRef"]["name"]}
             if (c["state"] == "OPEN" and status == "In progress" and "initiative" not in label_names(c)
-                    and prs and all(pr["state"] == "MERGED" for pr in prs.values())):
-                ref = (full_repo(c["repository"]["name"]), c["number"], it["id"], prs)
+                    and landed and not any(pr["state"] == "OPEN" for pr in prs.values())):
+                closers = {n["url"] for n in c["closedByPullRequestsReferences"]["nodes"]} & set(landed)
+                ref = (full_repo(c["repository"]["name"]), c["number"], it["id"], landed, closers)
                 # Only the latest 50 references are read: with more, an older open PR could be missed.
                 (unsure if timeline["pageInfo"]["hasPreviousPage"] else finished).append(ref)
         if not page["pageInfo"]["hasNextPage"]:
             break
         cursor = page["pageInfo"]["endCursor"]
     print(f"sync: {changed} field(s) filled")
-    for repo, number, _, _ in unsure:
+    for repo, number, *_ in unsure:
         print(f"sync: {repo}#{number} has over 50 references; check it by hand (its latest pull requests have all merged)")
     if not finished:
         print("sync: no In progress issue has all its pull requests merged")
         return
-    print(f"sync: {len(finished)} In progress issue(s) with every pull request merged:")
-    for repo, number, item, prs in finished:
-        print(f"  {repo}#{number}: {', '.join(prs)}")
+    print(f"sync: {len(finished)} In progress issue(s) with no open pull request and one merged into the default branch:")
+    for repo, number, item, prs, closers in finished:
+        how = "closed by " + ", ".join(sorted(closers)) if closers else "only referenced (Refs): close it by hand if it's done"
+        print(f"  {repo}#{number}: {', '.join(prs)}; {how}")
     if not apply:
-        print("Close them with track.py land <pr> for the PR that finished each, or all at once with sync --apply.")
+        print("Close them with track.py land <pr> for the PR that finished each, or with sync --apply"
+              " (which closes only those a merged PR closes).")
         return
-    for repo, number, item, prs in finished:
-        day = max(pr["mergedAt"] for pr in prs.values())[:10]
+    for repo, number, item, prs, closers in finished:
+        if not closers:
+            print(f"{repo}#{number}: left open, no merged PR closes it")
+            continue
+        day = max(prs[u]["mergedAt"] for u in closers)[:10]
         gh("issue", "close", str(number), "-R", repo, "--reason", "completed", "--comment",
-           f"**Done ({day}):** every pull request that references it has merged: {', '.join(prs)}. "
-           "Closed by track.py sync --apply.")
+           f"**Done ({day}):** closed by {', '.join(sorted(closers))}, merged into the default branch; "
+           "no open pull request references it. Closed by track.py sync --apply.")
         set_field(p, item, "Status", "Done")
         set_field(p, item, "Target date", day)
         print(f"{repo}#{number}: closed")
