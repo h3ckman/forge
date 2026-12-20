@@ -43,7 +43,7 @@ Only the steps whose order or safety matters (branches, pushes, kit files, the p
 1. {{step}}. Check: `{{command}}`.
 
 - **Builds and tests** run as plain one-line commands, long ones in the background (`sandbox-and-commands.md`). Build slot: {{granted by your parent, or "none: don't build"}}. CI budget: {{…}}.
-- **Snapshots:** {{the snapshots this change re-records and confirms, with the filter that selects them, or "none"}}. Never run the full matrix locally; CI runs it once the PR is ready. Skipping a snapshot run needs Alex's OK, asked through your parent.
+- **Snapshots:** {{the snapshots this change re-records and confirms, with the filter that selects them, or "none"}}. Never run the full matrix locally; CI runs it once a PR into `main` is ready, and weekly on `main`. Skipping a snapshot run needs Alex's OK, asked through your parent.
 - **Refresh points:** after each push. Check for a message from your parent before you start the next step.
 - **Rulings:** when you decide something this brief leaves open, write `Ruling: what — why — cost if wrong` on {{issue}}. If it changes the goal or another session's files, ask instead (`NEEDS_CONTEXT`).
 

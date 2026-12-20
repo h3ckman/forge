@@ -84,7 +84,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - Retarget or update branches stacked on it.
 - **Keep every child open,** finished ones included, until the director says it's OK to archive, and archive only then. A manager asks the director; the director asks Alex when he hasn't said. Auto-archive is off, so nothing archives a session but its parent.
 - Tell the child it's done: it removes its own worktree and branch with `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). If the helper refuses, the child reports what it named (uncommitted changes, unmerged commits); decide from the evidence. Check that it's gone with `git worktree list`. Never remove a child's worktree yourself.
-- Check the next nightly or full run on `main`.
+- Check the run on `main` after the merge; after a wave, the dispatched Mac run in an Apple repo (`worktrees-branches-prs.md`, "Keep `main` releasable").
 
 ## 6. Stuck, failing or drifting
 - **What counts:** a child ends on an error, repeats the same failure three times, wanders outside its folders or scope, or still has must-fixes after 3 rounds.
