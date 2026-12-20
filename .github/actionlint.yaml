@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # actionlint's settings for forge's workflows.
-# actionlint 1.7.12 doesn't know the vulnerability-alerts permission (GitHub, 2026-09-03), which the
-# weekly run needs to read Dependabot alerts with its own token:
+# actionlint 1.7.12 doesn't know the vulnerability-alerts permission (GitHub, 2026-09-03), which lets
+# the weekly run read Dependabot alerts with its own token. No workflow names it yet: kit 1.4.1's
+# weekly run and the other repos' weekly callers will, so the exception is ready for them:
 # https://github.com/rhysd/actionlint/issues/713
 # Only that one message is ignored, and only in the two weekly files; any other unknown scope, and
 # every other check, still fails. Remove these lines once a release of actionlint knows the scope.
