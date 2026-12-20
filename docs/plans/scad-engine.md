@@ -110,7 +110,7 @@ Each change is listed in [§9](#9-what-it-changes).
 Read through git: sampo-3d `origin/feat/generators` at `c774bd4`, the pinned manifold-rust `8eb0202`, forge `main`, and forge-ios `main` and `docs/make-it-proposal`.
 
 **sampo-3d:**
-- **The workspace:** Rust 1.85, edition 2024, MPL-2.0, UniFFI 0.29, one XCFramework. Crates for mesh, geometry, generators (with a derive and an FFI), text, the catalog, the readers and the renderer.
+- **The workspace:** Rust 1.100.1 (current stable, [Rust guide](../guides/rust.md)), edition 2024, MPL-2.0, UniFFI 0.33, one XCFramework. Crates for mesh, geometry, generators (with a derive and an FFI), text, the catalog, the readers and the renderer.
 - **`sampo3d-geometry`:**
   - `Solid`: `cube`, `cylinder_segments`, `sphere_segments`, `from_mesh`, hulls, booleans and their batches, `translate`, `rotate` (X, Y, Z), `scale`, `mirror`, `split_by_plane`, measures.
   - `Shape`: `polygons` (non-zero fill), booleans, `offset` (round, miter, square), `hull`, `extrude_with` (twist, taper), `revolve_with`.

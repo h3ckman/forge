@@ -41,6 +41,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | [`guides/catalogue-sources.md`](guides/catalogue-sources.md) | Registering Thingforge with MyMiniFactory and Thingiverse, and the email to MyMiniFactory (Alex's steps, D-59) |
 | [`guides/working-with-claude.md`](guides/working-with-claude.md) | Chat ↔ Code relay, start ritual, order of work across repos, kickoff prompts |
 | [`guides/github.md`](guides/github.md) | Issues, the Project, labels, milestones, and the GitHub settings we use (D-37) |
+| [`guides/rust.md`](guides/rust.md) | How every repo with Rust sets it up: the toolchain pin and its policy, dependencies, bindings, checks and binary releases (D-55) |
 | [`guides/releases.md`](guides/releases.md) | The release note in every PR, how releases and changelogs are built from it, versions, and the metrics (D-57) |
 | [`guides/claude-config.md`](guides/claude-config.md) | Claude Code's hooks, rules and settings, and the repo check every repo runs: the layers, how to change, test and install them, and how to answer a denial (D-64) |
 | [`guides/adopting-the-docs-layout.md`](guides/adopting-the-docs-layout.md) | How a repo takes on the agent front door and the shared docs layout, step by step, with the check for each step |
