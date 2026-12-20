@@ -66,7 +66,7 @@ runs_git() {
 
 # One simple command per line: split at ; & | ( ) ` and newlines outside quotes, heredoc bodies
 # skipped, quotes dropped; a blank inside quotes is written as \x1f, so a quoted word stays one
-# word. The & of a redirection (2>&1, >&2, &>file) stays in its word. guard-bash's split_cmd reads
+# word. The & or | of a redirection (2>&1, >&2, &>file, 2>|file) stays in its word. guard-bash's split_cmd reads
 # the same way but for that; the hooks are installed apart, so each has its own.
 # shellcheck disable=SC2016
 split_cmd() {
@@ -85,6 +85,7 @@ split_cmd() {
         @hd = (); next;
       }
       if ($c eq "&" && (($i > 0 && substr($s, $i - 1, 1) =~ /[<>]/) || substr($s, $i + 1, 1) eq ">")) { $o .= $c; next }
+      if ($c eq "|" && $i > 0 && substr($s, $i - 1, 1) eq ">") { $o .= $c; next }
       $o .= $c =~ /[;&|()`]/ ? "\n" : $c;
     }
     print $o;'
@@ -93,7 +94,6 @@ split_cmd() {
 # Whether a wrapper's option takes the next word as its value: wrapper_value <wrapper> <option>.
 wrapper_value() {
   case "$1:$2" in
-    env:-u|env:-C|env:-S|env:--unset|env:--chdir|env:--split-string) return 0 ;;
     xargs:-[ILnPsEdaJRS]|parallel:-[jSadEILnP]|nice:-n|nice:--adjustment|watch:-n|watch:--interval) return 0 ;;
     timeout:-s|timeout:-k|timeout:--signal|timeout:--kill-after|sudo:-[ugChpUrtD]|caffeinate:-[tw]) return 0 ;;
     stdbuf:-[ioe]|exec:-a) return 0 ;;
@@ -101,14 +101,46 @@ wrapper_value() {
   return 1
 }
 
+# env's option word $1, with the next word $2: sets env_split to the text -S (--split-string, by
+# any prefix: --s, --split=) splits into a command line, and env_next to 1 when the option's value
+# is the next word. A short cluster reads to its first option that takes a value (-iS 'gh ...',
+# -iu X); -u, -C, -P and -a take one, as do --unset, --chdir and --argv0 by any prefix.
+env_split='' env_next=0
+env_opt() {
+  local o=$1 name rest c long
+  env_split='' env_next=0
+  case "$o" in
+    --) return 0 ;;
+    --*)
+      name=${o#--}
+      name=${name%%=*}
+      case "split-string" in
+        "$name"*) if [[ "$o" == *=* ]]; then env_split=${o#*=}; else env_split=${2:-}; env_next=1; fi; return 0 ;;
+      esac
+      for long in unset chdir argv0; do
+        case "$long" in "$name"*) [[ "$o" == *=* ]] || env_next=1; return 0 ;; esac
+      done
+      return 0 ;;
+  esac
+  rest=${o#-}
+  while [ -n "$rest" ]; do
+    c=${rest:0:1}
+    rest=${rest:1}
+    case "$c" in
+      S) if [ -n "$rest" ]; then env_split=$rest; else env_split=${2:-}; env_next=1; fi; return 0 ;;
+      u|C|P|a) [ -n "$rest" ] || env_next=1; return 0 ;;
+    esac
+  done
+}
+
 # Whether any simple command in $1 starts gh, by any path, after assignments, redirections
 # (>/dev/null, 2>&1, 2> file), shell keywords (if, then, do, {, ! and the like) and wrappers by any
 # path (env, xargs, sudo, watch, parallel...) with their options and option values; or runs it from
 # find's -exec, -execdir, -ok or -okdir. The bodies of sh -c, bash -c, eval, env -S and find's
-# -exec are read the same way. A $( or backquote naming gh counts
-# even inside double quotes, where the split doesn't look.
+# -exec are read the same way. A $( or backquote naming gh counts even inside double quotes,
+# where the split doesn't look.
 runs_gh() {
-  local seg w k wr i a
+  local seg w k wr i sp nx
   grep -qE '(\$\(|`)[[:space:]]*["'\'']?([^[:space:]"'\'']*/)?gh["'\'']?([[:space:]]|$|\))' <<<"$1" && return 0
   while IFS= read -r seg; do
     set -f
@@ -122,17 +154,18 @@ runs_gh() {
       case "${w[$k]}" in
         [A-Za-z_]*=*) ;;
         if|then|else|elif|fi|do|done|while|until|\{|\}|!) wr='' ;;
-        # A redirection: its target is in the word (>/dev/null, 2>&1) or the next one (2> err.log).
-        [0-9]*[\<\>]*|[\<\>]*|\&[\<\>]*) case "${w[$k]}" in *[\<\>]) k=$((k + 1)) ;; esac ;;
+        # A redirection: its target is in the word (>/dev/null, 2>&1, 2>|err) or the next one (2> err.log).
+        [0-9]*[\<\>]*|[\<\>]*|\&[\<\>]*) case "${w[$k]}" in *[\<\>]|*\>\|) k=$((k + 1)) ;; esac ;;
         -*) [ -n "$wr" ] || break
-            # env -S splits its value into a command line of its own.
             if [ "$wr" = env ]; then
-              case "${w[$k]}" in
-                -S|--split-string) runs_gh "${w[$((k + 1))]:-}" && return 0 ;;
-                -S?*|--split-string=*) a=${w[$k]#-S}; runs_gh "${a#--split-string=}" && return 0 ;;
-              esac
-            fi
-            wrapper_value "$wr" "${w[$k]}" && k=$((k + 1)) ;;
+              # env -S splits its value into more of env's own arguments, options included.
+              env_opt "${w[$k]}" "${w[$((k + 1))]:-}"
+              sp=$env_split nx=$env_next
+              [ -n "$sp" ] && runs_gh "env $sp" && return 0
+              [ "$nx" = 1 ] && k=$((k + 1))
+            else
+              wrapper_value "$wr" "${w[$k]}" && k=$((k + 1))
+            fi ;;
         [0-9]*) [ -n "$wr" ] || break ;;
         *) case "${w[$k]##*/}" in
              env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|watch|parallel|caffeinate|stdbuf) wr=${w[$k]##*/} ;;
