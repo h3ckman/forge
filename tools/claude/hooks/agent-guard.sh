@@ -10,8 +10,9 @@
 #   engineer   writes only in its worktree, never the repo's checks or Claude settings
 #   reviewer   writes nothing; runs only git fetch, switch --detach <sha>, status, diff, log, show,
 #              and the searches below
-#   verifier   writes (Write and Edit) only in $TMPDIR; changes no history: no commit, add, merge,
-#              rebase, reset, cherry-pick, revert or stash, and no switch except --detach <sha>
+#   verifier   writes (Write and Edit) only in $TMPDIR or the sandbox's /tmp/claude-<uid>; changes
+#              no history: no commit, add, merge, rebase, reset, cherry-pick, revert or stash, and
+#              no switch except --detach <sha>
 # Searches, for the architect and reviewer (this Claude Code build has no Grep tool): rg and git
 # grep, one command, with | $ < > ; & allowed only inside a quoted pattern, never $( or a
 # backquote inside double quotes; never the options that run a program: rg --pre, --pre-glob and
@@ -88,7 +89,8 @@ split_cmd() {
 }
 
 # Whether any simple command in $1 starts gh, after assignments and wrappers (env, command,
-# xargs...), by any path; the bodies of sh -c, bash -c and eval are read the same way. A $( or
+# xargs, watch, parallel...), by any path, or runs it from find's -exec, -execdir, -ok or -okdir;
+# the bodies of sh -c, bash -c and eval are read the same way. A $( or
 # backquote naming gh counts even inside double quotes, where the split doesn't look.
 runs_gh() {
   local seg w k wrapped i
@@ -104,13 +106,17 @@ runs_gh() {
     while [ "$k" -lt "${#w[@]}" ]; do
       case "${w[$k]}" in
         [A-Za-z_]*=*) ;;
-        env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|!) wrapped=1 ;;
+        env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|watch|parallel|caffeinate|stdbuf|!) wrapped=1 ;;
         -*|[0-9]*) [ "$wrapped" = 1 ] || break ;;
         *) break ;;
       esac
       k=$((k + 1))
     done
     [ "$k" -lt "${#w[@]}" ] || continue
+    # find runs the command after -exec, -execdir, -ok or -okdir.
+    for ((i = k + 1; i < ${#w[@]} - 1; i++)); do
+      case "${w[$i]}" in -exec|-execdir|-ok|-okdir) [ "${w[$((i + 1))]##*/}" = gh ] && return 0 ;; esac
+    done
     case "${w[$k]##*/}" in
       gh) return 0 ;;
       eval) runs_gh "${w[*]:$((k + 1))}" && return 0 ;;
@@ -176,10 +182,15 @@ check_write() {
       exit 0
       ;;
     verifier)
-      local t=${TMPDIR:-/tmp}
+      # The hook sees the user's $TMPDIR (/var/folders/...), and the verifier's sandboxed Bash its
+      # own, /tmp/claude-<uid>: both are its temp folder. AGENT_GUARD_SANDBOX_TMP stands in for
+      # the second in tools/claude/test.sh, whose fixtures sit under it when it runs sandboxed.
+      local t=${TMPDIR:-/tmp} s
       t=${t%/}
-      case "$p" in "$t"/?*|/private"$t"/?*) exit 0 ;; esac
-      deny "It writes files only in \$TMPDIR ($t), not $p. It fixes nothing."
+      s=${AGENT_GUARD_SANDBOX_TMP:-/tmp/claude-$(id -u)}
+      s=${s%/}
+      case "$p" in "$t"/?*|/private"$t"/?*|"$s"/?*|/private"$s"/?*) exit 0 ;; esac
+      deny "It writes files only in \$TMPDIR ($t, or $s inside the sandbox), not $p. It fixes nothing."
       ;;
     reviewer) deny "It never edits." ;;
   esac

@@ -798,7 +798,8 @@ ag="$hooks/agent-guard.sh"
 ag_expect() {
   local role=$1 want=$2 tool=$3 key=$4 value=$5 out got
   out=$(jq -nc --arg t "$tool" --arg d "$tmp/wt" --arg k "$key" --arg v "$value" \
-    '{tool_name: $t, cwd: $d, tool_input: {($k): $v}}' | TMPDIR="$tmp/agent-tmp" "$ag" "$role")
+    '{tool_name: $t, cwd: $d, tool_input: {($k): $v}}' \
+    | TMPDIR="$tmp/agent-tmp" AGENT_GUARD_SANDBOX_TMP="${ag_sandbox_tmp-$tmp/sandbox-tmp}" "$ag" "$role")
   if grep -q '"permissionDecision":"deny"' <<<"$out"; then got=deny; else got=allow; fi
   if [ "$got" = "$want" ] && { [ "$want" = allow ] || grep -qF 'No push, no PR' <<<"$out"; }; then
     pass "agent-guard $role: $want $tool $value"
@@ -870,6 +871,14 @@ ag_expect reviewer deny  Bash  command 'git diff | head'
 
 # verifier: files only in $TMPDIR; builds and tests, but no history and no moving off its SHA.
 ag_expect verifier allow Write file_path "$tmp/agent-tmp/check-3.log"
+# The sandbox's temp folder, which the verifier's Bash sees as $TMPDIR, and its /private form; the hook's
+# own default, with the test's stand-in (AGENT_GUARD_SANDBOX_TMP) left empty.
+ag_sandbox_tmp= ag_expect verifier allow Write file_path "/tmp/claude-$uid/verify/check-3.log"
+ag_sandbox_tmp= ag_expect verifier allow Write file_path "/private/tmp/claude-$uid/check-3.log"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid-other/x.log"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$((uid + 1))/x.log"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid/../x.log"
 ag_expect verifier deny  Write file_path "$tmp/wt/Sources/App/View.swift"
 ag_expect verifier deny  Edit  file_path "$tmp/wt/README.md"
 ag_expect verifier allow Bash  command 'git switch --detach 0123456789abcdef0123456789abcdef01234567'
@@ -920,7 +929,9 @@ ag_expect verifier  allow Bash command 'ls ~/.config/ghostty'
 for role in architect engineer reviewer verifier; do
   for c in 'gh pr view 1' 'env FOO=1 gh pr view 1' 'echo 1 | xargs gh pr view' 'bash -c "gh pr view 1"' \
            "sh -c 'cd x && gh api user'" 'eval gh pr view 1' 'echo "$(gh pr view 1)"' 'echo `gh pr view 1`' \
-           'timeout 5 gh pr view 1' "$(printf 'true\ngh pr view 1')"; do
+           'timeout 5 gh pr view 1' "$(printf 'true\ngh pr view 1')" 'find . -maxdepth 0 -exec gh pr create --fill \;' \
+           'find . -execdir /opt/homebrew/bin/gh pr view 1 {} +' 'find . -ok gh api user \;' 'watch -n 5 gh pr checks 1' \
+           'parallel gh pr view ::: 1 2' 'caffeinate -i gh run watch 1'; do
     ag_expect "$role" deny Bash command "$c"
   done
 done
