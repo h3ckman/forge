@@ -495,7 +495,8 @@ head_or_empty() { gitq rev-parse -q --verify 'HEAD^{commit}' || echo "$EMPTY_TRE
 #   .githooks/, scripts/check.sh, scripts/check.repo.sh and scripts/docs-check/ (the kit's
 #   pinned docs check, D-66), at any depth;
 # - a main checkout, ~/Development/<repo>: its ~/Development/*/ entries, .mcp.json,
-#   tools/github/ and tools/claude/hooks/ (.claude/hooks and settings are already above);
+#   tools/github/ and tools/claude/ (its scripts run outside the sandbox, two of them without a
+#   prompt; .claude/hooks and settings are already above);
 # The source is forge's tools/claude/settings-fragment.json, sandbox.filesystem.denyWrite; a
 # test.sh case fails when it gains a repo path this list misses. .git/config isn't tracked, so
 # no target's diff can change it; --no-track keeps a switch from writing it.
@@ -505,7 +506,7 @@ crossing_re() {
   case "$top/" in
     "$HOME/Development/"*)
       re="$re|(^|/)\.githooks/|(^|/)scripts/check(\.repo)?\.sh$|(^|/)scripts/docs-check/"
-      [ "${top%/*}" = "$HOME/Development" ] && re="$re|^\.mcp\.json$|^tools/github/|^tools/claude/hooks/" ;;
+      [ "${top%/*}" = "$HOME/Development" ] && re="$re|^\.mcp\.json$|^tools/github/|^tools/claude/" ;;
   esac
   echo "$re"
 }
