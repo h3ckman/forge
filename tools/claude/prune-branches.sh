@@ -5,14 +5,16 @@
 # Usage: prune-branches.sh [--apply] [--no-fetch] [--all | <repo folder>...]
 #   no folder     the repo the current folder is in (finish-worktree.sh runs it this way)
 #   --all         every repo in tools/github/family.json that's cloned in ~/Development
-#   --apply       delete what the dry run lists as safe; without it nothing is deleted
+#   --apply       delete what the dry run lists; without it nothing is deleted
 #   --no-fetch    skip `git fetch --prune origin` first
 #
-# A branch is safe to delete when its latest commit is on GitHub: on a branch there
-# (`git branch -r --contains`), or in a pull request, merged, closed or open (GitHub keeps every
-# PR's commits). Never touched: main, master and the default branch, branches checked out in a
-# worktree, branches that still exist on GitHub (still in use, or kept by a ruleset), and anything
-# with commits only on this Mac (listed as "keep", with the count). Exits 1 if a repo fails.
+# finish-worktree.sh runs it with --apply and no check of its own, so it is the safeguard: a branch
+# is deleted only when every commit on it that isn't on a remote branch is in a merged or open pull
+# request on GitHub (GitHub keeps those commits), and no open PR contains its tip. Always kept: main,
+# master and the default branch, branches checked out in a worktree, branches that still exist on
+# GitHub (in use, or kept by a ruleset), a branch with an open PR, a branch with any commit that is
+# unpushed or only in a closed PR, and any branch GitHub can't be asked about. Each branch is listed
+# with the reason it goes or stays. Exits 1 if a repo fails.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -24,7 +26,7 @@ for arg in "$@"; do
     --apply) apply=1 ;;
     --no-fetch) fetch=0 ;;
     --all) all=1 ;;
-    -h|--help) sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "prune-branches: unknown option $arg (see --help)" >&2; exit 2 ;;
     *) repos+=("$arg") ;;
   esac
@@ -49,7 +51,7 @@ elif [ "${#repos[@]}" -eq 0 ]; then
   repos=("$top")
 fi
 
-[ "$apply" = 1 ] || printf 'Dry run: nothing is deleted. Add --apply to delete the branches listed as safe.\n\n'
+[ "$apply" = 1 ] || printf 'Dry run: nothing is deleted. Add --apply to delete the ones marked "would delete".\n\n'
 
 # The GitHub owner/name from origin's URL as configured (not rewritten by insteadOf).
 github_slug() {
@@ -67,10 +69,24 @@ github_slug() {
 errs=$(mktemp "${TMPDIR:-/tmp}/prune-branches.XXXXXX") || exit 2
 trap 'rm -f "$errs"' EXIT
 
-failed=0
+# The pull requests GitHub lists for a commit, one "<number> <open|merged|closed>" line each.
+# Returns 0 with the lines, 3 when GitHub doesn't have the commit (HTTP 422 "No commit found"),
+# and 1 when it can't be asked.
+pulls_of() {
+  local out
+  if out=$(gh api "repos/$slug/commits/$1/pulls" \
+      --jq '.[] | "\(.number) \(if .merged_at then "merged" else .state end)"' 2>"$errs" </dev/null); then
+    printf '%s\n' "$out"
+    return 0
+  fi
+  grep -q "No commit found" "$errs" && return 3
+  return 1
+}
+
+failed=0 slug=""
 prune() {
-  local repo=$1 name default slug branch sha only count deleted=0
-  local -a safe=() keep=() worktree_branches=()
+  local repo=$1 name default branch sha commit prs rc reason open deleted=0
+  local -a go=() why_go=() keep=() worktree_branches=() local_commits=()
   name=$(basename "$repo")
   if ! git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
     echo "== $name: not a Git repo, skipped"
@@ -86,42 +102,65 @@ prune() {
     < <(git -C "$repo" worktree list --porcelain | sed -n 's|^branch refs/heads/||p')
   slug=$(github_slug "$repo") || slug=""
   while read -r branch sha; do
-    case $branch in main|master) continue ;; esac
-    [ -n "$default" ] && [ "$branch" = "$default" ] && continue
-    printf '%s\n' "${worktree_branches[@]+"${worktree_branches[@]}"}" | grep -qxF -- "$branch" && continue
-    git -C "$repo" rev-parse --verify --quiet "refs/remotes/origin/$branch" >/dev/null && continue
-    if [ -n "$(git -C "$repo" branch -r --contains "$sha" 2>/dev/null)" ]; then
-      safe+=("$branch")
-      continue
+    reason=""
+    case $branch in main|master) reason="$branch" ;; esac
+    [ -z "$reason" ] && [ -n "$default" ] && [ "$branch" = "$default" ] && reason="the default branch"
+    [ -z "$reason" ] && printf '%s\n' "${worktree_branches[@]+"${worktree_branches[@]}"}" | grep -qxF -- "$branch" \
+      && reason="checked out in a worktree"
+    [ -z "$reason" ] && git -C "$repo" rev-parse --verify --quiet "refs/remotes/origin/$branch" >/dev/null \
+      && reason="still a branch on GitHub"
+    if [ -z "$reason" ] && { [ -z "$slug" ] || ! command -v gh >/dev/null; }; then
+      reason="GitHub can't be asked about its pull requests (no GitHub origin, or no gh)"
     fi
-    if [ -n "$slug" ] && command -v gh >/dev/null; then
-      # GitHub answers 422 "No commit found" for a commit it doesn't have: then it's in no PR.
-      if count=$(gh api "repos/$slug/commits/$sha/pulls" --jq 'length' 2>"$errs" </dev/null); then
-        if [ "${count:-0}" -gt 0 ]; then safe+=("$branch"); continue; fi
-      elif ! grep -q "No commit found" "$errs"; then
-        keep+=("$branch (GitHub couldn't be asked about its pull requests)")
+    if [ -z "$reason" ]; then
+      prs=$(pulls_of "$sha"); rc=$?
+      if [ "$rc" = 1 ]; then
+        reason="GitHub couldn't be asked about its pull requests"
+      elif open=$(awk '$2 == "open" { printf "%s#%s", sep, $1; sep = ", " }' <<<"$prs") && [ -n "$open" ]; then
+        reason="it has an open PR ($open)"
+      fi
+    fi
+    if [ -z "$reason" ]; then
+      local_commits=()
+      while IFS= read -r commit; do local_commits+=("$commit"); done \
+        < <(git -C "$repo" rev-list "$sha" --not --remotes)
+      for commit in "${local_commits[@]+"${local_commits[@]}"}"; do
+        prs=$(pulls_of "$commit"); rc=$?
+        case $rc in
+          3) reason="commit ${commit:0:9} is unpushed (GitHub doesn't have it)" ;;
+          1) reason="GitHub couldn't be asked about commit ${commit:0:9}" ;;
+          *) awk '$2 == "open" || $2 == "merged" { found = 1 } END { exit !found }' <<<"$prs" \
+               || reason="commit ${commit:0:9} is in no merged or open PR" ;;
+        esac
+        [ -n "$reason" ] && break
+      done
+      if [ -z "$reason" ]; then
+        go+=("$branch")
+        if [ "${#local_commits[@]}" -eq 0 ]; then
+          why_go+=("every commit is on a remote branch")
+        else
+          why_go+=("its ${#local_commits[@]} commit(s) off remote branches are all in merged or open PRs")
+        fi
         continue
       fi
     fi
-    only=$(git -C "$repo" rev-list --count "$sha" --not --remotes 2>/dev/null || echo "?")
-    keep+=("$branch ($only commits only on this Mac)")
+    keep+=("$branch: $reason")
   done < <(git -C "$repo" for-each-ref --format='%(refname:short) %(objectname)' refs/heads)
-  echo "== $name: ${#safe[@]} safe to delete, ${#keep[@]} kept"
-  for k in "${keep[@]+"${keep[@]}"}"; do echo "   keep $k"; done
-  [ "${#safe[@]}" -gt 0 ] || return
-  if [ "$apply" = 0 ]; then
-    echo "   safe: ${safe[*]}"
-    return
-  fi
-  for branch in "${safe[@]}"; do
-    if git -C "$repo" branch -D --quiet "$branch" >/dev/null 2>&1; then
+  echo "== $name: ${#go[@]} to delete, ${#keep[@]} kept"
+  for reason in "${keep[@]+"${keep[@]}"}"; do echo "   keep $reason"; done
+  local i
+  for ((i = 0; i < ${#go[@]}; i++)); do
+    if [ "$apply" = 0 ]; then
+      echo "   would delete ${go[$i]}: ${why_go[$i]}"
+    elif git -C "$repo" branch -D --quiet "${go[$i]}" >/dev/null 2>&1; then
+      echo "   deleted ${go[$i]}: ${why_go[$i]}"
       deleted=$((deleted + 1))
     else
-      echo "   could not delete $branch"
+      echo "   could not delete ${go[$i]}"
       failed=1
     fi
   done
-  echo "   deleted $deleted"
+  [ "$apply" = 0 ] || echo "   deleted $deleted"
 }
 
 for repo in "${repos[@]}"; do prune "$repo"; done
