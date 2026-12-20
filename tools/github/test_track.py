@@ -372,7 +372,7 @@ class LandTests(TrackTestCase):
 
 
 def item(item_id, number, repo, state="OPEN", created="2026-12-02T10:00:00Z", closed=None, labels=(), kids=(),
-         values=None, prs=(), many=False, closers=()):
+         values=None, prs=(), many=False, closers=(), reopened=None, no_default=False):
     """A Project item as sync's query returns it; a PR is (number, state) into main, or (number, state, base)."""
     prs = [(p + ("main",))[:3] for p in prs]
     vals = [{"field": {"name": k}, **({"date": v} if k.endswith("date") else {"name": v})} for k, v in (values or {}).items()]
@@ -380,10 +380,11 @@ def item(item_id, number, repo, state="OPEN", created="2026-12-02T10:00:00Z", cl
         "number": number, "state": state, "createdAt": created, "closedAt": closed, "repository": {"name": repo},
         "labels": {"nodes": [{"name": n} for n in labels]},
         "subIssues": {"nodes": list(kids)},
+        "reopens": {"nodes": [{"createdAt": reopened}] if reopened else []},
         "closedByPullRequestsReferences": {"nodes": [{"url": f"https://github.com/h3ckman/{repo}/pull/{n}"} for n in closers]},
         "timelineItems": {"pageInfo": {"hasPreviousPage": many}, "nodes": [{"source": {
             "number": n, "state": s, "url": f"https://github.com/h3ckman/{repo}/pull/{n}", "baseRefName": base,
-            "repository": {"defaultBranchRef": {"name": "main"}},
+            "repository": {"defaultBranchRef": None if no_default else {"name": "main"}},
             "mergedAt": f"2026-12-{10 + n % 10:02d}T12:00:00Z" if s == "MERGED" else None}}
             for n, s, base in prs] + [{}]}},
         "fieldValues": {"nodes": vals}}
@@ -419,6 +420,9 @@ class SyncTests(TrackTestCase):
             item("G", 16, "forge-ios", values=busy, prs=[(28, "MERGED", "feat/kit-1.4")], closers=[28]),
             item("H", 17, "forge-ios", values=busy, prs=[(29, "MERGED"), (30, "MERGED", "feat/x")]),
             item("I", 18, "forge-ios", values=busy, prs=[(31, "CLOSED"), (32, "MERGED")], closers=[31, 32]),
+            item("J", 19, "forge-ios", values=busy, prs=[(33, "MERGED")], closers=[33], reopened="2026-12-14T08:00:00Z"),
+            item("K", 20, "forge-ios", values=busy, prs=[(34, "MERGED")], closers=[34], reopened="2026-12-13T08:00:00Z"),
+            item("L", 21, "forge-ios", values=busy, prs=[(35, "MERGED")], closers=[35], no_default=True),
             item("B", 11, "forge-ios", values=busy, prs=[(23, "MERGED"), (24, "OPEN")]),
             item("C", 12, "forge-ios", values=busy),
             item("D", 13, "forge-ios", state="CLOSED", closed="2026-12-05T00:00:00Z",
@@ -432,12 +436,15 @@ class SyncTests(TrackTestCase):
         self.gh.project()
         self.stale_page()
         out = self.run_ok("sync")
-        self.assertIn("sync: 3 In progress issue(s) with no open pull request and one merged into the default branch:", out)
+        self.assertIn("sync: 5 In progress issue(s) with no open pull request and one merged into the default branch:", out)
         self.assertIn("  h3ckman/forge-ios#10: https://github.com/h3ckman/forge-ios/pull/21, "
                       "https://github.com/h3ckman/forge-ios/pull/22; closed by https://github.com/h3ckman/forge-ios/pull/22", out)
         self.assertIn("  h3ckman/forge-ios#17: https://github.com/h3ckman/forge-ios/pull/29; only referenced", out)
         self.assertNotIn("#11:", out)
         self.assertNotIn("#16", out)
+        self.assertNotIn("#21", out)
+        self.assertIn("  h3ckman/forge-ios#19: https://github.com/h3ckman/forge-ios/pull/33; "
+                      "reopened 2026-12-14, after its closing PR merged: left open", out)
         self.assertIn("h3ckman/forge-ios#15 has over 50 references; check it by hand", out)
         self.assertIn("--apply", out)
         self.assertEqual(self.gh.writes(), [])
@@ -449,13 +456,16 @@ class SyncTests(TrackTestCase):
         out = self.run_ok("sync", "--apply")
         close = self.gh.calls_with("issue close")
         self.assertEqual([c["args"][:5] for c in close], [["issue", "close", "10", "-R", "h3ckman/forge-ios"],
-                                                          ["issue", "close", "18", "-R", "h3ckman/forge-ios"]])
+                                                          ["issue", "close", "18", "-R", "h3ckman/forge-ios"],
+                                                          ["issue", "close", "20", "-R", "h3ckman/forge-ios"]])
         self.assertIn("closed by https://github.com/h3ckman/forge-ios/pull/22, merged into the default branch",
                       close[0]["args"][-1])
         self.assertIn("h3ckman/forge-ios#17: left open, no merged PR closes it", out)
         self.assertEqual(self.gh.field_writes(), [
             ("F_status", '{singleSelectOptionId:"O_done"}'), ("F_target", '{date:"2026-12-12"}'),
-            ("F_status", '{singleSelectOptionId:"O_done"}'), ("F_target", '{date:"2026-12-12"}')])
+            ("F_status", '{singleSelectOptionId:"O_done"}'), ("F_target", '{date:"2026-12-12"}'),
+            ("F_status", '{singleSelectOptionId:"O_done"}'), ("F_target", '{date:"2026-12-14"}')])
+        self.assertIn("h3ckman/forge-ios#19: left open, it was reopened after its closing PR merged", out)
         self.assertIn("h3ckman/forge-ios#10: closed", out)
 
 

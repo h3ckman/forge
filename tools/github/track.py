@@ -17,8 +17,10 @@
   track.py land  <pr> [--dry-run]           # after a PR merges into the default branch: close the issues
                                             # it and its slices fix, note the ones they reference
   track.py sync [--apply]                   # fill missing Product and dates on every Project item, and list
-                                            # In progress issues whose pull requests have all merged;
-                                            # --apply also closes those
+                                            # In progress issues with no open PR and at least one PR merged
+                                            # into its repo's default branch; --apply closes only those such
+                                            # a PR closes (Fixes/Closes/Resolves), unless the issue was
+                                            # reopened after that PR merged
 
 Dates and Product take care of themselves (D-57): open sets Product from the repo, start sets
 Start date (if empty), close sets Target date to the day it closed, and sync backfills items that
@@ -237,6 +239,7 @@ def sync(apply):
         content{ ... on Issue{ number state createdAt closedAt repository{ name } labels(first:20){ nodes{ name } }
           subIssues(first:100){ nodes{ state createdAt closedAt } }
           closedByPullRequestsReferences(first:20, includeClosedPrs:true){ nodes{ url } }
+          reopens: timelineItems(itemTypes:[REOPENED_EVENT], last:1){ nodes{ ... on ReopenedEvent{ createdAt } } }
           timelineItems(itemTypes:[CROSS_REFERENCED_EVENT], last:50){ pageInfo{ hasPreviousPage } nodes{ ... on CrossReferencedEvent{
             source{ ... on PullRequest{ number state url mergedAt baseRefName repository{ defaultBranchRef{ name } } } } } } } } }
         fieldValues(first:30){ nodes{
@@ -274,12 +277,17 @@ def sync(apply):
                     changed += 1
             timeline = c["timelineItems"]
             prs = {n["source"]["url"]: n["source"] for n in timeline["nodes"] if n and (n.get("source") or {}).get("url")}
+            # A PR whose repo has no default branch (an empty repo) never counts as landed.
             landed = {u: pr for u, pr in prs.items() if pr["state"] == "MERGED"
-                      and pr["baseRefName"] == pr["repository"]["defaultBranchRef"]["name"]}
+                      and pr["baseRefName"] == ((pr["repository"] or {}).get("defaultBranchRef") or {}).get("name")}
             if (c["state"] == "OPEN" and status == "In progress" and "initiative" not in label_names(c)
                     and landed and not any(pr["state"] == "OPEN" for pr in prs.values())):
                 closers = {n["url"] for n in c["closedByPullRequestsReferences"]["nodes"]} & set(landed)
-                ref = (full_repo(c["repository"]["name"]), c["number"], it["id"], landed, closers)
+                # GitHub closes an issue when its closing PR merges, so an open one was likely reopened on
+                # purpose: only a closing PR merged after the last reopen still counts.
+                reopened = max((n["createdAt"] for n in c["reopens"]["nodes"] if n), default="")
+                closers = {u for u in closers if landed[u]["mergedAt"] > reopened}
+                ref = (full_repo(c["repository"]["name"]), c["number"], it["id"], landed, closers, reopened)
                 # Only the latest 50 references are read: with more, an older open PR could be missed.
                 (unsure if timeline["pageInfo"]["hasPreviousPage"] else finished).append(ref)
         if not page["pageInfo"]["hasNextPage"]:
@@ -292,16 +300,22 @@ def sync(apply):
         print("sync: no In progress issue has all its pull requests merged")
         return
     print(f"sync: {len(finished)} In progress issue(s) with no open pull request and one merged into the default branch:")
-    for repo, number, item, prs, closers in finished:
-        how = "closed by " + ", ".join(sorted(closers)) if closers else "only referenced (Refs): close it by hand if it's done"
+    for repo, number, item, prs, closers, reopened in finished:
+        if closers:
+            how = "closed by " + ", ".join(sorted(closers))
+        elif reopened:
+            how = f"reopened {reopened[:10]}, after its closing PR merged: left open"
+        else:
+            how = "only referenced (Refs): close it by hand if it's done"
         print(f"  {repo}#{number}: {', '.join(prs)}; {how}")
     if not apply:
         print("Close them with track.py land <pr> for the PR that finished each, or with sync --apply"
               " (which closes only those a merged PR closes).")
         return
-    for repo, number, item, prs, closers in finished:
+    for repo, number, item, prs, closers, reopened in finished:
         if not closers:
-            print(f"{repo}#{number}: left open, no merged PR closes it")
+            why = "it was reopened after its closing PR merged" if reopened else "no merged PR closes it"
+            print(f"{repo}#{number}: left open, {why}")
             continue
         day = max(prs[u]["mergedAt"] for u in closers)[:10]
         gh("issue", "close", str(number), "-R", repo, "--reason", "completed", "--comment",
