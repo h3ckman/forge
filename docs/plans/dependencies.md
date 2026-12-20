@@ -1,6 +1,6 @@
 # Plan: the family on current toolchains and dependencies, and kept there ([h3ckman/forge#280](https://github.com/h3ckman/forge/issues/280))
 
-**Status:** proposed, waiting for Alex · **Updated:** 2026-12-20
+**Status:** approved by Alex 2026-12-20, in progress · **Updated:** 2026-12-20
 
 **Goal:** every repo builds on current stable Rust, current Swift and Xcode-side dependencies and current CI actions, or has a written reason for each exception; and a kit rule plus a weekly check keep it so. The facts, sources and what each version gives us: [`research/dependency-currency.md`](../research/dependency-currency.md).
 
@@ -19,13 +19,15 @@ The family's Rust has sat at 1.85.1 (March 2025) since 2026-12-10 because that w
 | # | Step | Repo | Issue | State |
 |---|---|---|---|---|
 | 1 | **sampo-3d:** Rust 1.100.1; wgpu and naga 31; zip 9.10 (closes the advisories); quick-xml 0.42; UniFFI 0.33; glam 0.34; png 0.18, base64 0.23, pollster 1, sha2 0.11, syn 3; manifold-rust at the fork's `6cf9935`; cbindgen 0.29.4, Wasmtime 51, a pinned nightly for fuzzing; Swift tools 6.4. Then release Sampo3D 0.4.0 | sampo-3d | [#45](https://github.com/h3ckman/sampo-3d/issues/45) and a new issue | not started |
-| 2 | **SlicerKit, alongside 1:** Rust 1.100.1; i_overlay 9.3 (with i_float and i_shape 5); sha2 0.11; proptest 1.12; cargo-llvm-cov 0.9.4 and a pinned cargo-fuzz; Swift tools 6.4; actions current. Once step 1's release is out, GCodeKitUI's wgpu path links Sampo3D 0.4.0's renderer (the sampo-3d package, declared in `Package.swift` like any dependency) instead of ViewportKit 0.2.0's `ViewportKitRenderFFI`, and `viewportkit.lock.json` goes. That removes the second copy of the renderer an app links today (the UI overhaul found 579 global symbols in both; `ld` keeps one silently) and the empty ViewportKit declaration forge-ios needs to resolve. Then release SlicerKit 0.3.0 | SlicerKit | new issue | not started |
+| 2a | **OrcaCore (the OrcaSlicer fork), alongside 1:** rebase our 37 commits from `core/v2.5.3` onto OrcaSlicer v2.5.4 as `core/v2.5.4`; CI builds and checks it on push; then the core release `core-v2.5.4-r1`. Alex makes `core/v2.5.4` the default branch before the tag, so the tag run finds the dependency cache (`core.yml`) | OrcaSlicer(h3ckman) | new issue | not started |
+| 2 | **SlicerKit, alongside 1 and 2a:** Rust 1.100.1; i_overlay 9.3 (with i_float and i_shape 5); sha2 0.11; proptest 1.12; cargo-llvm-cov 0.9.4 and a pinned cargo-fuzz; Swift tools 6.4; actions current. Once step 1's release is out, GCodeKitUI's wgpu path links Sampo3D 0.4.0's renderer (the sampo-3d package, declared in `Package.swift` like any dependency) instead of ViewportKit 0.2.0's `ViewportKitRenderFFI`, and `viewportkit.lock.json` goes; once 2a's release is out, `engines/orca/engine.lock.json` moves to OrcaSlicer 2.5.4 and `core-v2.5.4-r1` ([SlicerKit#82](https://github.com/h3ckman/SlicerKit/issues/82)), with the golden tests passing or each change explained. That removes the second copy of the renderer an app links today (the UI overhaul found 579 global symbols in both; `ld` keeps one silently) and the empty ViewportKit declaration forge-ios needs to resolve. Then release SlicerKit 0.3.0 | SlicerKit | new issue | not started |
 | 3 | **forge-ios, after G3 merges** (the UI overhaul moves ModelViewer from ViewportKit 0.2.0 to Sampo3D 0.3.0): Sampo3D 0.4.0 and SlicerKit 0.3.0; the app's empty ViewportKit 0.2.0 declaration goes, and `nm -gU` shows one copy of the renderer; Swift tools 6.4 in every local package; app size measured before and after | forge-ios | new issue | not started |
+| 3b | **forge-ios, Xcode 27.3,** a separate PR after 3: the snapshot runtime moves from iOS 27.2, so every reference image is re-recorded and Alex reviews what people see | forge-ios | 3's issue | not started |
 | 4 | **forge:** `docs/guides/rust.md` with the pin policy (D-55 step 3); D-55, D-53, D-56 and the SCAD plan's toolchain line updated; actions current (create-github-app-token 3.5.0); gitleaks in CI, as D-14 says | forge | #280 | not started |
 | 5 | **Kit 1.4:** the rule and the weekly check below, built with [forge#283](https://github.com/h3ckman/forge/issues/283) | forge (`tools/claude/`) | #283 | not started |
-| 6 | **Settings, Alex's:** Dependabot alerts on in forge-business and the manifold-rust fork; `dependabot.yml` version updates in each repo (step 5 writes them) | all | #280 | not started |
+| 6 | **Settings, Alex's:** Dependabot alerts on in forge-business and the manifold-rust fork (commands given to Alex 2026-12-20); `dependabot.yml` version updates in each repo (step 5 writes them); Homebrew's Rust unlinked from his `PATH` (it can't be uninstalled while azure-cli needs it to build) | all | #280 | not started |
 
-Steps 1 and 2 build at once (two of the two build slots); 3 waits for both releases and for G3. Each repo is one engineer session in its own worktree cut from `main`, with one PR; I review each and bring every merge into `main` to Alex.
+Steps 1 and 2 build at once (two of the two build slots); 2a builds in OrcaCore's CI, not on the Mac; 3 waits for the releases and for the UI overhaul's PR into `main`. Each repo is one engineer session in its own worktree cut from `main`, with one PR; I review each and bring every merge into `main` to Alex.
 
 ## What each step must keep, and how we'll know
 - **sampo-3d:** `cargo test --workspace` and the fuzz targets pass on 1.100.1, natively and for wasm; the renderer's lavapipe snapshots stay pixel-identical, or each changed image is explained; the preview benchmark (first frame, orbit, scrub) is recorded before and after on the CI Mac, so we learn whether wgpu 31 closes D-53's 6 ms; **the Swift API of every Sampo3D product stays the same** (the UI overhaul builds G3 on 0.3.0's); the 3MF tests pass and the three zip alerts close; `rust/NOTICE.md` lists the new licences, all permissive (D-23).
@@ -36,7 +38,6 @@ Steps 1 and 2 build at once (two of the two build slots); 3 waits for both relea
 ## Exceptions, each with its reason
 - **rustybuzz** (archived 2026-07-26): stays for now. Its successor, HarfRust, also replaces ttf-parser's outlines in `sampo3d-text`, which is a change of its own, not a bump. A sampo-3d issue tracks it, with read-fonts' licence checked against D-23.
 - **C++ Manifold 4.0** isn't in the Rust port. Porting it is upstream's work, and we don't upstream; recorded here only.
-- **OrcaSlicer 2.5.4** stays a separate track ([SlicerKit#82](https://github.com/h3ckman/SlicerKit/issues/82)), since it isn't held back by the pin (decision 3).
 - **llama.cpp b13146 → b13526:** a separate forge-ios issue, since a new build needs the on-device AI evaluations re-run.
 - **forge-business's kit 1.0.0:** kit releases reach repos only by the kit release workflow (D-66), so the fix is there, not by hand.
 - **forge-android:** its docs name no tool versions, so nothing moves until its kickoff.
@@ -68,13 +69,14 @@ Steps 1 and 2 build at once (two of the two build slots); 3 waits for both relea
 
 Version PRs come from Dependabot version updates (`.github/dependabot.yml`: `cargo`, `rust-toolchain`, `swift`, `github-actions`, weekly, grouped, a seven-day cooldown), opened as drafts that the weekly comment lists. **Who watches:** the weekly comment is the director's to triage within the week; a high or critical alert goes to Alex the same day.
 
-## Open questions for Alex
-1. **The plan and the target, Rust 1.100.1.** The alternative, 1.88 (the least that frees wgpu and zip), is less churn now but leaves us 12 releases behind again.
-2. **sampo-3d's draft PRs #41 and #43** both change `rust/Cargo.toml`, `Cargo.lock`, `NOTICE.md` and CI. Either step 1 goes first and they rebase onto it, or they merge first and step 1 waits. #41 is still on the pre-rename crate names, and S1's Step 0 already waits for this bump.
-3. **OrcaSlicer 2.5.4:** a separate track (SlicerKit#82: rebase OrcaCore onto v2.5.4, a core release, golden tests), or part of this effort.
-4. **Xcode 27.3:** a separate forge-ios PR after step 3. It moves the snapshot runtime from iOS 27.2, so every reference image is re-recorded and you review what people see.
-5. **Settings:** Dependabot alerts on in forge-business and the manifold-rust fork, and Dependabot version updates in every repo.
-6. **Your Mac:** remove Homebrew's Rust so rustup's pinned toolchain is the only one.
+## Decisions (Alex, 2026-12-20)
+Alex approved the plan and took the recommendations, except where noted.
+1. **Target Rust 1.100.1,** not 1.88.
+2. **sampo-3d's draft PRs #41 and #43** rebase onto step 1 after it merges.
+3. **OrcaSlicer 2.5.4 is folded in** (Alex: "Update orcaslicer and rebase our stuff on the new version and just fold it in"): step 2a, and SlicerKit's lock in step 2.
+4. **Xcode 27.3** is step 3b, a separate forge-ios PR after 3.
+5. **Settings:** Alex runs the commands himself (Dependabot alerts in forge-business and the manifold-rust fork).
+6. **Homebrew's Rust:** `brew uninstall rust` refuses, since azure-cli needs it to build. It's unlinked instead (`brew unlink rust`), so rustup's toolchain is the only `cargo` on the `PATH`; rustup's already came first.
 
 ## Links
 [D-55](../decisions/D-55-repo-lines-and-rust.md) · [D-53](../decisions/D-53-wgpu-for-shared-gpu-work.md) · [D-56](../decisions/D-56-one-wgpu-viewport-renderer.md) · [D-23](../decisions/D-23-license-boundaries.md) · [repo-lines-and-rust](repo-lines-and-rust.md) · [wgpu-viewport](wgpu-viewport.md) · [scad-engine](scad-engine.md) (its toolchain line) · [sampo-3d#45](https://github.com/h3ckman/sampo-3d/issues/45) · [sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44) (SCAD S1's Step 0 waits for step 1) · [forge#283](https://github.com/h3ckman/forge/issues/283) · [forge#277](https://github.com/h3ckman/forge/issues/277)
