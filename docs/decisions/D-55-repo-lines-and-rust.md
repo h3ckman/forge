@@ -1,6 +1,6 @@
 # D-55 · Repo lines and Rust across the family
 
-**Status:** Decided (Alex, 2026-12-11); sampo-3d's job widened (Alex, 2026-12-18); it runs the OpenSCAD language too (Alex, 2026-12-19, D-69) · **Updated:** 2026-12-19 · [h3ckman/forge#32](https://github.com/h3ckman/forge/issues/32) · Plan: [repo-lines-and-rust](../plans/repo-lines-and-rust.md)
+**Status:** Decided (Alex, 2026-12-11); sampo-3d's job widened (Alex, 2026-12-18); it runs the OpenSCAD language too (Alex, 2026-12-19, D-69) · **Updated:** 2026-12-20 · [h3ckman/forge#32](https://github.com/h3ckman/forge/issues/32) · Plan: [repo-lines-and-rust](../plans/repo-lines-and-rust.md)
 
 **Decision:**
 1. **One line between the libraries.**
@@ -30,5 +30,12 @@
 - **The Swift product:** `Sampo3DSCAD`, still in the one XCFramework.
 - **The work:** a second track under the generators manager.
 - **The rename** was pending here; it's done (below).
+
+**Update (2026-12-20, approved by Alex): the toolchain pin policy** ([forge#280](https://github.com/h3ckman/forge/issues/280); plan [dependencies](../plans/dependencies.md)).
+- **The pin is current stable Rust,** moved at least once a quarter and whenever a dependency we want needs a newer one. Today: 1.100.1. The 1.85.1 pin of 2026-12-10 matched the Homebrew Rust on Alex's Mac; nothing needed it ([research](../research/dependency-currency.md)).
+- **One `rust-toolchain.toml` per workspace** is the only place the version is written; CI reads it. `rust-version` equals the pin, so Cargo's resolver doesn't hold dependencies back.
+- **rustup only:** no Homebrew Rust beside it.
+- **A held-back dependency is a flag:** an issue and a line to Alex, never a "newest that builds" note.
+- `docs/guides/rust.md` (step 3 of the plan above) writes this down with the rest of the shared setup.
 
 **Update (2026-12-19):** ViewportKit renamed sampo-3d (Sampo3D). The repo is `h3ckman/sampo-3d`, the Swift products `Sampo3D…`, the crates `sampo3d-…`; the `VK-n` decision IDs keep their prefix.
