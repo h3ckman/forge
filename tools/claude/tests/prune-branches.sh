@@ -139,6 +139,17 @@ same "$rc" 1 "--apply with a failed fetch fails (exit 1)"
 has "$out" "== forge: skipped, the fetch from origin failed" "--apply with a failed fetch skips the repo"
 same "$(branches "$repo")" "$all" "a skipped --apply deletes nothing"
 
+# When git can't list the worktrees, the repo is skipped: a checked-out branch must never look unused.
+# A git on PATH that fails `worktree list` and passes everything else to the real one stands in.
+real_git=$(command -v git)
+mkdir -p "$tmp/badgit"
+printf '#!/bin/bash\ncase " $* " in *" worktree list "*) exit 128 ;; esac\nexec "%s" "$@"\n' "$real_git" > "$tmp/badgit/git"
+chmod +x "$tmp/badgit/git"
+out=$(PATH="$tmp/badgit:$PATH" "$prune" --apply "$repo" 2>&1); rc=$?
+same "$rc" 1 "--apply fails (exit 1) when git can't list the worktrees"
+has "$out" "== forge: skipped, git couldn't list its worktrees" "a repo whose worktrees can't be listed is skipped"
+same "$(branches "$repo")" "$all" "a repo whose worktrees can't be listed loses nothing"
+
 # --apply deletes only what the dry run listed.
 out=$("$prune" --apply "$repo" 2>&1); rc=$?
 same "$rc" 0 "--apply exits 0"

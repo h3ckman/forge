@@ -106,8 +106,15 @@ prune() {
   fi
   default=$(git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)
   default=${default#origin/}
-  while IFS= read -r branch; do worktree_branches+=("$branch"); done \
-    < <(git -C "$repo" worktree list --porcelain | sed -n 's|^branch refs/heads/||p')
+  # Without the worktree list a checked-out branch would look unused: skip the repo instead.
+  local worktrees
+  if ! worktrees=$(git -C "$repo" worktree list --porcelain 2>/dev/null); then
+    echo "== $name: skipped, git couldn't list its worktrees"
+    [ "$apply" = 0 ] || failed=1
+    return
+  fi
+  while IFS= read -r branch; do [ -n "$branch" ] && worktree_branches+=("$branch"); done \
+    < <(sed -n 's|^branch refs/heads/||p' <<<"$worktrees")
   slug=$(github_slug "$repo") || slug=""
   while read -r branch sha; do
     reason=""
