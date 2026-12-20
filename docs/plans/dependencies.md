@@ -56,6 +56,16 @@ Steps 1 and 2 build at once (two of the two build slots); 3 waits for both relea
 - the kit pins (`.claude/kit.json`) against the latest kit release;
 - Xcode, which no tool tracks: CI's `XCODE_VERSION` against Apple's release list, by hand from the report's reminder line until a source exists.
 
+**For kit 1.4, as built:**
+- **The rule:** a new kit rule file, `tools/claude/rules/dependencies.md`, carrying the three rule bullets above word for word, copied into each repo's `.claude/rules/` by the release like the others. The "Dependencies" and "Flag outdated toolchains" lines in Alex's global CLAUDE.md move into it (Alex removes them there).
+- **The job:** `dependencies`, one job in forge#283's reusable workflow (`h3ckman/forge/.github/workflows/weekly.yml@kit-v1`, called by a three-line `weekly.yml` in each repo), `runs-on: ubuntu-latest`, Mondays.
+  - **Inputs:** none; it finds `rust-toolchain.toml`, `Cargo.toml` workspaces and `.claude/kit.json` in the calling repo.
+  - **Token:** the kit release's GitHub App token (`actions/create-github-app-token`), with read access to Dependabot alerts and contents; whether `GITHUB_TOKEN`'s `security-events: read` lists Dependabot alerts is unverified, so the job doesn't rely on it.
+  - **Output:** one comment on forge's standing "Weekly maintenance" issue, edited in place each week per repo: a line per finding (alert with severity and age; toolchain *n* releases behind; dependency held back by the pin, with the version it would take; major version behind; kit behind). "Nothing to report" when clean.
+  - **Fails** (red) only for a critical or high alert open more than seven days, or a toolchain four or more releases behind; everything else is a line, not a failure.
+  - **Changes nothing:** no branch, PR or lock-file edit; Dependabot's draft PRs do the moving.
+  - **Tests:** `tools/claude/test.sh` runs it against fixtures: a toolchain two releases behind, a capped dependency, a clean repo.
+
 Version PRs come from Dependabot version updates (`.github/dependabot.yml`: `cargo`, `rust-toolchain`, `swift`, `github-actions`, weekly, grouped, a seven-day cooldown), opened as drafts that the weekly comment lists. **Who watches:** the weekly comment is the director's to triage within the week; a high or critical alert goes to Alex the same day.
 
 ## Open questions for Alex
