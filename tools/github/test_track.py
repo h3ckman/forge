@@ -2,6 +2,9 @@
 """track.py against the stand-in gh, offline: python3 -m unittest discover -s tools/github"""
 from __future__ import annotations
 
+import json
+import os
+import tempfile
 import unittest
 
 from standin import TODAY, StandIn
@@ -95,6 +98,122 @@ class StartNoteCloseTests(TrackTestCase):
         self.assertEqual(self.gh.field_writes(), [
             ("F_status", '{singleSelectOptionId:"O_next"}'),
             ("F_start", '{date:"2026-12-01"}'), ("F_target", '{date:"2026-12-31"}')])
+
+
+class FileTests(TrackTestCase):
+    def text_file(self, text: str) -> str:
+        f = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False)
+        f.write(text)
+        f.close()
+        self.addCleanup(os.unlink, f.name)
+        return f.name
+
+    def test_note_takes_its_text_from_a_file(self) -> None:
+        self.gh.on("issue comment")
+        self.run_ok("note", "forge#8", "--file", self.text_file("Quotes \"x\", `ticks`, $HOME\nand a second line\n"))
+        self.assertEqual(self.gh.calls()[0]["args"][-1],
+                         f"**Progress ({TODAY}):** Quotes \"x\", `ticks`, $HOME\nand a second line")
+
+    def test_close_takes_its_outcome_from_a_file(self) -> None:
+        self.gh.on("issue view", "--json state", stdout="OPEN\n")
+        self.gh.on("issue close")
+        self.gh.project(values={})
+        self.run_ok("close", "forge#8", "--file", self.text_file("Built `it`\n"), "--commits", "abc")
+        self.assertEqual(self.gh.calls_with("issue close")[0]["args"][-1],
+                         f"**Done ({TODAY}):** Built `it`\n**Commits:** abc")
+
+    def test_note_and_close_need_text_one_way(self) -> None:
+        for args in (["note", "forge#8"], ["note", "forge#8", "x", "--file", "/dev/null"],
+                     ["close", "forge#8"], ["close", "forge#8", "--did", "x", "--file", "/dev/null"]):
+            code, _, err = self.gh.track(*args)
+            self.assertEqual(code, 2, args)
+            self.assertIn("--file", err)
+        self.assertEqual(self.gh.calls(), [])
+
+
+class MilestoneTests(TrackTestCase):
+    def test_milestone_sets_the_issues_milestone(self) -> None:
+        self.gh.on("issue edit")
+        self.assertEqual(self.run_ok("milestone", "forge#8", "Kit 1.4").strip(), "h3ckman/forge#8: milestone Kit 1.4")
+        self.assertEqual(self.gh.calls()[0]["args"], ["issue", "edit", "8", "-R", "h3ckman/forge", "--milestone", "Kit 1.4"])
+
+    def test_a_missing_milestone_fails_with_gh_s_reason(self) -> None:
+        self.gh.on("issue edit", exit=1, stderr="could not add to milestone 'Kit 9': not found\n")
+        code, _, err = self.gh.track("milestone", "forge#8", "Kit 9")
+        self.assertNotEqual(code, 0)
+        self.assertIn("not found", err)
+
+
+BODY = """**What and why:** Because.
+
+**Done when:**
+- [ ] tests pass
+- [x] docs say so
+
+**Links:** forge#1"""
+
+FORM_BODY = """### What and why
+
+Because.
+
+### Done when
+
+- [ ] one
+- [ ] two
+
+### Links
+
+_No response_"""
+
+
+class GoalTests(TrackTestCase):
+    def issue(self, body: str, title: str = "Track from the record") -> None:
+        self.gh.on("issue view", "--json title,body", stdout={"title": title, "body": body})
+
+    def test_goal_prints_a_ready_goal_line(self) -> None:
+        self.issue(BODY)
+        self.assertEqual(self.run_ok("goal", "forge#8").strip(),
+                         "/goal h3ckman/forge#8 Track from the record. Done when: tests pass; docs say so.")
+        self.assertEqual(self.gh.writes(), [])
+
+    def test_goal_reads_an_issue_forms_done_when_heading(self) -> None:
+        self.issue(FORM_BODY, title="T")
+        self.assertEqual(self.run_ok("goal", "forge#8").strip(), "/goal h3ckman/forge#8 T. Done when: one; two.")
+
+    def test_goal_without_a_done_when_list_fails(self) -> None:
+        self.issue("**What and why:** x")
+        code, _, err = self.gh.track("goal", "forge#8")
+        self.assertNotEqual(code, 0)
+        self.assertIn("no Done when list", err)
+
+    def test_goal_set_replaces_the_list_and_keeps_the_rest(self) -> None:
+        self.issue(BODY)
+        self.gh.on("issue edit")
+        path = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False)
+        path.write("- [ ] tests pass\nnew item\n- [x] shipped\n\n")
+        path.close()
+        self.addCleanup(os.unlink, path.name)
+        out = self.run_ok("goal", "forge#8", "--set", "--file", path.name)
+        edit = self.gh.calls_with("issue edit")[0]
+        self.assertEqual(edit["args"], ["issue", "edit", "8", "-R", "h3ckman/forge", "--body-file", "-"])
+        self.assertEqual(edit["stdin"], BODY.replace("- [ ] tests pass\n- [x] docs say so",
+                                                     "- [ ] tests pass\n- [ ] new item\n- [x] shipped"))
+        self.assertIn("/goal h3ckman/forge#8 Track from the record. Done when: tests pass; new item; shipped.", out)
+
+    def test_goal_set_adds_a_list_to_an_issue_without_one(self) -> None:
+        self.issue("**What and why:** x")
+        self.gh.on("issue edit")
+        path = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False)
+        path.write("a\n")
+        path.close()
+        self.addCleanup(os.unlink, path.name)
+        self.run_ok("goal", "forge#8", "--set", "--file", path.name)
+        self.assertEqual(self.gh.calls_with("issue edit")[0]["stdin"], "**What and why:** x\n\n**Done when:**\n- [ ] a")
+
+    def test_goal_set_needs_a_file(self) -> None:
+        code, _, err = self.gh.track("goal", "forge#8", "--set")
+        self.assertEqual(code, 2)
+        self.assertIn("--file", err)
 
 
 def item(item_id, number, repo, state="OPEN", created="2026-12-02T10:00:00Z", closed=None, labels=(), kids=(),

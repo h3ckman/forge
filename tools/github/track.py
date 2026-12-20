@@ -6,9 +6,12 @@
                  [--milestone "Forge 0.1 beta"] [--status Next|"In progress"] [--parent forge#50]
                  [--body-file what.md | --what "…" --done "…" --links "…"]
   track.py start <ref>                      # In progress + this week's iteration
-  track.py note  <ref> "<progress text>"    # a dated progress comment
-  track.py close <ref> --did "…" [--commits "abc123 def456"] [--followups "forge#12"]
-                 [--docs "docs/…"] [--not-done "…"]
+  track.py note  <ref> ("<progress text>" | --file note.md)   # a dated progress comment
+  track.py close <ref> (--did "…" | --file outcome.md) [--commits "abc123 def456"] [--followups "forge#12"]
+                 [--docs "docs/…"] [--not-done "…"]      # work that lands with no PR
+  track.py milestone <ref> "<milestone>"                  # e.g. "Kit 1.4"
+  track.py goal  <ref> [--set --file done.md]            # print a /goal line from the issue's Done when list;
+                                                          # --set replaces that list with the file's lines
   track.py status <ref> Backlog|Next|"In progress"|Done
   track.py dates <ref> --start 2026-12-14 --target 2027-01-10
   track.py sync                             # fill missing Product and dates on every Project item
@@ -16,6 +19,7 @@
 Dates and Product take care of themselves (D-57): open sets Product from the repo, start sets
 Start date (if empty), close sets Target date to the day it closed, and sync backfills items that
 were closed some other way (a merged PR) from GitHub's own opened and closed dates.
+Text with quotes, backticks, $ or line breaks, or more than a sentence, goes through --file.
 Initiatives (label `initiative`, the Roadmap's rows) take their Start date and Status from their
 sub-issues; every piece of work belongs to one (--parent).
 
@@ -23,9 +27,9 @@ sub-issues; every piece of work belongs to one (--parent).
 Earlier names still work: {aliases}.
 <ref> is forge#8, h3ckman/forge#8, or an issue URL. Prints the issue URL.
 """
-import argparse, datetime, os, sys
+import argparse, datetime, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ghlib import OWNER, PRODUCTS, REPO_ALIASES, REPOS, full_repo, gh, graphql, parse_ref, project, item_for, set_field, field_values
+from ghlib import GhError, OWNER, PRODUCTS, REPO_ALIASES, REPOS, full_repo, gh, graphql, parse_ref, project, item_for, set_field, field_values
 
 TODAY = datetime.date.today().isoformat()
 
@@ -39,6 +43,62 @@ def body_from(a):
     if a.links:
         parts.append(f"**Links:** {a.links}")
     return "\n\n".join(parts)
+
+
+def text_from(ap, a, name, value):
+    """The text given inline as `name` or by --file, exactly one of them; a file's last line break is dropped."""
+    if (value is None) == (a.file is None):
+        ap.error(f"{a.cmd}: give {name} or --file <path>, one of them")
+    if a.file is None:
+        return value
+    with open(a.file) as f:
+        return f.read().rstrip("\n")
+
+
+DONE_HEADING = re.compile(r"^(\*\*Done when:\*\*|#{2,4} Done when)$")
+DONE_ITEM = re.compile(r"^\s*[-*] (?:\[([ xX])\] )?(.*\S)\s*$")
+
+
+def done_when(body):
+    """The body's Done when list: (lines, first item line, line after the list, [(ticked, text)]), or None."""
+    lines = body.split("\n")
+    for i, line in enumerate(lines):
+        if DONE_HEADING.match(line.strip()):
+            first = i + 1
+            while first < len(lines) and not lines[first].strip():
+                first += 1
+            end, items = first, []
+            while end < len(lines) and (m := DONE_ITEM.match(lines[end])):
+                items.append((m.group(1) in ("x", "X"), m.group(2)))
+                end += 1
+            return lines, first, end, items
+    return None
+
+
+def goal_line(ref, title, items):
+    return f"/goal {ref} {title.rstrip('.')}. Done when: {'; '.join(t for _, t in items)}."
+
+
+def goal(repo, number, ref, set_file):
+    issue = json.loads(gh("issue", "view", str(number), "-R", repo, "--json", "title,body"))
+    found = done_when(issue["body"])
+    if set_file:
+        with open(set_file) as f:
+            items = [((m.group(1) or " ") in "xX", m.group(2)) if (m := DONE_ITEM.match(l)) else (False, l.strip())
+                     for l in f if l.strip()]
+        new = [f"- [{'x' if t else ' '}] {x}" for t, x in items]
+        if found:
+            lines, first, end, _ = found
+            body = "\n".join(lines[:first] + new + lines[end:])
+        else:
+            body = issue["body"].rstrip("\n") + "\n\n**Done when:**\n" + "\n".join(new)
+        gh("issue", "edit", str(number), "-R", repo, "--body-file", "-", input=body)
+        print(f"{ref}: Done when list set")
+    elif not found or not found[3]:
+        sys.exit(f"{ref} has no Done when list; give it one with: track.py goal {ref} --set --file <path>")
+    else:
+        items = found[3]
+    print(goal_line(ref, issue["title"], items))
 
 
 def fields(repo, number, only_if_empty=(), **values):
@@ -112,14 +172,22 @@ def main():
     o.add_argument("--parent", help="the initiative this belongs to, e.g. forge#50")
     o.add_argument("--body-file"); o.add_argument("--what", default=""); o.add_argument("--done", default=""); o.add_argument("--links", default="")
     s = sub.add_parser("start"); s.add_argument("ref")
-    n = sub.add_parser("note"); n.add_argument("ref"); n.add_argument("text")
-    c = sub.add_parser("close"); c.add_argument("ref"); c.add_argument("--did", required=True)
+    n = sub.add_parser("note"); n.add_argument("ref"); n.add_argument("text", nargs="?"); n.add_argument("--file")
+    c = sub.add_parser("close"); c.add_argument("ref"); c.add_argument("--did"); c.add_argument("--file")
     c.add_argument("--commits", default=""); c.add_argument("--followups", default=""); c.add_argument("--docs", default="")
     c.add_argument("--not-done", default="")
     st = sub.add_parser("status"); st.add_argument("ref"); st.add_argument("value")
     d = sub.add_parser("dates"); d.add_argument("ref"); d.add_argument("--start"); d.add_argument("--target")
+    m = sub.add_parser("milestone"); m.add_argument("ref"); m.add_argument("name")
+    g = sub.add_parser("goal"); g.add_argument("ref"); g.add_argument("--set", action="store_true"); g.add_argument("--file")
     sub.add_parser("sync")
     a = ap.parse_args()
+    if a.cmd == "note":
+        a.text = text_from(ap, a, "the text", a.text)
+    elif a.cmd == "close":
+        a.did = text_from(ap, a, "--did", a.did)
+    elif a.cmd == "goal" and a.set != bool(a.file):
+        ap.error("goal: --set needs --file <path>, and --file needs --set")
 
     if a.cmd == "sync":
         sync()
@@ -171,6 +239,11 @@ def main():
         fields(repo, number, only_if_empty=("Start date",), Status="Done", Iteration="current",
                **{"Start date": TODAY, "Target date": TODAY})
         print(f"{ref}: closed")
+    elif a.cmd == "milestone":
+        gh("issue", "edit", str(number), "-R", repo, "--milestone", a.name)
+        print(f"{ref}: milestone {a.name}")
+    elif a.cmd == "goal":
+        goal(repo, number, ref, a.file)
     elif a.cmd == "status":
         fields(repo, number, Status=a.value)
         print(f"{ref}: {a.value}")
@@ -180,4 +253,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except GhError as e:
+        sys.exit(f"track.py: {e}")
