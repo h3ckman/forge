@@ -83,7 +83,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - Close the issue with its outcome (Forge: `track.py close`).
 - Tick the plan and the roadmap, and add a note to the umbrella issue.
 - Retarget or update branches stacked on it.
-- **Keep every child open,** finished ones included, until the director says it's OK to archive, and archive only then. The director archives after Alex's yes in its own conversation for the sessions it names: list them in one line and ask. A manager never archives; it asks the director. Auto-archive is off, so nothing archives a session but its parent.
+- **Keep every child open,** finished ones included, until it may go, and only its parent archives it. A manager archives its own children once the director (or Alex, where he directs the manager) says those named sessions may go. The director archives its own direct children on Alex's yes in its conversation: list them in one line and ask. Auto-archive is off, so nothing archives a session but its parent.
 - Tell the child it's done: it removes its own worktree and branch with `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). If the helper refuses, the child reports what it named (uncommitted changes, unmerged commits); decide from the evidence. Check that it's gone with `git worktree list`. Never remove a child's worktree yourself.
 - Check the run on `main` after the merge; after a wave, the dispatched Mac run in an Apple repo (`worktrees-branches-prs.md`, "Keep `main` releasable").
 
