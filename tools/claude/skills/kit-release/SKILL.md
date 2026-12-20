@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Arguments: `$ARGUMENTS`, the version (`X.Y.Z`) and the release's tracking issue in forge (`<N>`). If either is missing, ask Alex for it and stop.
 
-The checklist is forge's [`docs/plans/kit-releases.md`](../../../../docs/plans/kit-releases.md), "Cutting a release"; how the workflow behaves is `docs/guides/claude-config.md`, "Releases". Read both first: they win over this file. These are its steps in its order, each with its command. Run the `gh` and `git pull` commands as plain one-line commands (`sandbox-and-commands.md`), and stop at any step that fails: a release half-out is worse than one not started. Every PR, run and release you name to Alex is its full GitHub URL.
+The checklist is forge's `docs/plans/kit-releases.md`, "Cutting a release"; how the workflow behaves is `docs/guides/claude-config.md`, "Releases". Read both first: they win over this file. These are its steps in its order, each with its command. Run the `gh` and `git pull` commands as plain one-line commands (`sandbox-and-commands.md`), and stop at any step that fails: a release half-out is worse than one not started. Every PR, run and release you name to Alex is its full GitHub URL.
 
 ## 1. The version PR
 - Read `tools/claude/CHANGELOG.md`'s `## Unreleased` against `git log kit-v<last>..origin/main -- tools/claude tools/docs` (the last tag: `git describe --tags --match 'kit-v*' --abbrev=0 origin/main`). Every change since the tag has a line; add what's missing.
