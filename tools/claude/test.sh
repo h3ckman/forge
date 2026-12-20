@@ -700,6 +700,22 @@ if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$her
 else
   pass "settings fragment: no ask ends in :* (the trailing-wildcard form)"
 fi
+# Kit 1.3.0's allow list (h3ckman/forge#275): exactly this reviewed list of read-only commands and
+# the app's read-only session tools. The exact list is the guarantee; the pattern below only catches
+# an interpreter or gh api slipping in, and nothing a deny or ask rule names may be allowed.
+# magick identify is left out: it runs Ghostscript on PS, EPS and PDF files.
+if jq -e '. as $r | .permissions.allow as $a
+          | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)",
+                   "Bash(gh event listen *)", "mcp__ccd_session_mgmt__get_session", "mcp__ccd_session_mgmt__list_sessions",
+                   "mcp__ccd_session_mgmt__list_events", "mcp__ccd_session_mgmt__get_usage", "mcp__ccd_pr__get_status",
+                   "mcp__ccd_settings__get_settings"]
+            and ([$a[] | select(test("python|node|ruby|perl|\\b(ba|z)?sh\\b|eval|gh api"))] | length) == 0
+            and ([$a[] as $x | ($r.permissions.deny + $r.permissions.ask) | index($x) | select(. != null)] | length) == 0' \
+     "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: allows only its read-only commands and session tools"
+else
+  fail "settings fragment: permissions.allow is $(jq -c .permissions.allow "$here/settings-fragment.json")"
+fi
 # Item 12 of kit 1.2.0: gh, the build tools and track.py by its ~/ path run outside the sandbox;
 # kit 1.3.0 adds finish-worktree.sh by its ~/ path.
 # An entry matches the command as typed and ~ isn't expanded, so none names an absolute home path.
@@ -1158,7 +1174,7 @@ else
   fail "rules: the Xcode lane, its rules or start-child's line is missing, or the old Simulator rule is back"
 fi
 if grep -q '# mine' "$inst"/backups/*/hooks/guard-bash.sh 2>/dev/null; then pass "install: backs up what it replaces"; else fail "install: no backup"; fi
-if jq -e '.model == "x" and (.permissions.allow == ["Bash(mine)"]) and (.permissions.ask | index("Bash(avrdude *)"))
+if jq -e '.model == "x" and .permissions.allow[0] == "Bash(mine)" and (.permissions.allow | index("Bash(gh event listen *)")) and (.permissions.ask | index("Bash(avrdude *)"))
           and .hooks.Notification and .hooks.SessionStart and (.permissions.ask | index("Edit(**/scripts/claude-check.sh)") | not)' \
      "$inst/settings.json" >/dev/null; then
   pass "install: merges the fragment, keeps your own entries, drops retired ones"
@@ -1202,6 +1218,7 @@ jq --slurpfile f "$here/settings-fragment.json" '{
 if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes >/dev/null \
    && jq -e --slurpfile f "$here/settings-fragment.json" '
         (.permissions.ask | sort) == ($f[0].permissions.ask | sort)
+        and .permissions.allow == (["Bash(mine)"] + $f[0].permissions.allow)
         and (.permissions.deny | index("Read(**/.env*)")) and ($f[0].permissions.deny - .permissions.deny == [])
         and (.sandbox.filesystem.denyWrite | sort) == (.sandbox.filesystem.denyWrite | sort)
         and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",
@@ -1230,6 +1247,18 @@ elif grep -qxF 'retired  settings.json permissions.ask: Bash(git config *)' <<<"
   pass "install --check: names each retired entry still in settings.json and says it differs"
 else
   fail "install --check: retired entries not named: $out"
+fi
+# A retired allow entry is removed on install, as retired asks and denies are (h3ckman/forge#275).
+cp -R "$tmp/inst-forge" "$tmp/inst-forge-ra"
+perl -0pi -e 's/"permissions": \{"ask": \[/"permissions": {"allow": ["Bash(retired-read *)"], "ask": [/' "$tmp/inst-forge-ra/tools/claude/install.sh"
+cp -R "$inst" "$tmp/inst-ra"
+jq '.permissions.allow += ["Bash(retired-read *)"]' "$inst/settings.json" > "$tmp/inst-ra/settings.json"
+if grep -qF '"allow": ["Bash(retired-read *)"]' "$tmp/inst-forge-ra/tools/claude/install.sh" \
+   && CLAUDE_INSTALL_HOME="$tmp/inst-ra" FORGE_REPOS_DIR="$tmp/repos" "$tmp/inst-forge-ra/tools/claude/install.sh" --yes >/dev/null 2>&1 \
+   && jq -e '(.permissions.allow | index("Bash(retired-read *)") | not) and (.permissions.allow | index("Bash(mine)"))' "$tmp/inst-ra/settings.json" >/dev/null; then
+  pass "install: removes a retired allow entry and keeps your own"
+else
+  fail "install: a retired allow entry: $(jq -c .permissions.allow "$tmp/inst-ra/settings.json" 2>&1)"
 fi
 # forge's .claude/hooks/ links into tools/claude/hooks/, so a main checkout's hook sources are
 # protected like the links: no session edits the hooks it runs under.

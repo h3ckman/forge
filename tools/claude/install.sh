@@ -214,7 +214,7 @@ merged_settings() {  # the settings after the merge, on stdout
                    | with_entries(select(.value | length > 0)))
       else . end
     | if .hooks == {} then del(.hooks) else . end
-    | .permissions.allow = union(.permissions.allow; $f.permissions.allow)
+    | .permissions.allow = union(.permissions.allow; $f.permissions.allow) - ($r.permissions.allow // [])
     | .permissions.ask   = union(.permissions.ask;   $f.permissions.ask) - $r.permissions.ask
     | .permissions.deny  = union(.permissions.deny;  $f.permissions.deny) - ($r.permissions.deny // [])
     | .sandbox.filesystem.denyWrite = union(.sandbox.filesystem.denyWrite; $f.sandbox.filesystem.denyWrite) - $r.sandbox.filesystem.denyWrite

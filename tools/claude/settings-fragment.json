@@ -50,6 +50,17 @@
     ]
   },
   "permissions": {
+    "allow": [
+      "Bash(xcrun xcresulttool get *)",
+      "Bash(xcrun simctl list *)",
+      "Bash(gh event listen *)",
+      "mcp__ccd_session_mgmt__get_session",
+      "mcp__ccd_session_mgmt__list_sessions",
+      "mcp__ccd_session_mgmt__list_events",
+      "mcp__ccd_session_mgmt__get_usage",
+      "mcp__ccd_pr__get_status",
+      "mcp__ccd_settings__get_settings"
+    ],
     "ask": [
       "Bash(git push --force*)",
       "Bash(git push -f*)",
