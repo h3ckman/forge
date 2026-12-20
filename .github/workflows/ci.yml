@@ -2,8 +2,9 @@
 # forge's checks on Linux, on pull requests and pushes to main (D-70: ci.yml holds every Linux check;
 # new jobs go here, not into a new file):
 # - release-note: the release-note check (D-57), from the reusable release-note.yml at the PR's own
-#   commit; required on main as "release-note / check", so its job id stays. It alone re-runs when a
-#   PR's body is edited; every other job skips that event.
+#   commit; required on main as "release-note / check", so its job id stays.
+# Every job runs on a body edit too: a job skipped there would show as "skipping" in place of its last
+# result, hiding a failure. They're small Linux jobs.
 # - docs: the docs check and the kit check, from the reusable docs-check.yml (other repos' branches
 #   still call it).
 # - tests: the docs check's tests, tools/github's, and the weekly run's offline tests.
@@ -21,9 +22,8 @@ on:
 
 permissions: {}
 
-# A body edit runs in its own group, so it never cancels a run of the code.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && 'edited' || 'code' }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -42,14 +42,12 @@ jobs:
       tools-ref: ${{ github.event.pull_request.head.sha }}
 
   docs:
-    if: github.event.action != 'edited'
     permissions:
       contents: read
     uses: ./.github/workflows/docs-check.yml
 
   tests:
     name: tests
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -67,7 +65,6 @@ jobs:
 
   spec:
     name: spec
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -84,7 +81,6 @@ jobs:
 
   gitleaks:
     name: gitleaks
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
