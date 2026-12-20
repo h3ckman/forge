@@ -137,7 +137,10 @@ fi
 
 # Entries earlier versions installed, removed from settings.json by the merge.
 retired='{
-  "permissions": {"ask": ["Edit(**/scripts/claude-check.sh)",
+  "permissions": {"allow": ["mcp__ccd_session_mgmt__get_session", "mcp__ccd_session_mgmt__list_sessions",
+    "mcp__ccd_session_mgmt__list_events", "mcp__ccd_session_mgmt__get_usage", "mcp__ccd_pr__get_status",
+    "mcp__ccd_settings__get_settings"],
+    "ask": ["Edit(**/scripts/claude-check.sh)",
     "Bash(git config *)", "Bash(git -c *)", "Bash(git -C * -c *)", "Bash(git worktree remove *)",
     "Bash(git branch -D *)", "Bash(git branch * -D *)", "Bash(git branch -f *)", "Bash(git branch --force *)",
     "Bash(git commit --amend*)", "Bash(git commit * --amend*)", "Bash(git reset --hard*)",
