@@ -101,6 +101,7 @@
       "Edit(~/Development/*/.claude/settings.local.json)",
       "Edit(~/.claude/hooks/**)",
       "Edit(~/Development/*/tools/claude/hooks/**)",
+      "Edit(~/Development/*/tools/claude/**)",
       "Edit(~/Development/*/tools/github/**)",
       "Bash(bash /*)",
       "Bash(bash ~/*)",
@@ -212,7 +213,8 @@
         "~/Development/**/scripts/check.repo.sh",
         "~/Development/**/scripts/docs-check",
         "~/Development/*/tools/github",
-        "~/Development/*/tools/claude/hooks"
+        "~/Development/*/tools/claude/hooks",
+        "~/Development/*/tools/claude"
       ]
     },
     "excludedCommands": [

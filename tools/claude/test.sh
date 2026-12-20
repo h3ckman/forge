@@ -555,6 +555,25 @@ while IFS= read -r entry; do
     done
   done
 done < <(jq -r '.sandbox.filesystem.denyWrite[]' "$here/settings-fragment.json")
+# The scripts the fragment allows unprompted: a main checkout's are refused, a worktree's own pass.
+for r in "$frag" "$deep"; do
+  git -C "$r" switch -q -c prune-edit main
+  mkdir -p "$r/tools/claude"
+  echo 'echo pruned' > "$r/tools/claude/prune-branches.sh"
+  git -C "$r" add tools/claude/prune-branches.sh
+  git -C "$r" commit -q -m prune-edit
+  git -C "$r" switch -q main
+done
+expect_guard deny  "$guard" "$frag" 'git switch prune-edit' 'tools/claude/prune-branches.sh'
+expect_guard allow "$guard" "$frag" 'git switch prune-edit' '' "$off"
+expect_guard allow "$guard" "$deep" 'git switch prune-edit'
+# The director's pull in a main checkout runs outside the sandbox (excludedCommands), and passes.
+expect_guard allow "$guard" "$frag" 'git pull --ff-only'
+if jq -e '.sandbox.excludedCommands | index("git pull *")' "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: git pull runs outside the sandbox, so a main checkout still takes its tools/claude/ updates"
+else
+  fail "settings fragment: git pull isn't excluded from the sandbox"
+fi
 if [ "$n" -ge 20 ]; then pass "check 7: tried $n denyWrite paths from the settings fragment"; else fail "check 7: only $n denyWrite paths read from the settings fragment"; fi
 
 echo "== guard-bash: uncommitted work (check 8)"
@@ -1525,6 +1544,18 @@ if jq -e '(.permissions.deny | index("Edit(~/Development/*/tools/claude/hooks/**
   pass "settings fragment: a main checkout's tools/claude/hooks is protected like its .claude/hooks"
 else
   fail "settings fragment: tools/claude/hooks isn't protected in main checkouts"
+fi
+# A main checkout's tools/claude/ scripts run outside the sandbox, finish-worktree.sh and
+# prune-branches.sh without a prompt, so no session edits or adds one there; a worktree's own
+# tools/claude/ sits deeper and stays writable.
+if jq -e '(.permissions.deny | index("Edit(~/Development/*/tools/claude/**)"))
+          and (.sandbox.filesystem.denyWrite | index("~/Development/*/tools/claude"))
+          and (.permissions.allow | map(select(test("tools/claude/"))) | length) == 2
+          and all(.permissions.allow[] | select(test("tools/claude/")); test("^Bash\\(~/Development/forge/tools/claude/[a-z-]+\\.sh \\*\\)$"))' \
+     "$here/settings-fragment.json" >/dev/null; then
+  pass "settings fragment: a main checkout's tools/claude/ is protected, since two of its scripts run without a prompt"
+else
+  fail "settings fragment: tools/claude/ isn't protected in main checkouts, or its allowed scripts changed"
 fi
 # The fragment's Bash deny rules, matched as Claude Code reads them: the rule's text with each *
 # standing for any characters. A bash glob stands in for its matcher here.
