@@ -65,7 +65,9 @@
     "allow": [
       "Bash(xcrun xcresulttool get *)",
       "Bash(xcrun simctl list *)",
-      "Bash(gh event listen *)"
+      "Bash(gh event listen *)",
+      "Bash(~/Development/forge/tools/claude/finish-worktree.sh *)",
+      "Bash(~/Development/forge/tools/claude/prune-branches.sh *)"
     ],
     "ask": [
       "Bash(git push --force*)",

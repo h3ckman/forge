@@ -778,17 +778,22 @@ if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$her
 else
   pass "settings fragment: no ask ends in :* (the trailing-wildcard form)"
 fi
-# Kit 1.3.0's allow list (h3ckman/forge#275): exactly this reviewed list of read-only commands. The
-# exact list is the guarantee; the pattern below only catches an interpreter or gh api slipping in,
-# and nothing a deny or ask rule names may be allowed. magick identify is left out: it runs
-# Ghostscript on PS, EPS and PDF files. The app's own tools (mcp__ccd_*) are left out (Alex, 2026-12-19).
+# Kit 1.3.0's allow list (h3ckman/forge#275): exactly this reviewed list of read-only commands, and
+# from kit 1.4.0 the kit's two clean-up scripts by their ~/ paths, as the exclusions type them,
+# each of which refuses work it could lose by itself (Alex, 2026-12-20: auto mode had refused a
+# prune --apply). The exact list is the guarantee; the pattern below only catches an interpreter
+# (a .sh extension isn't one) or gh api slipping in, and nothing a deny or ask rule names may be
+# allowed. magick identify is left out: it runs Ghostscript on PS, EPS and PDF files. The app's own
+# tools (mcp__ccd_*) are left out (Alex, 2026-12-19).
 if jq -e '. as $r | .permissions.allow as $a
-          | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)", "Bash(gh event listen *)"]
+          | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)", "Bash(gh event listen *)",
+                  "Bash(~/Development/forge/tools/claude/finish-worktree.sh *)",
+                  "Bash(~/Development/forge/tools/claude/prune-branches.sh *)"]
             and ([$a[] | select(startswith("mcp__"))] | length) == 0
-            and ([$a[] | select(test("python|node|ruby|perl|\\b(ba|z)?sh\\b|eval|gh api"))] | length) == 0
+            and ([$a[] | select(test("python|node|ruby|perl|(?<!\\.)\\b(ba|z)?sh\\b|eval|gh api"))] | length) == 0
             and ([$a[] as $x | ($r.permissions.deny + $r.permissions.ask) | index($x) | select(. != null)] | length) == 0' \
      "$here/settings-fragment.json" >/dev/null; then
-  pass "settings fragment: allows only its read-only commands, none of the app's tools"
+  pass "settings fragment: allows only its read-only commands and the two clean-up scripts by their ~/ paths, none of the app's tools"
 else
   fail "settings fragment: permissions.allow is $(jq -c .permissions.allow "$here/settings-fragment.json")"
 fi
