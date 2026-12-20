@@ -17,6 +17,9 @@ trap 'rm -rf "$tmp"' EXIT
 tmp=$(cd "$tmp" && pwd -P)
 
 export HOME="$tmp/home" GIT_CONFIG_GLOBAL="$tmp/gitconfig" CLAUDE_SESSION_START_NO_FETCH=1
+# The user id, taken once: each guard input below is built from it as a literal string, since a $(...)
+# in an input would change what the case tests (h3ckman/forge#191).
+uid=$(id -u)
 mkdir -p "$HOME" "$tmp/bin"
 git config --global user.email test@example.com
 git config --global user.name Test
@@ -114,7 +117,7 @@ expect_guard allow "$guard" "$tmp/repo" 'bash ~/Development/forge/scripts/a.sh'
 expect_guard allow "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
 # Deleting scratch files passes (friction 3.1); main's hook allowed it too.
 expect_guard allow "$guard" "$tmp/repo" 'rm -f $TMPDIR/install-0d7.sh'
-expect_guard allow "$guard" "$tmp/repo" 'rm /tmp/claude-501/a.sh /tmp/claude-501/b.sh'
+expect_guard allow "$guard" "$tmp/repo" "rm /tmp/claude-$uid/a.sh /tmp/claude-$uid/b.sh"
 
 echo "== guard-bash: quoted text and heredocs never start a command (forge#202)"
 expect_guard allow "$guard" "$tmp/repo" 'grep -n "git -c core.pager=x" docs/guides/claude-config.md'
@@ -659,7 +662,7 @@ for c in 'grep -n "ask on git\|git config ask\|git -c ask\|asks" tools/claude/ho
          'git -C $TMPDIR/copy -c user.email=x@x -c user.name=x commit -qm c' \
          'rm -f scripts/a.sh $TMPDIR/install-0d7.sh' \
          "sed -i '' '69s/.*/Sessions refuse \`git config\` writes outside the allowlist and \`git -c\`./' ~/.claude/briefs/x/team-rules.md" \
-         "for c in 'trash /tmp/claude-501/x.sh'; do echo \"\$c\"; done" \
+         "for c in 'trash /tmp/claude-$uid/x.sh'; do echo \"\$c\"; done" \
          "rg -n -F 'GIT_PAGER=cat' tools/claude/" \
          "perl -pi -e 's/old/git -c core.pager=cat log/' tools/claude/test.sh" \
          'rm -f scripts/probe.sh; git push origin HEAD:refs/heads/feat/x 2>&1 | tail -3' \
