@@ -2,13 +2,27 @@
 # SPDX-License-Identifier: MPL-2.0
 # PreToolUse hook for the role agents in tools/claude/agents/, each of which runs in a worktree
 # of its own. Usage, from an agent's frontmatter: agent-guard.sh <architect|engineer|reviewer|verifier>
-# Every role: no git push and no gh; the parent pushes and opens PRs.
+# Every role: no git push and no gh; the parent pushes and opens PRs. gh is read by the leading
+# words of each simple command (h3ckman/forge#189), so a commit message or a search pattern that
+# names gh passes.
 #   architect  writes only docs/plans/ and docs/decisions/ in its worktree; runs only git fetch
-#              origin <branch>, status, diff, log, add, commit and switch -c
+#              origin <branch>, status, diff, log, add, commit and switch -c, and the searches below
 #   engineer   writes only in its worktree, never the repo's checks or Claude settings
-#   reviewer   writes nothing; runs only git fetch, switch --detach <sha>, status, diff, log, show
+#   reviewer   writes nothing; runs only git fetch, switch --detach <sha>, status, diff, log, show,
+#              and the searches below
 #   verifier   writes (Write and Edit) only in $TMPDIR; changes no history: no commit, add, merge,
 #              rebase, reset, cherry-pick, revert or stash, and no switch except --detach <sha>
+# Searches, for the architect and reviewer (this Claude Code build has no Grep tool): rg and git
+# grep, one command, with | $ < > ; & allowed only inside a quoted pattern, never $( or a
+# backquote inside double quotes; never the options that run a program: rg --pre, --pre-glob and
+# --hostname-bin, git grep -O/--open-files-in-pager and --textconv (any unique prefix).
+# Harness tools that write nothing pass for every role:
+#   SubagentHandback  delivers the agent's report to its parent; it writes no file
+#   ToolSearch        loads a deferred tool's schema; calling that tool still comes through here
+#   Skill             loads a skill's instructions as text; any Bash, Write or Edit a skill leads
+#                     to comes through here and through guard-bash like any other call
+#   TodoWrite         keeps the agent's own task list
+# Every other tool not named below is denied to the architect and reviewer.
 # It guards against accidents, not deliberate evasion: commands are matched as text, and write
 # paths are checked as text too, so a symlink inside an allowed folder can still point outside it.
 # Input: the hook's JSON on stdin. Output: a deny decision as JSON, or nothing (no decision).
@@ -20,6 +34,7 @@ role=${1:-}
 input=$(cat)
 
 command -v jq >/dev/null 2>&1 || { echo "agent-guard: jq is missing, so the call is denied" >&2; exit 2; }
+command -v perl >/dev/null 2>&1 || { echo "agent-guard: perl is missing, so the call is denied" >&2; exit 2; }
 
 deny() {
   jq -nc --arg r "$role agent: $1 No push, no PR: return the branch or the report to your parent." \
@@ -46,6 +61,99 @@ target() {
 # Whether the command runs `git <sub>` anywhere in it, options before <sub> included.
 runs_git() {
   grep -qE "(^|[^[:alnum:]_.-])[\"']?git[\"']?([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--[^[:space:]]+))*[[:space:]]+($1)([[:space:]]|\$)" <<<"$cmd"
+}
+
+# One simple command per line: split at ; & | ( ) ` and newlines outside quotes, heredoc bodies
+# skipped, quotes dropped; a blank inside quotes is written as \x1f, so a quoted word stays one
+# word. The same reading as guard-bash's split_cmd; the hooks are installed apart, so each has it.
+# shellcheck disable=SC2016
+split_cmd() {
+  printf '%s' "$1" | perl -e '
+    my $s = do { local $/; <STDIN> }; my ($o, $q, @hd) = ("", "");
+    sub kept { my $c = shift; $c =~ /[ \t\n]/ ? "\x1f" : $c }
+    for (my $i = 0; $i < length $s; $i++) {
+      my $c = substr($s, $i, 1);
+      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { $o .= kept(substr($s, ++$i, 1)) } else { $o .= kept($c) } next }
+      if ($c eq "\x27" || $c eq "\"") { $q = $c; next }
+      if ($c eq "\\") { my $d = substr($s, ++$i, 1); $o .= $d eq "\n" ? " " : kept($d); next }
+      if (substr($s, $i, 3) ne "<<<" && substr($s, $i) =~ /^<<-?[ \t]*([\x27"]?)([^\s\x27"<>;&|()]+)\1/) { push @hd, $2; $o .= " "; $i += length($&) - 1; next }
+      if ($c eq "\n") {
+        $o .= "\n";
+        for my $d (@hd) { while ($i + 1 < length $s) { my $e = index($s, "\n", $i + 1); $e = length $s if $e < 0; (my $l = substr($s, $i + 1, $e - $i - 1)) =~ s/^\t+//; $i = $e; last if $l eq $d } }
+        @hd = (); next;
+      }
+      $o .= $c =~ /[;&|()`]/ ? "\n" : $c;
+    }
+    print $o;'
+}
+
+# Whether any simple command in $1 starts gh, after assignments and wrappers (env, command,
+# xargs...), by any path; the bodies of sh -c, bash -c and eval are read the same way. A $( or
+# backquote naming gh counts even inside double quotes, where the split doesn't look.
+runs_gh() {
+  local seg w k wrapped i
+  grep -qE '(\$\(|`)[[:space:]]*["'\'']?([^[:space:]"'\'']*/)?gh["'\'']?([[:space:]]|$|\))' <<<"$1" && return 0
+  while IFS= read -r seg; do
+    set -f
+    # shellcheck disable=SC2206
+    w=($seg)
+    set +f
+    [ "${#w[@]}" -gt 0 ] || continue
+    w=("${w[@]//$'\x1f'/ }")
+    k=0 wrapped=0
+    while [ "$k" -lt "${#w[@]}" ]; do
+      case "${w[$k]}" in
+        [A-Za-z_]*=*) ;;
+        env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|!) wrapped=1 ;;
+        -*|[0-9]*) [ "$wrapped" = 1 ] || break ;;
+        *) break ;;
+      esac
+      k=$((k + 1))
+    done
+    [ "$k" -lt "${#w[@]}" ] || continue
+    case "${w[$k]##*/}" in
+      gh) return 0 ;;
+      eval) runs_gh "${w[*]:$((k + 1))}" && return 0 ;;
+      bash|sh|zsh|dash|ksh)
+        for ((i = k + 1; i < ${#w[@]}; i++)); do
+          [[ "${w[$i]}" =~ ^-[A-Za-z]*c[A-Za-z]*$ ]] && { runs_gh "${w[*]:$((i + 1))}" && return 0; break; }
+          [[ "${w[$i]}" == -* ]] || break
+        done ;;
+    esac
+  done < <(split_cmd "$1"; echo)
+  return 1
+}
+
+# The architect's and reviewer's searches: rg or git grep, one command. Shell metacharacters
+# only inside quotes; inside double quotes, no $( or backquote, which still run there.
+check_search() {
+  local unq a words=()
+  unq=$(printf '%s' "$cmd" | perl -e '
+    my $s = do { local $/; <STDIN> }; my ($o, $q, $bad) = ("", "", 0);
+    for (my $i = 0; $i < length $s; $i++) {
+      my $c = substr($s, $i, 1);
+      if ($q eq "\x27") { $q = "" if $c eq "\x27"; next }
+      if ($q eq "\"") {
+        if ($c eq "\\") { $i++ } elsif ($c eq "\"") { $q = "" } elsif ($c eq "`" || substr($s, $i, 2) eq "\$(") { $bad = 1 }
+        next;
+      }
+      if ($c eq "\x27" || $c eq "\"") { $q = $c; next }
+      if ($c eq "\\") { $i++; next }
+      $o .= $c;
+    }
+    print $bad || $q ? "\$" : $o;') || deny "That search can't be read."
+  case "$unq" in *[\;\&\|\`\$\<\>\(\)]*|*$'\n'*) deny "One plain search at a time: | \$ < > ; & only inside a quoted pattern, and no \$( or backquote even there." ;; esac
+  set -f
+  # shellcheck disable=SC2207
+  words=($(split_cmd "$cmd"))
+  set +f
+  for a in ${words[@]+"${words[@]}"}; do
+    case "${words[0]}" in
+      rg) case "$a" in --pre|--pre=*|--pre-glob*|--hostname-bin*) deny "rg $a runs a program; search without it." ;; esac ;;
+      git) case "$a" in --op*|--textc*|-O*|-[!-]*O*) deny "git grep $a runs a program; search without it." ;; esac ;;
+    esac
+  done
+  exit 0
 }
 
 check_write() {
@@ -79,11 +187,12 @@ check_write() {
 
 check_bash() {
   cmd=$(jq -r '.tool_input.command // ""' <<<"$input")
-  if runs_git push || grep -qE '(^|[^[:alnum:]_.-])["'\'']?gh["'\'']?([[:space:]]|$)' <<<"$cmd"; then
+  if runs_git push || runs_gh "$cmd"; then
     deny "git push and gh are the parent's."
   fi
   case "$role" in
     architect|reviewer)
+      grep -qE '^(rg|git grep)( |$)' <<<"$cmd" && check_search
       case "$cmd" in *[\;\&\|\`\$\<\>]*|*$'\n'*) deny "One plain command at a time: no chaining, pipes, redirects or substitution." ;; esac
       if grep -qE '(^| )(--output|--no-verify|--ext-diff|--exec)(=| |$)' <<<"$cmd" || grep -qE '^git commit( .*)? -n( |$)' <<<"$cmd"; then
         deny "That option isn't allowed."
@@ -116,7 +225,8 @@ check_bash() {
 }
 
 case "$tool" in
-  Read|Grep|Glob|WebFetch|WebSearch|LSP|TodoWrite) exit 0 ;;
+  Read|Grep|Glob|WebFetch|WebSearch|LSP) exit 0 ;;
+  SubagentHandback|ToolSearch|Skill|TodoWrite) exit 0 ;;
   Write|Edit|NotebookEdit) check_write ;;
   Bash) check_bash ;;
   *)

@@ -817,6 +817,49 @@ ag_expect verifier deny  Bash  command 'git commit -am x'
 ag_expect verifier deny  Bash  command 'swift test && git add .'
 ag_expect verifier deny  Bash  command 'git reset --hard origin/main'
 
+# Harness tools that write nothing pass for every role (S1); any other tool not on the list is
+# still denied to the architect and reviewer.
+for role in architect engineer reviewer verifier; do
+  for t in SubagentHandback ToolSearch Skill TodoWrite; do
+    ag_expect "$role" allow "$t" message 'x'
+  done
+done
+for role in architect reviewer; do
+  ag_expect "$role" deny MysteryTool message 'x'
+  ag_expect "$role" deny Agent prompt 'start a session'
+done
+
+# The architect and reviewer search with rg and git grep (S17): metacharacters only in a quoted
+# pattern, and none of the options that run a program.
+for role in architect reviewer; do
+  for c in 'rg -n "gh pr|git push" tools' "rg -n 'a\$|b>c' docs" 'rg -n -e foo -e bar' 'rg --files' 'rg' \
+           'git grep -n "x|y" -- docs' 'git grep -e foo' "git grep -n 'semi;colon & amp'" 'rg -n "a\"b" .'; do
+    ag_expect "$role" allow Bash command "$c"
+  done
+  for c in 'rg --pre cat x' 'rg --pre=cat x' "rg --pre-glob '*.pdf' x" 'rg --hostname-bin=./x --hyperlink-format=default x' \
+           'git grep -O x' 'git grep --open-files-in-pager=vi x' 'git grep --open x' 'git grep -iO x' 'git grep --textconv x' \
+           'rg x | head' 'rg x > out' 'rg x < in' 'rg "$(rm -rf x)" .' 'rg "`id`" .' 'rg x; rm y' 'rg x $HOME' \
+           "rg 'unclosed" 'git grep x && git push' "$(printf 'rg x\nrm y')" 'rg x (y)'; do
+    ag_expect "$role" deny Bash command "$c"
+  done
+done
+ag_expect engineer allow Bash command 'rg --pre cat x'
+
+# gh is read by its leading words (S10, h3ckman/forge#189): a mention passes, a run is denied.
+ag_expect architect allow Bash command 'git commit -m "Plan: when gh is down, the parent waits"'
+ag_expect reviewer  allow Bash command 'rg -n "gh pr view" tools'
+ag_expect engineer  allow Bash command 'git commit -m "Run gh from the parent" -- a.swift'
+ag_expect engineer  allow Bash command 'rg -n "gh api" tools | head -5'
+ag_expect verifier  allow Bash command "grep -rn 'gh pr create' tools"
+ag_expect verifier  allow Bash command 'ls ~/.config/ghostty'
+for role in architect engineer reviewer verifier; do
+  for c in 'gh pr view 1' 'env FOO=1 gh pr view 1' 'echo 1 | xargs gh pr view' 'bash -c "gh pr view 1"' \
+           "sh -c 'cd x && gh api user'" 'eval gh pr view 1' 'echo "$(gh pr view 1)"' 'echo `gh pr view 1`' \
+           'timeout 5 gh pr view 1' "$(printf 'true\ngh pr view 1')"; do
+    ag_expect "$role" deny Bash command "$c"
+  done
+done
+
 echo "== lint-workflows"
 lint="$hooks/lint-workflows.sh"
 sed 's/command -v actionlint /command -v actionlint-not-installed /' "$lint" > "$tmp/lint-no-actionlint.sh"
