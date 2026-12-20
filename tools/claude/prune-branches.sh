@@ -6,10 +6,11 @@
 #   no folder     the repo the current folder is in (finish-worktree.sh runs it this way)
 #   --all         every repo in tools/github/family.json that's cloned in ~/Development
 #   --apply       delete what the dry run lists; without it nothing is deleted
-#   --no-fetch    skip `git fetch --prune origin` first
+#   --no-fetch    skip `git fetch --prune origin` first (dry runs only: --apply needs a fetch
+#                 that works, and skips a repo where it fails)
 #
 # finish-worktree.sh runs it with --apply and no check of its own, so it is the safeguard: a branch
-# is deleted only when every commit on it that isn't on a remote branch is in a merged or open pull
+# is deleted only when every commit on it that isn't on an origin (or upstream) branch is in a merged or open pull
 # request on GitHub (GitHub keeps those commits), and no open PR contains its tip. Always kept: main,
 # master and the default branch, branches checked out in a worktree, branches that still exist on
 # GitHub (in use, or kept by a ruleset), a branch with an open PR, a branch with any commit that is
@@ -26,7 +27,7 @@ for arg in "$@"; do
     --apply) apply=1 ;;
     --no-fetch) fetch=0 ;;
     --all) all=1 ;;
-    -h|--help) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "prune-branches: unknown option $arg (see --help)" >&2; exit 2 ;;
     *) repos+=("$arg") ;;
   esac
@@ -74,7 +75,7 @@ trap 'rm -f "$errs"' EXIT
 # and 1 when it can't be asked.
 pulls_of() {
   local out
-  if out=$(gh api "repos/$slug/commits/$1/pulls" \
+  if out=$(gh api --paginate "repos/$slug/commits/$1/pulls" \
       --jq '.[] | "\(.number) \(if .merged_at then "merged" else .state end)"' 2>"$errs" </dev/null); then
     printf '%s\n' "$out"
     return 0
@@ -85,16 +86,23 @@ pulls_of() {
 
 failed=0 slug=""
 prune() {
-  local repo=$1 name default branch sha commit prs rc reason open deleted=0
-  local -a go=() why_go=() keep=() worktree_branches=() local_commits=()
+  local repo=$1 name default branch sha commit prs rc reason open listed deleted=0
+  local -a go=() go_sha=() why_go=() keep=() worktree_branches=() local_commits=()
   name=$(basename "$repo")
   if ! git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
     echo "== $name: not a Git repo, skipped"
     failed=1
     return
   fi
-  if [ "$fetch" = 1 ] && ! git -C "$repo" fetch --prune --quiet origin 2>/dev/null; then
-    echo "   (fetch failed in $name; using what's already fetched)"
+  # Deleting reads origin's branches, so --apply works only from a fresh fetch; a dry run may use what's there.
+  if [ "$fetch" = 0 ] || ! git -C "$repo" fetch --prune --quiet origin 2>/dev/null; then
+    if [ "$apply" = 1 ]; then
+      if [ "$fetch" = 0 ]; then echo "== $name: skipped, --apply needs a fetch (drop --no-fetch)"
+      else echo "== $name: skipped, the fetch from origin failed"; fi
+      failed=1
+      return
+    fi
+    [ "$fetch" = 0 ] || echo "   (fetch failed in $name; using what's already fetched)"
   fi
   default=$(git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)
   default=${default#origin/}
@@ -121,9 +129,13 @@ prune() {
       fi
     fi
     if [ -z "$reason" ]; then
+      # Commits on no branch of origin (or upstream, a fork's source) still need a PR to be safe.
       local_commits=()
-      while IFS= read -r commit; do local_commits+=("$commit"); done \
-        < <(git -C "$repo" rev-list "$sha" --not --remotes)
+      if listed=$(git -C "$repo" rev-list "$sha" --not --remotes=origin --remotes=upstream 2>/dev/null); then
+        while IFS= read -r commit; do [ -n "$commit" ] && local_commits+=("$commit"); done <<<"$listed"
+      else
+        reason="git couldn't list its commits"
+      fi
       for commit in "${local_commits[@]+"${local_commits[@]}"}"; do
         prs=$(pulls_of "$commit"); rc=$?
         case $rc in
@@ -136,6 +148,7 @@ prune() {
       done
       if [ -z "$reason" ]; then
         go+=("$branch")
+        go_sha+=("$sha")
         if [ "${#local_commits[@]}" -eq 0 ]; then
           why_go+=("every commit is on a remote branch")
         else
@@ -145,18 +158,18 @@ prune() {
       fi
     fi
     keep+=("$branch: $reason")
-  done < <(git -C "$repo" for-each-ref --format='%(refname:short) %(objectname)' refs/heads)
+  done < <(git -C "$repo" for-each-ref --format='%(refname:lstrip=2) %(objectname)' refs/heads)
   echo "== $name: ${#go[@]} to delete, ${#keep[@]} kept"
   for reason in "${keep[@]+"${keep[@]}"}"; do echo "   keep $reason"; done
   local i
   for ((i = 0; i < ${#go[@]}; i++)); do
     if [ "$apply" = 0 ]; then
       echo "   would delete ${go[$i]}: ${why_go[$i]}"
-    elif git -C "$repo" branch -D --quiet "${go[$i]}" >/dev/null 2>&1; then
+    elif git -C "$repo" update-ref -d "refs/heads/${go[$i]}" "${go_sha[$i]}" 2>/dev/null; then
       echo "   deleted ${go[$i]}: ${why_go[$i]}"
       deleted=$((deleted + 1))
     else
-      echo "   could not delete ${go[$i]}"
+      echo "   could not delete ${go[$i]} (it moved since it was checked, or git refused)"
       failed=1
     fi
   done
