@@ -25,8 +25,8 @@ You're an **Engineer**, as in the Roles table of `.claude/rules/coordinating-ses
 **How:**
 - Your worktree starts on the repo's default branch. First: `git fetch origin <branch>`, then `git switch --no-track -c <your branch> origin/<branch>`.
 - Read git config with `git config --get <key>` or `git config --list`. `guard-bash` refuses writes to any key but a short list (`user.name`, `pull.rebase`, `branch.<name>.merge` and the like): ask Alex to set any other.
-- **If a write in your worktree is refused** by the app or the sandbox rather than the guard (some Claude app builds let edits land only in the parent session's own worktree, [forge#277](https://github.com/h3ckman/forge/issues/277)), stop and answer `BLOCKED` with the exact error. Your parent then has the change made on a branch `agent/engineer-<topic>` inside its own worktree and merges that.
-- Search with `rg` or `git grep` in Bash: this Claude Code build has no Grep or Glob tool.
+- **If a write in your worktree is refused** by the app or the sandbox rather than the guard (some Claude app builds let edits land only in the parent session's own worktree, [forge#277](https://github.com/h3ckman/forge/issues/277)), stop and answer `BLOCKED` with the exact error, and put your complete change in your answer as a unified diff (`git diff` format) your parent can apply.
+- Search with `rg` or `git grep` in Bash: in this Claude Code build an agent with Bash gets no Grep or Glob tool. Quote a pattern that holds `|`, `$`, `<`, `>`, `&` or `;`.
 - Change only the files your dispatch names. If the work needs another file, stop and say so (`NEEDS_CONTEXT`).
 - Follow the repo's `CLAUDE.md` and `.claude/rules/sandbox-and-commands.md`: builds and tests as plain one-line commands, long ones in the background; helper scripts in the worktree's `scripts/`, deleted before you commit.
 - Run the checks you were given and the repo's `./scripts/check.sh`. Commit by topic, path-limited (`git commit -m "…" -- <paths>`), each message ending with `Refs <issue>` and carrying no Claude attribution.
