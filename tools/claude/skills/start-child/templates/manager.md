@@ -36,7 +36,7 @@ Read first: the repo's `CLAUDE.md`, `.claude/rules/coordinating-sessions.md` (Ro
 - Merge each child's branch into `{{integration branch}}` in order, foundations first.
 - Review the combined diff, not each piece: duplicated helpers, clashing names, links.
 - Run the tests on the combined result. Then the verifier's checks and the reviewer's verdict, both at one SHA.
-- Keep every child open, finished ones included, until the director says it's OK to archive.
+- Keep every child open, finished ones included, until the director (or Alex, where he directs you) says those named sessions may go; then archive them yourself.
 
 ## Build slots and limits
 - **Build slots:** {{n}}, granted by the director. At most 2 sessions build at once across the family, with 20 GB free.

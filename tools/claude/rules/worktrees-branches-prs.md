@@ -35,7 +35,7 @@
   - set auto-merge, as below.
 - **Merges are squash merges** (Alex, 2026-12-15): `gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>`. `main` takes squash only, titled with the PR title, so the commit on `main` is "<PR title> (#N)" (GitHub's ruleset on `main` allows squash only).
   - Except `main` into an umbrella or integration branch (Alex, 2026-12-16): `gh pr merge N --repo <owner/repo> --merge --match-head-commit <SHA>`, so the branch records `main` as a parent.
-- **Never push just to see whether CI passes.** When CI fails for infrastructure reasons, re-run it instead of pushing again.
+- **Never push just to see whether CI passes.** When CI fails for infrastructure reasons, re-run it instead of pushing again. Turning off a workflow or cancelling a run is Alex's: name the command in your report and leave it to him.
 - **Docs-only PRs** (only `.md` files and `docs/`) skip CI: run the local docs check, then `gh pr merge N --admin --squash` (`guard-bash` denies `--admin` for anything else).
 - **Every PR:**
   - has a release note;
@@ -43,7 +43,7 @@
   - says how it was checked and what's not done;
   - carries no Claude attribution.
 - **Reviews:** Alex reviews checkpoints and anything that changes what people see. The director or the effort's manager reviews everything else before it merges.
-- **Auto-fix:** once a child's PR is ready, the child turns on Auto-fix for it (`set_monitor`). Then CI failures, merge conflicts and review comments wake that child, not its parent.
+- **Auto-fix:** once a child's PR is ready, the child turns on Auto-fix for it (`set_monitor`). Then CI failures, merge conflicts and review comments wake that child, not its parent. If auto mode refuses it, don't retry: say so in your report, and your parent or Alex turns it on.
 
 ## Integration
 - **Worktrees don't prevent conflicts.** When several branches land close together, merge them in order, foundations first.
