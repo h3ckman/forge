@@ -106,7 +106,7 @@ What the repos have (applied by Alex, checked by the director, 2026-12-17, [h3ck
 - **The required checks** ("Release note", and `App / required` in forge-ios) can be bypassed for pull requests only, so `gh pr merge --admin` still merges a docs-only PR, but nobody pushes past CI to `main`. `guard-bash` keeps `--admin` to docs-only squash merges.
 - **Merge commits** stay on in forge-ios for `main` into `feat/ui-overhaul`: the repo allows them, and only `main`'s ruleset forbids them. Another repo turns them on the same way when it gets an umbrella branch.
 - **Shared `feat/` branches** (today `feat/ui-overhaul` in forge and forge-ios) refuse force pushes and deletion, with no bypass, through the "Shared branches" ruleset. It names each branch: a pattern over all of `feat/*` would also stop merged branches from being deleted. **Update (2026-12-19, h3ckman/forge#273):** the ruleset is for that protection only; kit releases go to `main`, and a shared branch takes one when it merges `main`. `guard-bash` check 6 refuses the force-push clusters and `:<branch>` deletes the asks can't see; `-f`, `--force`, `+<ref>` and `--delete` ask Alex.
-- **OrcaCore** takes direct pushes to its `core/<tag>` branches, one topic per commit (SK-21), and its default branch is `core/v2.5.3`. Its "Protect core branches" ruleset refuses force pushes and deletion on `core/*`, and nothing more.
+- **OrcaCore** takes direct pushes to its `core/<tag>` branches, one topic per commit (SK-21), and its default branch is `core/v2.5.4` (since 2026-12-20; it was `core/v2.5.3`). Its "Protect core branches" ruleset refuses force pushes and deletion on `core/*`, and nothing more.
 
 **A new repo** gets the same `main` ruleset (Alex runs it):
 ```bash
@@ -131,7 +131,7 @@ gh api -X POST repos/h3ckman/<repo>/rulesets --input - <<'JSON'
  "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}]}
 JSON
 ```
-**Check** with `gh api repos/h3ckman/<repo>/rules/branches/main --jq '[.[].type]'`: `main` lists `deletion`, `non_fast_forward`, `pull_request` and `required_status_checks`; a shared branch, and OrcaCore's `core/v2.5.3`, list `deletion` and `non_fast_forward`. A workflow that pushes to `main` itself would need a bypass entry of its own; none does today.
+**Check** with `gh api repos/h3ckman/<repo>/rules/branches/main --jq '[.[].type]'`: `main` lists `deletion`, `non_fast_forward`, `pull_request` and `required_status_checks`; a shared branch, and OrcaCore's `core/v2.5.4`, list `deletion` and `non_fast_forward`. A workflow that pushes to `main` itself would need a bypass entry of its own; none does today.
 
 ## The roles kit
 Every session has a role (`rules/coordinating-sessions.md`, "Roles"). The kit makes the roles easy to follow:
