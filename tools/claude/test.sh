@@ -1653,6 +1653,21 @@ fi
 check_case 0 "--only picks a layer's check by name" --only more
 check_case 0 "--staged leaves the layer out" --staged --only tests
 check_case 2 "an unknown option is a usage error" --nope
+# The repo's .github/actionlint.yaml holds in --staged mode, whose copy has no .git for actionlint to find it by.
+if command -v actionlint >/dev/null 2>&1; then
+  mkdir -p "$tmp/chk/.github/workflows"
+  printf 'on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    permissions:\n      vulnerability-alerts: read\n    steps:\n      - run: echo hi\n' > "$tmp/chk/.github/workflows/weekly.yml"
+  git -C "$tmp/chk" add .github/workflows/weekly.yml
+  check_case 1 "--staged: an unknown permission scope fails with no actionlint.yaml" --staged --only workflows
+  printf '%s\n' 'paths:' '  .github/workflows/weekly.yml:' '    ignore:' "      - '^unknown permission scope \"vulnerability-alerts\"\\. '" > "$tmp/chk/.github/actionlint.yaml"
+  git -C "$tmp/chk" add .github/actionlint.yaml
+  check_case 0 "--staged: .github/actionlint.yaml's exception holds" --staged --only workflows
+  check_case 0 "the whole branch: .github/actionlint.yaml's exception holds" --only workflows
+  git -C "$tmp/chk" rm -rq --cached .github
+  rm -rf "$tmp/chk/.github"
+else
+  echo "skip  check.sh: actionlint isn't installed"
+fi
 
 # xcode: stand-ins for xcodebuild and the process tools, and two DerivedData folders for the
 # project, the older-looking one built last. plutil and PlistBuddy are macOS's, so on Linux (the
