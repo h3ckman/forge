@@ -96,8 +96,8 @@ def graphql(query, **variables):
 
 
 def parse_ref(ref):
-    """'forge#8', 'h3ckman/forge#8', or an issue URL → (owner/repo, number)."""
-    m = re.match(r"(?:https://github\.com/)?(?:([\w.-]+)/)?([\w.-]+)(?:#|/issues/)(\d+)$", ref)
+    """'forge#8', 'h3ckman/forge#8', or an issue or pull request URL → (owner/repo, number)."""
+    m = re.match(r"(?:https://github\.com/)?(?:([\w.-]+)/)?([\w.-]+)(?:#|/issues/|/pull/)(\d+)$", ref)
     if not m:
         raise ValueError(f"not an issue reference: {ref}")
     return full_repo(f"{m.group(1) or OWNER}/{m.group(2)}"), int(m.group(3))

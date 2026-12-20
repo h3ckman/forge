@@ -14,6 +14,8 @@
                                                           # --set replaces that list with the file's lines
   track.py status <ref> Backlog|Next|"In progress"|Done
   track.py dates <ref> --start 2026-12-14 --target 2027-01-10
+  track.py land  <pr> [--dry-run]           # after a PR merges into the default branch: close the issues
+                                            # it and its slices fix, note the ones they reference
   track.py sync                             # fill missing Product and dates on every Project item
 
 Dates and Product take care of themselves (D-57): open sets Product from the repo, start sets
@@ -101,6 +103,89 @@ def goal(repo, number, ref, set_file):
     print(goal_line(ref, issue["title"], items))
 
 
+PR_FIELDS = "number,title,url,body,headRefName,commits"
+REF_WORDS = re.compile(r"\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\b:?[ \t]+"
+                       r"(https://github\.com/[\w.-]+/[\w.-]+/issues/\d+|(?:[\w.-]+/)?[\w.-]*#\d+)", re.I)
+
+
+def references(text, repo):
+    """{(owner/repo, number): closes} for each Fixes/Closes/Resolves (closes) or Refs line; '#N' is in `repo`."""
+    out = {}
+    for word, ref in REF_WORDS.findall(text or ""):
+        target = (repo, int(ref[1:])) if ref.startswith("#") else parse_ref(ref)
+        out[target] = out.get(target, False) or not word.lower().startswith("ref")
+    return out
+
+
+def pr_text(pr):
+    return "\n".join([pr.get("body") or ""] + [f"{c['messageHeadline']}\n{c['messageBody']}" for c in pr.get("commits", [])])
+
+
+def landed_prs(repo, top):
+    """The PR, then every PR merged into its branch and into theirs (an umbrella's slices), once each."""
+    prs, seen, todo = [top], {top["baseRefName"]}, [top["headRefName"]]
+    while todo:
+        branch = todo.pop(0)
+        if branch in seen:
+            continue
+        seen.add(branch)
+        for pr in json.loads(gh("pr", "list", "-R", repo, "--base", branch, "--state", "merged", "--limit", "200",
+                                "--json", PR_FIELDS)):
+            prs.append(pr)
+            todo.append(pr["headRefName"])
+    return prs
+
+
+def land(repo, number, dry_run):
+    """Close the issues a merged PR and its slices fix, note the ones they reference; skip what's done already."""
+    top = json.loads(gh("pr", "view", str(number), "-R", repo, "--json",
+                        PR_FIELDS + ",state,mergedAt,mergeCommit,baseRefName"))
+    ref = f"{repo}#{number}"
+    if top["state"] != "MERGED":
+        sys.exit(f"{ref} is {top['state'].lower()}, not merged: land runs after the merge")
+    default = gh("repo", "view", repo, "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name")
+    if top["baseRefName"] != default:
+        sys.exit(f"{ref} merged into {top['baseRefName']}, not {default}: land the PR that reaches {default}")
+    day, sha = top["mergedAt"][:10], top["mergeCommit"]["oid"]
+    marker = f"<!-- track.py land {ref} -->"
+    targets = {}  # (repo, number) → [closes, the PR that names it]
+    for pr in landed_prs(repo, top):
+        for target, closes in references(pr_text(pr), repo).items():
+            seen = targets.setdefault(target, [closes, pr])
+            seen[0] = seen[0] or closes
+    for (trepo, tnum), (closes, via) in targets.items():
+        tref = f"{trepo}#{tnum}"
+        if trepo.split("/")[0].lower() != OWNER.lower():
+            print(f"{tref}: skipped, not an {OWNER} repo")
+            continue
+        issue = json.loads(gh("api", f"repos/{trepo}/issues/{tnum}"))
+        if "pull_request" in issue:
+            print(f"{tref}: skipped, a pull request")
+            continue
+        if marker in gh("api", "--paginate", f"repos/{trepo}/issues/{tnum}/comments", "--jq", ".[].body"):
+            print(f"{tref}: already landed")
+            continue
+        initiative = "initiative" in {l["name"] for l in issue["labels"]}
+        done = closes and not initiative
+        lines = [f"**Landed ({day}):** {top['title']} ({ref}, {top['url']}), merge commit {sha}."]
+        if via is not top:
+            lines.append(f"It came through {repo}#{via['number']}, {via['title']} ({via['url']}).")
+        lines.append(marker)
+        text = "\n".join(lines)
+        verb = "close" if done and issue["state"] == "open" else "note"
+        if dry_run:
+            print(f"{tref}: would {verb}")
+            continue
+        if verb == "close":
+            gh("issue", "close", str(tnum), "-R", trepo, "--reason", "completed", "--comment", text)
+        else:
+            gh("issue", "comment", str(tnum), "-R", trepo, "--body", text)
+        if done:
+            fields(trepo, tnum, only_if_empty=("Start date",), Status="Done", Iteration="current",
+                   **{"Start date": day, "Target date": day})
+        print(f"{tref}: {'closed' if verb == 'close' else 'done' if done else 'noted'}")
+
+
 def fields(repo, number, only_if_empty=(), **values):
     """Set project fields by name; names in only_if_empty keep a value that's already there."""
     p = project()
@@ -178,6 +263,7 @@ def main():
     c.add_argument("--not-done", default="")
     st = sub.add_parser("status"); st.add_argument("ref"); st.add_argument("value")
     d = sub.add_parser("dates"); d.add_argument("ref"); d.add_argument("--start"); d.add_argument("--target")
+    la = sub.add_parser("land"); la.add_argument("pr"); la.add_argument("--dry-run", action="store_true")
     m = sub.add_parser("milestone"); m.add_argument("ref"); m.add_argument("name")
     g = sub.add_parser("goal"); g.add_argument("ref"); g.add_argument("--set", action="store_true"); g.add_argument("--file")
     sub.add_parser("sync")
@@ -211,6 +297,10 @@ def main():
             graphql("mutation($p:ID!,$c:ID!){ addSubIssue(input:{issueId:$p,subIssueId:$c}){ issue{ number } } }",
                     p=node(prepo, pnum), c=node(repo, number))
         print(url)
+        return
+    if a.cmd == "land":
+        repo, number = parse_ref(a.pr)
+        land(repo, number, a.dry_run)
         return
     repo, number = parse_ref(a.ref)
     ref = f"{repo}#{number}"

@@ -216,6 +216,110 @@ class GoalTests(TrackTestCase):
         self.assertIn("--file", err)
 
 
+MERGE_SHA = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"
+
+
+def pr(number, *, base="main", head="feat/x", state="MERGED", body="", commits=(), title="Ship it"):
+    return {"number": number, "title": title, "url": f"https://github.com/h3ckman/forge/pull/{number}", "state": state,
+            "mergedAt": "2026-12-20T15:00:00Z", "mergeCommit": {"oid": MERGE_SHA}, "baseRefName": base,
+            "headRefName": head, "body": body,
+            "commits": [{"oid": f"c{i}", "messageHeadline": h, "messageBody": b} for i, (h, b) in enumerate(commits)]}
+
+
+def issue_json(number, state="open", labels=(), is_pr=False):
+    out = {"number": number, "state": state, "title": f"Issue {number}", "labels": [{"name": n} for n in labels]}
+    if is_pr:
+        out["pull_request"] = {"url": "x"}
+    return out
+
+
+class LandTests(TrackTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.gh.on("repo view", "defaultBranchRef", stdout="main\n")
+
+    def landing(self, top, slices=(), issues=(), comments=None) -> None:
+        """Fixtures: the PR, its slices (merged into feat/x), the issues and their earlier comments."""
+        self.gh.on("pr view", str(top["number"]), stdout=top)
+        self.gh.on("pr list", "--base feat/x ", stdout=list(slices))
+        self.gh.on("pr list", stdout=[])
+        for repo, data in issues:
+            n = data["number"]
+            self.gh.on(f"repos/{repo}/issues/{n}/comments", stdout=(comments or {}).get(n, ""))
+            self.gh.on(f"repos/{repo}/issues/{n}", stdout=data)
+        self.gh.on("issue close")
+        self.gh.on("issue comment")
+        self.gh.project(values={})
+
+    def test_land_closes_fixed_issues_notes_referenced_ones_and_follows_slices(self) -> None:
+        self.landing(
+            pr(291, body="Fixes h3ckman/forge#10\nRefs #11\nFixes OrcaSlicer/OrcaSlicer#1",
+               commits=[("Do it", "Refs h3ckman/forge-ios#5")]),
+            slices=[pr(290, base="feat/x", head="feat/x-a", body="fixes #12", title="A slice")],
+            issues=[("h3ckman/forge", issue_json(10)), ("h3ckman/forge", issue_json(11)),
+                    ("h3ckman/forge-ios", issue_json(5)), ("h3ckman/forge", issue_json(12))])
+        out = self.run_ok("land", "https://github.com/h3ckman/forge/pull/291")
+        self.assertEqual([c["args"][:3] for c in self.gh.calls_with("issue close")],
+                         [["issue", "close", "10"], ["issue", "close", "12"]])
+        self.assertEqual([c["args"][:5] for c in self.gh.calls_with("issue comment")],
+                         [["issue", "comment", "11", "-R", "h3ckman/forge"], ["issue", "comment", "5", "-R", "h3ckman/forge-ios"]])
+        text = self.gh.calls_with("issue close 10")[0]["args"][-1]
+        self.assertIn("**Landed (2026-12-20):** Ship it (h3ckman/forge#291, https://github.com/h3ckman/forge/pull/291), "
+                      f"merge commit {MERGE_SHA}", text)
+        self.assertIn("<!-- track.py land h3ckman/forge#291 -->", text)
+        self.assertIn("through h3ckman/forge#290", self.gh.calls_with("issue close 12")[0]["args"][-1])
+        self.assertEqual(self.gh.field_writes(), [
+            ("F_status", '{singleSelectOptionId:"O_done"}'), ("F_iter", '{iterationId:"I_now"}'),
+            ("F_start", '{date:"2026-12-20"}'), ("F_target", '{date:"2026-12-20"}')] * 2)
+        self.assertIn("OrcaSlicer/OrcaSlicer#1: skipped, not an h3ckman repo", out)
+        self.assertEqual(self.gh.calls_with("OrcaSlicer/OrcaSlicer"), [])
+
+    def test_land_twice_changes_nothing_the_second_time(self) -> None:
+        marker = "<!-- track.py land h3ckman/forge#291 -->"
+        self.landing(pr(291, body="Fixes #10\nRefs #11"),
+                     issues=[("h3ckman/forge", issue_json(10, state="closed")), ("h3ckman/forge", issue_json(11))],
+                     comments={10: f"x\n{marker}\n", 11: f"y\n{marker}\n"})
+        out = self.run_ok("land", "forge#291")
+        self.assertEqual(self.gh.writes(), [])
+        self.assertIn("h3ckman/forge#10: already landed", out)
+
+    def test_an_issue_github_already_closed_gets_the_comment_and_done(self) -> None:
+        self.landing(pr(291, body="Fixes #10"), issues=[("h3ckman/forge", issue_json(10, state="closed"))])
+        self.run_ok("land", "forge#291")
+        self.assertEqual(self.gh.calls_with("issue close"), [])
+        self.assertEqual(len(self.gh.calls_with("issue comment 10")), 1)
+        self.assertIn(("F_status", '{singleSelectOptionId:"O_done"}'), self.gh.field_writes())
+
+    def test_an_initiative_and_a_pull_request_are_never_closed(self) -> None:
+        self.landing(pr(291, body="Fixes #10\nFixes #11"),
+                     issues=[("h3ckman/forge", issue_json(10, labels=["initiative"])),
+                             ("h3ckman/forge", issue_json(11, is_pr=True))])
+        out = self.run_ok("land", "forge#291")
+        self.assertEqual(self.gh.calls_with("issue close"), [])
+        self.assertEqual([c["args"][2] for c in self.gh.calls_with("issue comment")], ["10"])
+        self.assertEqual(self.gh.field_writes(), [])
+        self.assertIn("h3ckman/forge#11: skipped, a pull request", out)
+
+    def test_a_dry_run_reads_and_writes_nothing(self) -> None:
+        self.landing(pr(291, body="Fixes #10\nRefs #11"),
+                     issues=[("h3ckman/forge", issue_json(10)), ("h3ckman/forge", issue_json(11))])
+        out = self.run_ok("land", "forge#291", "--dry-run")
+        self.assertEqual(self.gh.writes(), [])
+        self.assertIn("h3ckman/forge#10: would close", out)
+        self.assertIn("h3ckman/forge#11: would note", out)
+
+    def test_an_unmerged_pr_or_one_into_another_branch_is_refused(self) -> None:
+        for top, reason in ((pr(291, state="OPEN"), "not merged"), (pr(291, base="feat/kit-1.4"), "into feat/kit-1.4")):
+            gh = StandIn()
+            self.addCleanup(gh.close)
+            gh.on("repo view", "defaultBranchRef", stdout="main\n")
+            gh.on("pr view", stdout=top)
+            code, _, err = gh.track("land", "forge#291")
+            self.assertNotEqual(code, 0)
+            self.assertIn(reason, err)
+            self.assertEqual(gh.writes(), [])
+
+
 def item(item_id, number, repo, state="OPEN", created="2026-12-02T10:00:00Z", closed=None, labels=(), kids=(),
          values=None, prs=()):
     """A Project item as sync's query returns it."""
