@@ -5,9 +5,11 @@
 # silently when an agent finished without the tool (h3ckman/forge#287).
 # It acts only on the kit's role agents (agent_type architect, engineer, researcher, reviewer or
 # verifier); the settings' matcher names them too. It reads the agent's own transcript
-# (agent_transcript_path) for a delivered report: a SubagentHandback tool_use whose tool_result
-# (the same tool_use_id) isn't an error. A hand-back a hook refused is written too, with a
-# tool_result whose is_error is true, so it doesn't count.
+# (agent_transcript_path) for a delivered report: a SubagentHandback tool_use that no error
+# tool_result (the same tool_use_id) answers. A hand-back a hook refused is written too, with a
+# tool_result whose is_error is true, so it doesn't count. A delivered hand-back's success result
+# is the transcript's very last record and may not be on disk yet when SubagentStop fires, so a
+# hand-back with no result yet counts as delivered.
 #   - a delivered report is there: the agent stops;
 #   - none, and no stop hook has sent it back yet (stop_hook_active false): it blocks the stop
 #     with the reason "Deliver your report with SubagentHandback, then stop.";
@@ -33,14 +35,14 @@ if [ -z "$transcript" ] || [ ! -r "$transcript" ]; then
   exit 0
 fi
 
-# The ids of SubagentHandback tool_use blocks anywhere in the transcript's lines, and a
-# tool_result for one of them that isn't an error; a line that isn't JSON is skipped. grep first
-# keeps a long transcript cheap.
+# The ids of SubagentHandback tool_use blocks anywhere in the transcript's lines, and one of them
+# that no error tool_result answers; a line that isn't JSON is skipped. grep first keeps a long
+# transcript cheap.
 if grep -q '"SubagentHandback"' "$transcript" \
    && jq -enR '[inputs | fromjson? | .. | objects] as $o
        | [$o[] | select(.type? == "tool_use" and .name? == "SubagentHandback") | .id] as $ids
-       | any($o[]; .type? == "tool_result" and .is_error? != true and .tool_use_id? != null
-                and (.tool_use_id as $t | $ids | any(. == $t)))' \
+       | [$o[] | select(.type? == "tool_result" and .is_error? == true) | .tool_use_id?] as $refused
+       | any($ids[]; . != null and (. as $id | $refused | any(. == $id) | not))' \
       "$transcript" >/dev/null 2>&1; then
   exit 0
 fi

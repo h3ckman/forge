@@ -66,7 +66,8 @@ runs_git() {
 
 # One simple command per line: split at ; & | ( ) ` and newlines outside quotes, heredoc bodies
 # skipped, quotes dropped; a blank inside quotes is written as \x1f, so a quoted word stays one
-# word. The same reading as guard-bash's split_cmd; the hooks are installed apart, so each has it.
+# word. The & of a redirection (2>&1, >&2, &>file) stays in its word. guard-bash's split_cmd reads
+# the same way but for that; the hooks are installed apart, so each has its own.
 # shellcheck disable=SC2016
 split_cmd() {
   printf '%s' "$1" | perl -e '
@@ -83,6 +84,7 @@ split_cmd() {
         for my $d (@hd) { while ($i + 1 < length $s) { my $e = index($s, "\n", $i + 1); $e = length $s if $e < 0; (my $l = substr($s, $i + 1, $e - $i - 1)) =~ s/^\t+//; $i = $e; last if $l eq $d } }
         @hd = (); next;
       }
+      if ($c eq "&" && (($i > 0 && substr($s, $i - 1, 1) =~ /[<>]/) || substr($s, $i + 1, 1) eq ">")) { $o .= $c; next }
       $o .= $c =~ /[;&|()`]/ ? "\n" : $c;
     }
     print $o;'
@@ -99,13 +101,14 @@ wrapper_value() {
   return 1
 }
 
-# Whether any simple command in $1 starts gh, by any path, after assignments, shell keywords
-# (if, then, do, {, ! and the like) and wrappers (env, xargs, sudo, watch, parallel...) with their
-# options and option values; or runs it from find's -exec, -execdir, -ok or -okdir. The bodies of
-# sh -c, bash -c, eval and find's -exec are read the same way. A $( or backquote naming gh counts
+# Whether any simple command in $1 starts gh, by any path, after assignments, redirections
+# (>/dev/null, 2>&1, 2> file), shell keywords (if, then, do, {, ! and the like) and wrappers by any
+# path (env, xargs, sudo, watch, parallel...) with their options and option values; or runs it from
+# find's -exec, -execdir, -ok or -okdir. The bodies of sh -c, bash -c, eval, env -S and find's
+# -exec are read the same way. A $( or backquote naming gh counts
 # even inside double quotes, where the split doesn't look.
 runs_gh() {
-  local seg w k wr i
+  local seg w k wr i a
   grep -qE '(\$\(|`)[[:space:]]*["'\'']?([^[:space:]"'\'']*/)?gh["'\'']?([[:space:]]|$|\))' <<<"$1" && return 0
   while IFS= read -r seg; do
     set -f
@@ -119,11 +122,22 @@ runs_gh() {
       case "${w[$k]}" in
         [A-Za-z_]*=*) ;;
         if|then|else|elif|fi|do|done|while|until|\{|\}|!) wr='' ;;
-        env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|watch|parallel|caffeinate|stdbuf) wr=${w[$k]} ;;
+        # A redirection: its target is in the word (>/dev/null, 2>&1) or the next one (2> err.log).
+        [0-9]*[\<\>]*|[\<\>]*|\&[\<\>]*) case "${w[$k]}" in *[\<\>]) k=$((k + 1)) ;; esac ;;
         -*) [ -n "$wr" ] || break
+            # env -S splits its value into a command line of its own.
+            if [ "$wr" = env ]; then
+              case "${w[$k]}" in
+                -S|--split-string) runs_gh "${w[$((k + 1))]:-}" && return 0 ;;
+                -S?*|--split-string=*) a=${w[$k]#-S}; runs_gh "${a#--split-string=}" && return 0 ;;
+              esac
+            fi
             wrapper_value "$wr" "${w[$k]}" && k=$((k + 1)) ;;
         [0-9]*) [ -n "$wr" ] || break ;;
-        *) break ;;
+        *) case "${w[$k]##*/}" in
+             env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|watch|parallel|caffeinate|stdbuf) wr=${w[$k]##*/} ;;
+             *) break ;;
+           esac ;;
       esac
       k=$((k + 1))
     done

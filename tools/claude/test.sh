@@ -961,6 +961,10 @@ ag_expect engineer  allow Bash command 'for f in a b; do rg -n "gh pr" "$f"; don
 ag_expect engineer  allow Bash command 'if true; then git commit -m "gh is the parent'"'"'s"; fi'
 ag_expect engineer  allow Bash command 'echo 1 | xargs -I {} rg -n gh {}'
 ag_expect verifier  allow Bash command "find . -name '*.md' -exec grep -l 'gh pr' {} +"
+ag_expect engineer  allow Bash command 'rg -n gh tools 2>&1 | head -3'
+ag_expect engineer  allow Bash command 'echo gh >/dev/null 2>&1'
+ag_expect verifier  allow Bash command "env -S 'rg -n gh' tools"
+ag_expect verifier  allow Bash command 'swift test 2>&1 | tail -5' 
 for role in architect engineer reviewer verifier; do
   for c in 'gh pr view 1' 'env FOO=1 gh pr view 1' 'echo 1 | xargs gh pr view' 'bash -c "gh pr view 1"' \
            "sh -c 'cd x && gh api user'" 'eval gh pr view 1' 'echo "$(gh pr view 1)"' 'echo `gh pr view 1`' \
@@ -971,7 +975,10 @@ for role in architect engineer reviewer verifier; do
            'echo 1 | xargs -I {} gh pr view {}' 'env -u X gh pr view 1' "find . -exec sh -c 'gh api user' \\;" \
            'while true; do gh run watch 1; done' 'if gh auth status; then echo ok; fi' '! gh pr view 1' \
            'sudo -u alex gh pr view 1' 'timeout -s KILL 5 gh pr view 1' 'nice -n 5 gh pr view 1' \
-           'find . -exec bash -lc "cd x && gh api user" \;'; do
+           'find . -exec bash -lc "cd x && gh api user" \;' 'env -S gh pr view 1' "env -S 'gh pr view 1'" \
+           "env --split-string='gh pr view 1'" "env -S'gh pr view 1'" '/usr/bin/env gh pr view 1' \
+           'echo 1 | /usr/bin/xargs gh pr view' '>/dev/null gh pr view 1' '2>&1 gh pr view 1' '2> err.log gh pr view 1' \
+           '&>/dev/null gh pr view 1' 'env -i >/dev/null gh pr view 1' 'echo 1 | xargs -S 255 gh pr view'; do
     ag_expect "$role" deny Bash command "$c"
   done
 done
@@ -1049,7 +1056,9 @@ mkdir -p "$tmp/sub"
 # Transcripts built here in the shape Claude Code writes: a hand-back is a tool_use, and its
 # outcome a tool_result with the same tool_use_id. none has no hand-back; refused has one a hook
 # refused (is_error true); done has one delivered (is_error false), after a line that isn't JSON;
-# unanswered has a hand-back with no result yet; mixed has a refused one, then a delivered one.
+# unanswered has a hand-back with no result yet (a delivered one's success result is the last
+# record, and may not be on disk when SubagentStop fires); mixed has a refused one, then a
+# delivered one.
 sub_use() { printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"%s","name":"%s","input":{"message":"DONE"}}]}}\n' "$1" "$2"; }
 sub_result() { printf '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"%s","is_error":%s,"content":[{"type":"text","text":%s}]}]}}\n' "$1" "$2" "$3"; }
 refused_text='"PreToolUse:SubagentHandback hook error: [agent-guard.sh reviewer]: SubagentHandback isn'"'"'t one of its tools."'
@@ -1058,8 +1067,8 @@ refused_text='"PreToolUse:SubagentHandback hook error: [agent-guard.sh reviewer]
 { cat "$tmp/sub/none.jsonl"; echo 'not json'; sub_use t3 SubagentHandback; sub_result t3 false '"{\"success\":true}"'; } > "$tmp/sub/done.jsonl"
 { cat "$tmp/sub/none.jsonl"; sub_use t4 SubagentHandback; } > "$tmp/sub/unanswered.jsonl"
 { cat "$tmp/sub/refused.jsonl"; sub_use t5 SubagentHandback; sub_result t5 false '"{\"success\":true}"'; } > "$tmp/sub/mixed.jsonl"
-# A tool_result for another tool's id doesn't count as the hand-back's.
-{ cat "$tmp/sub/none.jsonl"; sub_use t6 SubagentHandback; sub_result t1 false '"{\"success\":true}"'; } > "$tmp/sub/other-id.jsonl"
+# A refused hand-back beside another tool's success: that success isn't the hand-back's.
+{ cat "$tmp/sub/none.jsonl"; sub_use t6 SubagentHandback; sub_result t6 true "$refused_text"; sub_result t1 false '"{\"success\":true}"'; } > "$tmp/sub/other-id.jsonl"
 sub_case() {  # sub_case <want: none|block|notice> <name> <agent_type> <transcript> [stop_hook_active]
   local out got
   out=$(jq -nc --arg a "$3" --arg t "$4" --argjson s "${5:-false}" \
@@ -1075,8 +1084,8 @@ for a in architect engineer researcher reviewer verifier; do
   sub_case none "$a with its report delivered stops" "$a" "$tmp/sub/done.jsonl"
 done
 sub_case block "a refused hand-back isn't a report" reviewer "$tmp/sub/refused.jsonl"
-sub_case block "a hand-back with no result yet isn't a report" engineer "$tmp/sub/unanswered.jsonl"
-sub_case block "another tool's result isn't the hand-back's" verifier "$tmp/sub/other-id.jsonl"
+sub_case none "a hand-back with no result on disk yet counts as delivered" engineer "$tmp/sub/unanswered.jsonl"
+sub_case block "a refused hand-back beside another tool's success is still refused" verifier "$tmp/sub/other-id.jsonl"
 sub_case none "a refused hand-back, then a delivered one" architect "$tmp/sub/mixed.jsonl"
 sub_case none "sent back once already, it stops" reviewer "$tmp/sub/none.jsonl" true
 out=$(jq -nc --arg t "$tmp/sub/none.jsonl" '{hook_event_name: "SubagentStop", agent_type: "reviewer", agent_transcript_path: $t}' | "$sh_hook")
