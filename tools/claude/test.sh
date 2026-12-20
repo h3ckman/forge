@@ -224,7 +224,13 @@ for c in 'git fetch --upload-pack=./x origin' 'git fetch --upload-pack ./x origi
          'git clone --upload-pack ./x https://example.com/r' 'git clone --u=./x https://example.com/r' \
          'git clone -u ./x https://example.com/r' 'git clone -qu./x https://example.com/r' 'git clone -qu ./x https://example.com/r' \
          'git -C ../forge fetch --upl=./x' 'git remote update --upload-pack=./x' 'cd x && git fetch --upload-pack=./x' \
-         'git status; git ls-remote --u ./x origin'; do
+         'git status; git ls-remote --u ./x origin' \
+         'git ls-remote -b --upload-pack=./x origin' 'git ls-remote --branch --upload-pack=./x origin' \
+         'git ls-remote -c --upload-pack=./x origin' 'git fetch -m --upload-pack=./x origin' \
+         'git pull -j --upload-pack=./x origin main' 'git push -b --receive-pack=./x origin x' \
+         'git push --branch --exec=./x origin x' 'git fetch --origin --upload-pack=./x origin' \
+         'git pull --jobs --upload-pack=./x origin' 'git remote -m --upload-pack=./x update' \
+         'git --attr-source HEAD ls-remote --upload-pack=./x .' 'git --attr-source=HEAD fetch --upl=./x origin'; do
   expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13'
   expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13' "$off"
 done
@@ -234,7 +240,10 @@ for c in 'git fetch --update-head-ok origin' 'git fetch --unshallow origin' 'git
          'git pull --edit origin main' 'git clone -q -b --upload-pack https://example.com/r' 'git clone -o --u https://example.com/r' \
          'git clone -c core.x=--upload-pack https://example.com/r' 'git push -o --exec=x origin x' \
          'git fetch origin -- --upload-pack' 'git commit -m "--upload-pack is refused"' "git log --grep='--receive-pack'" \
-         'git fetch origin' 'git ls-remote --heads origin' 'git clone https://example.com/r' 'git merge --upload-pack x'; do
+         'git fetch origin' 'git ls-remote --heads origin' 'git clone https://example.com/r' 'git merge --upload-pack x' \
+         'git fetch -j 4 origin' 'git fetch --jobs 4 origin' 'git clone --branch main --origin up https://example.com/r' \
+         'git ls-remote -o --exec=x origin' 'git remote add -m --exec up https://example.com/r' \
+         'git --attr-source HEAD ls-remote origin' 'git -C . --attr-source HEAD fetch origin'; do
   expect_guard allow "$guard" "$tmp/repo" "$c"
 done
 
@@ -279,6 +288,7 @@ expect_guard deny  "$guard" "$tmp/repo" 'git --no-pager -c core.pager=./x status
 expect_guard deny  "$guard" "$tmp/repo" 'git -C ../forge -c core.hooksPath=/dev/null commit -m x'
 expect_guard deny  "$guard" "$tmp/repo" 'git --config-env=core.pager=P log' '--config-env'
 expect_guard deny  "$guard" "$tmp/repo" 'git -c user.name=x -c core.pager=./x log'
+expect_guard deny  "$guard" "$tmp/repo" 'git --attr-source HEAD -c core.pager=./x log' 'Ask Alex to set'
 expect_guard deny  "$guard" "$tmp/repo" "sh -c 'git -c core.pager=./x log'"
 expect_guard deny  "$guard" "$tmp/repo" 'nice -n 5 git -c core.pager=./x log'
 expect_guard deny  "$guard" "$tmp/repo" 'echo x | xargs git -c core.pager=./x log'

@@ -202,7 +202,7 @@ check_seg() {
           named_dir=1; j=$((j + 2)) ;;
       -c) kv=${w[$((j + 1))]:-}; allowed_key "${kv%%=*}" || deny "$config_refused"; j=$((j + 2)) ;;
       --config-env*) deny "Don't pass --config-env to git: it sets config keys for the command, some of which run code. Ask Alex." ;;
-      --git-dir|--work-tree|--namespace|--exec-path) j=$((j + 2)) ;;
+      --git-dir|--work-tree|--namespace|--exec-path|--attr-source) j=$((j + 2)) ;;
       *) j=$((j + 1)) ;;
     esac
   done
@@ -410,16 +410,32 @@ check_commit() {
 #     --exec, by any prefix git would take (git 2.49 runs ls-remote --u=<prog>, fetch --upl=,
 #     push --rece= and --e=), and clone's -u, in a short-option cluster too (-qu<prog>). A word
 #     that's a prefix of one of those names can only be that option or one git refuses as
-#     ambiguous, so refusing it costs nothing. Values of -m, -o, -b, -c, -j and their long forms
-#     aren't options, and nothing after -- is.
+#     ambiguous, so refusing it costs nothing. Nothing after -- is an option, nor the value of an
+#     option that takes the next word on that subcommand (program_value); elsewhere the same letter
+#     takes none (ls-remote -b is --branches, fetch -m --multiple, pull -j only -j<n>), so the next
+#     word is read as an option. Skipping too few values only refuses more.
 programs_refused="names a program git runs, and the settings run git fetch, pull, push, ls-remote, clone and remote outside the sandbox, so it's refused (guard-bash check 13). Drop the option and use the remote's own; if a remote really needs one, ask Alex."
+# Whether option $1 takes the next word as its value on this subcommand ($sub, and git remote's
+# own subcommand, args[0]).
+program_value() {
+  case "$sub:$1" in
+    *:-o) return 0 ;;
+    clone:-b|clone:-c|clone:-j|fetch:-j) return 0 ;;
+    clone:--branch|clone:--origin|clone:--config|clone:--jobs|fetch:--jobs) return 0 ;;
+    clone:--server-option|fetch:--server-option|pull:--server-option|ls-remote:--server-option|push:--push-option) return 0 ;;
+    remote:-m) [ "${args[0]:-}" = add ] && return 0 ;;
+  esac
+  return 1
+}
 check_programs() {
   local i a name rest c
   for ((i = 0; i < ${#args[@]}; i++)); do
     a=${args[$i]}
     case "$a" in
       --) return 0 ;;
-      -m|-o|-b|-c|-j|--message|--origin|--branch|--config|--jobs|--server-option|--push-option) i=$((i + 1)); continue ;;
+      -?*) if [[ "$a" != *=* ]] && program_value "$a"; then i=$((i + 1)); continue; fi ;;
+    esac
+    case "$a" in
       --?*)
         name=${a#--}
         name=${name%%=*}
