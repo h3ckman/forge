@@ -19,13 +19,13 @@ were closed some other way (a merged PR) from GitHub's own opened and closed dat
 Initiatives (label `initiative`, the Roadmap's rows) take their Start date and Status from their
 sub-issues; every piece of work belongs to one (--parent).
 
-<repo> is forge, forge-ios, forge-android, SlicerKit, sampo-3d, OrcaCore, forge-business (owner h3ckman), or owner/name.
-ViewportKit and forge-core, sampo-3d's earlier names, still work.
+<repo> is one of the family's repos in family.json ({repos}; owner {owner}), or owner/name.
+Earlier names still work: {aliases}.
 <ref> is forge#8, h3ckman/forge#8, or an issue URL. Prints the issue URL.
 """
 import argparse, datetime, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ghlib import OWNER, PRODUCTS, full_repo, gh, graphql, parse_ref, project, item_for, set_field, field_values
+from ghlib import OWNER, PRODUCTS, REPO_ALIASES, REPOS, full_repo, gh, graphql, parse_ref, project, item_for, set_field, field_values
 
 TODAY = datetime.date.today().isoformat()
 
@@ -101,7 +101,9 @@ def sync():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    doc = __doc__.format(repos=", ".join(REPOS), owner=OWNER,
+                         aliases=", ".join(f"{a} ({n})" for a, n in REPO_ALIASES.items()))
+    ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     o = sub.add_parser("open"); o.add_argument("repo"); o.add_argument("title")
     o.add_argument("--type", required=True, choices=["task", "bug", "feature", "research", "docs", "idea"])
