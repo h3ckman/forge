@@ -162,8 +162,14 @@ class Alerts(Offline):
     def test_unreadable_alerts_are_named(self):
         self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100&page=1"] = {"status": 403, "body": "Resource not accessible by integration"}
         f = self.deps()
-        self.assertTrue(f.lines[0].startswith("**Not checked:** Dependabot alerts:"), f.lines)
+        self.assertEqual(f.lines, ["**Not checked:** Dependabot alerts: not readable until the workflow gets vulnerability-alerts: read (kit 1.4.1)"])
         self.assertEqual(f.failures, [])
+
+    def test_other_alert_errors_are_named(self):
+        self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100&page=1"] = {"status": 500, "body": "Server Error"}
+        f = self.deps()
+        self.assertTrue(f.lines[0].startswith("**Not checked:** Dependabot alerts: gh api -X GET"), f.lines)
+        self.assertIn("HTTP 500", f.lines[0])
 
 
 class MacJobs(Offline):

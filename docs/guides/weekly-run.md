@@ -14,7 +14,7 @@ Every Monday, each repo's `weekly.yml` reports on its dependencies and its branc
 - **When:** Mondays at 05:23 UTC (`schedule`), and by hand: `gh workflow run weekly.yml --repo h3ckman/<repo> --ref main`. Both run only from the file on the default branch.
 - **On a pull request** that changes the weekly files, forge's `weekly.yml` runs the same jobs in report-only mode (`report-only: true`): the report goes to the job summary, and nothing is written to the issue. `metrics` doesn't run.
 - **Where it runs:** Linux (`ubuntu-latest`), no Mac minutes. The scripts are standard-library Python in `tools/claude/weekly/`, run at the kit release the caller names (`tools-ref`).
-- **What it may change:** only the repo's `weekly-maintenance` label, its "Weekly maintenance" issue and that issue's comments; forge's `metrics` job also commits to the `metrics` branch. Its permissions say so, per job: `contents: read`, `vulnerability-alerts: read`, `issues: write`, and `pull-requests: read` for `branches`.
+- **What it may change:** only the repo's `weekly-maintenance` label, its "Weekly maintenance" issue and that issue's comments; forge's `metrics` job also commits to the `metrics` branch. Its permissions say so, per job: `contents: read` and `issues: write`, with `pull-requests: read` for `branches`; `vulnerability-alerts: read` joins them in kit 1.4.1 (below).
 
 ## The caller, in every repo but forge
 A repo's `weekly.yml` calls the kit's reusable workflow at the release the repo has taken. A called workflow runs with its caller's token and gets no more permissions than the caller gives it, so the caller names them:
@@ -35,7 +35,6 @@ jobs:
   weekly:
     permissions:
       contents: read
-      vulnerability-alerts: read
       issues: write
       pull-requests: read
     uses: h3ckman/forge/.github/workflows/weekly-run.yml@kit-v1
@@ -45,7 +44,7 @@ jobs:
 
 Apple repos add their weekly `apple.yml` call to the same file (D-70). forge's own `weekly.yml` calls `./.github/workflows/weekly-run.yml` with `tools-ref` set to its own commit, so a PR tests its own scripts.
 
-**actionlint** (1.7.12) doesn't know the `vulnerability-alerts` scope yet ([rhysd/actionlint#713](https://github.com/rhysd/actionlint/issues/713)). Each repo with a caller adds the same narrow exception forge has in `.github/actionlint.yaml`: that one message, in `weekly.yml` only. Remove it once actionlint knows the scope.
+**Dependabot alerts need `vulnerability-alerts: read`,** in `weekly-run.yml`'s `dependencies` job and in each caller. actionlint (1.7.12) doesn't know that scope yet ([rhysd/actionlint#713](https://github.com/rhysd/actionlint/issues/713)), so each repo carries a narrow exception in `.github/actionlint.yaml` (that one message, in the weekly files only, as forge's does), and the repo check names that file from kit 1.4.0. The permission itself arrives in kit 1.4.1, once every repo's check has that fix; until then the report's alerts line says they aren't readable yet. Remove the exception once actionlint knows the scope.
 
 ## Reading the report
 **Where:** each repo's own open issue labeled `weekly-maintenance`, titled "Weekly maintenance". The first run creates the label and the issue; after that each job edits its own comment in place, so the issue always shows this week's report. Read them all at once:

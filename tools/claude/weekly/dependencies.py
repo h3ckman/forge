@@ -83,7 +83,10 @@ def alerts(slug, findings):
     try:
         items = list(report._pages(f"repos/{slug}/dependabot/alerts?state=open"))
     except outside.OutsideError as e:
-        findings.unchecked("Dependabot alerts", e)
+        if e.status == 403:
+            findings.unchecked("Dependabot alerts", "not readable until the workflow gets vulnerability-alerts: read (kit 1.4.1)")
+        else:
+            findings.unchecked("Dependabot alerts", e)
         return
     now = outside.now()
     for a in sorted(items, key=lambda a: a["created_at"]):
