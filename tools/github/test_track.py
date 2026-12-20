@@ -240,7 +240,9 @@ class LandTests(TrackTestCase):
 
     def landing(self, top, slices=(), issues=(), comments=None) -> None:
         """Fixtures: the PR, its slices (merged into feat/x), the issues and their earlier comments."""
-        self.gh.on("pr view", str(top["number"]), stdout=top)
+        self.gh.on(f"pr view {top['number']} ", stdout=top)
+        for sl in slices:
+            self.gh.on(f"pr view {sl['number']} ", "--json commits", stdout={"commits": sl.pop("commits")})
         self.gh.on("pr list", "--base feat/x ", stdout=list(slices))
         self.gh.on("pr list", stdout=[])
         for repo, data in issues:
@@ -255,7 +257,7 @@ class LandTests(TrackTestCase):
         self.landing(
             pr(291, body="Fixes h3ckman/forge#10\nRefs #11\nFixes OrcaSlicer/OrcaSlicer#1",
                commits=[("Do it", "Refs h3ckman/forge-ios#5")]),
-            slices=[pr(290, base="feat/x", head="feat/x-a", body="fixes #12", title="A slice")],
+            slices=[pr(290, base="feat/x", head="feat/x-a", title="A slice", commits=[("Part", "fixes #12")])],
             issues=[("h3ckman/forge", issue_json(10)), ("h3ckman/forge", issue_json(11)),
                     ("h3ckman/forge-ios", issue_json(5)), ("h3ckman/forge", issue_json(12))])
         out = self.run_ok("land", "https://github.com/h3ckman/forge/pull/291")
@@ -272,6 +274,7 @@ class LandTests(TrackTestCase):
             ("F_status", '{singleSelectOptionId:"O_done"}'), ("F_iter", '{iterationId:"I_now"}'),
             ("F_start", '{date:"2026-12-20"}'), ("F_target", '{date:"2026-12-20"}')] * 2)
         self.assertIn("OrcaSlicer/OrcaSlicer#1: skipped, not an h3ckman repo", out)
+        self.assertTrue(all("commits" not in c["args"][-1] for c in self.gh.calls_with("pr list")))
         self.assertEqual(self.gh.calls_with("OrcaSlicer/OrcaSlicer"), [])
 
     def test_land_twice_changes_nothing_the_second_time(self) -> None:
@@ -328,8 +331,9 @@ def item(item_id, number, repo, state="OPEN", created="2026-12-02T10:00:00Z", cl
         "number": number, "state": state, "createdAt": created, "closedAt": closed, "repository": {"name": repo},
         "labels": {"nodes": [{"name": n} for n in labels]},
         "subIssues": {"nodes": list(kids)},
-        "timelineItems": {"nodes": [{"source": {"number": n, "state": s, "url": f"https://github.com/h3ckman/{repo}/pull/{n}"}}
-                                    for n, s in prs]}},
+        "timelineItems": {"nodes": [{"source": {"number": n, "state": s, "url": f"https://github.com/h3ckman/{repo}/pull/{n}",
+                                                "mergedAt": f"2026-12-{10 + n % 10:02d}T12:00:00Z" if s == "MERGED" else None}}
+                                    for n, s in prs] + [{}]}},
         "fieldValues": {"nodes": vals}}
 
 
@@ -354,6 +358,42 @@ class SyncTests(TrackTestCase):
             ("F_target", '{date:"2026-12-05"}'),
             ("F_start", '{date:"2026-12-01"}'), ("F_status", '{singleSelectOptionId:"O_inprogress"}')])
         self.assertIn("sync: 5 field(s) filled", out)
+        self.assertIn("sync: no In progress issue has all its pull requests merged", out)
+
+    def stale_page(self) -> None:
+        busy = {"Product": "Forge iOS", "Status": "In progress", "Start date": "2026-12-01"}
+        self.gh.on("items(first:100", stdout=page(
+            item("A", 10, "forge-ios", values=busy, prs=[(21, "MERGED"), (22, "MERGED"), (21, "MERGED")]),
+            item("B", 11, "forge-ios", values=busy, prs=[(23, "MERGED"), (24, "OPEN")]),
+            item("C", 12, "forge-ios", values=busy),
+            item("D", 13, "forge-ios", state="CLOSED", closed="2026-12-05T00:00:00Z",
+                 values={**busy, "Target date": "2026-12-05"}, prs=[(25, "MERGED")]),
+            item("E", 14, "forge-ios", labels=["initiative"], values={**busy, "Status": "In progress"},
+                 kids=[{"state": "CLOSED", "createdAt": "2026-12-01T00:00:00Z", "closedAt": "2026-12-02T00:00:00Z"}],
+                 prs=[(26, "MERGED")])))
+
+    def test_sync_reports_in_progress_issues_whose_prs_have_all_merged(self) -> None:
+        self.gh.project()
+        self.stale_page()
+        out = self.run_ok("sync")
+        self.assertIn("sync: 1 In progress issue(s) with every pull request merged:", out)
+        self.assertIn("  h3ckman/forge-ios#10: https://github.com/h3ckman/forge-ios/pull/21, "
+                      "https://github.com/h3ckman/forge-ios/pull/22", out)
+        self.assertNotIn("#11:", out)
+        self.assertIn("--apply", out)
+        self.assertEqual(self.gh.writes(), [])
+
+    def test_sync_apply_closes_them_with_the_last_merge_date(self) -> None:
+        self.gh.project(values={"Start date": "2026-12-01"})
+        self.stale_page()
+        self.gh.on("issue close")
+        out = self.run_ok("sync", "--apply")
+        close = self.gh.calls_with("issue close")
+        self.assertEqual([c["args"][:5] for c in close], [["issue", "close", "10", "-R", "h3ckman/forge-ios"]])
+        self.assertIn("every pull request that references it has merged", close[0]["args"][-1])
+        self.assertEqual(self.gh.field_writes(), [
+            ("F_status", '{singleSelectOptionId:"O_done"}'), ("F_target", '{date:"2026-12-12"}')])
+        self.assertIn("h3ckman/forge-ios#10: closed", out)
 
 
 if __name__ == "__main__":
