@@ -79,7 +79,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
   - Anything another repo needs goes to that repo's session, or into the director's own PR there, in the same session.
 
 ## 5. After the merge
-- Close the issue with its outcome (Forge: `track.py close`).
+- Close the issue with its outcome (Forge: `track.py close`) when the PR landed on `main`. A PR into an integration branch doesn't close it: note the merge on the issue, and list `Fixes h3ckman/<repo>#<n>` in the PR that later lands the branch on `main`.
 - Tick the plan and the roadmap, and add a note to the umbrella issue.
 - Retarget or update branches stacked on it.
 - **Keep every child open,** finished ones included, until the director says it's OK to archive, and archive only then. A manager asks the director; the director asks Alex when he hasn't said. Auto-archive is off, so nothing archives a session but its parent.
