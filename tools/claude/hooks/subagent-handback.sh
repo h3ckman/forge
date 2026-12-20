@@ -5,11 +5,14 @@
 # silently when an agent finished without the tool (h3ckman/forge#287).
 # It acts only on the kit's role agents (agent_type architect, engineer, researcher, reviewer or
 # verifier); the settings' matcher names them too. It reads the agent's own transcript
-# (agent_transcript_path) for a SubagentHandback tool call:
-#   - one is there: the agent stops;
+# (agent_transcript_path) for a delivered report: a SubagentHandback tool_use whose tool_result
+# (the same tool_use_id) isn't an error. A hand-back a hook refused is written too, with a
+# tool_result whose is_error is true, so it doesn't count.
+#   - a delivered report is there: the agent stops;
 #   - none, and no stop hook has sent it back yet (stop_hook_active false): it blocks the stop
 #     with the reason "Deliver your report with SubagentHandback, then stop.";
-#   - none, but it was already sent back once (stop_hook_active true): the agent stops;
+#   - none, but it was already sent back once (stop_hook_active true), or the input has no
+#     stop_hook_active at all, so it can't tell: the agent stops, and it can never loop;
 #   - the transcript can't be read: the agent stops, and the user sees why it wasn't checked.
 # Input: the hook's JSON on stdin (code.claude.com/docs/en/hooks, SubagentStop). Output: a block
 # decision or a systemMessage as JSON, or nothing. Tests: tools/claude/test.sh.
@@ -20,7 +23,7 @@ command -v jq >/dev/null 2>&1 || { echo "subagent-handback: jq is missing, so th
 input=$(cat)
 agent=$(jq -r '.agent_type // ""' <<<"$input" 2>/dev/null) || agent=''
 case "$agent" in architect|engineer|researcher|reviewer|verifier) ;; *) exit 0 ;; esac
-[ "$(jq -r '.stop_hook_active // false' <<<"$input")" = true ] && exit 0
+[ "$(jq -r 'if has("stop_hook_active") then .stop_hook_active else true end' <<<"$input" 2>/dev/null)" = false ] || exit 0
 
 transcript=$(jq -r '.agent_transcript_path // ""' <<<"$input")
 case "$transcript" in "~/"*) transcript=$HOME/${transcript#"~/"} ;; esac
@@ -30,10 +33,14 @@ if [ -z "$transcript" ] || [ ! -r "$transcript" ]; then
   exit 0
 fi
 
-# A tool_use block named SubagentHandback anywhere in the transcript's lines; a line that isn't
-# JSON is skipped. grep first keeps a long transcript cheap.
+# The ids of SubagentHandback tool_use blocks anywhere in the transcript's lines, and a
+# tool_result for one of them that isn't an error; a line that isn't JSON is skipped. grep first
+# keeps a long transcript cheap.
 if grep -q '"SubagentHandback"' "$transcript" \
-   && jq -enR '[inputs | fromjson? | .. | objects | select(.type? == "tool_use" and .name? == "SubagentHandback")] | length > 0' \
+   && jq -enR '[inputs | fromjson? | .. | objects] as $o
+       | [$o[] | select(.type? == "tool_use" and .name? == "SubagentHandback") | .id] as $ids
+       | any($o[]; .type? == "tool_result" and .is_error? != true and .tool_use_id? != null
+                and (.tool_use_id as $t | $ids | any(. == $t)))' \
       "$transcript" >/dev/null 2>&1; then
   exit 0
 fi

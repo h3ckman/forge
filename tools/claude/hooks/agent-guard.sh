@@ -88,12 +88,24 @@ split_cmd() {
     print $o;'
 }
 
-# Whether any simple command in $1 starts gh, after assignments and wrappers (env, command,
-# xargs, watch, parallel...), by any path, or runs it from find's -exec, -execdir, -ok or -okdir;
-# the bodies of sh -c, bash -c and eval are read the same way. A $( or
-# backquote naming gh counts even inside double quotes, where the split doesn't look.
+# Whether a wrapper's option takes the next word as its value: wrapper_value <wrapper> <option>.
+wrapper_value() {
+  case "$1:$2" in
+    env:-u|env:-C|env:-S|env:--unset|env:--chdir|env:--split-string) return 0 ;;
+    xargs:-[ILnPsEdaJRS]|parallel:-[jSadEILnP]|nice:-n|nice:--adjustment|watch:-n|watch:--interval) return 0 ;;
+    timeout:-s|timeout:-k|timeout:--signal|timeout:--kill-after|sudo:-[ugChpUrtD]|caffeinate:-[tw]) return 0 ;;
+    stdbuf:-[ioe]|exec:-a) return 0 ;;
+  esac
+  return 1
+}
+
+# Whether any simple command in $1 starts gh, by any path, after assignments, shell keywords
+# (if, then, do, {, ! and the like) and wrappers (env, xargs, sudo, watch, parallel...) with their
+# options and option values; or runs it from find's -exec, -execdir, -ok or -okdir. The bodies of
+# sh -c, bash -c, eval and find's -exec are read the same way. A $( or backquote naming gh counts
+# even inside double quotes, where the split doesn't look.
 runs_gh() {
-  local seg w k wrapped i
+  local seg w k wr i
   grep -qE '(\$\(|`)[[:space:]]*["'\'']?([^[:space:]"'\'']*/)?gh["'\'']?([[:space:]]|$|\))' <<<"$1" && return 0
   while IFS= read -r seg; do
     set -f
@@ -102,20 +114,23 @@ runs_gh() {
     set +f
     [ "${#w[@]}" -gt 0 ] || continue
     w=("${w[@]//$'\x1f'/ }")
-    k=0 wrapped=0
+    k=0 wr=''
     while [ "$k" -lt "${#w[@]}" ]; do
       case "${w[$k]}" in
         [A-Za-z_]*=*) ;;
-        env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|watch|parallel|caffeinate|stdbuf|!) wrapped=1 ;;
-        -*|[0-9]*) [ "$wrapped" = 1 ] || break ;;
+        if|then|else|elif|fi|do|done|while|until|\{|\}|!) wr='' ;;
+        env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|watch|parallel|caffeinate|stdbuf) wr=${w[$k]} ;;
+        -*) [ -n "$wr" ] || break
+            wrapper_value "$wr" "${w[$k]}" && k=$((k + 1)) ;;
+        [0-9]*) [ -n "$wr" ] || break ;;
         *) break ;;
       esac
       k=$((k + 1))
     done
     [ "$k" -lt "${#w[@]}" ] || continue
-    # find runs the command after -exec, -execdir, -ok or -okdir.
+    # find runs the words after -exec, -execdir, -ok or -okdir as a command.
     for ((i = k + 1; i < ${#w[@]} - 1; i++)); do
-      case "${w[$i]}" in -exec|-execdir|-ok|-okdir) [ "${w[$((i + 1))]##*/}" = gh ] && return 0 ;; esac
+      case "${w[$i]}" in -exec|-execdir|-ok|-okdir) runs_gh "${w[*]:$((i + 1))}" && return 0 ;; esac
     done
     case "${w[$k]##*/}" in
       gh) return 0 ;;
@@ -183,12 +198,22 @@ check_write() {
       ;;
     verifier)
       # The hook sees the user's $TMPDIR (/var/folders/...), and the verifier's sandboxed Bash its
-      # own, /tmp/claude-<uid>: both are its temp folder. AGENT_GUARD_SANDBOX_TMP stands in for
-      # the second in tools/claude/test.sh, whose fixtures sit under it when it runs sandboxed.
+      # own, /tmp/claude-<uid>: both are its temp folder. The harness keeps its own files in the
+      # second (claude-settings-*.json, tasks/), which stay off limits. AGENT_GUARD_SANDBOX_TMP
+      # stands in for it in tools/claude/test.sh, whose fixtures sit under it when it runs
+      # sandboxed; it counts only as an existing folder under /tmp, /private/tmp or /var/folders.
       local t=${TMPDIR:-/tmp} s
       t=${t%/}
-      s=${AGENT_GUARD_SANDBOX_TMP:-/tmp/claude-$(id -u)}
-      s=${s%/}
+      s=/tmp/claude-$(id -u)
+      if [ -n "${AGENT_GUARD_SANDBOX_TMP:-}" ] && [ -d "$AGENT_GUARD_SANDBOX_TMP" ]; then
+        case "${AGENT_GUARD_SANDBOX_TMP%/}/" in
+          /tmp/?*/|/private/tmp/?*/|/var/folders/?*/|/private/var/folders/?*/) s=${AGENT_GUARD_SANDBOX_TMP%/} ;;
+        esac
+      fi
+      case "$p" in
+        "$s"/*claude-settings-*.json|/private"$s"/*claude-settings-*.json|"$s"/tasks/*|"$s"/*/tasks/*|/private"$s"/tasks/*|/private"$s"/*/tasks/*)
+          deny "$p is the harness's own file, not the verifier's: write elsewhere in \$TMPDIR." ;;
+      esac
       case "$p" in "$t"/?*|/private"$t"/?*|"$s"/?*|/private"$s"/?*) exit 0 ;; esac
       deny "It writes files only in \$TMPDIR ($t, or $s inside the sandbox), not $p. It fixes nothing."
       ;;

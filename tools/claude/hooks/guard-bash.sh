@@ -77,6 +77,8 @@ cmd='' cwd='' sandbox_off=''
 eval "$fields"
 [ -z "$cmd" ] && exit 0
 if [ -n "$cwd" ]; then cd "$cwd" 2>/dev/null || true; fi
+# The folder the session works in, before any cd or git -C on the line.
+session_dir=$PWD
 
 deny() {
   jq -nc --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}' \
@@ -142,11 +144,13 @@ check_seg() {
   w=($1)
   set +f
   [ "${#w[@]}" -gt 0 ] && w=("${w[@]//$'\x1f'/ }")
-  # Leading assignments and wrappers (env -u X, command, time, nice -n 5, timeout 5...) aren't the command.
+  # Leading assignments, shell keywords (if, then, do, { and the like) and wrappers (env -u X,
+  # command, time, nice -n 5, timeout 5...) aren't the command.
   k=0
   wrapped=0
   while [ "$k" -lt "${#w[@]}" ]; do
     case "${w[$k]}" in
+      if|then|else|elif|fi|do|done|while|until|\{|\}) wrapped=0 ;;
       GIT_*=*) deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_PAGER, GIT_EDITOR...), past the git config check. Rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex." ;;
       [A-Za-z_]*=*) ;;
       env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|!) wrapped=1 ;;
@@ -501,8 +505,12 @@ conflict_only() {
 # message starts scratch:<the worktree's folder name>: (git stash names it "On <branch>: <message>").
 park_scratch='park them with git stash push -m "scratch:<worktree folder name>: <why>" -- <paths>, read the entry'"'"'s stash@{n} with git stash list just before, and drop it by that (git refuses a SHA)'
 keep_work="To overwrite them on purpose, first move the local changes aside: commit them, or $park_scratch. Then re-run the same command. Don't write those files another way (git show ... >, cp, an editor) to get past this; if unsure, ask your parent."
-# This worktree's folder name, for the scratch tag.
-own_folder() { local t; t=$(gitq rev-parse --show-toplevel) && printf '%s' "${t##*/}"; }
+# The folder name of the worktree the session works in, for the scratch tag: never a git -C
+# target or a cd's, so a session can't drop another worktree's scratch entry by naming it.
+own_folder() {
+  local t
+  t=$(git --no-optional-locks -c core.fsmonitor=false -C "$session_dir" rev-parse --show-toplevel 2>/dev/null) && printf '%s' "${t##*/}"
+}
 
 # Does the working tree already hold stash entry $1's changes (applied, and maybe committed since)?
 stash_applied() {
@@ -624,7 +632,7 @@ check_tree() {
       n=0
       for e in $entries; do
         n=$((n + 1))
-        stash_applied "$e" || deny "This git stash ${args[0]} would drop a stash entry ($(gitq log -1 --format='%h %s' "$e")) whose changes the working tree doesn't hold, so it's refused (guard-bash check 8). The stash is shared by every worktree of this repo, so it may be another session's. Apply it first (git stash apply <sha>) and drop only that entry, or ask your parent. To park your own throwaway changes, $park_scratch; this worktree's folder name is $(own_folder)."
+        stash_applied "$e" || deny "This git stash ${args[0]} would drop a stash entry ($(gitq log -1 --format='%h %s' "$e")) whose changes the working tree doesn't hold, so it's refused (guard-bash check 8). The stash is shared by every worktree of this repo, so it may be another session's. Apply it first (git stash apply <sha>) and drop only that entry, or ask your parent. To park your own throwaway changes, $park_scratch; the folder name of the worktree you work in is $(own_folder)."
       done
       return 0 ;;
   esac

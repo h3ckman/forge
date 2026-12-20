@@ -175,6 +175,7 @@ expect_guard deny  "$guard" "$tmp/repo" '/opt/homebrew/bin/gh  pr   merge 241   
 expect_guard deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo' "$off"
 expect_guard allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge' '' "$off"
 expect_guard allow "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash'
+expect_guard deny  "$guard" "$tmp/repo" 'if true; then gh pr merge 241 --admin --squash; fi' 'This PR also changes' "$off"
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --match-head-commit abc1234'
 expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin=true --squash' 'This PR also changes'
 expect_guard deny  "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 241 --admin --squash' 'This PR also changes'
@@ -201,7 +202,8 @@ done
 echo "== guard-bash: skipping the git hooks (check 11)"
 for c in 'git commit --no-verify -m x' 'git commit -an' 'git commit -n -m x' 'git commit -nm x' 'git commit -m x -n' \
          'git commit --no-veri -m x' 'git -C ../forge commit --no-verify -m x' 'git push --no-verify origin HEAD:refs/heads/feat/x' \
-         'git -C ../forge push --no-verify' 'git status && git commit -qan' 'git commit -F msg.txt -n'; do
+         'git -C ../forge push --no-verify' 'git status && git commit -qan' 'git commit -F msg.txt -n' \
+         'for f in a; do git commit -n -m x; done' 'if true; then git push --no-verify; fi' '{ git commit -an; }'; do
   expect_guard deny  "$guard" "$tmp/repo" "$c" 'guard-bash check 11'
   expect_guard deny  "$guard" "$tmp/repo" "$c" 'guard-bash check 11' "$off"
 done
@@ -219,7 +221,9 @@ for c in 'cd x && gh pr view 1' 'gh pr list | jq .' 'gh api x > f' 'gh api x >f'
          'gh pr view 1 &' 'echo x | gh pr comment 1 --body-file -' 'bash -c "gh pr view 1"' 'gh pr view "$(cat n)"' \
          "$(printf 'gh pr create --body-file - <<EOF\nbody\nEOF')" "$(printf 'gh pr view 1\ngh pr view 2')" 'timeout 5 gh pr view 1' \
          "cd x && $track note 199 x" "$track list | head" "python3 $track list > out" 'python3 tools/github/track.py list' \
-         "$HOME/Development/forge/tools/github/track.py list" 'python tools/github/track.py list' 'echo x | xargs gh pr view'; do
+         "$HOME/Development/forge/tools/github/track.py list" 'python tools/github/track.py list' 'echo x | xargs gh pr view' \
+         'for n in 1 2; do gh pr view $n; done' 'if gh auth status; then echo ok; fi' '{ gh pr view 1; }' \
+         "while true; do $track list; done"; do
   expect_guard deny  "$guard" "$tmp/repo" "$c" 'guard-bash check 12'
   expect_guard allow "$guard" "$tmp/repo" "$c" '' "$off"
 done
@@ -650,8 +654,17 @@ for c in 'git stash drop stash@{2}' 'git stash drop -q stash@{2}' 'git stash dro
 done
 expect_guard deny  "$guard" "$tmp/work" 'git stash drop stash@{1}' 'Apply it first'
 expect_guard deny  "$guard" "$tmp/work" 'git stash drop' 'scratch:<worktree folder name>: <why>'
-expect_guard deny  "$guard" "$tmp/work" 'git stash drop' "this worktree's folder name is work."
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop' "the folder name of the worktree you work in is work."
 expect_guard deny  "$guard" "$tmp/work" 'git stash clear' 'Apply it first'
+# The tag is matched against the worktree the session works in, never a git -C target: work-2,
+# a worktree of the same repo, drops its own entry, and neither drops the other's by naming it.
+git -C "$tmp/work" worktree add -q --detach "$tmp/work-2"
+expect_guard allow "$guard" "$tmp/work-2" 'git stash drop stash@{1}'
+expect_guard deny  "$guard" "$tmp/work" "git -C ../work-2 stash drop stash@{1}" 'Apply it first'
+expect_guard deny  "$guard" "$tmp/work" "git -C $tmp/work-2 stash drop stash@{1}" 'Apply it first'
+expect_guard deny  "$guard" "$tmp/work-2" "git -C ../work stash drop stash@{2}" 'Apply it first'
+expect_guard deny  "$guard" "$tmp/work-2" "cd ../work && git stash drop stash@{2}" 'Apply it first'
+git -C "$tmp/work" worktree remove --force "$tmp/work-2"
 git -C "$tmp/work" stash clear
 
 echo "== guard-bash: the corpus (h3ckman/forge#202's false positives, the research's incidents)"
@@ -794,6 +807,8 @@ fi
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
+# The stand-in for the sandbox's temp folder: a real folder, as the hook requires.
+mkdir -p "$tmp/sandbox-tmp"
 # ag_expect <role> <deny|allow> <tool> <input key> <input value>: the agent works in $tmp/wt.
 ag_expect() {
   local role=$1 want=$2 tool=$3 key=$4 value=$5 out got
@@ -879,6 +894,17 @@ ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid"
 ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid-other/x.log"
 ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$((uid + 1))/x.log"
 ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid/../x.log"
+# The harness's own files there stay off limits; a file that only names tasks passes.
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid/claude-settings-0123abcd.json"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid/-Users-x-wt/0b1c/tasks/b1.output"
+ag_sandbox_tmp= ag_expect verifier deny  Edit  file_path "/private/tmp/claude-$uid/tasks/b2.output"
+ag_sandbox_tmp= ag_expect verifier allow Write file_path "/tmp/claude-$uid/verify/notes-tasks.md"
+ag_expect verifier deny  Write file_path "$tmp/sandbox-tmp/x/tasks/b3.output"
+# The stand-in counts only as an existing folder under /tmp, /private/tmp or /var/folders.
+ag_sandbox_tmp=/ ag_expect verifier deny  Write file_path "/etc/x.conf"
+ag_sandbox_tmp=/usr ag_expect verifier deny  Write file_path "/usr/x.log"
+ag_sandbox_tmp=/tmp/no-such-folder-$uid ag_expect verifier deny  Write file_path "/tmp/no-such-folder-$uid/x.log"
+ag_sandbox_tmp=/tmp ag_expect verifier deny  Write file_path "/tmp/x.log"
 ag_expect verifier deny  Write file_path "$tmp/wt/Sources/App/View.swift"
 ag_expect verifier deny  Edit  file_path "$tmp/wt/README.md"
 ag_expect verifier allow Bash  command 'git switch --detach 0123456789abcdef0123456789abcdef01234567'
@@ -926,12 +952,21 @@ ag_expect engineer  allow Bash command 'git commit -m "Run gh from the parent" -
 ag_expect engineer  allow Bash command 'rg -n "gh api" tools | head -5'
 ag_expect verifier  allow Bash command "grep -rn 'gh pr create' tools"
 ag_expect verifier  allow Bash command 'ls ~/.config/ghostty'
+ag_expect engineer  allow Bash command 'for f in a b; do rg -n "gh pr" "$f"; done'
+ag_expect engineer  allow Bash command 'if true; then git commit -m "gh is the parent'"'"'s"; fi'
+ag_expect engineer  allow Bash command 'echo 1 | xargs -I {} rg -n gh {}'
+ag_expect verifier  allow Bash command "find . -name '*.md' -exec grep -l 'gh pr' {} +"
 for role in architect engineer reviewer verifier; do
   for c in 'gh pr view 1' 'env FOO=1 gh pr view 1' 'echo 1 | xargs gh pr view' 'bash -c "gh pr view 1"' \
            "sh -c 'cd x && gh api user'" 'eval gh pr view 1' 'echo "$(gh pr view 1)"' 'echo `gh pr view 1`' \
            'timeout 5 gh pr view 1' "$(printf 'true\ngh pr view 1')" 'find . -maxdepth 0 -exec gh pr create --fill \;' \
            'find . -execdir /opt/homebrew/bin/gh pr view 1 {} +' 'find . -ok gh api user \;' 'watch -n 5 gh pr checks 1' \
-           'parallel gh pr view ::: 1 2' 'caffeinate -i gh run watch 1'; do
+           'parallel gh pr view ::: 1 2' 'caffeinate -i gh run watch 1' \
+           'for n in 1 2; do gh pr checks $n; done' 'if true; then gh pr view 1; fi' '{ gh pr view 1; }' \
+           'echo 1 | xargs -I {} gh pr view {}' 'env -u X gh pr view 1' "find . -exec sh -c 'gh api user' \\;" \
+           'while true; do gh run watch 1; done' 'if gh auth status; then echo ok; fi' '! gh pr view 1' \
+           'sudo -u alex gh pr view 1' 'timeout -s KILL 5 gh pr view 1' 'nice -n 5 gh pr view 1' \
+           'find . -exec bash -lc "cd x && gh api user" \;'; do
     ag_expect "$role" deny Bash command "$c"
   done
 done
@@ -1006,11 +1041,20 @@ stop_case block "the base is origin/HEAD, not only origin/main" s4 "Done."
 echo "== subagent-handback"
 sh_hook="$hooks/subagent-handback.sh"
 mkdir -p "$tmp/sub"
-# A role agent's transcript with its report delivered, one without, and one whose lines aren't all JSON.
-printf '%s\n' '{"type":"user","message":{"content":"Deliver this with SubagentHandback as your last step."}}' \
-  '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"git status"}}]}}' > "$tmp/sub/none.jsonl"
-cp "$tmp/sub/none.jsonl" "$tmp/sub/done.jsonl"
-printf '%s\n' 'not json' '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2","name":"SubagentHandback","input":{"message":"DONE"}}]}}' >> "$tmp/sub/done.jsonl"
+# Transcripts built here in the shape Claude Code writes: a hand-back is a tool_use, and its
+# outcome a tool_result with the same tool_use_id. none has no hand-back; refused has one a hook
+# refused (is_error true); done has one delivered (is_error false), after a line that isn't JSON;
+# unanswered has a hand-back with no result yet; mixed has a refused one, then a delivered one.
+sub_use() { printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"%s","name":"%s","input":{"message":"DONE"}}]}}\n' "$1" "$2"; }
+sub_result() { printf '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"%s","is_error":%s,"content":[{"type":"text","text":%s}]}]}}\n' "$1" "$2" "$3"; }
+refused_text='"PreToolUse:SubagentHandback hook error: [agent-guard.sh reviewer]: SubagentHandback isn'"'"'t one of its tools."'
+{ printf '%s\n' '{"type":"user","message":{"content":"Deliver this with SubagentHandback as your last step."}}'; sub_use t1 Bash; sub_result t1 false '"ok"'; } > "$tmp/sub/none.jsonl"
+{ cat "$tmp/sub/none.jsonl"; sub_use t2 SubagentHandback; sub_result t2 true "$refused_text"; } > "$tmp/sub/refused.jsonl"
+{ cat "$tmp/sub/none.jsonl"; echo 'not json'; sub_use t3 SubagentHandback; sub_result t3 false '"{\"success\":true}"'; } > "$tmp/sub/done.jsonl"
+{ cat "$tmp/sub/none.jsonl"; sub_use t4 SubagentHandback; } > "$tmp/sub/unanswered.jsonl"
+{ cat "$tmp/sub/refused.jsonl"; sub_use t5 SubagentHandback; sub_result t5 false '"{\"success\":true}"'; } > "$tmp/sub/mixed.jsonl"
+# A tool_result for another tool's id doesn't count as the hand-back's.
+{ cat "$tmp/sub/none.jsonl"; sub_use t6 SubagentHandback; sub_result t1 false '"{\"success\":true}"'; } > "$tmp/sub/other-id.jsonl"
 sub_case() {  # sub_case <want: none|block|notice> <name> <agent_type> <transcript> [stop_hook_active]
   local out got
   out=$(jq -nc --arg a "$3" --arg t "$4" --argjson s "${5:-false}" \
@@ -1025,7 +1069,13 @@ for a in architect engineer researcher reviewer verifier; do
   sub_case block "$a without a report is sent back" "$a" "$tmp/sub/none.jsonl"
   sub_case none "$a with its report delivered stops" "$a" "$tmp/sub/done.jsonl"
 done
+sub_case block "a refused hand-back isn't a report" reviewer "$tmp/sub/refused.jsonl"
+sub_case block "a hand-back with no result yet isn't a report" engineer "$tmp/sub/unanswered.jsonl"
+sub_case block "another tool's result isn't the hand-back's" verifier "$tmp/sub/other-id.jsonl"
+sub_case none "a refused hand-back, then a delivered one" architect "$tmp/sub/mixed.jsonl"
 sub_case none "sent back once already, it stops" reviewer "$tmp/sub/none.jsonl" true
+out=$(jq -nc --arg t "$tmp/sub/none.jsonl" '{hook_event_name: "SubagentStop", agent_type: "reviewer", agent_transcript_path: $t}' | "$sh_hook")
+if [ -z "$out" ]; then pass "subagent-handback: no stop_hook_active in the input, so it never blocks"; else fail "subagent-handback: without stop_hook_active it said: $out"; fi
 sub_case none "other agents are left alone" Explore "$tmp/sub/none.jsonl"
 sub_case none "an empty agent type (an internal agent) is left alone" '' "$tmp/sub/none.jsonl"
 sub_case notice "a transcript it can't read: stops, and says so" engineer "$tmp/sub/missing.jsonl"
