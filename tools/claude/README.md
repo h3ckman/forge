@@ -12,9 +12,10 @@ The source of the safeguards around Claude Code sessions in the Forge repos (D-6
 | `hooks/check-before-stop.sh` | Stop: runs `scripts/check.sh` and sends a failing session back, up to three times |
 | `hooks/session-start.sh` | SessionStart: git hooks on, a background fetch, and short warnings, such as copies that differ from the repo's pin or a `guard-bash` that differs from the installed one |
 | `hooks/agent-guard.sh` | PreToolUse for the role agents, called from their frontmatter: no push or `gh` for any role, and each role's own limits |
-| `rules/` | The rules files, copied into each repo's `.claude/rules/` |
+| `rules/` | The rules files, copied into each repo's `.claude/rules/`: `coordinating-sessions`, `worktrees-branches-prs`, `sandbox-and-commands`, `plan-and-docs-passes`, `files-and-output`, `dependencies` and `ci`, and `engineering`, which loads only for source files and manifests |
 | `agents/` | The role agents (`architect`, `engineer`, `reviewer`, `researcher`, `verifier`), copied into each repo's `.claude/agents/` |
-| `skills/` | The skills, copied into each repo's `.claude/skills/`: `child-handback`, `track-work`, `docs-lookup` (library docs, D-68), and `start-child` with a brief template per role |
+| `skills/` | The skills: `child-handback`, `track-work`, `docs-lookup` (library docs, D-68) and `start-child` with a brief template per role, copied into each repo's `.claude/skills/`; `kit-release` (only Alex starts it) and `merge-slice` (kit 1.4) |
+| `weekly/` | The weekly maintenance run's scripts, standard-library Python with offline tests, which forge's reusable `weekly-run.yml` runs in each repo |
 | `settings-fragment.json` | The hook-related settings, merged into `~/.claude/settings.json`, with `guard-bash`'s registration (`"onFailure": "block"`) |
 | `managed-settings.json` | The template `install.sh --managed` writes into Claude Code's managed settings: `guard-bash`'s registration only |
 | `settings-hooks.json` | The hooks' registration for each repo's `.claude/settings.json`: the fragment's hooks but `guard-bash`, run from the repo's `.claude/hooks/` |

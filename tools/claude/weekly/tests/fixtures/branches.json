@@ -1,0 +1,11 @@
+{"data": {"repository": {
+  "defaultBranchRef": {"name": "main"},
+  "refs": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": [
+    {"name": "main", "target": {"committedDate": "2026-10-01T00:00:00Z"}, "associatedPullRequests": {"nodes": []}},
+    {"name": "feat/old-idea", "target": {"committedDate": "2026-11-20T00:00:00Z"}, "associatedPullRequests": {"nodes": []}},
+    {"name": "fix/landed", "target": {"committedDate": "2026-12-01T00:00:00Z"}, "associatedPullRequests": {"nodes": [{"number": 7, "state": "MERGED", "url": "https://github.com/h3ckman/example/pull/7"}]}},
+    {"name": "feat/abandoned", "target": {"committedDate": "2026-12-19T00:00:00Z"}, "associatedPullRequests": {"nodes": [{"number": 9, "state": "CLOSED", "url": "https://github.com/h3ckman/example/pull/9"}]}},
+    {"name": "feat/slow-review", "target": {"committedDate": "2026-10-15T00:00:00Z"}, "associatedPullRequests": {"nodes": [{"number": 5, "state": "OPEN", "url": "https://github.com/h3ckman/example/pull/5"}]}},
+    {"name": "feat/new", "target": {"committedDate": "2026-12-18T00:00:00Z"}, "associatedPullRequests": {"nodes": []}}
+  ]}
+}}}
