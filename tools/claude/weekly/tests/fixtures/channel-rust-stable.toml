@@ -1,0 +1,6 @@
+# A cut-down channel-rust-stable.toml: only the line the job reads.
+manifest-version = "2"
+date = "2026-11-06"
+
+[pkg.rust]
+version = "1.100.1 (3acc79c0c 2026-11-05)"
