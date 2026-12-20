@@ -242,7 +242,7 @@ A `~` path is a second suspect, so the file tools always get full paths (`/Users
 
 **Docs stay in size** (DOC-6). A plan that will pass 700 lines is split before it's written: the plan keeps its decisions, steps and status, and an appendix or sub-doc takes the research tables and long examples.
 
-**Body files.** An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-501`). A shared file name once put one PR's body on another, so each body file gets a unique name, `/tmp/claude-501/<repo>-<issue>-body.md`. Writing it with the `Write` tool keeps it out of a heredoc, where quoting and fences go wrong.
+**Body files.** An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-$(id -u)`). A shared file name once put one PR's body on another, so each body file gets a unique name, `/tmp/claude-$(id -u)/<repo>-<issue>-body.md`. Writing it with the `Write` tool keeps it out of a heredoc, where quoting and fences go wrong.
 
 **Fences that nest.** A fence closes at the first line with at least as many of the same character. So text that holds a ```` ``` ```` block needs a longer or different outer fence:
 
@@ -267,7 +267,7 @@ gh pr create --repo h3ckman/forge \
 write one complete command per line, with the note in the text around the block:
 
 ~~~text
-gh pr create --repo h3ckman/forge --draft --title "Kit: x" --body-file /tmp/claude-501/forge-275-body.md
+gh pr create --repo h3ckman/forge --draft --title "Kit: x" --body-file /tmp/claude-$(id -u)/forge-275-body.md
 ~~~
 
 Steps only Alex can run are numbered, so he can say which one failed.
