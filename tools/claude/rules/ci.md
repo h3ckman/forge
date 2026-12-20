@@ -1,6 +1,6 @@
 # CI and the Mac
 
-Mac CI runs for releases, weekly on `main` and on demand, never on every PR push or merge (forge D-70).
+Mac CI runs for releases, weekly on `main` and on demand, never on every PR push or merge (forge D-70). The one exception: forge-ios's `test` job runs once on its own when a PR into `main` becomes reviewable (opened ready, or marked ready); a push after that re-runs it only by dispatch.
 
 ## Before "ready"
 - **PRs run Linux checks.** Before you mark a PR ready, run on the Mac the Apple checks the change touches. The PR body lists each command, pass or fail, and the Xcode version; no logs.
