@@ -214,6 +214,39 @@ for c in 'git commit -m "no -n here"' 'git commit -am x' 'git commit -m -n' 'git
   expect_guard allow "$guard" "$tmp/repo" "$c"
 done
 
+echo "== guard-bash: options that name a program git runs (check 13, h3ckman/forge#199)"
+# Each form below ran its program on git 2.49 (ls-remote --u=, fetch --upl=, push --rece= and
+# --e=, clone --u= and -qu<prog>); refused inside the sandbox and outside it.
+for c in 'git fetch --upload-pack=./x origin' 'git fetch --upload-pack ./x origin' 'git fetch --upl=./x origin' \
+         'git pull --upload-pack=./x origin main' 'git push --receive-pack=./x origin HEAD:refs/heads/feat/x' \
+         'git push --rece=./x origin x' 'git push --exec=./x origin x' 'git push --e=./x origin x' \
+         'git ls-remote --upload-pack=./x origin' 'git ls-remote --u=./x origin' 'git ls-remote --exec=./x origin' \
+         'git clone --upload-pack ./x https://example.com/r' 'git clone --u=./x https://example.com/r' \
+         'git clone -u ./x https://example.com/r' 'git clone -qu./x https://example.com/r' 'git clone -qu ./x https://example.com/r' \
+         'git -C ../forge fetch --upl=./x' 'git remote update --upload-pack=./x' 'cd x && git fetch --upload-pack=./x' \
+         'git status; git ls-remote --u ./x origin' \
+         'git ls-remote -b --upload-pack=./x origin' 'git ls-remote --branch --upload-pack=./x origin' \
+         'git ls-remote -c --upload-pack=./x origin' 'git fetch -m --upload-pack=./x origin' \
+         'git pull -j --upload-pack=./x origin main' 'git push -b --receive-pack=./x origin x' \
+         'git push --branch --exec=./x origin x' 'git fetch --origin --upload-pack=./x origin' \
+         'git pull --jobs --upload-pack=./x origin' 'git remote -m --upload-pack=./x update' \
+         'git --attr-source HEAD ls-remote --upload-pack=./x .' 'git --attr-source=HEAD fetch --upl=./x origin'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13' "$off"
+done
+# Options that only share a first letter, values and words after --, and a quoted mention pass.
+for c in 'git fetch --update-head-ok origin' 'git fetch --unshallow origin' 'git pull --rebase origin main' \
+         'git push -u origin HEAD:refs/heads/feat/x' 'git push --recurse-submodules=check origin x' 'git push --repo=origin' \
+         'git pull --edit origin main' 'git clone -q -b --upload-pack https://example.com/r' 'git clone -o --u https://example.com/r' \
+         'git clone -c core.x=--upload-pack https://example.com/r' 'git push -o --exec=x origin x' \
+         'git fetch origin -- --upload-pack' 'git commit -m "--upload-pack is refused"' "git log --grep='--receive-pack'" \
+         'git fetch origin' 'git ls-remote --heads origin' 'git clone https://example.com/r' 'git merge --upload-pack x' \
+         'git fetch -j 4 origin' 'git fetch --jobs 4 origin' 'git clone --branch main --origin up https://example.com/r' \
+         'git ls-remote -o --exec=x origin' 'git remote add -m --exec up https://example.com/r' \
+         'git --attr-source HEAD ls-remote origin' 'git -C . --attr-source HEAD fetch origin'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
 echo "== guard-bash: gh and track.py only as one plain command (check 12)"
 track='~/Development/forge/tools/github/track.py'
 for c in 'cd x && gh pr view 1' 'gh pr list | jq .' 'gh api x > f' 'gh api x >f' 'gh pr view 1 2>&1' 'gh pr view 1; echo done' \
@@ -255,6 +288,7 @@ expect_guard deny  "$guard" "$tmp/repo" 'git --no-pager -c core.pager=./x status
 expect_guard deny  "$guard" "$tmp/repo" 'git -C ../forge -c core.hooksPath=/dev/null commit -m x'
 expect_guard deny  "$guard" "$tmp/repo" 'git --config-env=core.pager=P log' '--config-env'
 expect_guard deny  "$guard" "$tmp/repo" 'git -c user.name=x -c core.pager=./x log'
+expect_guard deny  "$guard" "$tmp/repo" 'git --attr-source HEAD -c core.pager=./x log' 'Ask Alex to set'
 expect_guard deny  "$guard" "$tmp/repo" "sh -c 'git -c core.pager=./x log'"
 expect_guard deny  "$guard" "$tmp/repo" 'nice -n 5 git -c core.pager=./x log'
 expect_guard deny  "$guard" "$tmp/repo" 'echo x | xargs git -c core.pager=./x log'
@@ -964,7 +998,9 @@ ag_expect verifier  allow Bash command "find . -name '*.md' -exec grep -l 'gh pr
 ag_expect engineer  allow Bash command 'rg -n gh tools 2>&1 | head -3'
 ag_expect engineer  allow Bash command 'echo gh >/dev/null 2>&1'
 ag_expect verifier  allow Bash command "env -S 'rg -n gh' tools"
-ag_expect verifier  allow Bash command 'swift test 2>&1 | tail -5' 
+ag_expect verifier  allow Bash command 'swift test 2>&1 | tail -5'
+ag_expect verifier  allow Bash command "env -S '-i rg -n gh' tools"
+ag_expect engineer  allow Bash command 'rg -n gh tools 2>|err.log'
 for role in architect engineer reviewer verifier; do
   for c in 'gh pr view 1' 'env FOO=1 gh pr view 1' 'echo 1 | xargs gh pr view' 'bash -c "gh pr view 1"' \
            "sh -c 'cd x && gh api user'" 'eval gh pr view 1' 'echo "$(gh pr view 1)"' 'echo `gh pr view 1`' \
@@ -978,7 +1014,10 @@ for role in architect engineer reviewer verifier; do
            'find . -exec bash -lc "cd x && gh api user" \;' 'env -S gh pr view 1' "env -S 'gh pr view 1'" \
            "env --split-string='gh pr view 1'" "env -S'gh pr view 1'" '/usr/bin/env gh pr view 1' \
            'echo 1 | /usr/bin/xargs gh pr view' '>/dev/null gh pr view 1' '2>&1 gh pr view 1' '2> err.log gh pr view 1' \
-           '&>/dev/null gh pr view 1' 'env -i >/dev/null gh pr view 1' 'echo 1 | xargs -S 255 gh pr view'; do
+           '&>/dev/null gh pr view 1' 'env -i >/dev/null gh pr view 1' 'echo 1 | xargs -S 255 gh pr view' \
+           "env -iS 'gh pr view 1'" 'env -iu X gh pr view 1' "env --split='gh pr view 1'" "env --s='gh pr view 1'" \
+           "env --split 'gh pr view 1'" "env -S '-i gh pr view 1'" "env -S '-u X gh pr view 1'" 'env -P /usr/bin gh pr view 1' \
+           'env --unset X gh pr view 1' 'env --un=X gh pr view 1' '2>|err gh pr view 1' '2>| err gh pr view 1'; do
     ag_expect "$role" deny Bash command "$c"
   done
 done

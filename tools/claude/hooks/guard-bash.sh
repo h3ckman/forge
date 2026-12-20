@@ -6,7 +6,7 @@
 # rule can't express into an instant, explained denial. GitHub's rulesets and the settings' deny
 # rules hold the rest; forge's guide maps them (docs/guides/claude-config.md, "Where each guard
 # lives").
-# Generic checks, in every folder (eleven):
+# Generic checks, in every folder (twelve):
 #   1. Starting a build with under 20 GB free.
 #   2. A GIT_* variable set for a command: it sets config keys or programs git runs.
 #   3. git --config-env, or git -c with a key check 4 doesn't allow.
@@ -30,6 +30,9 @@
 #      push --no-verify.
 #  12. gh or forge's track.py that isn't one plain command (after a cd, a VAR=value or a
 #      wrapper; piped, chained or redirected), unless the call runs with the sandbox off.
+#  13. An option that names a program git runs (--upload-pack, --receive-pack, --exec, by any
+#      prefix git takes, and clone -u) on fetch, pull, push, ls-remote, clone or remote, which
+#      the settings run outside the sandbox.
 # Forge checks, for h3ckman repos (one):
 #   9. gh pr merge --admin, which skips CI, on a PR that changes more than docs. Keyed on the
 #      PR's repo: --repo/-R, GH_REPO or a PR URL, else the folder's origin.
@@ -199,7 +202,7 @@ check_seg() {
           named_dir=1; j=$((j + 2)) ;;
       -c) kv=${w[$((j + 1))]:-}; allowed_key "${kv%%=*}" || deny "$config_refused"; j=$((j + 2)) ;;
       --config-env*) deny "Don't pass --config-env to git: it sets config keys for the command, some of which run code. Ask Alex." ;;
-      --git-dir|--work-tree|--namespace|--exec-path) j=$((j + 2)) ;;
+      --git-dir|--work-tree|--namespace|--exec-path|--attr-source) j=$((j + 2)) ;;
       *) j=$((j + 1)) ;;
     esac
   done
@@ -212,6 +215,9 @@ check_seg() {
     worktree) check_worktree_remove; check_worktree_sandbox ;;
     push) check_push ;;
     commit) check_commit ;;
+  esac
+  case "$sub" in
+    fetch|pull|push|ls-remote|clone|remote) check_programs ;;
     switch|checkout|merge|rebase|reset|restore|stash) check_tree ;;
   esac
 }
@@ -393,6 +399,58 @@ check_commit() {
             n) deny "$skip_checks" ;;
             m|F|c|C|t) [ -n "$rest" ] || i=$((i + 1)); break ;;
             u|S) break ;;
+          esac
+        done ;;
+    esac
+  done
+}
+
+# 13. Options that name a program git runs, on the subcommands the settings run outside the
+#     sandbox (fetch, pull, push, ls-remote, clone, remote): --upload-pack, --receive-pack and
+#     --exec, by any prefix git would take (git 2.49 runs ls-remote --u=<prog>, fetch --upl=,
+#     push --rece= and --e=), and clone's -u, in a short-option cluster too (-qu<prog>). A word
+#     that's a prefix of one of those names can only be that option or one git refuses as
+#     ambiguous, so refusing it costs nothing. Nothing after -- is an option, nor the value of an
+#     option that takes the next word on that subcommand (program_value); elsewhere the same letter
+#     takes none (ls-remote -b is --branches, fetch -m --multiple, pull -j only -j<n>), so the next
+#     word is read as an option. Skipping too few values only refuses more.
+programs_refused="names a program git runs, and the settings run git fetch, pull, push, ls-remote, clone and remote outside the sandbox, so it's refused (guard-bash check 13). Drop the option and use the remote's own; if a remote really needs one, ask Alex."
+# Whether option $1 takes the next word as its value on this subcommand ($sub, and git remote's
+# own subcommand, args[0]).
+program_value() {
+  case "$sub:$1" in
+    *:-o) return 0 ;;
+    clone:-b|clone:-c|clone:-j|fetch:-j) return 0 ;;
+    clone:--branch|clone:--origin|clone:--config|clone:--jobs|fetch:--jobs) return 0 ;;
+    clone:--server-option|fetch:--server-option|pull:--server-option|ls-remote:--server-option|push:--push-option) return 0 ;;
+    remote:-m) [ "${args[0]:-}" = add ] && return 0 ;;
+  esac
+  return 1
+}
+check_programs() {
+  local i a name rest c
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    a=${args[$i]}
+    case "$a" in
+      --) return 0 ;;
+      -?*) if [[ "$a" != *=* ]] && program_value "$a"; then i=$((i + 1)); continue; fi ;;
+    esac
+    case "$a" in
+      --?*)
+        name=${a#--}
+        name=${name%%=*}
+        case "upload-pack" in "$name"*) deny "git $sub $a $programs_refused" ;; esac
+        case "receive-pack" in "$name"*) deny "git $sub $a $programs_refused" ;; esac
+        case "exec" in "$name"*) deny "git $sub $a $programs_refused" ;; esac ;;
+      -?*)
+        [ "$sub" = clone ] || continue
+        rest=${a#-}
+        while [ -n "$rest" ]; do
+          c=${rest:0:1}
+          rest=${rest:1}
+          case "$c" in
+            u) deny "git clone $a (-u is --upload-pack) $programs_refused" ;;
+            o|b|c|j) [ -n "$rest" ] || i=$((i + 1)); break ;;
           esac
         done ;;
     esac
