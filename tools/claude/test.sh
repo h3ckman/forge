@@ -780,14 +780,14 @@ else
   fail "settings fragment: permissions.allow is $(jq -c .permissions.allow "$here/settings-fragment.json")"
 fi
 # Item 12 of kit 1.2.0: gh, the build tools and track.py by its ~/ path run outside the sandbox;
-# kit 1.3.0 adds finish-worktree.sh by its ~/ path.
+# kit 1.3.0 adds finish-worktree.sh by its ~/ path, and kit 1.4.0 prune-branches.sh.
 # An entry matches the command as typed and ~ isn't expanded, so none names an absolute home path.
 if jq -e '.sandbox.excludedCommands as $e
           | (["gh *", "xcodebuild *", "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
               "python3 ~/Development/forge/tools/github/track.py *",
-              "~/Development/forge/tools/claude/finish-worktree.sh *"] - $e) == []
+              "~/Development/forge/tools/claude/finish-worktree.sh *", "~/Development/forge/tools/claude/prune-branches.sh *"] - $e) == []
             and ($e | map(select(test("/Users/|/home/"))) | length) == 0' "$here/settings-fragment.json" >/dev/null; then
-  pass "settings fragment: excludes gh, the build tools, track.py and finish-worktree.sh by their ~/ paths, and names no home folder"
+  pass "settings fragment: excludes gh, the build tools, track.py, finish-worktree.sh and prune-branches.sh by their ~/ paths, and names no home folder"
 else
   fail "settings fragment: excludedCommands is $(jq -c .sandbox.excludedCommands "$here/settings-fragment.json")"
 fi
@@ -991,6 +991,44 @@ git -C "$tmp/stop" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/cor
 echo "y" > "$tmp/stop/code2.txt"
 git -C "$tmp/stop" add -A && git -C "$tmp/stop" commit -q -m change
 stop_case block "the base is origin/HEAD, not only origin/main" s4 "Done."
+
+echo "== subagent-handback"
+sh_hook="$hooks/subagent-handback.sh"
+mkdir -p "$tmp/sub"
+# A role agent's transcript with its report delivered, one without, and one whose lines aren't all JSON.
+printf '%s\n' '{"type":"user","message":{"content":"Deliver this with SubagentHandback as your last step."}}' \
+  '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"git status"}}]}}' > "$tmp/sub/none.jsonl"
+cp "$tmp/sub/none.jsonl" "$tmp/sub/done.jsonl"
+printf '%s\n' 'not json' '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2","name":"SubagentHandback","input":{"message":"DONE"}}]}}' >> "$tmp/sub/done.jsonl"
+sub_case() {  # sub_case <want: none|block|notice> <name> <agent_type> <transcript> [stop_hook_active]
+  local out got
+  out=$(jq -nc --arg a "$3" --arg t "$4" --argjson s "${5:-false}" \
+    '{hook_event_name: "SubagentStop", agent_type: $a, agent_transcript_path: $t, stop_hook_active: $s, last_assistant_message: "Done."}' | "$sh_hook")
+  if [ -z "$out" ]; then got=none
+  elif jq -e '.decision == "block" and .reason == "Deliver your report with SubagentHandback, then stop."' >/dev/null <<<"$out"; then got=block
+  elif jq -e '.systemMessage' >/dev/null <<<"$out"; then got=notice
+  else got="other: $out"; fi
+  if [ "$got" = "$1" ]; then pass "subagent-handback: $2 ($got)"; else fail "subagent-handback: $2 (got $got, want $1)"; fi
+}
+for a in architect engineer researcher reviewer verifier; do
+  sub_case block "$a without a report is sent back" "$a" "$tmp/sub/none.jsonl"
+  sub_case none "$a with its report delivered stops" "$a" "$tmp/sub/done.jsonl"
+done
+sub_case none "sent back once already, it stops" reviewer "$tmp/sub/none.jsonl" true
+sub_case none "other agents are left alone" Explore "$tmp/sub/none.jsonl"
+sub_case none "an empty agent type (an internal agent) is left alone" '' "$tmp/sub/none.jsonl"
+sub_case notice "a transcript it can't read: stops, and says so" engineer "$tmp/sub/missing.jsonl"
+mkdir -p "$HOME/sub" && cp "$tmp/sub/done.jsonl" "$HOME/sub/done.jsonl"
+sub_case none "a ~/ path is read from HOME" verifier '~/sub/done.jsonl'
+# Registered on SubagentStop for exactly the role agents, in the fragment and the repos' block.
+for f in settings-fragment.json settings-hooks.json; do
+  if jq -e '.hooks.SubagentStop | length == 1 and .[0].matcher == "^(architect|engineer|researcher|reviewer|verifier)$"
+            and (.[0].hooks[0].command | test("/\\.claude/hooks/subagent-handback\\.sh"))' "$here/$f" >/dev/null; then
+    pass "$f: subagent-handback on SubagentStop for the role agents"
+  else
+    fail "$f: SubagentStop is $(jq -c '.hooks.SubagentStop' "$here/$f")"
+  fi
+done
 
 echo "== session-start"
 start="$hooks/session-start.sh"
@@ -1330,7 +1368,7 @@ if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install"
         and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",
                                           "git worktree *", "git remote *", "gh *", "xcodebuild *",
                                           "git -C * fetch *", "git -C * ls-remote *", "git -C * worktree *",
-                                          "~/Development/forge/tools/claude/finish-worktree.sh *", "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
+                                          "~/Development/forge/tools/claude/finish-worktree.sh *", "~/Development/forge/tools/claude/prune-branches.sh *", "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
                                           "python3 ~/Development/forge/tools/github/track.py *"]' \
         "$tmp/inst-shape/settings.json" >/dev/null \
    && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check); then
@@ -2313,6 +2351,45 @@ git -C "$tmp/fw-wave" commit -q --allow-empty -m "wave work"
 git -C "$tmp/fw-wave" push -q origin HEAD:refs/heads/feat/wave
 fw_case refused "refuses an integration branch's commits against main" "$tmp/fw-wave" 'wave work (pushed, not merged)'
 fw_case removed "removes it with --base origin/feat/wave" "$tmp/fw-wave" 'worktree' --base origin/feat/wave
+# Its own DerivedData goes (S5): the folders whose info.plist WorkspacePath is the worktree or a
+# project inside it. A sibling whose path only starts the same (fw-dd-bar), another project and
+# a plist it can't read stay.
+dd="$HOME/Library/Developer/Xcode/DerivedData"
+dd_folder() {  # dd_folder <name> <WorkspacePath, or - for a broken plist>
+  mkdir -p "$dd/$1/Build"
+  echo built > "$dd/$1/Build/x"
+  if [ "$2" = - ]; then echo 'not a plist' > "$dd/$1/info.plist"; return; fi
+  printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>LastAccessedDate</key>\n\t<date>2026-12-20T18:56:27Z</date>\n\t<key>WorkspacePath</key>\n\t<string>%s</string>\n</dict>\n</plist>\n' "$2" > "$dd/$1/info.plist"
+}
+fw_wt dd
+dd_folder Pkg-own "$tmp/fw-dd"
+dd_folder App-own "$tmp/fw-dd/App.xcodeproj"
+dd_folder Pkg-sibling "$tmp/fw-dd-bar"
+dd_folder App-other "$tmp/elsewhere/App.xcodeproj"
+dd_folder Broken -
+fw_case removed "removes its own DerivedData, naming each one's size" "$tmp/fw-dd" "removing its DerivedData"
+if [ ! -e "$dd/Pkg-own" ] && [ ! -e "$dd/App-own" ] && [ -d "$dd/Pkg-sibling" ] && [ -d "$dd/App-other" ] && [ -d "$dd/Broken" ]; then
+  pass "finish-worktree: took its own DerivedData, left fw-dd-bar's, another project's and an unreadable one"
+else
+  fail "finish-worktree: DerivedData left: $(ls "$dd" | tr '\n' ' ')"
+fi
+rm -rf "$HOME/Library"
+# prune-branches.sh beside it (L4) runs with --apply from the repo's main checkout; when it fails,
+# the worktree is still removed and it says so.
+mkdir -p "$tmp/fwk"
+cp "$fw_bin" "$tmp/fwk/finish-worktree.sh"
+printf '#!/bin/bash\necho "$PWD $*" > "%s/prune-args"\nexit "$(cat "%s/prune-rc")"\n' "$tmp" "$tmp" > "$tmp/fwk/prune-branches.sh"
+chmod +x "$tmp/fwk/finish-worktree.sh" "$tmp/fwk/prune-branches.sh"
+fw_saved=$fw_bin
+fw_bin=$tmp/fwk/finish-worktree.sh
+echo 0 > "$tmp/prune-rc"
+fw_wt prune
+fw_case removed "runs prune-branches.sh beside it" "$tmp/fw-prune" 'worktree'
+if [ "$(cat "$tmp/prune-args" 2>/dev/null)" = "$fw --apply" ]; then pass "finish-worktree: ran prune-branches.sh --apply in the main checkout"; else fail "finish-worktree: prune-branches.sh ran as: $(cat "$tmp/prune-args" 2>/dev/null)"; fi
+echo 1 > "$tmp/prune-rc"
+fw_wt prune2
+fw_case removed "a failing prune-branches.sh doesn't undo the removal" "$tmp/fw-prune2" 'prune-branches.sh --apply failed'
+fw_bin=$fw_saved
 # A protected file it can't write stands in for the sandbox: refused before anything is deleted.
 fw_wt boxed
 mkdir -p "$tmp/fw-boxed/.claude"
@@ -2338,6 +2415,14 @@ if [ "$mode" = 755 ] && sed -n 2p "$fw_bin" | grep -q '^# SPDX-License-Identifie
 else
   fail "finish-worktree: mode $mode, or no SPDX line on line 2"
 fi
+
+# The kit's other test scripts, each run with this one's HOME and git config: tests/*.sh (such as
+# prune-branches.sh's) and the weekly run's, when they exist.
+for t in "$here"/tests/*.sh "$here/weekly/test.sh"; do
+  [ -f "$t" ] || continue
+  echo "== ${t#"$here"/}"
+  if bash "$t"; then pass "${t#"$here"/} passed"; else fail "${t#"$here"/} failed"; fi
+done
 
 if [ "$failed" -ne 0 ]; then
   echo "test.sh: failed"

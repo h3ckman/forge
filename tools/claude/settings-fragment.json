@@ -47,6 +47,18 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^(architect|engineer|researcher|reviewer|verifier)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/subagent-handback.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   },
   "permissions": {
@@ -212,6 +224,7 @@
       "git -C * ls-remote *",
       "git -C * worktree *",
       "~/Development/forge/tools/claude/finish-worktree.sh *",
+      "~/Development/forge/tools/claude/prune-branches.sh *",
       "gh *",
       "xcodebuild *",
       "swift *",
