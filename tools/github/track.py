@@ -179,11 +179,16 @@ def land(repo, number, dry_run):
             continue
         initiative = "initiative" in {l["name"] for l in issue["labels"]}
         done = closes and not initiative
+        if issue["state"] == "closed" and not closes:
+            print(f"{tref}: skipped, already closed and only referenced")
+            continue
+        # An issue closed before keeps its own Target date; one this PR finishes gets the merge day.
+        keep = ("Start date", "Target date") if issue["state"] == "closed" else ("Start date",)
         if marker in gh("api", "--paginate", f"repos/{trepo}/issues/{tnum}/comments", "--jq", ".[].body"):
             # A run that stopped after its comment may not have set the fields: finish them.
             p = project() if done and not dry_run else None
             if p and field_values(item_for(p, trepo, tnum)).get("Status") != "Done":
-                fields(trepo, tnum, only_if_empty=("Start date",), Status="Done", Iteration="current",
+                fields(trepo, tnum, only_if_empty=keep, Status="Done", Iteration="current",
                        **{"Start date": day, "Target date": day})
                 print(f"{tref}: already landed; set Done")
             else:
@@ -203,7 +208,7 @@ def land(repo, number, dry_run):
         else:
             gh("issue", "comment", str(tnum), "-R", trepo, "--body", text)
         if done:
-            fields(trepo, tnum, only_if_empty=("Start date",), Status="Done", Iteration="current",
+            fields(trepo, tnum, only_if_empty=keep, Status="Done", Iteration="current",
                    **{"Start date": day, "Target date": day})
         print(f"{tref}: {'closed' if verb == 'close' else 'done' if done else 'noted'}")
 

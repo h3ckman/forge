@@ -330,6 +330,17 @@ class LandTests(TrackTestCase):
         self.assertEqual(len(self.gh.calls_with("issue comment 10")), 1)
         self.assertIn(("F_status", '{singleSelectOptionId:"O_done"}'), self.gh.field_writes())
 
+    def test_a_closed_issue_keeps_its_target_date_and_a_closed_refs_only_one_is_left_alone(self) -> None:
+        self.landing(pr(291, body="Fixes #10\nRefs #11"),
+                     issues=[("h3ckman/forge", issue_json(10, state="closed")),
+                             ("h3ckman/forge", issue_json(11, state="closed"))],
+                     values={"Start date": "2026-12-01", "Target date": "2026-12-03"})
+        out = self.run_ok("land", "forge#291")
+        self.assertEqual([c["args"][2] for c in self.gh.calls_with("issue comment")], ["10"])
+        self.assertNotIn("F_target", [f for f, _ in self.gh.field_writes()])
+        self.assertIn("h3ckman/forge#11: skipped, already closed and only referenced", out)
+        self.assertEqual(self.gh.calls_with("issues/11/comments"), [])
+
     def test_an_initiative_and_a_pull_request_are_never_closed(self) -> None:
         self.landing(pr(291, body="Fixes #10\nFixes #11"),
                      issues=[("h3ckman/forge", issue_json(10, labels=["initiative"])),
