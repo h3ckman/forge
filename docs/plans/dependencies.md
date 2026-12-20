@@ -41,6 +41,7 @@ Steps 1 and 2 build at once (two of the two build slots); 2a builds in OrcaCore'
 - **llama.cpp b13146 → b13526:** a separate forge-ios issue, since a new build needs the on-device AI evaluations re-run.
 - **forge-business's kit 1.0.0:** kit releases reach repos only by the kit release workflow (D-66), so the fix is there, not by hand.
 - **forge-android:** its docs name no tool versions, so nothing moves until its kickoff.
+- **Swift tools version 6.3, not 6.4,** in sampo-3d and SlicerKit (ruling, 2026-12-20): GitHub's `macos-26` image (20261215.0569) has Xcode 26.0.1 to 26.6, Swift 6.3.3 at most, and no Xcode 27. The tools version is a floor for whoever builds the package, so it can't pass what CI has. Each repo has an issue to move to 6.4 once its macOS CI has Xcode 27; moving to a runner with Xcode 27 is Alex's call, since it may cost money.
 
 ## Keeping it current (kit 1.4)
 **The rule,** in the kit's rules (from the "Dependencies" line in Alex's global CLAUDE.md):
