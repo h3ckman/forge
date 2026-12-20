@@ -119,8 +119,10 @@ def references(text, repo):
     return out
 
 
-def pr_text(pr):
-    return "\n".join([pr.get("body") or ""] + [f"{c['messageHeadline']}\n{c['messageBody']}" for c in pr.get("commits", [])])
+def pr_text(pr, repo):
+    """The PR's body and its commit messages; only the body in a fork, whose commits name upstream's issues."""
+    commits = [] if REPOS.get(repo.split("/")[1], {}).get("fork") else pr["commits"]
+    return "\n".join([pr["body"] or ""] + [f"{c['messageHeadline']}\n{c['messageBody']}" for c in commits])
 
 
 def landed_prs(repo, top):
@@ -154,7 +156,7 @@ def land(repo, number, dry_run):
     marker = f"<!-- track.py land {ref} -->"
     targets = {}  # (repo, number) → [closes, the PR that names it]
     for pr in landed_prs(repo, top):
-        for target, closes in references(pr_text(pr), repo).items():
+        for target, closes in references(pr_text(pr, repo), repo).items():
             seen = targets.setdefault(target, [closes, pr])
             seen[0] = seen[0] or closes
     for (trepo, tnum), (closes, via) in targets.items():
@@ -166,11 +168,18 @@ def land(repo, number, dry_run):
         if "pull_request" in issue:
             print(f"{tref}: skipped, a pull request")
             continue
-        if marker in gh("api", "--paginate", f"repos/{trepo}/issues/{tnum}/comments", "--jq", ".[].body"):
-            print(f"{tref}: already landed")
-            continue
         initiative = "initiative" in {l["name"] for l in issue["labels"]}
         done = closes and not initiative
+        if marker in gh("api", "--paginate", f"repos/{trepo}/issues/{tnum}/comments", "--jq", ".[].body"):
+            # A run that stopped after its comment may not have set the fields: finish them.
+            p = project() if done and not dry_run else None
+            if p and field_values(item_for(p, trepo, tnum)).get("Status") != "Done":
+                fields(trepo, tnum, only_if_empty=("Start date",), Status="Done", Iteration="current",
+                       **{"Start date": day, "Target date": day})
+                print(f"{tref}: already landed; set Done")
+            else:
+                print(f"{tref}: already landed")
+            continue
         lines = [f"**Landed ({day}):** {top['title']} ({ref}, {top['url']}), merge commit {sha}."]
         if via is not top:
             lines.append(f"It came through {repo}#{via['number']}, {via['title']} ({via['url']}).")
@@ -211,12 +220,12 @@ def sync(apply):
         pageInfo{ hasNextPage endCursor } nodes{ id
         content{ ... on Issue{ number state createdAt closedAt repository{ name } labels(first:20){ nodes{ name } }
           subIssues(first:100){ nodes{ state createdAt closedAt } }
-          timelineItems(itemTypes:[CROSS_REFERENCED_EVENT], first:50){ nodes{ ... on CrossReferencedEvent{
+          timelineItems(itemTypes:[CROSS_REFERENCED_EVENT], last:50){ pageInfo{ hasPreviousPage } nodes{ ... on CrossReferencedEvent{
             source{ ... on PullRequest{ number state url mergedAt } } } } } } }
         fieldValues(first:30){ nodes{
           ... on ProjectV2ItemFieldDateValue{ date field{ ... on ProjectV2FieldCommon{ name } } }
           ... on ProjectV2ItemFieldSingleSelectValue{ name field{ ... on ProjectV2FieldCommon{ name } } } } } } } } } }""" % p["number"]
-    cursor, changed, finished = None, 0, []
+    cursor, changed, finished, unsure = None, 0, [], []
     while True:
         page = graphql(q, login=OWNER, **({"c": cursor} if cursor else {}))["user"]["projectV2"]["items"]
         for it in page["nodes"]:
@@ -246,15 +255,19 @@ def sync(apply):
                 if v and (not have.get(k) or (k in rolled and have.get(k) != v)):
                     set_field(p, it["id"], k, v)
                     changed += 1
-            prs = {n["source"]["url"]: n["source"] for n in c.get("timelineItems", {}).get("nodes", [])
-                   if n and (n.get("source") or {}).get("url")}
+            timeline = c["timelineItems"]
+            prs = {n["source"]["url"]: n["source"] for n in timeline["nodes"] if n and (n.get("source") or {}).get("url")}
             if (c["state"] == "OPEN" and status == "In progress" and "initiative" not in label_names(c)
                     and prs and all(pr["state"] == "MERGED" for pr in prs.values())):
-                finished.append((full_repo(c["repository"]["name"]), c["number"], it["id"], prs))
+                ref = (full_repo(c["repository"]["name"]), c["number"], it["id"], prs)
+                # Only the latest 50 references are read: with more, an older open PR could be missed.
+                (unsure if timeline["pageInfo"]["hasPreviousPage"] else finished).append(ref)
         if not page["pageInfo"]["hasNextPage"]:
             break
         cursor = page["pageInfo"]["endCursor"]
     print(f"sync: {changed} field(s) filled")
+    for repo, number, _, _ in unsure:
+        print(f"sync: {repo}#{number} has over 50 references; check it by hand (its latest pull requests have all merged)")
     if not finished:
         print("sync: no In progress issue has all its pull requests merged")
         return

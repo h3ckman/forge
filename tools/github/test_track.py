@@ -238,7 +238,7 @@ class LandTests(TrackTestCase):
         super().setUp()
         self.gh.on("repo view", "defaultBranchRef", stdout="main\n")
 
-    def landing(self, top, slices=(), issues=(), comments=None) -> None:
+    def landing(self, top, slices=(), issues=(), comments=None, values=None) -> None:
         """Fixtures: the PR, its slices (merged into feat/x), the issues and their earlier comments."""
         self.gh.on(f"pr view {top['number']} ", stdout=top)
         for sl in slices:
@@ -251,7 +251,7 @@ class LandTests(TrackTestCase):
             self.gh.on(f"repos/{repo}/issues/{n}", stdout=data)
         self.gh.on("issue close")
         self.gh.on("issue comment")
-        self.gh.project(values={})
+        self.gh.project(values=values or {})
 
     def test_land_closes_fixed_issues_notes_referenced_ones_and_follows_slices(self) -> None:
         self.landing(
@@ -281,10 +281,30 @@ class LandTests(TrackTestCase):
         marker = "<!-- track.py land h3ckman/forge#291 -->"
         self.landing(pr(291, body="Fixes #10\nRefs #11"),
                      issues=[("h3ckman/forge", issue_json(10, state="closed")), ("h3ckman/forge", issue_json(11))],
-                     comments={10: f"x\n{marker}\n", 11: f"y\n{marker}\n"})
+                     comments={10: f"x\n{marker}\n", 11: f"y\n{marker}\n"}, values={"Status": "Done"})
         out = self.run_ok("land", "forge#291")
         self.assertEqual(self.gh.writes(), [])
         self.assertIn("h3ckman/forge#10: already landed", out)
+
+    def test_a_rerun_finishes_the_fields_a_stopped_run_left(self) -> None:
+        marker = "<!-- track.py land h3ckman/forge#291 -->"
+        self.landing(pr(291, body="Fixes #10"), issues=[("h3ckman/forge", issue_json(10, state="closed"))],
+                     comments={10: f"x\n{marker}\n"}, values={"Status": "In progress"})
+        out = self.run_ok("land", "forge#291")
+        self.assertEqual(self.gh.calls_with("issue close") + self.gh.calls_with("issue comment"), [])
+        self.assertIn(("F_status", '{singleSelectOptionId:"O_done"}'), self.gh.field_writes())
+        self.assertIn("h3ckman/forge#10: already landed; set Done", out)
+
+    def test_in_a_fork_only_the_pr_body_counts(self) -> None:
+        top = pr(291, body="Refs #10", commits=[("Upstream fix", "Fixes #11")])
+        self.gh.on("pr view 291 ", stdout=top)
+        self.gh.on("pr list", stdout=[])
+        self.gh.on("repos/h3ckman/OrcaCore/issues/10/comments", stdout="")
+        self.gh.on("repos/h3ckman/OrcaCore/issues/10", stdout=issue_json(10))
+        self.gh.on("issue comment")
+        out = self.run_ok("land", "OrcaCore#291")
+        self.assertIn("h3ckman/OrcaCore#10: noted", out)
+        self.assertEqual(self.gh.calls_with("issues/11"), [])
 
     def test_an_issue_github_already_closed_gets_the_comment_and_done(self) -> None:
         self.landing(pr(291, body="Fixes #10"), issues=[("h3ckman/forge", issue_json(10, state="closed"))])
@@ -324,14 +344,14 @@ class LandTests(TrackTestCase):
 
 
 def item(item_id, number, repo, state="OPEN", created="2026-12-02T10:00:00Z", closed=None, labels=(), kids=(),
-         values=None, prs=()):
+         values=None, prs=(), many=False):
     """A Project item as sync's query returns it."""
     vals = [{"field": {"name": k}, **({"date": v} if k.endswith("date") else {"name": v})} for k, v in (values or {}).items()]
     return {"id": item_id, "content": {
         "number": number, "state": state, "createdAt": created, "closedAt": closed, "repository": {"name": repo},
         "labels": {"nodes": [{"name": n} for n in labels]},
         "subIssues": {"nodes": list(kids)},
-        "timelineItems": {"nodes": [{"source": {"number": n, "state": s, "url": f"https://github.com/h3ckman/{repo}/pull/{n}",
+        "timelineItems": {"pageInfo": {"hasPreviousPage": many}, "nodes": [{"source": {"number": n, "state": s, "url": f"https://github.com/h3ckman/{repo}/pull/{n}",
                                                 "mergedAt": f"2026-12-{10 + n % 10:02d}T12:00:00Z" if s == "MERGED" else None}}
                                     for n, s in prs] + [{}]}},
         "fieldValues": {"nodes": vals}}
@@ -368,6 +388,7 @@ class SyncTests(TrackTestCase):
             item("C", 12, "forge-ios", values=busy),
             item("D", 13, "forge-ios", state="CLOSED", closed="2026-12-05T00:00:00Z",
                  values={**busy, "Target date": "2026-12-05"}, prs=[(25, "MERGED")]),
+            item("F", 15, "forge-ios", values=busy, prs=[(27, "MERGED")], many=True),
             item("E", 14, "forge-ios", labels=["initiative"], values={**busy, "Status": "In progress"},
                  kids=[{"state": "CLOSED", "createdAt": "2026-12-01T00:00:00Z", "closedAt": "2026-12-02T00:00:00Z"}],
                  prs=[(26, "MERGED")])))
@@ -380,6 +401,7 @@ class SyncTests(TrackTestCase):
         self.assertIn("  h3ckman/forge-ios#10: https://github.com/h3ckman/forge-ios/pull/21, "
                       "https://github.com/h3ckman/forge-ios/pull/22", out)
         self.assertNotIn("#11:", out)
+        self.assertIn("h3ckman/forge-ios#15 has over 50 references; check it by hand", out)
         self.assertIn("--apply", out)
         self.assertEqual(self.gh.writes(), [])
 

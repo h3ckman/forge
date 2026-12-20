@@ -64,6 +64,9 @@ github_slug() {
   esac
 }
 
+errs=$(mktemp "${TMPDIR:-/tmp}/prune-branches.XXXXXX") || exit 2
+trap 'rm -f "$errs"' EXIT
+
 failed=0
 prune() {
   local repo=$1 name default slug branch sha only count deleted=0
@@ -93,9 +96,9 @@ prune() {
     fi
     if [ -n "$slug" ] && command -v gh >/dev/null; then
       # GitHub answers 422 "No commit found" for a commit it doesn't have: then it's in no PR.
-      if count=$(gh api "repos/$slug/commits/$sha/pulls" --jq 'length' 2>&1 </dev/null); then
+      if count=$(gh api "repos/$slug/commits/$sha/pulls" --jq 'length' 2>"$errs" </dev/null); then
         if [ "${count:-0}" -gt 0 ]; then safe+=("$branch"); continue; fi
-      elif ! grep -q "No commit found" <<<"$count"; then
+      elif ! grep -q "No commit found" "$errs"; then
         keep+=("$branch (GitHub couldn't be asked about its pull requests)")
         continue
       fi

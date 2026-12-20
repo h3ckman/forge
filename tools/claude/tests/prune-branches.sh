@@ -61,7 +61,7 @@ git -C "$repo" switch -q main
 git -C "$repo" merge -q --ff-only origin/main
 git -C "$repo" worktree add -q "$tmp/wt" in-worktree
 cat > "$FAKE_GH_FIXTURES" <<EOF
-[{"match": ["repos/h3ckman/demo/commits/$squashed/pulls"], "stdout": "1\n"},
+[{"match": ["repos/h3ckman/demo/commits/$squashed/pulls"], "stdout": "1\n", "stderr": "A new release of gh is available\n"},
  {"match": ["repos/h3ckman/demo/commits/$local_only/pulls"], "stdout": "0\n"},
  {"match": ["repos/h3ckman/demo/commits/$lookup/pulls"], "exit": 1, "stderr": "HTTP 502\n"},
  {"match": ["repos/h3ckman/demo/commits/$never/pulls"], "exit": 1, "stderr": "gh: No commit found for SHA: $never (HTTP 422)\n"}]
