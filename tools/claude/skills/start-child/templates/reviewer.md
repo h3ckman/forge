@@ -32,7 +32,8 @@ To your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines th
 - first, a status: `DONE` for "ok" with nothing else to raise; `DONE_WITH_CONCERNS` for "ok" with notes that don't block, or for must-fixes (the verdict says which); `BLOCKED` when you can't review it (what's missing); `NEEDS_CONTEXT` (your question and best guess);
 - the verdict: `ok at <SHA>`, or numbered must-fixes, each with `file:line`, what's wrong and the fix;
 - then notes that don't block;
-- any Ruling line, for a call the goals left open: `Ruling: what — why — cost if wrong`.
+- any Ruling line, for a call the goals left open: `Ruling: what — why — cost if wrong`;
+- every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 **The review entry,** before you message your parent: post exactly one entry on the PR, at the commit you reviewed.
 - Approved: `gh pr review {{pr number}} --comment --body "Approved at <full 40-char SHA>. <one-line summary>"`

@@ -19,7 +19,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
   | `BLOCKED` | blocked |
   | none, an error, or work outside its brief | failed or drifting |
 
-  A report with no status word, or over 15 lines with nothing linked, goes back for one. It doesn't count as a fix round.
+  A report with no status word, or over 15 lines with nothing linked, goes back for one. It doesn't count as a fix round. A bare `#N` in it becomes its full GitHub URL before anything reaches Alex.
 - **Question or blocked:** answer it from the docs and decisions with `SendMessage` to its `local_…` id, or add it to Alex's list. Stop here.
 - **Failed or drifting:** go to step 6.
 - **Done or checkpoint:** find the child's role in its title, and check that it handed back what its role owes:
@@ -65,7 +65,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 ## 4. Decide
 - **Fixes needed:** send them back to the same child with `SendMessage`, numbered and specific, and say which round it is. It has the context: don't fix them yourself or start a new session for them. Wait for its next hand-back and run this skill again.
 - **At most 3 fix rounds** to one child. After the third, send no fourth. Either rule on what's left yourself (a Ruling line on the issue), take it to your own parent (the director takes it to Alex), or, if the child is stuck, go to step 6.
-- **A checkpoint, or a change people will see:** tell Alex in a few lines:
+- **A checkpoint, or a change people will see:** tell Alex in a few lines, with each issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`:
   - what changed;
   - what to run or look at;
   - the decisions, each with a recommendation.

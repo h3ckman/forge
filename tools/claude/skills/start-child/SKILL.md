@@ -170,6 +170,7 @@ Every template asks for these, and `child-handback` checks them.
   | `BLOCKED` | Can't go on: what blocks it, and what would unblock it |
   | `NEEDS_CONTEXT` | A question the brief doesn't answer, with the child's best guess |
 
+- **Full links:** each issue, PR, release, run and commit is written as its full GitHub URL (`https://github.com/h3ckman/<repo>/issues/<n>`) in anything meant for Alex, never a bare `#N`.
 - **Ruling lines:** when a child decides something its brief left open, it writes `Ruling: what — why — cost if wrong` on the issue, and lists every Ruling again in its final report. A parent writes its own the same way.
 - **At most 3 fix rounds** from a parent to one child. After the third, the parent rules on what's left (a Ruling line), takes it to its own parent, or replaces the child (`child-handback`, step 6).
 - **A verifier's evidence** counts only from a run it did itself, at the SHA it reports, in the same turn. An earlier run, another session's output or a report is no evidence.

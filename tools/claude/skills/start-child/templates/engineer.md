@@ -66,7 +66,8 @@ One writer per file. You own your helpers' results and check them before you rep
    - each check, with its command and result;
    - every Ruling line, again;
    - what's not done, and why;
-   - anything for another session or for Alex.
+   - anything for another session or for Alex;
+   - every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 Fixes come back to you as numbered lists, at most 3 rounds. Report each round the same way.
 
