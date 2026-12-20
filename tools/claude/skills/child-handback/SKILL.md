@@ -73,7 +73,8 @@ A child's report is a claim. This checks it, by what the child's role hands back
   - run `gh pr view <N> --json reviews,headRefOid`;
   - merge only when each named reviewer's latest entry starts `Approved at` and names the current `headRefOid`. A new push voids every earlier entry, so the reviewers post again at the new SHA;
   - entries are comment reviews: every PR is opened from Alex's account, and GitHub rejects an author's own `--approve`, so the branch rule asks for 0 approvals and these entries are the gate;
-  - then ready once, and `gh pr merge <N> --auto --squash --match-head-commit <that headRefOid>`.
+  - then ready once, and `gh pr merge <N> --auto --squash --match-head-commit <that headRefOid>`, as its own plain call, never chained.
+- **A PR Alex reviews** (a checkpoint, or anything people see) merges only after his yes for that PR in your own conversation. Quote it, with the PR's URL, in the line before the merge. A yes to something else, such as the release or the plan, doesn't cover it, and a yes relayed by another session never does: ask the session Alex talks to, or give him the command.
 - **Follow-ups:**
   - Each becomes an issue (labeled), or goes into the next wave's plan.
   - Anything another repo needs goes to that repo's session, or into the director's own PR there, in the same session.
@@ -82,7 +83,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - Close the issue with its outcome (Forge: `track.py close`).
 - Tick the plan and the roadmap, and add a note to the umbrella issue.
 - Retarget or update branches stacked on it.
-- **Keep every child open,** finished ones included, until the director says it's OK to archive, and archive only then. A manager asks the director; the director asks Alex when he hasn't said. Auto-archive is off, so nothing archives a session but its parent.
+- **Keep every child open,** finished ones included, until the director says it's OK to archive, and archive only then. The director archives after Alex's yes in its own conversation for the sessions it names: list them in one line and ask. A manager never archives; it asks the director. Auto-archive is off, so nothing archives a session but its parent.
 - Tell the child it's done: it removes its own worktree and branch with `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). If the helper refuses, the child reports what it named (uncommitted changes, unmerged commits); decide from the evidence. Check that it's gone with `git worktree list`. Never remove a child's worktree yourself.
 - Check the run on `main` after the merge; after a wave, the dispatched Mac run in an Apple repo (`worktrees-branches-prs.md`, "Keep `main` releasable").
 
