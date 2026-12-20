@@ -63,7 +63,7 @@ Move finished plans to `docs/plans/done/` with `git mv`, each with `**Status:** 
 **Done when:** `status`, `plan-done`, `outcome` and `index` report nothing, and `frozen` (with `--since origin/main`) reports nothing beyond link targets.
 
 ### 10. Turn the checks on and finish
-Once a check reports nothing, add its name to `fail` in `docs/layout.toml`, so it blocks from now on. Aim for every layout check; a check you leave warning gets a line in the PR body saying why. Make sure the repo's CI runs forge's reusable `docs-check.yml` workflow.
+Once a check reports nothing, add its name to `fail` in `docs/layout.toml`, so it blocks from now on. Aim for every layout check; a check you leave warning gets a line in the PR body saying why. Make sure the repo's `ci.yml` runs the docs check, `scripts/check.sh --only docs,kit` (D-66, D-70).
 
 Then finish as every session does:
 - a docs pass over what you touched (DOC-9): status lines, links, docs that now contradict the change;

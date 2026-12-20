@@ -89,7 +89,7 @@ Each repo's `docs/README.md` maps its own docs and links here for the rules. A r
 | `docs/research/`, `docs/reports/` | Dated surveys; frozen reviews |
 
 ## Checked automatically
-`tools/docs/check.py` (in forge) runs before every commit and in each repo's CI, through forge's reusable workflow `.github/workflows/docs-check.yml`. Run it locally with `python3 ~/Development/forge/tools/docs/check.py <repo>`. Each finding names its check in brackets.
+`tools/docs/check.py` (in forge) runs before every commit and in each repo's CI, as `scripts/check.sh --only docs,kit`, the repo's own pinned copy (D-66); forge's `ci.yml` runs it through the reusable `.github/workflows/docs-check.yml`. Run it locally with `python3 ~/Development/forge/tools/docs/check.py <repo>`. Each finding names its check in brackets.
 
 In every repo:
 - **Fail:** a relative link to a missing file (`link`); merge markers (`conflict`).
