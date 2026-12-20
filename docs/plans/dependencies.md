@@ -1,0 +1,70 @@
+# Plan: the family on current toolchains and dependencies, and kept there ([h3ckman/forge#280](https://github.com/h3ckman/forge/issues/280))
+
+**Status:** proposed, waiting for Alex · **Updated:** 2026-12-20
+
+**Goal:** every repo builds on current stable Rust, current Swift and Xcode-side dependencies and current CI actions, or has a written reason for each exception; and a kit rule plus a weekly check keep it so. The facts, sources and what each version gives us: [`research/dependency-currency.md`](../research/dependency-currency.md).
+
+## Why
+The family's Rust has sat at 1.85.1 (March 2025) since 2026-12-10 because that was the Homebrew Rust on Alex's Mac, not because anything needed it. Rust 1.100.1 is current. Cargo's resolver then picked "the newest that builds on 1.85" for us, and sessions wrote the same into comments and decisions (D-53, D-56, SK-32) instead of raising it. What it held back: wgpu 26 (31 is out), zip 2.6.1 with three advisories ([sampo-3d#45](https://github.com/h3ckman/sampo-3d/issues/45)), i_overlay 4.1 (9.3), UniFFI 0.29 (0.33), quick-xml 0.37 (0.42, with parser hardening), and more. The Rust guide that should have set a pin policy ([repo-lines-and-rust](repo-lines-and-rust.md), step 3) was never written.
+
+## The target
+- **Rust 1.100.1 in every Rust workspace** (SlicerKit `engines/native`, sampo-3d `rust/`; forge-ios has no Rust yet). Rust 1.101 is due about 2026-12-24; the pin policy below takes it at the next move, not mid-bump.
+- **`rust-version` equals the pin** in each workspace (`"1.100"`). The crates aren't published, so no outside user needs an older one, and the MSRV-aware resolver then stops holding versions back.
+- **One source per workspace:** `rust-toolchain.toml`; CI reads it instead of repeating the version.
+- **Every dependency at its newest release,** with the API changes absorbed, unless an exception below says why not.
+- **Apple side:** Swift tools 6.4 in every package manifest; Sampo3D and SlicerKit pins at the releases this effort makes; Xcode 27.3 as a separate step (decision 4).
+- **CI:** every action at its newest release, still pinned by SHA with a version comment; CI tools (cbindgen, cargo-llvm-cov, cargo-fuzz, Wasmtime, the nightly for fuzzing) pinned and current.
+
+## Steps, in order
+| # | Step | Repo | Issue | State |
+|---|---|---|---|---|
+| 1 | **sampo-3d:** Rust 1.100.1; wgpu and naga 31; zip 9.10 (closes the advisories); quick-xml 0.42; UniFFI 0.33; glam 0.34; png 0.18, base64 0.23, pollster 1, sha2 0.11, syn 3; manifold-rust at the fork's `6cf9935`; cbindgen 0.29.4, Wasmtime 51, a pinned nightly for fuzzing; Swift tools 6.4. Then release Sampo3D 0.4.0 | sampo-3d | [#45](https://github.com/h3ckman/sampo-3d/issues/45) and a new issue | not started |
+| 2 | **SlicerKit, alongside 1:** Rust 1.100.1; i_overlay 9.3 (with i_float and i_shape 5); sha2 0.11; proptest 1.12; cargo-llvm-cov 0.9.4 and a pinned cargo-fuzz; Swift tools 6.4; actions current. Once step 1's release is out, `viewportkit.lock.json` moves to Sampo3D 0.4.0. Then release SlicerKit 0.3.0 | SlicerKit | new issue | not started |
+| 3 | **forge-ios, after G3 merges** (the UI overhaul moves ModelViewer from ViewportKit 0.2.0 to Sampo3D 0.3.0): Sampo3D 0.4.0 and SlicerKit 0.3.0; Swift tools 6.4 in every local package; app size measured before and after | forge-ios | new issue | not started |
+| 4 | **forge:** `docs/guides/rust.md` with the pin policy (D-55 step 3); D-55, D-53, D-56 and the SCAD plan's toolchain line updated; actions current (create-github-app-token 3.5.0); gitleaks in CI, as D-14 says | forge | #280 | not started |
+| 5 | **Kit 1.4:** the rule and the weekly check below, built with [forge#283](https://github.com/h3ckman/forge/issues/283) | forge (`tools/claude/`) | #283 | not started |
+| 6 | **Settings, Alex's:** Dependabot alerts on in forge-business and the manifold-rust fork; `dependabot.yml` version updates in each repo (step 5 writes them) | all | #280 | not started |
+
+Steps 1 and 2 build at once (two of the two build slots); 3 waits for both releases and for G3. Each repo is one engineer session in its own worktree cut from `main`, with one PR; I review each and bring every merge into `main` to Alex.
+
+## What each step must keep, and how we'll know
+- **sampo-3d:** `cargo test --workspace` and the fuzz targets pass on 1.100.1, natively and for wasm; the renderer's lavapipe snapshots stay pixel-identical, or each changed image is explained; the preview benchmark (first frame, orbit, scrub) is recorded before and after on the CI Mac, so we learn whether wgpu 31 closes D-53's 6 ms; **the Swift API of every Sampo3D product stays the same** (the UI overhaul builds G3 on 0.3.0's); the 3MF tests pass and the three zip alerts close; `rust/NOTICE.md` lists the new licences, all permissive (D-23).
+- **SlicerKit:** the native engine's tests, golden checks and coverage gates (100% for the G-code writer and checks, 95% overall) pass; i_overlay 9 may move toolpaths, so any changed golden G-code is explained and reviewed, never re-recorded to pass; the Swift package and the Orca engine are untouched apart from the lock.
+- **forge-ios:** the app builds and the `Unit` plan passes; the snapshot matrix runs once, in CI, when the PR is ready; app size before and after in the PR.
+- **Everywhere:** `./scripts/check.sh` passes; `cargo update --dry-run` shows nothing left to take except the exceptions below.
+
+## Exceptions, each with its reason
+- **rustybuzz** (archived 2026-07-26): stays for now. Its successor, HarfRust, also replaces ttf-parser's outlines in `sampo3d-text`, which is a change of its own, not a bump. A sampo-3d issue tracks it, with read-fonts' licence checked against D-23.
+- **C++ Manifold 4.0** isn't in the Rust port. Porting it is upstream's work, and we don't upstream; recorded here only.
+- **OrcaSlicer 2.5.4** stays a separate track ([SlicerKit#82](https://github.com/h3ckman/SlicerKit/issues/82)), since it isn't held back by the pin (decision 3).
+- **llama.cpp b13146 → b13526:** a separate forge-ios issue, since a new build needs the on-device AI evaluations re-run.
+- **forge-business's kit 1.0.0:** kit releases reach repos only by the kit release workflow (D-66), so the fix is there, not by hand.
+- **forge-android:** its docs name no tool versions, so nothing moves until its kickoff.
+
+## Keeping it current (kit 1.4)
+**The rule,** in the kit's rules (from the "Dependencies" line in Alex's global CLAUDE.md):
+- A pin is a flag, not a footnote. When the newest release of a dependency or tool won't build under a pin (a toolchain, `rust-version`, an Xcode or OS version), tell Alex in the report and open or update an issue, naming what's held back and what moving would take. Never write "the newest that builds under the pin" into code, docs or decisions without that issue's link.
+- `rust-version` equals the toolchain pin; a hand-written upper bound on a dependency (`<4.2`) needs an issue link beside it.
+- New dependencies and tools start at their current release.
+
+**The pin policy,** in D-55 and `docs/guides/rust.md`: the Rust pin moves to the newest stable at least once a quarter, and whenever a dependency we want needs it; one `rust-toolchain.toml` per workspace; no Homebrew Rust on the Mac, only rustup.
+
+**The weekly check:** one job in forge#283's weekly run, on Linux, reporting in one comment on a standing issue in forge and changing nothing:
+- per repo, open Dependabot alerts with their age (`GET /repos/{owner}/{repo}/dependabot/alerts`);
+- each `rust-toolchain.toml` against the current stable (`https://static.rust-lang.org/dist/channel-rust-stable.toml`): flagged when two or more releases behind;
+- per Cargo workspace, `cargo update --dry-run` with the resolver allowed past `rust-version`, so it lists what the pin holds back, and the direct dependencies a major version behind (crates.io's API);
+- the kit pins (`.claude/kit.json`) against the latest kit release;
+- Xcode, which no tool tracks: CI's `XCODE_VERSION` against Apple's release list, by hand from the report's reminder line until a source exists.
+
+Version PRs come from Dependabot version updates (`.github/dependabot.yml`: `cargo`, `rust-toolchain`, `swift`, `github-actions`, weekly, grouped, a seven-day cooldown), opened as drafts that the weekly comment lists. **Who watches:** the weekly comment is the director's to triage within the week; a high or critical alert goes to Alex the same day.
+
+## Open questions for Alex
+1. **The plan and the target, Rust 1.100.1.** The alternative, 1.88 (the least that frees wgpu and zip), is less churn now but leaves us 12 releases behind again.
+2. **sampo-3d's draft PRs #41 and #43** both change `rust/Cargo.toml`, `Cargo.lock`, `NOTICE.md` and CI. Either step 1 goes first and they rebase onto it, or they merge first and step 1 waits. #41 is still on the pre-rename crate names, and S1's Step 0 already waits for this bump.
+3. **OrcaSlicer 2.5.4:** a separate track (SlicerKit#82: rebase OrcaCore onto v2.5.4, a core release, golden tests), or part of this effort.
+4. **Xcode 27.3:** a separate forge-ios PR after step 3. It moves the snapshot runtime from iOS 27.2, so every reference image is re-recorded and you review what people see.
+5. **Settings:** Dependabot alerts on in forge-business and the manifold-rust fork, and Dependabot version updates in every repo.
+6. **Your Mac:** remove Homebrew's Rust so rustup's pinned toolchain is the only one.
+
+## Links
+[D-55](../decisions/D-55-repo-lines-and-rust.md) · [D-53](../decisions/D-53-wgpu-for-shared-gpu-work.md) · [D-56](../decisions/D-56-one-wgpu-viewport-renderer.md) · [D-23](../decisions/D-23-license-boundaries.md) · [repo-lines-and-rust](repo-lines-and-rust.md) · [wgpu-viewport](wgpu-viewport.md) · [scad-engine](scad-engine.md) (its toolchain line) · [sampo-3d#45](https://github.com/h3ckman/sampo-3d/issues/45) · [sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44) (SCAD S1's Step 0 waits for step 1) · [forge#283](https://github.com/h3ckman/forge/issues/283) · [forge#277](https://github.com/h3ckman/forge/issues/277)
