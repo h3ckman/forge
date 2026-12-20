@@ -17,6 +17,9 @@ trap 'rm -rf "$tmp"' EXIT
 tmp=$(cd "$tmp" && pwd -P)
 
 export HOME="$tmp/home" GIT_CONFIG_GLOBAL="$tmp/gitconfig" CLAUDE_SESSION_START_NO_FETCH=1
+# The user id, taken once: each guard input below is built from it as a literal string, since a $(...)
+# in an input would change what the case tests (h3ckman/forge#191).
+uid=$(id -u)
 mkdir -p "$HOME" "$tmp/bin"
 git config --global user.email test@example.com
 git config --global user.name Test
@@ -98,7 +101,7 @@ echo "== guard-bash: the header"
 for section in Generic Forge; do
   said=$(sed -n "s/^# $section checks.*(\([a-z]*\)):\$/\1/p" "$guard")
   listed=$(awk -v s="# $section checks" 'index($0, s) == 1 { on = 1; next } on && /^# [A-Za-z]/ { exit } on && /^# +[0-9]+\. / { n++ } END { print n + 0 }' "$guard")
-  case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; *) n=0 ;; esac
+  case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; thirteen) n=13 ;; *) n=0 ;; esac
   if [ "$n" -gt 0 ] && [ "$n" = "$listed" ]; then pass "guard-bash: its $section section says ($said) and lists $listed"; else fail "guard-bash: its $section section says '$said' but lists $listed"; fi
 done
 
@@ -114,7 +117,7 @@ expect_guard allow "$guard" "$tmp/repo" 'bash ~/Development/forge/scripts/a.sh'
 expect_guard allow "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
 # Deleting scratch files passes (friction 3.1); main's hook allowed it too.
 expect_guard allow "$guard" "$tmp/repo" 'rm -f $TMPDIR/install-0d7.sh'
-expect_guard allow "$guard" "$tmp/repo" 'rm /tmp/claude-501/a.sh /tmp/claude-501/b.sh'
+expect_guard allow "$guard" "$tmp/repo" "rm /tmp/claude-$uid/a.sh /tmp/claude-$uid/b.sh"
 
 echo "== guard-bash: quoted text and heredocs never start a command (forge#202)"
 expect_guard allow "$guard" "$tmp/repo" 'grep -n "git -c core.pager=x" docs/guides/claude-config.md'
@@ -137,7 +140,17 @@ expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'xcodebuild -scheme For
 expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'cd rust && cargo test -q'
 expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" './scripts/check.sh --all'
 expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'swift build --package-path x'
-expect_guard allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'cargo fmt'
+# Kit 1.4's forms (S4): a path, xcrun in front, and the other build tools.
+for c in '/usr/bin/swift build -c release' 'xcrun xcodebuild -scheme Forge build' 'xcrun swift test' \
+         'xcrun -sdk macosx swift build' 'xcrun --toolchain swift /usr/bin/xcodebuild build' 'swift run sk-native' \
+         'swift package resolve' './gradlew assembleDebug' 'make -j8' 'cmake --build build/arm64 --config Release' \
+         '/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build' '~/.cargo/bin/cargo build'; do
+  expect_guard deny "$tmp/guard-full-disk.sh" "$tmp/repo" "$c" 'GB free on this disk'
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+for c in 'swift --version' 'xcrun simctl list devices' 'xcrun' 'cmake -S . -B build' 'xcrun -sdk macosx --show-sdk-path' 'cargo fmt'; do
+  expect_guard allow "$tmp/guard-full-disk.sh" "$tmp/repo" "$c"
+done
 expect_guard allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'git status'
 expect_guard allow "$guard" "$tmp/repo" 'xcodebuild -scheme Forge build'
 
@@ -156,12 +169,13 @@ else
 fi
 expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240"' 'right after gh pr merge'
 expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge 240 --admin --merge' 'squash merge'
-expect_guard deny  "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes'
-expect_guard deny  "$guard" "$tmp/repo" 'command gh pr merge 241 --admin --squash' 'This PR also changes'
-expect_guard deny  "$guard" "$tmp/repo" '/opt/homebrew/bin/gh  pr   merge 241   --admin --squash' 'This PR also changes'
-expect_guard deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo'
-expect_guard allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge'
+expect_guard deny  "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes' "$off"
+expect_guard deny  "$guard" "$tmp/repo" 'command gh pr merge 241 --admin --squash' 'This PR also changes' "$off"
+expect_guard deny  "$guard" "$tmp/repo" '/opt/homebrew/bin/gh  pr   merge 241   --admin --squash' 'This PR also changes' "$off"
+expect_guard deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo' "$off"
+expect_guard allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge' '' "$off"
 expect_guard allow "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash'
+expect_guard deny  "$guard" "$tmp/repo" 'if true; then gh pr merge 241 --admin --squash; fi' 'This PR also changes' "$off"
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --match-head-commit abc1234'
 expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin=true --squash' 'This PR also changes'
 expect_guard deny  "$guard" "$tmp/repo" 'gh pr -R h3ckman/forge merge 241 --admin --squash' 'This PR also changes'
@@ -184,6 +198,45 @@ for c in 'git push -f origin x' 'git push --force origin x' 'git push origin +x'
          'git push -u origin HEAD:refs/heads/feat/x' 'git commit -m "use git push origin :x to delete"'; do
   expect_guard allow "$guard" "$tmp/other" "$c"
 done
+
+echo "== guard-bash: skipping the git hooks (check 11)"
+for c in 'git commit --no-verify -m x' 'git commit -an' 'git commit -n -m x' 'git commit -nm x' 'git commit -m x -n' \
+         'git commit --no-veri -m x' 'git -C ../forge commit --no-verify -m x' 'git push --no-verify origin HEAD:refs/heads/feat/x' \
+         'git -C ../forge push --no-verify' 'git status && git commit -qan' 'git commit -F msg.txt -n' \
+         'for f in a; do git commit -n -m x; done' 'if true; then git push --no-verify; fi' '{ git commit -an; }'; do
+  expect_guard deny  "$guard" "$tmp/repo" "$c" 'guard-bash check 11'
+  expect_guard deny  "$guard" "$tmp/repo" "$c" 'guard-bash check 11' "$off"
+done
+for c in 'git commit -m "no -n here"' 'git commit -am x' 'git commit -m -n' 'git commit -F -n' 'git commit -uno -m x' \
+         'git commit --message --no-verify' 'git commit -m x -- -n' 'git commit --amend --no-edit' 'git commit -c HEAD' \
+         'git commit -C -n' 'git commit -t -n' "git commit -m 'skip with --no-verify? never'" 'git push --verbose origin x' \
+         'git commit -Sx -m y' 'git log -n 3' 'grep -n -- "--no-verify" notes.md'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+echo "== guard-bash: gh and track.py only as one plain command (check 12)"
+track='~/Development/forge/tools/github/track.py'
+for c in 'cd x && gh pr view 1' 'gh pr list | jq .' 'gh api x > f' 'gh api x >f' 'gh pr view 1 2>&1' 'gh pr view 1; echo done' \
+         'GH_PAGER=cat gh pr view 1' 'command gh pr view 1' '/opt/homebrew/bin/gh pr view 1' '"gh" pr view 1' '(gh pr view 1)' \
+         'gh pr view 1 &' 'echo x | gh pr comment 1 --body-file -' 'bash -c "gh pr view 1"' 'gh pr view "$(cat n)"' \
+         "$(printf 'gh pr create --body-file - <<EOF\nbody\nEOF')" "$(printf 'gh pr view 1\ngh pr view 2')" 'timeout 5 gh pr view 1' \
+         "cd x && $track note 199 x" "$track list | head" "python3 $track list > out" 'python3 tools/github/track.py list' \
+         "$HOME/Development/forge/tools/github/track.py list" 'python tools/github/track.py list' 'echo x | xargs gh pr view' \
+         'for n in 1 2; do gh pr view $n; done' 'if gh auth status; then echo ok; fi' '{ gh pr view 1; }' \
+         "while true; do $track list; done"; do
+  expect_guard deny  "$guard" "$tmp/repo" "$c" 'guard-bash check 12'
+  expect_guard allow "$guard" "$tmp/repo" "$c" '' "$off"
+done
+for c in 'gh pr view 1 --json title --jq .title' '  gh pr list --json number --jq ".[] | .number"' 'gh' \
+         "gh pr create --draft --title 'a; b | c > d' --body-file pr-body.md" \
+         "$track note 199 \"git -c x; a | b\"" "python3 $track list" "$track" \
+         'gh api -X DELETE repos/h3ckman/forge-ios/git/refs/heads/feat/helper' \
+         'git commit -m "run gh pr view 1 | jq . then cd x && gh api y > f"' "rg -n 'gh pr list | jq' docs" \
+         'ghostscript -q x.ps | head' 'echo "gh pr view" > notes.md'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+expect_guard deny "$guard" "$tmp/repo" 'cd x && gh pr view 1' 'Run it as gh <args>'
+expect_guard deny "$guard" "$tmp/repo" 'cd x && gh pr view 1' 'guard-bash check 12' '{"dangerouslyDisableSandbox": false}'
 
 echo "== guard-bash: GIT_* variables"
 for c in 'GIT_PAGER=cat git log -1' 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' \
@@ -300,7 +353,7 @@ fi
 expect_guard allow "$guard" "$tmp/other" 'gh pr merge https://github.com/h3ckman/forge/pull/240 --admin --squash'
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 241 --repo someone/else --admin --squash'
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge https://github.com/someone/else/pull/241 --admin --squash'
-expect_guard deny  "$guard" "$HOME" 'cd /x && GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes'
+expect_guard deny  "$guard" "$HOME" 'cd /x && GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes' "$off"
 
 echo "== guard-bash: it fails closed inside"
 # expect_raw <deny|allow> <hook> <raw input> [text the reason must contain]: exit 2 refuses.
@@ -488,7 +541,7 @@ for c in 'git reset --hard' 'git reset --hard origin/main' 'git checkout -- a.tx
          'git checkout .' 'git restore a.txt' 'git restore --worktree a.txt' 'git restore -SW a.txt' 'git restore --source=HEAD~1 .' \
          'git -C ../work restore a.txt' 'git status; git checkout -f -- a.txt' 'git checkout -f main' 'git checkout -f' \
          'git checkout --force main' 'git switch -f main' 'git switch --discard-changes main' 'git switch --force HEAD~1'; do
-  expect_guard deny "$guard" "$tmp/work" "$c" 'git stash push -m <tag> -- <paths>'
+  expect_guard deny "$guard" "$tmp/work" "$c" 'scratch:<worktree folder name>: <why>'
 done
 expect_guard deny "$guard" "$tmp/work" 'git checkout HEAD -- a.txt' "Don't write those files another way (git show ... >, cp, an editor) to get past this"
 # A quoted folder with spaces is one word, for git -C and cd.
@@ -588,6 +641,31 @@ git -C "$tmp/work" stash apply -q
 expect_guard allow "$guard" "$tmp/work" 'git stash drop'
 printf 'changed\n' > "$tmp/work/u.txt"
 expect_guard deny  "$guard" "$tmp/work" 'git stash drop' 'Apply it first'
+# The session's own scratch entry drops, tagged with its worktree's folder name, work (S3);
+# another worktree's (work-2, whose name only starts the same) and an untagged one don't.
+git -C "$tmp/work" stash clear
+rm -f "$tmp/work/u.txt"
+for m in 'scratch:work: try a fix' 'scratch:work-2: theirs' 'notes: scratch:work: not first'; do
+  printf '%s\n' "$m" >> "$tmp/work/a.txt"
+  git -C "$tmp/work" stash push -q -m "$m" -- a.txt
+done
+for c in 'git stash drop stash@{2}' 'git stash drop -q stash@{2}' 'git stash drop 2' "git -C $tmp/work stash drop stash@{2}"; do
+  expect_guard allow "$guard" "$tmp/work" "$c"
+done
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop stash@{1}' 'Apply it first'
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop' 'scratch:<worktree folder name>: <why>'
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop' "the folder name of the worktree you work in is work."
+expect_guard deny  "$guard" "$tmp/work" 'git stash clear' 'Apply it first'
+# The tag is matched against the worktree the session works in, never a git -C target: work-2,
+# a worktree of the same repo, drops its own entry, and neither drops the other's by naming it.
+git -C "$tmp/work" worktree add -q --detach "$tmp/work-2"
+expect_guard allow "$guard" "$tmp/work-2" 'git stash drop stash@{1}'
+expect_guard deny  "$guard" "$tmp/work" "git -C ../work-2 stash drop stash@{1}" 'Apply it first'
+expect_guard deny  "$guard" "$tmp/work" "git -C $tmp/work-2 stash drop stash@{1}" 'Apply it first'
+expect_guard deny  "$guard" "$tmp/work-2" "git -C ../work stash drop stash@{2}" 'Apply it first'
+expect_guard deny  "$guard" "$tmp/work-2" "cd ../work && git stash drop stash@{2}" 'Apply it first'
+git -C "$tmp/work" worktree remove --force "$tmp/work-2"
+git -C "$tmp/work" stash clear
 
 echo "== guard-bash: the corpus (h3ckman/forge#202's false positives, the research's incidents)"
 # #202's false positives pass.
@@ -597,7 +675,7 @@ for c in 'grep -n "ask on git\|git config ask\|git -c ask\|asks" tools/claude/ho
          'git -C $TMPDIR/copy -c user.email=x@x -c user.name=x commit -qm c' \
          'rm -f scripts/a.sh $TMPDIR/install-0d7.sh' \
          "sed -i '' '69s/.*/Sessions refuse \`git config\` writes outside the allowlist and \`git -c\`./' ~/.claude/briefs/x/team-rules.md" \
-         "for c in 'trash /tmp/claude-501/x.sh'; do echo \"\$c\"; done" \
+         "for c in 'trash /tmp/claude-$uid/x.sh'; do echo \"\$c\"; done" \
          "rg -n -F 'GIT_PAGER=cat' tools/claude/" \
          "perl -pi -e 's/old/git -c core.pager=cat log/' tools/claude/test.sh" \
          'rm -f scripts/probe.sh; git push origin HEAD:refs/heads/feat/x 2>&1 | tail -3' \
@@ -700,40 +778,48 @@ if ! jq -e '.permissions.ask | map(select(endswith(":*)"))) | length == 0' "$her
 else
   pass "settings fragment: no ask ends in :* (the trailing-wildcard form)"
 fi
-# Kit 1.3.0's allow list (h3ckman/forge#275): exactly this reviewed list of read-only commands. The
-# exact list is the guarantee; the pattern below only catches an interpreter or gh api slipping in,
-# and nothing a deny or ask rule names may be allowed. magick identify is left out: it runs
-# Ghostscript on PS, EPS and PDF files. The app's own tools (mcp__ccd_*) are left out (Alex, 2026-12-19).
+# Kit 1.3.0's allow list (h3ckman/forge#275): exactly this reviewed list of read-only commands, and
+# from kit 1.4.0 the kit's two clean-up scripts by their ~/ paths, as the exclusions type them,
+# each of which refuses work it could lose by itself (Alex, 2026-12-20: auto mode had refused a
+# prune --apply). The exact list is the guarantee; the pattern below only catches an interpreter
+# (a .sh extension isn't one) or gh api slipping in, and nothing a deny or ask rule names may be
+# allowed. magick identify is left out: it runs Ghostscript on PS, EPS and PDF files. The app's own
+# tools (mcp__ccd_*) are left out (Alex, 2026-12-19).
 if jq -e '. as $r | .permissions.allow as $a
-          | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)", "Bash(gh event listen *)"]
+          | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)", "Bash(gh event listen *)",
+                  "Bash(~/Development/forge/tools/claude/finish-worktree.sh *)",
+                  "Bash(~/Development/forge/tools/claude/prune-branches.sh *)"]
             and ([$a[] | select(startswith("mcp__"))] | length) == 0
-            and ([$a[] | select(test("python|node|ruby|perl|\\b(ba|z)?sh\\b|eval|gh api"))] | length) == 0
+            and ([$a[] | select(test("python|node|ruby|perl|(?<!\\.)\\b(ba|z)?sh\\b|eval|gh api"))] | length) == 0
             and ([$a[] as $x | ($r.permissions.deny + $r.permissions.ask) | index($x) | select(. != null)] | length) == 0' \
      "$here/settings-fragment.json" >/dev/null; then
-  pass "settings fragment: allows only its read-only commands, none of the app's tools"
+  pass "settings fragment: allows only its read-only commands and the two clean-up scripts by their ~/ paths, none of the app's tools"
 else
   fail "settings fragment: permissions.allow is $(jq -c .permissions.allow "$here/settings-fragment.json")"
 fi
 # Item 12 of kit 1.2.0: gh, the build tools and track.py by its ~/ path run outside the sandbox;
-# kit 1.3.0 adds finish-worktree.sh by its ~/ path.
+# kit 1.3.0 adds finish-worktree.sh by its ~/ path, and kit 1.4.0 prune-branches.sh.
 # An entry matches the command as typed and ~ isn't expanded, so none names an absolute home path.
 if jq -e '.sandbox.excludedCommands as $e
           | (["gh *", "xcodebuild *", "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
               "python3 ~/Development/forge/tools/github/track.py *",
-              "~/Development/forge/tools/claude/finish-worktree.sh *"] - $e) == []
+              "~/Development/forge/tools/claude/finish-worktree.sh *", "~/Development/forge/tools/claude/prune-branches.sh *"] - $e) == []
             and ($e | map(select(test("/Users/|/home/"))) | length) == 0' "$here/settings-fragment.json" >/dev/null; then
-  pass "settings fragment: excludes gh, the build tools, track.py and finish-worktree.sh by their ~/ paths, and names no home folder"
+  pass "settings fragment: excludes gh, the build tools, track.py, finish-worktree.sh and prune-branches.sh by their ~/ paths, and names no home folder"
 else
   fail "settings fragment: excludedCommands is $(jq -c .sandbox.excludedCommands "$here/settings-fragment.json")"
 fi
 
 echo "== agent-guard"
 ag="$hooks/agent-guard.sh"
+# The stand-in for the sandbox's temp folder: a real folder, as the hook requires.
+mkdir -p "$tmp/sandbox-tmp"
 # ag_expect <role> <deny|allow> <tool> <input key> <input value>: the agent works in $tmp/wt.
 ag_expect() {
   local role=$1 want=$2 tool=$3 key=$4 value=$5 out got
   out=$(jq -nc --arg t "$tool" --arg d "$tmp/wt" --arg k "$key" --arg v "$value" \
-    '{tool_name: $t, cwd: $d, tool_input: {($k): $v}}' | TMPDIR="$tmp/agent-tmp" "$ag" "$role")
+    '{tool_name: $t, cwd: $d, tool_input: {($k): $v}}' \
+    | TMPDIR="$tmp/agent-tmp" AGENT_GUARD_SANDBOX_TMP="${ag_sandbox_tmp-$tmp/sandbox-tmp}" "$ag" "$role")
   if grep -q '"permissionDecision":"deny"' <<<"$out"; then got=deny; else got=allow; fi
   if [ "$got" = "$want" ] && { [ "$want" = allow ] || grep -qF 'No push, no PR' <<<"$out"; }; then
     pass "agent-guard $role: $want $tool $value"
@@ -805,6 +891,25 @@ ag_expect reviewer deny  Bash  command 'git diff | head'
 
 # verifier: files only in $TMPDIR; builds and tests, but no history and no moving off its SHA.
 ag_expect verifier allow Write file_path "$tmp/agent-tmp/check-3.log"
+# The sandbox's temp folder, which the verifier's Bash sees as $TMPDIR, and its /private form; the hook's
+# own default, with the test's stand-in (AGENT_GUARD_SANDBOX_TMP) left empty.
+ag_sandbox_tmp= ag_expect verifier allow Write file_path "/tmp/claude-$uid/verify/check-3.log"
+ag_sandbox_tmp= ag_expect verifier allow Write file_path "/private/tmp/claude-$uid/check-3.log"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid-other/x.log"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$((uid + 1))/x.log"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid/../x.log"
+# The harness's own files there stay off limits; a file that only names tasks passes.
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid/claude-settings-0123abcd.json"
+ag_sandbox_tmp= ag_expect verifier deny  Write file_path "/tmp/claude-$uid/-Users-x-wt/0b1c/tasks/b1.output"
+ag_sandbox_tmp= ag_expect verifier deny  Edit  file_path "/private/tmp/claude-$uid/tasks/b2.output"
+ag_sandbox_tmp= ag_expect verifier allow Write file_path "/tmp/claude-$uid/verify/notes-tasks.md"
+ag_expect verifier deny  Write file_path "$tmp/sandbox-tmp/x/tasks/b3.output"
+# The stand-in counts only as an existing folder under /tmp, /private/tmp or /var/folders.
+ag_sandbox_tmp=/ ag_expect verifier deny  Write file_path "/etc/x.conf"
+ag_sandbox_tmp=/usr ag_expect verifier deny  Write file_path "/usr/x.log"
+ag_sandbox_tmp=/tmp/no-such-folder-$uid ag_expect verifier deny  Write file_path "/tmp/no-such-folder-$uid/x.log"
+ag_sandbox_tmp=/tmp ag_expect verifier deny  Write file_path "/tmp/x.log"
 ag_expect verifier deny  Write file_path "$tmp/wt/Sources/App/View.swift"
 ag_expect verifier deny  Edit  file_path "$tmp/wt/README.md"
 ag_expect verifier allow Bash  command 'git switch --detach 0123456789abcdef0123456789abcdef01234567'
@@ -816,6 +921,67 @@ ag_expect verifier deny  Bash  command 'git checkout -b fix/x'
 ag_expect verifier deny  Bash  command 'git commit -am x'
 ag_expect verifier deny  Bash  command 'swift test && git add .'
 ag_expect verifier deny  Bash  command 'git reset --hard origin/main'
+
+# Harness tools that write nothing pass for every role (S1); any other tool not on the list is
+# still denied to the architect and reviewer.
+for role in architect engineer reviewer verifier; do
+  for t in SubagentHandback ToolSearch Skill TodoWrite; do
+    ag_expect "$role" allow "$t" message 'x'
+  done
+done
+for role in architect reviewer; do
+  ag_expect "$role" deny MysteryTool message 'x'
+  ag_expect "$role" deny Agent prompt 'start a session'
+done
+
+# The architect and reviewer search with rg and git grep (S17): metacharacters only in a quoted
+# pattern, and none of the options that run a program.
+for role in architect reviewer; do
+  for c in 'rg -n "gh pr|git push" tools' "rg -n 'a\$|b>c' docs" 'rg -n -e foo -e bar' 'rg --files' 'rg' \
+           'git grep -n "x|y" -- docs' 'git grep -e foo' "git grep -n 'semi;colon & amp'" 'rg -n "a\"b" .'; do
+    ag_expect "$role" allow Bash command "$c"
+  done
+  for c in 'rg --pre cat x' 'rg --pre=cat x' "rg --pre-glob '*.pdf' x" 'rg --hostname-bin=./x --hyperlink-format=default x' \
+           'git grep -O x' 'git grep --open-files-in-pager=vi x' 'git grep --open x' 'git grep -iO x' 'git grep --textconv x' \
+           'rg x | head' 'rg x > out' 'rg x < in' 'rg "$(rm -rf x)" .' 'rg "`id`" .' 'rg x; rm y' 'rg x $HOME' \
+           "rg 'unclosed" 'git grep x && git push' "$(printf 'rg x\nrm y')" 'rg x (y)'; do
+    ag_expect "$role" deny Bash command "$c"
+  done
+done
+ag_expect engineer allow Bash command 'rg --pre cat x'
+
+# gh is read by its leading words (S10, h3ckman/forge#189): a mention passes, a run is denied.
+ag_expect architect allow Bash command 'git commit -m "Plan: when gh is down, the parent waits"'
+ag_expect reviewer  allow Bash command 'rg -n "gh pr view" tools'
+ag_expect engineer  allow Bash command 'git commit -m "Run gh from the parent" -- a.swift'
+ag_expect engineer  allow Bash command 'rg -n "gh api" tools | head -5'
+ag_expect verifier  allow Bash command "grep -rn 'gh pr create' tools"
+ag_expect verifier  allow Bash command 'ls ~/.config/ghostty'
+ag_expect engineer  allow Bash command 'for f in a b; do rg -n "gh pr" "$f"; done'
+ag_expect engineer  allow Bash command 'if true; then git commit -m "gh is the parent'"'"'s"; fi'
+ag_expect engineer  allow Bash command 'echo 1 | xargs -I {} rg -n gh {}'
+ag_expect verifier  allow Bash command "find . -name '*.md' -exec grep -l 'gh pr' {} +"
+ag_expect engineer  allow Bash command 'rg -n gh tools 2>&1 | head -3'
+ag_expect engineer  allow Bash command 'echo gh >/dev/null 2>&1'
+ag_expect verifier  allow Bash command "env -S 'rg -n gh' tools"
+ag_expect verifier  allow Bash command 'swift test 2>&1 | tail -5' 
+for role in architect engineer reviewer verifier; do
+  for c in 'gh pr view 1' 'env FOO=1 gh pr view 1' 'echo 1 | xargs gh pr view' 'bash -c "gh pr view 1"' \
+           "sh -c 'cd x && gh api user'" 'eval gh pr view 1' 'echo "$(gh pr view 1)"' 'echo `gh pr view 1`' \
+           'timeout 5 gh pr view 1' "$(printf 'true\ngh pr view 1')" 'find . -maxdepth 0 -exec gh pr create --fill \;' \
+           'find . -execdir /opt/homebrew/bin/gh pr view 1 {} +' 'find . -ok gh api user \;' 'watch -n 5 gh pr checks 1' \
+           'parallel gh pr view ::: 1 2' 'caffeinate -i gh run watch 1' \
+           'for n in 1 2; do gh pr checks $n; done' 'if true; then gh pr view 1; fi' '{ gh pr view 1; }' \
+           'echo 1 | xargs -I {} gh pr view {}' 'env -u X gh pr view 1' "find . -exec sh -c 'gh api user' \\;" \
+           'while true; do gh run watch 1; done' 'if gh auth status; then echo ok; fi' '! gh pr view 1' \
+           'sudo -u alex gh pr view 1' 'timeout -s KILL 5 gh pr view 1' 'nice -n 5 gh pr view 1' \
+           'find . -exec bash -lc "cd x && gh api user" \;' 'env -S gh pr view 1' "env -S 'gh pr view 1'" \
+           "env --split-string='gh pr view 1'" "env -S'gh pr view 1'" '/usr/bin/env gh pr view 1' \
+           'echo 1 | /usr/bin/xargs gh pr view' '>/dev/null gh pr view 1' '2>&1 gh pr view 1' '2> err.log gh pr view 1' \
+           '&>/dev/null gh pr view 1' 'env -i >/dev/null gh pr view 1' 'echo 1 | xargs -S 255 gh pr view'; do
+    ag_expect "$role" deny Bash command "$c"
+  done
+done
 
 echo "== lint-workflows"
 lint="$hooks/lint-workflows.sh"
@@ -883,6 +1049,61 @@ git -C "$tmp/stop" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/cor
 echo "y" > "$tmp/stop/code2.txt"
 git -C "$tmp/stop" add -A && git -C "$tmp/stop" commit -q -m change
 stop_case block "the base is origin/HEAD, not only origin/main" s4 "Done."
+
+echo "== subagent-handback"
+sh_hook="$hooks/subagent-handback.sh"
+mkdir -p "$tmp/sub"
+# Transcripts built here in the shape Claude Code writes: a hand-back is a tool_use, and its
+# outcome a tool_result with the same tool_use_id. none has no hand-back; refused has one a hook
+# refused (is_error true); done has one delivered (is_error false), after a line that isn't JSON;
+# unanswered has a hand-back with no result yet (a delivered one's success result is the last
+# record, and may not be on disk when SubagentStop fires); mixed has a refused one, then a
+# delivered one.
+sub_use() { printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"%s","name":"%s","input":{"message":"DONE"}}]}}\n' "$1" "$2"; }
+sub_result() { printf '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"%s","is_error":%s,"content":[{"type":"text","text":%s}]}]}}\n' "$1" "$2" "$3"; }
+refused_text='"PreToolUse:SubagentHandback hook error: [agent-guard.sh reviewer]: SubagentHandback isn'"'"'t one of its tools."'
+{ printf '%s\n' '{"type":"user","message":{"content":"Deliver this with SubagentHandback as your last step."}}'; sub_use t1 Bash; sub_result t1 false '"ok"'; } > "$tmp/sub/none.jsonl"
+{ cat "$tmp/sub/none.jsonl"; sub_use t2 SubagentHandback; sub_result t2 true "$refused_text"; } > "$tmp/sub/refused.jsonl"
+{ cat "$tmp/sub/none.jsonl"; echo 'not json'; sub_use t3 SubagentHandback; sub_result t3 false '"{\"success\":true}"'; } > "$tmp/sub/done.jsonl"
+{ cat "$tmp/sub/none.jsonl"; sub_use t4 SubagentHandback; } > "$tmp/sub/unanswered.jsonl"
+{ cat "$tmp/sub/refused.jsonl"; sub_use t5 SubagentHandback; sub_result t5 false '"{\"success\":true}"'; } > "$tmp/sub/mixed.jsonl"
+# A refused hand-back beside another tool's success: that success isn't the hand-back's.
+{ cat "$tmp/sub/none.jsonl"; sub_use t6 SubagentHandback; sub_result t6 true "$refused_text"; sub_result t1 false '"{\"success\":true}"'; } > "$tmp/sub/other-id.jsonl"
+sub_case() {  # sub_case <want: none|block|notice> <name> <agent_type> <transcript> [stop_hook_active]
+  local out got
+  out=$(jq -nc --arg a "$3" --arg t "$4" --argjson s "${5:-false}" \
+    '{hook_event_name: "SubagentStop", agent_type: $a, agent_transcript_path: $t, stop_hook_active: $s, last_assistant_message: "Done."}' | "$sh_hook")
+  if [ -z "$out" ]; then got=none
+  elif jq -e '.decision == "block" and .reason == "Deliver your report with SubagentHandback, then stop."' >/dev/null <<<"$out"; then got=block
+  elif jq -e '.systemMessage' >/dev/null <<<"$out"; then got=notice
+  else got="other: $out"; fi
+  if [ "$got" = "$1" ]; then pass "subagent-handback: $2 ($got)"; else fail "subagent-handback: $2 (got $got, want $1)"; fi
+}
+for a in architect engineer researcher reviewer verifier; do
+  sub_case block "$a without a report is sent back" "$a" "$tmp/sub/none.jsonl"
+  sub_case none "$a with its report delivered stops" "$a" "$tmp/sub/done.jsonl"
+done
+sub_case block "a refused hand-back isn't a report" reviewer "$tmp/sub/refused.jsonl"
+sub_case none "a hand-back with no result on disk yet counts as delivered" engineer "$tmp/sub/unanswered.jsonl"
+sub_case block "a refused hand-back beside another tool's success is still refused" verifier "$tmp/sub/other-id.jsonl"
+sub_case none "a refused hand-back, then a delivered one" architect "$tmp/sub/mixed.jsonl"
+sub_case none "sent back once already, it stops" reviewer "$tmp/sub/none.jsonl" true
+out=$(jq -nc --arg t "$tmp/sub/none.jsonl" '{hook_event_name: "SubagentStop", agent_type: "reviewer", agent_transcript_path: $t}' | "$sh_hook")
+if [ -z "$out" ]; then pass "subagent-handback: no stop_hook_active in the input, so it never blocks"; else fail "subagent-handback: without stop_hook_active it said: $out"; fi
+sub_case none "other agents are left alone" Explore "$tmp/sub/none.jsonl"
+sub_case none "an empty agent type (an internal agent) is left alone" '' "$tmp/sub/none.jsonl"
+sub_case notice "a transcript it can't read: stops, and says so" engineer "$tmp/sub/missing.jsonl"
+mkdir -p "$HOME/sub" && cp "$tmp/sub/done.jsonl" "$HOME/sub/done.jsonl"
+sub_case none "a ~/ path is read from HOME" verifier '~/sub/done.jsonl'
+# Registered on SubagentStop for exactly the role agents, in the fragment and the repos' block.
+for f in settings-fragment.json settings-hooks.json; do
+  if jq -e '.hooks.SubagentStop | length == 1 and .[0].matcher == "^(architect|engineer|researcher|reviewer|verifier)$"
+            and (.[0].hooks[0].command | test("/\\.claude/hooks/subagent-handback\\.sh"))' "$here/$f" >/dev/null; then
+    pass "$f: subagent-handback on SubagentStop for the role agents"
+  else
+    fail "$f: SubagentStop is $(jq -c '.hooks.SubagentStop' "$here/$f")"
+  fi
+done
 
 echo "== session-start"
 start="$hooks/session-start.sh"
@@ -1222,7 +1443,7 @@ if CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install"
         and .sandbox.excludedCommands == ["git fetch *", "git pull *", "git push *", "git ls-remote *",
                                           "git worktree *", "git remote *", "gh *", "xcodebuild *",
                                           "git -C * fetch *", "git -C * ls-remote *", "git -C * worktree *",
-                                          "~/Development/forge/tools/claude/finish-worktree.sh *", "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
+                                          "~/Development/forge/tools/claude/finish-worktree.sh *", "~/Development/forge/tools/claude/prune-branches.sh *", "swift *", "xcrun *", "cargo *", "~/Development/forge/tools/github/track.py *",
                                           "python3 ~/Development/forge/tools/github/track.py *"]' \
         "$tmp/inst-shape/settings.json" >/dev/null \
    && out=$(CLAUDE_INSTALL_HOME="$tmp/inst-shape" FORGE_REPOS_DIR="$tmp/repos" "$install" --check); then
@@ -1496,6 +1717,21 @@ fi
 check_case 0 "--only picks a layer's check by name" --only more
 check_case 0 "--staged leaves the layer out" --staged --only tests
 check_case 2 "an unknown option is a usage error" --nope
+# The repo's .github/actionlint.yaml holds in --staged mode, whose copy has no .git for actionlint to find it by.
+if command -v actionlint >/dev/null 2>&1; then
+  mkdir -p "$tmp/chk/.github/workflows"
+  printf 'on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    permissions:\n      vulnerability-alerts: read\n    steps:\n      - run: echo hi\n' > "$tmp/chk/.github/workflows/weekly.yml"
+  git -C "$tmp/chk" add .github/workflows/weekly.yml
+  check_case 1 "--staged: an unknown permission scope fails with no actionlint.yaml" --staged --only workflows
+  printf '%s\n' 'paths:' '  .github/workflows/weekly.yml:' '    ignore:' "      - '^unknown permission scope \"vulnerability-alerts\"\\. '" > "$tmp/chk/.github/actionlint.yaml"
+  git -C "$tmp/chk" add .github/actionlint.yaml
+  check_case 0 "--staged: .github/actionlint.yaml's exception holds" --staged --only workflows
+  check_case 0 "the whole branch: .github/actionlint.yaml's exception holds" --only workflows
+  git -C "$tmp/chk" rm -rq --cached .github
+  rm -rf "$tmp/chk/.github"
+else
+  echo "skip  check.sh: actionlint isn't installed"
+fi
 
 # xcode: stand-ins for xcodebuild and the process tools, and two DerivedData folders for the
 # project, the older-looking one built last. plutil and PlistBuddy are macOS's, so on Linux (the
@@ -2205,6 +2441,45 @@ git -C "$tmp/fw-wave" commit -q --allow-empty -m "wave work"
 git -C "$tmp/fw-wave" push -q origin HEAD:refs/heads/feat/wave
 fw_case refused "refuses an integration branch's commits against main" "$tmp/fw-wave" 'wave work (pushed, not merged)'
 fw_case removed "removes it with --base origin/feat/wave" "$tmp/fw-wave" 'worktree' --base origin/feat/wave
+# Its own DerivedData goes (S5): the folders whose info.plist WorkspacePath is the worktree or a
+# project inside it. A sibling whose path only starts the same (fw-dd-bar), another project and
+# a plist it can't read stay.
+dd="$HOME/Library/Developer/Xcode/DerivedData"
+dd_folder() {  # dd_folder <name> <WorkspacePath, or - for a broken plist>
+  mkdir -p "$dd/$1/Build"
+  echo built > "$dd/$1/Build/x"
+  if [ "$2" = - ]; then echo 'not a plist' > "$dd/$1/info.plist"; return; fi
+  printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>LastAccessedDate</key>\n\t<date>2026-12-20T18:56:27Z</date>\n\t<key>WorkspacePath</key>\n\t<string>%s</string>\n</dict>\n</plist>\n' "$2" > "$dd/$1/info.plist"
+}
+fw_wt dd
+dd_folder Pkg-own "$tmp/fw-dd"
+dd_folder App-own "$tmp/fw-dd/App.xcodeproj"
+dd_folder Pkg-sibling "$tmp/fw-dd-bar"
+dd_folder App-other "$tmp/elsewhere/App.xcodeproj"
+dd_folder Broken -
+fw_case removed "removes its own DerivedData, naming each one's size" "$tmp/fw-dd" "removing its DerivedData"
+if [ ! -e "$dd/Pkg-own" ] && [ ! -e "$dd/App-own" ] && [ -d "$dd/Pkg-sibling" ] && [ -d "$dd/App-other" ] && [ -d "$dd/Broken" ]; then
+  pass "finish-worktree: took its own DerivedData, left fw-dd-bar's, another project's and an unreadable one"
+else
+  fail "finish-worktree: DerivedData left: $(ls "$dd" | tr '\n' ' ')"
+fi
+rm -rf "$HOME/Library"
+# prune-branches.sh beside it (L4) runs with --apply from the repo's main checkout; when it fails,
+# the worktree is still removed and it says so.
+mkdir -p "$tmp/fwk"
+cp "$fw_bin" "$tmp/fwk/finish-worktree.sh"
+printf '#!/bin/bash\necho "$PWD $*" > "%s/prune-args"\nexit "$(cat "%s/prune-rc")"\n' "$tmp" "$tmp" > "$tmp/fwk/prune-branches.sh"
+chmod +x "$tmp/fwk/finish-worktree.sh" "$tmp/fwk/prune-branches.sh"
+fw_saved=$fw_bin
+fw_bin=$tmp/fwk/finish-worktree.sh
+echo 0 > "$tmp/prune-rc"
+fw_wt prune
+fw_case removed "runs prune-branches.sh beside it" "$tmp/fw-prune" 'worktree'
+if [ "$(cat "$tmp/prune-args" 2>/dev/null)" = "$fw --apply" ]; then pass "finish-worktree: ran prune-branches.sh --apply in the main checkout"; else fail "finish-worktree: prune-branches.sh ran as: $(cat "$tmp/prune-args" 2>/dev/null)"; fi
+echo 1 > "$tmp/prune-rc"
+fw_wt prune2
+fw_case removed "a failing prune-branches.sh doesn't undo the removal" "$tmp/fw-prune2" 'prune-branches.sh --apply failed'
+fw_bin=$fw_saved
 # A protected file it can't write stands in for the sandbox: refused before anything is deleted.
 fw_wt boxed
 mkdir -p "$tmp/fw-boxed/.claude"
@@ -2230,6 +2505,14 @@ if [ "$mode" = 755 ] && sed -n 2p "$fw_bin" | grep -q '^# SPDX-License-Identifie
 else
   fail "finish-worktree: mode $mode, or no SPDX line on line 2"
 fi
+
+# The kit's other test scripts, each run with this one's HOME and git config: tests/*.sh (such as
+# prune-branches.sh's) and the weekly run's, when they exist.
+for t in "$here"/tests/*.sh "$here/weekly/test.sh"; do
+  [ -f "$t" ] || continue
+  echo "== ${t#"$here"/}"
+  if bash "$t"; then pass "${t#"$here"/} passed"; else fail "${t#"$here"/} failed"; fi
+done
 
 if [ "$failed" -ne 0 ]; then
   echo "test.sh: failed"

@@ -6,7 +6,7 @@
 # rule can't express into an instant, explained denial. GitHub's rulesets and the settings' deny
 # rules hold the rest; forge's guide maps them (docs/guides/claude-config.md, "Where each guard
 # lives").
-# Generic checks, in every folder (nine):
+# Generic checks, in every folder (eleven):
 #   1. Starting a build with under 20 GB free.
 #   2. A GIT_* variable set for a command: it sets config keys or programs git runs.
 #   3. git --config-env, or git -c with a key check 4 doesn't allow.
@@ -20,10 +20,16 @@
 #      would stop halfway; with the sandbox off it runs.
 #   8. Uncommitted work: git reset --hard, checkout [<ref>] -- <path>, checkout -f,
 #      switch -f/--discard-changes, restore, or stash drop/clear when they'd discard changes
-#      no commit holds. checkout or restore --ours/--theirs passes when every path is unmerged.
+#      no commit holds. checkout or restore --ours/--theirs passes when every path is unmerged,
+#      and git stash drop passes for the session's own scratch entry, whose message starts
+#      scratch:<the worktree's folder name>:.
 #  10. A git worktree remove run inside the sandbox: it deletes most files, then stops on the
 #      ones the sandbox protects and leaves the worktree half removed. With the sandbox off it
 #      runs. (Numbered after 9 so the older checks keep their numbers.)
+#  11. Skipping the git hooks: git commit --no-verify or -n (in a cluster too, -an), and git
+#      push --no-verify.
+#  12. gh or forge's track.py that isn't one plain command (after a cd, a VAR=value or a
+#      wrapper; piped, chained or redirected), unless the call runs with the sandbox off.
 # Forge checks, for h3ckman repos (one):
 #   9. gh pr merge --admin, which skips CI, on a PR that changes more than docs. Keyed on the
 #      PR's repo: --repo/-R, GH_REPO or a PR URL, else the folder's origin.
@@ -71,6 +77,8 @@ cmd='' cwd='' sandbox_off=''
 eval "$fields"
 [ -z "$cmd" ] && exit 0
 if [ -n "$cwd" ]; then cd "$cwd" 2>/dev/null || true; fi
+# The folder the session works in, before any cd or git -C on the line.
+session_dir=$PWD
 
 deny() {
   jq -nc --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}' \
@@ -136,11 +144,13 @@ check_seg() {
   w=($1)
   set +f
   [ "${#w[@]}" -gt 0 ] && w=("${w[@]//$'\x1f'/ }")
-  # Leading assignments and wrappers (env -u X, command, time, nice -n 5, timeout 5...) aren't the command.
+  # Leading assignments, shell keywords (if, then, do, { and the like) and wrappers (env -u X,
+  # command, time, nice -n 5, timeout 5...) aren't the command.
   k=0
   wrapped=0
   while [ "$k" -lt "${#w[@]}" ]; do
     case "${w[$k]}" in
+      if|then|else|elif|fi|do|done|while|until|\{|\}) wrapped=0 ;;
       GIT_*=*) deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_PAGER, GIT_EDITOR...), past the git config check. Rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex." ;;
       [A-Za-z_]*=*) ;;
       env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|!) wrapped=1 ;;
@@ -174,6 +184,7 @@ check_seg() {
   esac
 
   check_build
+  check_plain "$k"
   [ "$name" = gh ] && check_admin
   [ "$name" = git ] || return 0
 
@@ -200,6 +211,7 @@ check_seg() {
     config) check_config ;;
     worktree) check_worktree_remove; check_worktree_sandbox ;;
     push) check_push ;;
+    commit) check_commit ;;
     switch|checkout|merge|rebase|reset|restore|stash) check_tree ;;
   esac
 }
@@ -207,14 +219,80 @@ check_seg() {
 # ---- Generic checks ----
 
 # 1. Low disk: refuse to start a build that will fill it.
+#    A build is xcodebuild, swift build|test|run|package, cargo's building subcommands, gradlew,
+#    make, cmake --build or a repo's scripts/check.sh, by any path, and xcodebuild or swift
+#    through xcrun (after its -sdk and -toolchain options).
 check_build() {
-  local free_kb
-  if [[ "$name" == xcodebuild || "${w[*]:0:2}" =~ ^swift\ (build|test)$ || "${w[*]:0:2}" =~ ^cargo\ (build|test|clippy|run|bench|nextest)$ || "${w[0]}" =~ (^|/)scripts/check\.sh$ ]]; then
+  local free_kb tool i targs=() build=0
+  tool=$name
+  [ "${#w[@]}" -gt 1 ] && targs=("${w[@]:1}")
+  if [ "$tool" = xcrun ]; then
+    i=0
+    while [ "$i" -lt "${#targs[@]}" ]; do
+      case "${targs[$i]}" in
+        -sdk|--sdk|-toolchain|--toolchain) i=$((i + 2)) ;;
+        -*) i=$((i + 1)) ;;
+        *) break ;;
+      esac
+    done
+    tool=${targs[$i]:-}
+    tool=${tool##*/}
+    targs=(${targs[@]+"${targs[@]:$((i + 1))}"})
+  fi
+  case "$tool" in
+    xcodebuild|gradlew|make) build=1 ;;
+    swift) [[ "${targs[0]:-}" =~ ^(build|test|run|package)$ ]] && build=1 ;;
+    cargo) [[ "${targs[0]:-}" =~ ^(build|test|clippy|run|bench|nextest)$ ]] && build=1 ;;
+    cmake) [[ " ${targs[*]-} " == *" --build "* ]] && build=1 ;;
+  esac
+  [[ "${w[0]}" =~ (^|/)scripts/check\.sh$ ]] && build=1
+  if [ "$build" = 1 ]; then
     free_kb=$(df -k . 2>/dev/null | awk 'NR==2 {print $4}')
     if [ -n "$free_kb" ] && [ "$free_kb" -lt $((MIN_FREE_GB * 1024 * 1024)) ]; then
       deny "Only $((free_kb / 1024 / 1024)) GB free on this disk (minimum $MIN_FREE_GB GB for builds). Don't start the build and don't delete anything yourself. Tell the user the disk is nearly full; the fix is archiving merged worktrees along with their DerivedData and Rust target folders."
     fi
   fi
+}
+
+# 12. gh and forge's track.py run outside the sandbox only as typed plain, matching the settings'
+#     excludedCommands; anything else runs inside it, where gh can't read its login. Plain is one
+#     command whose first word is gh or ~/Development/forge/tools/github/track.py (or python3 and
+#     that path), with nothing before it (no cd, VAR=value, wrapper, path to gh or quotes around
+#     it) and nothing after it outside quotes (no pipe, chain, redirect, heredoc, subshell or
+#     second line). With the sandbox off, where they work, any form passes. $1 is how many
+#     leading words (assignments, wrappers) check_seg stripped.
+# shellcheck disable=SC2088  # the settings match it as typed, tilde and all
+track_path='~/Development/forge/tools/github/track.py'
+check_plain() {
+  local t first
+  case "$name" in
+    gh) first=gh ;;
+    track.py) [[ "${w[0]}" == *tools/github/track.py ]] || return 0; first=$track_path ;;
+    python|python3) [[ "${w[1]:-}" == *tools/github/track.py ]] || return 0; first=python3 ;;
+    *) return 0 ;;
+  esac
+  [ "$sandbox_off" = true ] && return 0
+  t=${cmd#"${cmd%%[![:space:]]*}"}
+  if [ "$1" = 0 ] && [ "${w[0]}" = "$first" ] && { [ "$first" != python3 ] || [ "${w[1]:-}" = "$track_path" ]; } \
+     && [[ "$t" == "$first" || "$t" == "$first"[[:space:]]* ]] && ! unquoted_extra "$t"; then
+    return 0
+  fi
+  deny "gh and track.py run outside the sandbox only as one plain command, typed as the settings list them; anything else runs inside it, where gh can't read its login, so this one is refused (guard-bash check 12). Plain means nothing before it (no cd, VAR=value, command, or path to gh) and nothing after it (no pipe, chain or redirect). Run it as gh <args> (shape the output with --jq or --template, and put a long body in --body-file <file>), or as $track_path <args>; or re-run this command with the sandbox off (dangerouslyDisableSandbox: true)."
+}
+# Whether $1 has, outside quotes and not escaped, anything that makes it more than one plain
+# command: ; & | < > ( ) a backquote or a line break.
+# shellcheck disable=SC2016
+unquoted_extra() {
+  printf '%s' "$1" | perl -e '
+    my $s = do { local $/; <STDIN> }; my $q = "";
+    for (my $i = 0; $i < length $s; $i++) {
+      my $c = substr($s, $i, 1);
+      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { $i++ } elsif ($q eq "\"" && ($c eq "`" || substr($s, $i, 2) eq "\$(")) { exit 0 } next }
+      if ($c eq "\x27" || $c eq "\"") { $q = $c; next }
+      if ($c eq "\\") { $i++; next }
+      exit 0 if $c =~ /[;&|<>()`\n]/;
+    }
+    exit 1;'
 }
 
 # 4. git config writes, in any scope, to any key but the short list; --edit and options it
@@ -282,12 +360,42 @@ check_worktree_sandbox() {
 check_push() {
   local a
   for a in ${args[@]+"${args[@]}"}; do
+    [[ "$a" == --no-veri* ]] && deny "$skip_checks"
     if [[ "$a" =~ ^-[A-Za-z]*f[A-Za-z]*$ && "$a" != -f ]]; then
       deny "Write a force push as --force (or -f) on its own, not in a cluster like -uf, so Alex can approve it: the ask on force pushes can't see a cluster. Better still, push a new commit, or use --force-with-lease on your own branch."
     fi
     if [[ "$a" =~ ^\+?: || "$a" =~ ^-[A-Za-z]*d[A-Za-z]*$ || ( "$a" == --d* && "$a" != --delete && "$a" != --dry-run ) ]]; then
       deny "Delete a remote branch with git push <remote> --delete <branch>, which asks Alex: the ask can't see a :<branch> refspec or -d."
     fi
+  done
+}
+
+# 11. git commit --no-verify, or n in a short-option cluster (-an), skips the repo's pre-commit
+#     check. Values of -m, -F, -c, -C and -t (and of their long forms) aren't options, so a
+#     message that says "-n" passes; -u and -S take their value attached (-uno). git accepts a
+#     long option's unique prefix, so --no-veri and longer count.
+skip_checks="Don't skip the repo's checks: --no-verify (or -n on git commit) skips the git hooks, so it's refused (guard-bash check 11). Fix what the check reports and commit or push again; if a failure has nothing to do with your change, say so plainly and stop."
+check_commit() {
+  local i a rest c
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    a=${args[$i]}
+    case "$a" in
+      --) return 0 ;;
+      --no-veri*) deny "$skip_checks" ;;
+      --message|--file|--reuse-message|--reedit-message|--template|--author|--date|--cleanup|--fixup|--squash|--trailer|--pathspec-from-file) i=$((i + 1)) ;;
+      --*) ;;
+      -?*)
+        rest=${a#-}
+        while [ -n "$rest" ]; do
+          c=${rest:0:1}
+          rest=${rest:1}
+          case "$c" in
+            n) deny "$skip_checks" ;;
+            m|F|c|C|t) [ -n "$rest" ] || i=$((i + 1)); break ;;
+            u|S) break ;;
+          esac
+        done ;;
+    esac
   done
 }
 
@@ -393,7 +501,16 @@ conflict_only() {
     [ -z "$d" ] || printf '%s\n' "$unmerged" | grep -qxF -- "$d" || return 1
   done < <(dirty --unstaged "$@")
 }
-keep_work="To overwrite them on purpose, first move the local changes aside (git stash push -m <tag> -- <paths>, or commit them), then re-run the same command. Don't write those files another way (git show ... >, cp, an editor) to get past this; if unsure, ask your parent."
+# How a session parks throwaway work and drops it again: check 8 passes a drop of an entry whose
+# message starts scratch:<the worktree's folder name>: (git stash names it "On <branch>: <message>").
+park_scratch='park them with git stash push -m "scratch:<worktree folder name>: <why>" -- <paths>, read the entry'"'"'s stash@{n} with git stash list just before, and drop it by that (git refuses a SHA)'
+keep_work="To overwrite them on purpose, first move the local changes aside: commit them, or $park_scratch. Then re-run the same command. Don't write those files another way (git show ... >, cp, an editor) to get past this; if unsure, ask your parent."
+# The folder name of the worktree the session works in, for the scratch tag: never a git -C
+# target or a cd's, so a session can't drop another worktree's scratch entry by naming it.
+own_folder() {
+  local t
+  t=$(git --no-optional-locks -c core.fsmonitor=false -C "$session_dir" rev-parse --show-toplevel 2>/dev/null) && printf '%s' "${t##*/}"
+}
 
 # Does the working tree already hold stash entry $1's changes (applied, and maybe committed since)?
 stash_applied() {
@@ -413,7 +530,7 @@ stash_applied() {
 
 # 7 and 8: what a switch, checkout, merge, rebase, reset, restore or stash would overwrite.
 check_tree() {
-  local t c paths lost entries e n head base refs
+  local t c d s paths lost entries e n head base refs
   crossing=
   lost=
   case "$sub" in
@@ -504,6 +621,10 @@ check_tree() {
           [[ "$e" =~ ^[0-9]+$ ]] && e="stash@{$e}"
           # A SHA isn't a stash entry, and git refuses it; an entry is checked as it is now.
           c=$(gitq rev-parse -q --verify "$e") || return 0
+          # The session's own scratch entry, tagged with its worktree's folder name.
+          # Its message follows git's "On <branch>: " (a branch name has no colon).
+          s=$(gitq log -1 --format=%s "$c")
+          d=$(own_folder) && [ -n "$d" ] && [[ "$s" == "On "*": "* && "${s#*: }" == "scratch:$d:"* ]] && return 0
           entries=$c ;;
         clear) entries=$(gitq stash list --format=%H) ;;
         *) return 0 ;;
@@ -511,7 +632,7 @@ check_tree() {
       n=0
       for e in $entries; do
         n=$((n + 1))
-        stash_applied "$e" || deny "This git stash ${args[0]} would drop a stash entry ($(gitq log -1 --format='%h %s' "$e")) whose changes the working tree doesn't hold, so it's refused (guard-bash check 8). The stash is shared by every worktree of this repo, so it may be another session's. Apply it first (git stash apply <sha>) and drop only that entry, or ask your parent."
+        stash_applied "$e" || deny "This git stash ${args[0]} would drop a stash entry ($(gitq log -1 --format='%h %s' "$e")) whose changes the working tree doesn't hold, so it's refused (guard-bash check 8). The stash is shared by every worktree of this repo, so it may be another session's. Apply it first (git stash apply <sha>) and drop only that entry, or ask your parent. To park your own throwaway changes, $park_scratch; the folder name of the worktree you work in is $(own_folder)."
       done
       return 0 ;;
   esac
