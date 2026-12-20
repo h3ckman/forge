@@ -43,9 +43,11 @@ Run as `~/Development/forge/tools/github/track.py …` (Claude types it that way
 
 **Issue body:** the form's sections: *What and why* · *Done when* (a checklist) · *Links* (decisions, docs, related issues as `h3ckman/<repo>#N`). Short; link rather than copy.
 
-**A child's `/goal`** is its issue's *Done when*, the same text; `track.py goal <ref>` prints it once that subcommand ships ([forge#277](https://github.com/h3ckman/forge/issues/277)).
+**A child's `/goal`** is its issue's *Done when*, the same text; `track.py goal <ref>` prints it ([forge#277](https://github.com/h3ckman/forge/issues/277)).
 
 **Progress note:** `**Progress (2026-12-09):** what moved, what's next, what's blocking.`
+
+**Closing work: land, don't close by hand.** Once a PR merges into a repo's default branch, the parent runs `track.py land <repo>#<pr>`. It reads the PR's body and commits, and those of every PR merged into its branch (an umbrella's or integration branch's slices). Each issue on a `Fixes`, `Closes` or `Resolves` line is closed with a comment naming the PR and its merge commit, and set Done on the merge date; each issue on a `Refs` line gets the comment only. Initiatives are never closed, and a second run changes nothing. So the PR that lands work on `main` lists `Fixes h3ckman/<repo>#<n>` for every issue it finishes, slices included. `track.py close` stays for work with no PR. `track.py sync` lists In progress issues that no open PR references and that at least one PR merged into their repo's default branch references; `--apply` closes only those such a merged PR closes (`Fixes`, `Closes` or `Resolves`), never one reopened after that PR merged. The weekly run will call it. The family's repos, their earlier names and the Project's settings are in [`tools/github/family.json`](../../tools/github/family.json): a rename is one line there, plus renaming the Project's Product option by hand.
 
 **Closing comment:**
 ```

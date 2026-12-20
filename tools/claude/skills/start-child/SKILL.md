@@ -51,7 +51,7 @@ Every child has one, opened or found before it starts. In Forge repos, use the `
 - **What every brief does** (the templates carry it):
   - opens with **Your role**: the role, its parent, and what's in and out of its lane;
   - **leads with the outcome:** the goal, the checks that prove it (the acceptance criteria, each with its command or evidence: commands with their output, screenshots), and the references to follow; done means every box is ticked or named as not done;
-  - gives the child's `/goal` line, the same text as its issue's "Done when" (`track.py goal <ref>` prints it once that subcommand ships), with any wait it may stop on ("While waiting", below);
+  - gives the child's `/goal` line, the same text as its issue's "Done when" (`track.py goal <ref>` prints it), with any wait it may stop on ("While waiting", below);
   - names the interfaces and invariants it must keep, and what it must not change;
   - gives the repo, worktree path, branch, PR and tracking issue;
   - says what's already written, and anything uncommitted or unpushed that the child inherits;
