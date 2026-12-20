@@ -98,7 +98,7 @@ echo "== guard-bash: the header"
 for section in Generic Forge; do
   said=$(sed -n "s/^# $section checks.*(\([a-z]*\)):\$/\1/p" "$guard")
   listed=$(awk -v s="# $section checks" 'index($0, s) == 1 { on = 1; next } on && /^# [A-Za-z]/ { exit } on && /^# +[0-9]+\. / { n++ } END { print n + 0 }' "$guard")
-  case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; *) n=0 ;; esac
+  case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; thirteen) n=13 ;; *) n=0 ;; esac
   if [ "$n" -gt 0 ] && [ "$n" = "$listed" ]; then pass "guard-bash: its $section section says ($said) and lists $listed"; else fail "guard-bash: its $section section says '$said' but lists $listed"; fi
 done
 
@@ -137,7 +137,17 @@ expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'xcodebuild -scheme For
 expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'cd rust && cargo test -q'
 expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" './scripts/check.sh --all'
 expect_guard deny  "$tmp/guard-full-disk.sh" "$tmp/repo" 'swift build --package-path x'
-expect_guard allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'cargo fmt'
+# Kit 1.4's forms (S4): a path, xcrun in front, and the other build tools.
+for c in '/usr/bin/swift build -c release' 'xcrun xcodebuild -scheme Forge build' 'xcrun swift test' \
+         'xcrun -sdk macosx swift build' 'xcrun --toolchain swift /usr/bin/xcodebuild build' 'swift run sk-native' \
+         'swift package resolve' './gradlew assembleDebug' 'make -j8' 'cmake --build build/arm64 --config Release' \
+         '/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build' '~/.cargo/bin/cargo build'; do
+  expect_guard deny "$tmp/guard-full-disk.sh" "$tmp/repo" "$c" 'GB free on this disk'
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+for c in 'swift --version' 'xcrun simctl list devices' 'xcrun' 'cmake -S . -B build' 'xcrun -sdk macosx --show-sdk-path' 'cargo fmt'; do
+  expect_guard allow "$tmp/guard-full-disk.sh" "$tmp/repo" "$c"
+done
 expect_guard allow "$tmp/guard-full-disk.sh" "$tmp/repo" 'git status'
 expect_guard allow "$guard" "$tmp/repo" 'xcodebuild -scheme Forge build'
 
@@ -156,11 +166,11 @@ else
 fi
 expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge --admin --squash --subject "Docs 240"' 'right after gh pr merge'
 expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge 240 --admin --merge' 'squash merge'
-expect_guard deny  "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes'
-expect_guard deny  "$guard" "$tmp/repo" 'command gh pr merge 241 --admin --squash' 'This PR also changes'
-expect_guard deny  "$guard" "$tmp/repo" '/opt/homebrew/bin/gh  pr   merge 241   --admin --squash' 'This PR also changes'
-expect_guard deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo'
-expect_guard allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge'
+expect_guard deny  "$guard" "$tmp/other" 'GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes' "$off"
+expect_guard deny  "$guard" "$tmp/repo" 'command gh pr merge 241 --admin --squash' 'This PR also changes' "$off"
+expect_guard deny  "$guard" "$tmp/repo" '/opt/homebrew/bin/gh  pr   merge 241   --admin --squash' 'This PR also changes' "$off"
+expect_guard deny  "$guard" "$tmp/repo" 'cd ../forge && gh pr merge 240 --admin --squash' 'must name its repo' "$off"
+expect_guard allow "$guard" "$tmp/other" 'cd x && gh pr merge 240 --admin --squash --repo h3ckman/forge' '' "$off"
 expect_guard allow "$guard" "$tmp/other" 'gh pr merge 241 --admin --squash'
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 241 --auto --squash --match-head-commit abc1234'
 expect_guard deny  "$guard" "$tmp/repo" 'gh pr merge 241 --admin=true --squash' 'This PR also changes'
@@ -184,6 +194,42 @@ for c in 'git push -f origin x' 'git push --force origin x' 'git push origin +x'
          'git push -u origin HEAD:refs/heads/feat/x' 'git commit -m "use git push origin :x to delete"'; do
   expect_guard allow "$guard" "$tmp/other" "$c"
 done
+
+echo "== guard-bash: skipping the git hooks (check 11)"
+for c in 'git commit --no-verify -m x' 'git commit -an' 'git commit -n -m x' 'git commit -nm x' 'git commit -m x -n' \
+         'git commit --no-veri -m x' 'git -C ../forge commit --no-verify -m x' 'git push --no-verify origin HEAD:refs/heads/feat/x' \
+         'git -C ../forge push --no-verify' 'git status && git commit -qan' 'git commit -F msg.txt -n'; do
+  expect_guard deny  "$guard" "$tmp/repo" "$c" 'guard-bash check 11'
+  expect_guard deny  "$guard" "$tmp/repo" "$c" 'guard-bash check 11' "$off"
+done
+for c in 'git commit -m "no -n here"' 'git commit -am x' 'git commit -m -n' 'git commit -F -n' 'git commit -uno -m x' \
+         'git commit --message --no-verify' 'git commit -m x -- -n' 'git commit --amend --no-edit' 'git commit -c HEAD' \
+         'git commit -C -n' 'git commit -t -n' "git commit -m 'skip with --no-verify? never'" 'git push --verbose origin x' \
+         'git commit -Sx -m y' 'git log -n 3' 'grep -n -- "--no-verify" notes.md'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+echo "== guard-bash: gh and track.py only as one plain command (check 12)"
+track='~/Development/forge/tools/github/track.py'
+for c in 'cd x && gh pr view 1' 'gh pr list | jq .' 'gh api x > f' 'gh api x >f' 'gh pr view 1 2>&1' 'gh pr view 1; echo done' \
+         'GH_PAGER=cat gh pr view 1' 'command gh pr view 1' '/opt/homebrew/bin/gh pr view 1' '"gh" pr view 1' '(gh pr view 1)' \
+         'gh pr view 1 &' 'echo x | gh pr comment 1 --body-file -' 'bash -c "gh pr view 1"' 'gh pr view "$(cat n)"' \
+         "$(printf 'gh pr create --body-file - <<EOF\nbody\nEOF')" "$(printf 'gh pr view 1\ngh pr view 2')" 'timeout 5 gh pr view 1' \
+         "cd x && $track note 199 x" "$track list | head" "python3 $track list > out" 'python3 tools/github/track.py list' \
+         "$HOME/Development/forge/tools/github/track.py list" 'python tools/github/track.py list' 'echo x | xargs gh pr view'; do
+  expect_guard deny  "$guard" "$tmp/repo" "$c" 'guard-bash check 12'
+  expect_guard allow "$guard" "$tmp/repo" "$c" '' "$off"
+done
+for c in 'gh pr view 1 --json title --jq .title' '  gh pr list --json number --jq ".[] | .number"' 'gh' \
+         "gh pr create --draft --title 'a; b | c > d' --body-file pr-body.md" \
+         "$track note 199 \"git -c x; a | b\"" "python3 $track list" "$track" \
+         'gh api -X DELETE repos/h3ckman/forge-ios/git/refs/heads/feat/helper' \
+         'git commit -m "run gh pr view 1 | jq . then cd x && gh api y > f"' "rg -n 'gh pr list | jq' docs" \
+         'ghostscript -q x.ps | head' 'echo "gh pr view" > notes.md'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+expect_guard deny "$guard" "$tmp/repo" 'cd x && gh pr view 1' 'Run it as gh <args>'
+expect_guard deny "$guard" "$tmp/repo" 'cd x && gh pr view 1' 'guard-bash check 12' '{"dangerouslyDisableSandbox": false}'
 
 echo "== guard-bash: GIT_* variables"
 for c in 'GIT_PAGER=cat git log -1' 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x' \
@@ -300,7 +346,7 @@ fi
 expect_guard allow "$guard" "$tmp/other" 'gh pr merge https://github.com/h3ckman/forge/pull/240 --admin --squash'
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 241 --repo someone/else --admin --squash'
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge https://github.com/someone/else/pull/241 --admin --squash'
-expect_guard deny  "$guard" "$HOME" 'cd /x && GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes'
+expect_guard deny  "$guard" "$HOME" 'cd /x && GH_REPO=h3ckman/forge gh pr merge 241 --admin --squash' 'This PR also changes' "$off"
 
 echo "== guard-bash: it fails closed inside"
 # expect_raw <deny|allow> <hook> <raw input> [text the reason must contain]: exit 2 refuses.
@@ -488,7 +534,7 @@ for c in 'git reset --hard' 'git reset --hard origin/main' 'git checkout -- a.tx
          'git checkout .' 'git restore a.txt' 'git restore --worktree a.txt' 'git restore -SW a.txt' 'git restore --source=HEAD~1 .' \
          'git -C ../work restore a.txt' 'git status; git checkout -f -- a.txt' 'git checkout -f main' 'git checkout -f' \
          'git checkout --force main' 'git switch -f main' 'git switch --discard-changes main' 'git switch --force HEAD~1'; do
-  expect_guard deny "$guard" "$tmp/work" "$c" 'git stash push -m <tag> -- <paths>'
+  expect_guard deny "$guard" "$tmp/work" "$c" 'scratch:<worktree folder name>: <why>'
 done
 expect_guard deny "$guard" "$tmp/work" 'git checkout HEAD -- a.txt' "Don't write those files another way (git show ... >, cp, an editor) to get past this"
 # A quoted folder with spaces is one word, for git -C and cd.
@@ -588,6 +634,22 @@ git -C "$tmp/work" stash apply -q
 expect_guard allow "$guard" "$tmp/work" 'git stash drop'
 printf 'changed\n' > "$tmp/work/u.txt"
 expect_guard deny  "$guard" "$tmp/work" 'git stash drop' 'Apply it first'
+# The session's own scratch entry drops, tagged with its worktree's folder name, work (S3);
+# another worktree's (work-2, whose name only starts the same) and an untagged one don't.
+git -C "$tmp/work" stash clear
+rm -f "$tmp/work/u.txt"
+for m in 'scratch:work: try a fix' 'scratch:work-2: theirs' 'notes: scratch:work: not first'; do
+  printf '%s\n' "$m" >> "$tmp/work/a.txt"
+  git -C "$tmp/work" stash push -q -m "$m" -- a.txt
+done
+for c in 'git stash drop stash@{2}' 'git stash drop -q stash@{2}' 'git stash drop 2' "git -C $tmp/work stash drop stash@{2}"; do
+  expect_guard allow "$guard" "$tmp/work" "$c"
+done
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop stash@{1}' 'Apply it first'
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop' 'scratch:<worktree folder name>: <why>'
+expect_guard deny  "$guard" "$tmp/work" 'git stash drop' "this worktree's folder name is work."
+expect_guard deny  "$guard" "$tmp/work" 'git stash clear' 'Apply it first'
+git -C "$tmp/work" stash clear
 
 echo "== guard-bash: the corpus (h3ckman/forge#202's false positives, the research's incidents)"
 # #202's false positives pass.
