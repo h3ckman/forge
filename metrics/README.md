@@ -3,12 +3,12 @@ _Updated 2026-12-21 by the Metrics workflow in h3ckman/forge (D-57). The data is
 
 | Repo | Stars | Forks | Watchers | Open issues and PRs | Downloads (all releases) |
 |---|---|---|---|---|---|
-| forge | 0 | 0 | 0 | 50 | 0 |
-| forge-ios | 1 | 0 | 0 | 55 | 318 |
-| forge-android | 0 | 0 | 0 | 1 | 0 |
-| SlicerKit | 0 | 0 | 0 | 13 | 569 |
-| sampo-3d | 0 | 0 | 0 | 10 | 646 |
-| OrcaCore | 0 | 0 | 0 | 1 | 107 |
+| forge | 0 | 0 | 0 | 49 | 0 |
+| forge-ios | 1 | 0 | 0 | 59 | 320 |
+| forge-android | 0 | 0 | 0 | 3 | 0 |
+| SlicerKit | 0 | 0 | 0 | 10 | 588 |
+| sampo-3d | 0 | 0 | 0 | 11 | 671 |
+| OrcaCore | 0 | 0 | 0 | 1 | 115 |
 
 ## Stars, all repos
 ```mermaid
@@ -29,8 +29,8 @@ _Clones per day: no data yet._
 xychart-beta
     title "Downloads (running total)"
     x-axis ["12-11", "12-12", "12-13", "12-14", "12-16", "12-17", "12-18", "12-19", "12-20", "12-21"]
-    y-axis "downloads" 0 --> 1804
-    line [377, 899, 1417, 1433, 1441, 1445, 1463, 1467, 1499, 1640]
+    y-axis "downloads" 0 --> 1863
+    line [377, 899, 1417, 1433, 1441, 1445, 1463, 1467, 1499, 1694]
 ```
 
 ## Forge for iOS: App Store download size
