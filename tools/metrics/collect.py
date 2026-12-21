@@ -90,11 +90,23 @@ def collect(d):
     return tables, notes
 
 
+def app_size_artifact():
+    """forge-ios's newest unexpired app-size-report artifact from a run on main, whichever workflow
+    made it (the report's job may move between workflow files)."""
+    page = 1
+    while True:
+        arts = api(f"repos/h3ckman/forge-ios/actions/artifacts?name=app-size-report&per_page=100&page={page}")["artifacts"]
+        if not arts:
+            raise LookupError("no unexpired app-size-report artifact from a run on main")
+        on_main = [a for a in arts if not a["expired"] and (a.get("workflow_run") or {}).get("head_branch") == "main"]
+        if on_main:
+            return max(on_main, key=lambda a: a["created_at"])
+        page += 1
+
+
 def app_size():
     """The App Store sizes from forge-ios's last App size report on main (docs/app/size.md there)."""
-    runs = api("repos/h3ckman/forge-ios/actions/workflows/app-size.yml/runs?branch=main&status=success&per_page=1")["workflow_runs"]
-    arts = api(f"repos/h3ckman/forge-ios/actions/runs/{runs[0]['id']}/artifacts")["artifacts"]
-    art = next(a for a in arts if a["name"] == "app-size-report")
+    art = app_size_artifact()
     raw = subprocess.run(["gh", "api", f"repos/h3ckman/forge-ios/actions/artifacts/{art['id']}/zip"], capture_output=True, check=True).stdout
     report = json.loads(zipfile.ZipFile(io.BytesIO(raw)).read("app-size.json"))
     t = report["totals"]
