@@ -51,6 +51,12 @@ jobs:
     permissions:
       contents: read        # the weekly run's scripts, checked out with this token
       issues: write         # the weekly-maintenance issue and its label
+    # One issue job per repo at a time, never cancelled, so a scheduled run and a dispatch at the
+    # same moment can't each open an issue. A report-only run opens none and gets a group of its
+    # own, so it never holds a real run back.
+    concurrency:
+      group: ${{ inputs.report-only && format('weekly-run-issue-{0}-{1}', github.repository, github.run_id) || format('weekly-run-issue-{0}', github.repository) }}
+      cancel-in-progress: false
     outputs:
       number: ${{ steps.issue.outputs.number }}
     steps:

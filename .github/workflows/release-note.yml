@@ -44,6 +44,7 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: python3 forge-tools/tools/release/notes.py check
       - name: Label the pull request
         if: github.event.pull_request.head.repo.full_name == github.repository && steps.note.outputs.label

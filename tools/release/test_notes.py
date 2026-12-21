@@ -64,12 +64,12 @@ class Dependabot(unittest.TestCase):
     """Dependabot's PRs pass with no edit by a person, as Under the hood (h3ckman/forge#316)."""
     BODY = "Bumps [serde](https://github.com/serde-rs/serde) from 1.0.210 to 1.0.215.\n\nDependabot will resolve any conflicts..."
 
-    def check(self, author, title, body):
+    def check(self, author, title, body, labels=""):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         tmp = folder.name
         paths = {k: os.path.join(tmp, k) for k in ("output", "summary")}
-        env = {"PR_AUTHOR": author, "PR_TITLE": title, "PR_BODY": body,
+        env = {"PR_AUTHOR": author, "PR_TITLE": title, "PR_BODY": body, "PR_LABELS": labels,
                "GITHUB_OUTPUT": paths["output"], "GITHUB_STEP_SUMMARY": paths["summary"]}
         old = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
@@ -91,6 +91,16 @@ class Dependabot(unittest.TestCase):
         code, out, _, _ = self.check("dependabot[bot]", "Bump zip", "```release-note\nFixed: Large archives open.\n```\n")
         self.assertEqual((code, out), (0, "Fixed: Large archives open.\n"))
 
+    def test_a_malformed_block_on_a_dependabot_pr_fails(self):
+        code, out, _, _ = self.check("dependabot[bot]", "Bump zip", "```release-note\nMade things better\n```\n")
+        self.assertEqual(code, 1)
+        self.assertIn("can't read 'Made things better'", out)
+
+    def test_note_none_label_wins_over_the_title(self):
+        code, out, _, summary = self.check("dependabot[bot]", "Bump zip", self.BODY, "dependencies,note:none")
+        self.assertEqual((code, out), (0, "none\n"))
+        self.assertIn("Release note: none", summary)
+
     def test_a_dependabot_pr_with_no_title_fails(self):
         code, out, _, _ = self.check("dependabot[bot]", "  ", self.BODY)
         self.assertEqual(code, 1)
@@ -105,7 +115,8 @@ class Dependabot(unittest.TestCase):
                                                "user": {"login": login}, "title": title, "body": body, "labels": []}
         prs = [pr(1, "dependabot[bot]", "bump the cargo group across 1 directory with 3 updates", self.BODY),
                pr(2, "dependabot[bot]", "Bump actions/checkout from 6 to 7", self.BODY),
-               pr(3, "github-actions[bot]", "Kit 1.4.1")]
+               pr(3, "github-actions[bot]", "Kit 1.4.1"),
+               dict(pr(4, "dependabot[bot]", "Bump zip", self.BODY), labels=[{"name": "note:none"}])]
         entries, fallback = notes.notes_for(prs, "h3ckman/X")
         self.assertEqual([(c, t, p["number"]) for c, t, p in entries],
                          [("Under the hood", "Bump the cargo group across 1 directory with 3 updates", 1),

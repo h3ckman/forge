@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Release notes from the Release note block in each pull request (D-57, docs/guides/releases.md).
 
-  notes.py check                       # CI: is the PR body's block filled in? (PR_BODY, PR_AUTHOR, PR_TITLE env)
+  notes.py check                       # CI: is the PR body's block filled in? (PR_BODY, PR_AUTHOR, PR_TITLE, PR_LABELS env)
   notes.py assemble <repo> <from> [<to>] --version 0.1.1 [--format github|changelog|appstore|testflight|json]
                     [--tag 0.1.1] [--intro "…"] [--write-changelog CHANGELOG.md] [--date 2026-12-11] [--out FILE]
 
@@ -19,8 +19,9 @@ The block in the PR template:
 One line per note: a category (New, Improved, Fixed, Under the hood), a colon, and one line
 for the people who use it, benefit first. Or the single word none.
 
-Dependabot writes its own PR body and can't edit it, so a Dependabot PR without the block gets
-one Under the hood line from its title: one per bump, or per bump group (h3ckman/forge#316).
+Dependabot writes its own PR body and can't edit it, so a Dependabot PR with no block gets one
+Under the hood line from its title: one per bump, or per bump group (h3ckman/forge#316); a
+note:none label makes it none, and a block a person added is read as on any PR.
 Other bots' PRs need no note and give none.
 """
 import argparse, datetime, json, os, re, subprocess, sys
@@ -45,8 +46,11 @@ class NoteError(ValueError):
 DEPENDABOT = "dependabot[bot]"
 
 
-def dependabot_notes(title):
-    """A Dependabot PR's note when its body has no block: its title, as Under the hood."""
+def dependabot_notes(title, labels):
+    """A Dependabot PR's note when its body has no block at all: none when it's labeled note:none,
+    else its title, as Under the hood. A block a person added is read like any PR's."""
+    if LABEL_NONE in labels:
+        return []
     title = (title or "").strip()
     if not title:
         raise NoteError("a Dependabot pull request with no title and no release-note block")
@@ -85,9 +89,10 @@ def cmd_check(_):
         try:
             notes = parse(os.environ.get("PR_BODY", ""))
         except NoteError:
-            if author != DEPENDABOT:
+            if author != DEPENDABOT or BLOCK.search(os.environ.get("PR_BODY", "")):
                 raise
-            notes = dependabot_notes(os.environ.get("PR_TITLE", ""))
+            labels = {l for l in os.environ.get("PR_LABELS", "").split(",") if l}
+            notes = dependabot_notes(os.environ.get("PR_TITLE", ""), labels)
     except NoteError as e:
         print(f"::error title=Release note::{e}. See the Release note section of the PR template "
               "(docs/guides/releases.md in h3ckman/forge).")
@@ -170,8 +175,8 @@ def notes_for(prs, repo):
         try:
             notes = parse(pr.get("body") or "")
         except NoteError:
-            if pr["user"]["login"] == DEPENDABOT:
-                entries += [(cat, text, pr) for cat, text in dependabot_notes(pr["title"])]
+            if pr["user"]["login"] == DEPENDABOT and not BLOCK.search(pr.get("body") or ""):
+                entries += [(cat, text, pr) for cat, text in dependabot_notes(pr["title"], labels)]
                 continue
             if pr["user"]["login"].endswith("[bot]") or LABEL_NONE in labels:
                 continue

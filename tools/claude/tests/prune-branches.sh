@@ -184,6 +184,16 @@ has "$out" "deleted 1, 1 already gone" "--apply counts the branches already gone
 same "$(branches "$repo")" "$after" "a branch already gone leaves the same result"
 restore
 
+# A git folder it can't write: no lock can be made, so --apply fails and names why, rather than
+# taking the missing lock for another run's.
+chmod 555 "$repo/.git"
+out=$("$prune" --apply "$repo" 2>&1); rc=$?
+chmod 755 "$repo/.git"
+same "$rc" 1 "--apply fails (exit 1) when it can't make the lock"
+has "$out" "== forge: skipped, can't make the prune lock $repo/.git/prune-branches.lock: " "--apply names why it can't make the lock"
+if grep -q "another prune is running" <<<"$out"; then fail "a lock it can't make reads as another run's"; else pass "a lock it can't make isn't taken for another run's"; fi
+same "$(branches "$repo")" "$all" "--apply that can't make the lock deletes nothing"
+
 # A live run's lock: a second --apply skips the repo without failing, and deletes nothing.
 mkdir "$lockdir" && echo "$$" > "$lockdir/pid"
 out=$("$prune" --apply "$repo" 2>&1); rc=$?

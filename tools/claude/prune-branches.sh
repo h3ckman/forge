@@ -98,12 +98,19 @@ pulls_of() {
   return 1
 }
 
-# Takes the repo's prune lock (a folder, made atomically) for an --apply run, in $lock. Returns 1,
-# with the holder in $busy, when a live run holds it; a dead run's lock is taken over.
+# Takes the repo's prune lock (a folder, made atomically) for an --apply run, in $lock. Returns 0
+# when taken; 1, with the holder in $busy, when a live run holds it; 2, with the cause in $busy,
+# when the lock can't be made at all (a git folder it can't write). A dead run's lock is taken
+# over: removed and made again, then its pid read back, so of two runs taking it over at once
+# the one whose pid isn't there backs off.
 busy=""
 take_lock() {
   local path=$1/prune-branches.lock holder
-  if ! mkdir "$path" 2>/dev/null; then
+  if ! mkdir "$path" 2>"$errs"; then
+    if [ ! -d "$path" ]; then
+      busy="can't make the prune lock $path: $(last_error)"
+      return 2
+    fi
     holder=$(cat "$path/pid" 2>/dev/null)
     if [ -z "$(find "$path" -maxdepth 0 -mmin +60 2>/dev/null)" ] \
         && { [ -z "$holder" ] || ! kill -0 "$holder" 2>&1 | grep -qi 'no such process'; }; then
@@ -111,13 +118,25 @@ take_lock() {
       return 1
     fi
     rm -rf "$path"
-    if ! mkdir "$path" 2>/dev/null; then
+    if ! mkdir "$path" 2>"$errs"; then
+      if [ -d "$path" ]; then busy="another prune took over a stale lock"; return 1; fi
+      busy="can't make the prune lock $path: $(last_error)"
+      return 2
+    fi
+    echo "$$" > "$path/pid"
+    if [ "$(cat "$path/pid" 2>/dev/null)" != "$$" ]; then
       busy="another prune took over a stale lock"
       return 1
     fi
     echo "   (took over the lock of a prune that died${holder:+, process $holder})"
+    lock=$path
+    return 0
   fi
-  echo "$$" > "$path/pid"
+  if ! echo "$$" > "$path/pid" 2>"$errs"; then
+    rm -rf "$path"
+    busy="can't write the prune lock's pid in $path: $(last_error)"
+    return 2
+  fi
   lock=$path
 }
 release_lock() { [ -z "$lock" ] || rm -rf "$lock"; lock=""; }
@@ -139,8 +158,13 @@ prune() {
       failed=1
       return
     fi
-    if ! take_lock "$common"; then
+    take_lock "$common"; rc=$?
+    if [ "$rc" = 1 ]; then
       echo "== $name: skipped, $busy; it prunes the same branches"
+      return
+    elif [ "$rc" != 0 ]; then
+      echo "== $name: skipped, $busy"
+      failed=1
       return
     fi
   fi
