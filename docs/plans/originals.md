@@ -43,7 +43,7 @@ Times and weights for the built ones are Orca's; the rest are estimates at the r
 
 ## Questions for Alex
 - **Which ones next?** Left: 8 (hinged box), 13 (stone floor tiles), 14 (arch bridge), 18 (desk hooks), 20 (test cube), 21 (name tag), 22 (lithophane frame).
-- **The plain shapes** (cylinder, round spacer, hex prism, cone, pyramid) stay adjustable parts, but they're not things people want to print from Discover. Move them to Create's parts once the generators land, and keep only the calibration cube and first-layer square in the row?
+- **The plain shapes** (cylinder, round spacer, hex prism, cone, pyramid) stay adjustable parts, but they're not things people want to print from Discover. Since 2026-12-21 all seven simple shapes are presets of the geometry core's Basic Shape generator (`generator: basic-shape`, [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)), which ships in Sampo3D's next release. Move them to Create's parts once the app reads the presets ([h3ckman/forge-ios#377](https://github.com/h3ckman/forge-ios/issues/377)), and keep only the calibration cube and first-layer square in the row?
 - **Files on GitHub or in the app?** Originals with files download from this repo like Featured does, so the app doesn't grow. Bundling them would make them work offline: as 3MF they're 10 KB to 0.8 MB each, the gyroid sphere 3.5 MB.
 
 ## Steps, in order
