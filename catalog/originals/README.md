@@ -1,6 +1,6 @@
 # Thingforge Originals: the models
 
-_Original models Discover lists in [`../originals.json`](../originals.json) as files (D-33): our own designs, built from [`build.py`](build.py) so every one can be rebuilt and changed. Models and pictures are CC BY-NC-SA 4.0, the scripts MPL-2.0 ([`LICENSE.md`](LICENSE.md)). Simple shapes the apps build on the device from a recipe (`shape`) stay in `originals.json` without files._
+_Original models Discover lists in [`../originals.json`](../originals.json) as files (D-33): our own designs, built from [`build.py`](build.py) so every one can be rebuilt and changed. Models and pictures are CC BY-NC-SA 4.0, the scripts MPL-2.0 ([`LICENSE.md`](LICENSE.md)). Simple shapes the apps build on the device stay in `originals.json` without files: each is a preset of the geometry core's Basic Shape generator (`generator`), with its recipe (`shape`) kept until the apps read the preset._
 
 | Folder | What it holds |
 |---|---|
