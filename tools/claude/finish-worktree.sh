@@ -37,6 +37,18 @@ refuse() {
   exit 1
 }
 gitq() { git --no-optional-locks -C "$wt" "$@"; }
+# origin's GitHub owner/name, from its URL as configured (not rewritten by insteadOf).
+github_slug() {
+  local url
+  url=$(gitq config --get remote.origin.url) || return 1
+  url=${url%.git}
+  case $url in
+    https://github.com/?*) printf '%s\n' "${url#https://github.com/}" ;;
+    git@github.com:?*) printf '%s\n' "${url#git@github.com:}" ;;
+    ssh://git@github.com/?*) printf '%s\n' "${url#ssh://git@github.com/}" ;;
+    *) return 1 ;;
+  esac
+}
 
 base='' arg=''
 while [ $# -gt 0 ]; do
@@ -85,8 +97,10 @@ esac
 outside=$(gitq rev-list HEAD --not "$base") || refuse "can't read $wt's commits."
 unpushed=$(gitq rev-list HEAD --not --remotes) || refuse "can't read $wt's commits."
 if [ -n "$outside" ] || [ -n "$unpushed" ]; then
-  heads=$(cd "$wt" && "${FINISH_WORKTREE_GH:-gh}" pr list --state merged --limit 200 --json headRefOid --jq '.[].headRefOid' 2>/dev/null) \
-    || refuse "couldn't ask GitHub which PRs have merged, and HEAD has commits that aren't in $base."
+  # Name origin's repo: left to itself, gh picks a remote called upstream (a fork's source) first.
+  slug=$(github_slug) || refuse "origin isn't a GitHub repo, so it can't ask which PRs have merged, and HEAD has commits that aren't in $base."
+  heads=$("${FINISH_WORKTREE_GH:-gh}" pr list --repo "$slug" --state merged --limit 200 --json headRefOid --jq '.[].headRefOid' 2>/dev/null) \
+    || refuse "couldn't ask GitHub which of $slug's PRs have merged, and HEAD has commits that aren't in $base."
   kept=()
   for sha in $heads; do
     gitq cat-file -e "$sha^{commit}" 2>/dev/null && kept+=("^$sha")

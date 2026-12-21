@@ -2437,14 +2437,27 @@ else
 fi
 
 echo "== finish-worktree"
-# fw: a repo with a remote, main pushed, and worktrees in each state the helper sorts. The gh
-# stand-in answers pr list from $tmp/bin/merged-heads.
+# fw: a repo with a remote, main pushed, and worktrees in each state the helper sorts. Its origin
+# names github.com/h3ckman/fw (a bare repo here, through insteadOf), and it has an upstream remote
+# too, as a fork's checkout does. The gh stand-in answers pr list from $tmp/bin/merged-heads, and
+# fails unless --repo names origin's repo: gh left to itself would pick upstream.
 fw_bin="$here/finish-worktree.sh"
 fw=$tmp/fw
 git init -q --bare "$tmp/fw-up.git"
+git config --global "url.$tmp/fw-up.git.insteadOf" https://github.com/h3ckman/fw.git
 git init -q "$fw"
 git -C "$fw" commit -q --allow-empty -m base
-git -C "$fw" remote add origin "$tmp/fw-up.git"
+git -C "$fw" remote add origin https://github.com/h3ckman/fw.git
+git -C "$fw" remote add upstream https://github.com/someone-else/fw.git
+cat > "$tmp/bin/fw-gh" <<'EOF'
+#!/bin/bash
+printf '%s\n' "$*" > "$(dirname "$0")/fw-gh-args"
+case " $* " in
+  *" pr list "*"--repo h3ckman/fw "*) cat "$(dirname "$0")/merged-heads"; exit 0 ;;
+  *) echo "fw-gh: expected pr list --repo h3ckman/fw, got: $*" >&2; exit 1 ;;
+esac
+EOF
+chmod +x "$tmp/bin/fw-gh"
 git -C "$fw" push -q origin main
 git -C "$fw" fetch -q origin
 fw_wt() {  # fw_wt <name> [<commit subject>...]: a worktree on feat/<name> with those commits
@@ -2456,7 +2469,7 @@ fw_wt() {  # fw_wt <name> [<commit subject>...]: a worktree on feat/<name> with 
 fw_case() {  # fw_case <want: removed|partly|refused> <name> <worktree> <text the output must contain> [args...]
   local want=$1 name=$2 dir=$3 text=$4 out rc got
   shift 4
-  out=$(FINISH_WORKTREE_GH="${FINISH_WORKTREE_GH:-$tmp/bin/gh}" "$fw_bin" "$@" "$dir" 2>&1)
+  out=$(FINISH_WORKTREE_GH="${FINISH_WORKTREE_GH:-$tmp/bin/fw-gh}" "$fw_bin" "$@" "$dir" 2>&1)
   rc=$?
   fw_last=$(tail -n 1 <<<"$out")
   if [ "$rc" = 0 ] && [ ! -e "$dir" ]; then got=removed
@@ -2478,6 +2491,10 @@ else
   fail "finish-worktree: last line: $fw_last"
 fi
 if git -C "$fw" rev-parse -q --verify refs/heads/feat/merged >/dev/null; then fail "finish-worktree: left the branch feat/merged"; else pass "finish-worktree: deleted the branch feat/merged"; fi
+case " $(cat "$tmp/bin/fw-gh-args") " in
+  *" --repo h3ckman/fw "*) pass "finish-worktree: asks gh about origin's repo (--repo), not upstream's" ;;
+  *) fail "finish-worktree: asked gh: $(cat "$tmp/bin/fw-gh-args")" ;;
+esac
 : > "$tmp/bin/merged-heads"
 # Nothing of its own: no GitHub call is needed, so a gh that fails doesn't matter.
 fw_wt idle
@@ -2492,6 +2509,9 @@ fw_wt open "open PR"
 git -C "$tmp/fw-open" push -q origin HEAD:refs/heads/feat/open
 fw_case refused "refuses pushed commits that aren't merged" "$tmp/fw-open" 'open PR (pushed, not merged)'
 FINISH_WORKTREE_GH=false fw_case refused "refuses when it can't ask GitHub" "$tmp/fw-open" "couldn't ask GitHub"
+git -C "$fw" remote set-url origin "$tmp/fw-up.git"
+fw_case refused "refuses when origin isn't on GitHub and it must ask about PRs" "$tmp/fw-open" "origin isn't a GitHub repo"
+git -C "$fw" remote set-url origin https://github.com/h3ckman/fw.git
 # Uncommitted work: a modified file, a staged one, an untracked one.
 fw_wt dirty
 echo a > "$tmp/fw-dirty/a.txt"
