@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""The weekly run's dependencies job (docs/guides/weekly-run.md, docs/plans/kit-1-4-0.md part A).
+"""The weekly run's dependencies job (docs/guides/weekly-run.md, docs/plans/done/kit-1-4-0.md part A).
 
   dependencies.py --repo <checkout> --slug <owner/name> (--issue N | --dry-run) [--summary FILE]
 

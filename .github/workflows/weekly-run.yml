@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# The weekly run (docs/guides/weekly-run.md, docs/plans/kit-1-4-0.md part A): reports on a repo's
+# The weekly run (docs/guides/weekly-run.md, docs/plans/done/kit-1-4-0.md part A): reports on a repo's
 # dependencies and branches, in the job summary and in the repo's own open issue labeled
 # weekly-maintenance (one comment per job, edited in place). It changes nothing in the repo.
 # Its first job, issue, finds that issue or opens it, and hands its number to the two report jobs,
