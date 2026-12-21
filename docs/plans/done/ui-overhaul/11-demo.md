@@ -1,6 +1,8 @@
 # 11 · Demo mode
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S6 Finish (Wave 3) · **Size:** S–M
+**Status:** Done, built in part (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** S–M · **Updated:** 2026-12-21
+
+**Outcome:** Phase 2's app-wide pass (P2.4, h3ckman/forge-ios#382) built the Demo label with Exit, its entry points, sample history, a scan and a draft, with Spotlight kept clear. Left for after the overhaul: a webcam clip, logs for Health, a project with versions and photos, an offline Discover feed ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 
 **Goal:** Anyone can try all of Thingforge in a minute without a printer or an account. It's what you show friends, what the screenshots are made from, and a gentle first step for new people.
 

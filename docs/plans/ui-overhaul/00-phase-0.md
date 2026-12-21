@@ -1,6 +1,6 @@
 # 00 · Phase 0 · Baseline
 
-**Status:** In progress. References are done; Phase 0 was re-planned 2026-12-14 around the Gallery (D-63). Baseline: Gallery, themes and patterns, conventions and checks are on forge-ios `feat/ui-overhaul` (h3ckman/forge-ios#302), but the baseline isn't done (Alex, 2026-12-17): most of the Gallery has never been seen rendered. **The finish pass** ([phase-0/finish.md](phase-0/finish.md), h3ckman/forge-ios#326) is in its wrap-up (2026-12-17); Phase 0 ends with Alex's sign-off and the `design/baseline` tag on the signed-off commit · **Updated:** 2026-12-17 · **Part of:** [the UI overhaul](README.md); it runs before Wave 0, and everything after builds on it
+**Status:** Signed off (2026-12-18), with Ship's part open: Alex called the baseline done (tag `design/baseline`, h3ckman/forge-ios#371). What it left to Ship (UO-9): the snapshot pass, the audits and the contact sheets, now [Phase 3](phase-3.md)'s step 7 · **Part of:** [the UI overhaul](README.md); it runs before Wave 0, and everything after builds on it · **Updated:** 2026-12-21
 
 **This is the main plan for Phase 0** (Alex, 2026-12-16). The files under "Plan files and references" below fill in its parts; when they disagree, this page and the newest decision win.
 

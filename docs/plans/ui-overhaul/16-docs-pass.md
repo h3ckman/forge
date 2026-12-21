@@ -1,6 +1,6 @@
 # 16 · The docs pass
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S7 Docs pass (Wave 4, last) · **Size:** M
+**Status:** Planned: [Phase 3](phase-3.md)'s step 5 · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-21
 
 **Goal:** When the UI overhaul ends, every doc in every repo and every help page inside the app describe Thingforge as it actually is. Old facts are gone, the details are filled in, the new docs exist, and every link works.
 
@@ -35,7 +35,7 @@ Also:
 - Info.plist usage strings;
 - help search keywords.
 
-Help pages may show pictures from the screens kit ([15](15-screens-kit.md)), in light and dark.
+Help pages may show pictures from the screens kit ([15](../done/ui-overhaul/15-screens-kit.md)), in light and dark.
 
 ## forge
 - **The core docs:**

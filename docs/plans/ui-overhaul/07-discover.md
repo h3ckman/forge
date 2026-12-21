@@ -1,6 +1,6 @@
 # 07 · Discover and Search
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S4 Discover (Wave 2; the model page once S3's lands) · **Size:** L
+**Status:** Built in part in [Phase 2](../done/ui-overhaul/phase-2.md) (P2.2): categories on the page, the model page, the failed-source states. Deferred: browsing without an account (Phase 2 decision 8). Left for after the overhaul: the daily Featured list, the on-device estimate, photos marked as photos ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)) · **Part of:** [the UI overhaul](README.md) · **Size:** L · **Updated:** 2026-12-21
 
 **Goal:** Discover is different every day. It shows real prints, puts categories on the page, works without an account wherever a site allows that, and its model page answers "will this print well on *my* printer?"
 
@@ -33,7 +33,7 @@
    - Hobbies
 
    Each opens a category page across every source.
-3. **Make your own:** templates, including Thingforge Originals. *Customize* opens the template page ([05](05-create.md)).
+3. **Make your own:** templates, including Thingforge Originals. *Customize* opens the template page ([05](../done/ui-overhaul/05-create.md)).
 4. **Fits your printer · Quick prints:** models that fit your bed and print in under about an hour, using on-device estimates (below).
 5. **Trending this week:** MyMiniFactory without an account, and Thingiverse when you're signed in.
 6. **Real prints:** photos of finished prints (MyMiniFactory's makes, and "Your recent prints" from your own print records).
@@ -75,7 +75,7 @@ The research is in the session notes. Recommendation (decision 4):
 ## Search
 - **Sources:** one field across MyMiniFactory (without an account), your sites when signed in, templates, Library, the printer's files and Help.
 - **Filters:** licence, fits my printer, free, and has photos of prints.
-- **Later:** search by shape (as Thangs does) and Visual Intelligence ("models like this part", [14](14-platform.md)).
+- **Later:** search by shape (as Thangs does) and Visual Intelligence ("models like this part", [14](../done/ui-overhaul/14-platform.md)).
 
 ## After the UI overhaul
 These need sign-in and the sites' APIs. Both MyMiniFactory and Thingiverse have APIs for them.

@@ -1,6 +1,6 @@
 # 13 · sampo-3d and scenes
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** P3 (the sampo-3d repo, beside S1), then S3 to use it in the app · **Size:** L
+**Status:** In progress: one renderer since h3ckman/forge-ios#387; one camera is [Phase 3](phase-3.md)'s step 2b. Left for after the overhaul: scenes, filament materials, the printed look, studio renders ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)) · **Part of:** [the UI overhaul](README.md) · **Size:** L · **Updated:** 2026-12-21
 
 **Goal:** Every 3D view in Thingforge uses one camera, one gesture set and one renderer. Models look like the thing you'll print, in a scene that suits the moment: the plate for printing, the studio for thumbnails and print cards, a desk or outdoors for fun.
 
@@ -26,7 +26,7 @@ If we ever give up on that and only use the renderer, rename it after what it do
 1. **One camera:** ModelViewer and the G-code preview move onto `ViewportCamera` and `ViewportInput`, with the same gestures and home view everywhere. Remove the old cameras ([12](12-cleanup.md)).
 2. **Lighting presets:** in the shared frame data, with one shading function for meshes and G-code: Plate, Studio (soft key and fill) and Daylight.
 3. **An environment layer** (ground and backdrop) with these scenes:
-   - **Plate** (default): your printer's bed, its size from the profile. The warm floor light uses the `canvas.*` tokens ([02](02-themes-and-appearance.md)).
+   - **Plate** (default): your printer's bed, its size from the profile. The warm floor light uses the `canvas.*` tokens ([02](../done/ui-overhaul/02-themes-and-appearance.md)).
    - **Studio:** a neutral seamless backdrop with a soft shadow. Used for **thumbnails**, Discover renders and print cards, so every picture in the app matches.
    - **Desk:** a wooden surface, to see the object at home.
    - **Outdoor:** sky and ground light.
@@ -34,7 +34,7 @@ If we ever give up on that and only use the renderer, rename it after what it do
    - **filament presets:** matte PLA, silk PLA (sheen), PETG (gloss, slightly translucent), TPU, wood-fill, marble;
    - the **colour comes from the filament profile** or is picked by hand.
 5. **The printed look:** shade layer lines at the chosen layer height on the model, so you see "how it'll come out" before slicing. Our signature in 3D.
-6. **Offscreen renders:** a `render(model, scene, size) → image` API for thumbnails (the Library, the Quick Look thumbnail extension), Discover and print cards ([08](08-sharing.md)).
+6. **Offscreen renders:** a `render(model, scene, size) → image` API for thumbnails (the Library, the Quick Look thumbnail extension), Discover and print cards ([08](../done/ui-overhaul/08-sharing.md)).
 7. **Later** (L, after the pass): image-based lighting with downloaded environment maps, and a shadow pass.
 8. **The API and the checks:**
    - the C and Swift API;

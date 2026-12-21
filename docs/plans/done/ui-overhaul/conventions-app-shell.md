@@ -61,7 +61,7 @@ Not yours: `Packages/`, `Gallery/`, other docs.
 
 ## Left for the screen rebuilds (don't touch)
 - **Printer** (Phase 1, forge `docs/plans/ui-overhaul/09-printers.md`): the Printer tab's own `Card`, its temperature sheet, and the printer form in a `TaskSheet`.
-- **Library** ([06](../../ui-overhaul/06-library.md)): adaptive columns and margins.
+- **Library** ([06](06-library.md)): adaptive columns and margins.
 - **Discover** ([07](../../ui-overhaul/07-discover.md)): its margins.
 - Everywhere: the remaining hand-made bindings.
 

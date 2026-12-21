@@ -1,6 +1,8 @@
 # 03 · Type, icons, motion and feel
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 · **Size:** M
+**Status:** Done, superseded in part (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** M · **Updated:** 2026-12-21
+
+**Outcome:** Phase 0 did the work: type is iOS's text styles, and the domain symbols, motion and haptics are in ForgeUI. Left for after the overhaul: the lock symbol on the welcome ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 
 **Goal:** Text has a clear hierarchy, numbers read like instruments, icons explain at a glance, and every action feels answered.
 

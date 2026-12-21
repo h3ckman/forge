@@ -1,6 +1,6 @@
 # Plan: The UI overhaul, one Thingforge before anything new
 
-**Status:** In progress: Phase 0 signed off (tag `design/baseline`, Alex, 2026-12-18; [h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132)); [Phase 1](phase-1.md) in progress and [Phase 2](phase-2.md) planned ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)). The two phase plans, and D-67's trunk with one switch, replace the waves and branches in "How the work runs". Sections 01–16 are rewritten on the Phase 0 baseline before Phase 3; until then, 00's table "What Phase 0 changes" governs · **Updated:** 2026-12-18
+**Status:** In progress: Phase 0 signed off (tag `design/baseline`, Alex, 2026-12-18; [h3ckman/forge#132](https://github.com/h3ckman/forge/issues/132)); [Phase 1](../done/ui-overhaul/phase-1.md) and [Phase 2](../done/ui-overhaul/phase-2.md) merged into forge-ios `main` behind one switch (h3ckman/forge-ios#378, #379, #382); [Phase 3](phase-3.md), Sampo3D everywhere, the device pass, the docs and the switch-on, in progress ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)). The phase plans and D-67's trunk with one switch replace the waves and branches in "How the work runs". Sections 01–16 were never rewritten: each one's status line says what landed and where the rest went · **Updated:** 2026-12-21
 
 **Goal:** Every screen looks, reads and behaves like one app: Apple's structure with Thingforge's character, in light and dark, on iPhone and iPad.
 - Create, Library and Discover are rebuilt around what people actually do.
@@ -69,22 +69,22 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 7. **The design system is a kit in code, shown in the Gallery app** (D-63, [Phase 0](00-phase-0.md)). iOS's own controls are the base; our components and patterns live in ForgeUI; one rules page; every new piece goes into the kit and the Gallery first. Apple's kit stays private, and iOS mock-ups use it in Sketch, built and checked by Claude Code. Figma or Penpot can mirror the system, but never own it.
 
 ## Ideas worth noticing (building on Alex's)
-- **Filament theme:** the accent follows the colour of the filament loaded in your printer ([02](02-themes-and-appearance.md)).
-- **Heat language:** temperatures, progress and printer state move from steel to bronze to ember as things warm up ([02](02-themes-and-appearance.md)).
-- **Instrument numbers:** time left, temperatures and the slice summary read like a readout ([03](03-type-icons-motion.md)).
+- **Filament theme:** the accent follows the colour of the filament loaded in your printer ([02](../done/ui-overhaul/02-themes-and-appearance.md)).
+- **Heat language:** temperatures, progress and printer state move from steel to bronze to ember as things warm up ([02](../done/ui-overhaul/02-themes-and-appearance.md)).
+- **Instrument numbers:** time left, temperatures and the slice summary read like a readout ([03](../done/ui-overhaul/03-type-icons-motion.md)).
 - **Measure exactly what's needed:**
   - Each size on a template has its own *measure* button, which brings back the old guided "Next: X".
-  - The camera can **read a digital caliper's display**, so small parts get exact sizes ([05](05-create.md)).
-- **Check fit in AR:** see the part you're making at 1:1 next to the real thing before printing ([05](05-create.md)).
-- **"How did it go?"** after every print, with a photo and a note. The photos become your thumbnails, Discover's "Your prints" and shareable **print cards**. Projects become the record of every iteration that the overview promises ([06](06-library.md), [08](08-sharing.md)).
-- **Plates save themselves as 3MF plate files** that open in OrcaSlicer and Bambu Studio ([06](06-library.md)).
+  - The camera can **read a digital caliper's display**, so small parts get exact sizes ([05](../done/ui-overhaul/05-create.md)).
+- **Check fit in AR:** see the part you're making at 1:1 next to the real thing before printing ([05](../done/ui-overhaul/05-create.md)).
+- **"How did it go?"** after every print, with a photo and a note. The photos become your thumbnails, Discover's "Your prints" and shareable **print cards**. Projects become the record of every iteration that the overview promises ([06](../done/ui-overhaul/06-library.md), [08](../done/ui-overhaul/08-sharing.md)).
+- **Plates save themselves as 3MF plate files** that open in OrcaSlicer and Bambu Studio ([06](../done/ui-overhaul/06-library.md)).
 - **"About 2 h 10 m · 24 g on your Ender 3"** on every Discover model page, from a quick slice on the device ([07](07-discover.md)).
 - **The printed look in 3D:** layer lines and filament materials before you slice. Studio renders make every thumbnail in the app match ([13](13-viewport.md)).
 - **Printers:**
   - "Add 3 printers", ticked;
   - an away-from-home address that switches by itself;
-  - group actions for print farms, free where others charge ([09](09-printers.md)).
-- **Demo mode as a guided tour,** which also makes the screenshots ([11](11-demo.md)).
+  - group actions for print farms, free where others charge ([09](../done/ui-overhaul/09-printers.md)).
+- **Demo mode as a guided tour,** which also makes the screenshots ([11](../done/ui-overhaul/11-demo.md)).
 
 ## Scope freeze
 - No new screens or features until the UI overhaul's milestone closes, except the screens these sub-plans name.
@@ -96,23 +96,24 @@ Eight audits and research passes on 2026-12-14 found the following. Each sub-pla
 | # | Sub-plan | In short | Size |
 |---|---|---|---|
 | 00 | [Phase 0 · Baseline](00-phase-0.md) | Runs first. The Gallery app ([its spec](phase-0/gallery.md)): every native control, the themes and complexions, twenty-two starter patterns, ten scenes, symbols and motion, and checks generated from one registry. It also sets the phases the rest follow. Finishing now: [the Gallery seen live](phase-0/finish.md) | XL |
-| P1 | [Phase 1 · The printer end to end, and the frame](phase-1.md) | The Printer tab, setup, the preflight and doctor, the print bar, the Live Activity and Siri, Settings, first launch, help and problem reports, rebuilt from the kit behind one switch | XL |
-| P2 | [Phase 2 · The rest of the app](phase-2.md) | Library, the model page, Discover and Search, Create with Generators, the plate, and the app-wide words, catalogs and clean-up, with Alex's decisions and the designer pass | XL |
-| 01 | [Design system from code](01-design-system.md) | Tokens with themes (the DTCG resolver), one ForgeUI component set, a live gallery and a generated design-system site; Figma optional | L |
-| 02 | [Themes, colour and appearance](02-themes-and-appearance.md) | Ember wired in, the System theme, the appearance setting, contrast, status colours, app icons | M |
-| 03 | [Type, icons, motion and feel](03-type-icons-motion.md) | Type roles everywhere, instrument numbers, our domain icons, the lock icon back, haptics and transitions | M |
+| P1 | [Phase 1 · The printer end to end, and the frame](../done/ui-overhaul/phase-1.md) | The Printer tab, setup, the preflight and doctor, the print bar, the Live Activity and Siri, Settings, first launch, help and problem reports, rebuilt from the kit behind one switch | XL |
+| P2 | [Phase 2 · The rest of the app](../done/ui-overhaul/phase-2.md) | Library, the model page, Discover and Search, Create with Generators, the plate, and the app-wide words, catalogs and clean-up, with Alex's decisions and the designer pass | XL |
+| P3 | [Phase 3 · Sampo3D everywhere, the device pass, the docs and the switch-on](phase-3.md) | The app's 3D on Sampo3D's camera, readers, renderer and geometry core (PartMaker, `ShapeMesh`, MeshKit and RealityKit's plate gone), Alex's device pass and its fixes, the docs pass, the switch-on PR and Ship's checks | XL |
+| 01 | [Design system from code](../done/ui-overhaul/01-design-system.md) | Tokens with themes (the DTCG resolver), one ForgeUI component set, a live gallery and a generated design-system site; Figma optional | L |
+| 02 | [Themes, colour and appearance](../done/ui-overhaul/02-themes-and-appearance.md) | Ember wired in, the System theme, the appearance setting, contrast, status colours, app icons | M |
+| 03 | [Type, icons, motion and feel](../done/ui-overhaul/03-type-icons-motion.md) | Type roles everywhere, instrument numbers, our domain icons, the lock icon back, haptics and transitions | M |
 | 04 | [Words](04-words.md) | One glossary matched to desktop slicers; every label reviewed; checked in CI | M |
-| 05 | [Create, rebuilt](05-create.md) | Create home, then Measure · Scan · Generators · Describe; one draft; live preview; geometry made on the device | XL |
-| 06 | [Library and the model page](06-library.md) | Tap opens the 3D view, long-press for actions, Info inside the viewer, projects as a history of versions and prints | L |
+| 05 | [Create, rebuilt](../done/ui-overhaul/05-create.md) | Create home, then Measure · Scan · Generators · Describe; one draft; live preview; geometry made on the device | XL |
+| 06 | [Library and the model page](../done/ui-overhaul/06-library.md) | Tap opens the 3D view, long-press for actions, Info inside the viewer, projects as a history of versions and prints | L |
 | 07 | [Discover and Search](07-discover.md) | Fresh every day, categories on the page, photos of real prints, browsing without signing in, a better model page | L |
-| 08 | [Sharing and links](08-sharing.md) | Share models, projects and print cards; links from Safari and catalogues in; thingforge.app links; Handoff | M |
-| 09 | [Printers](09-printers.md) | Pick the printer model first, then filtered profiles; add every printer found; away-from-home help; API keys; the next connectors | L |
+| 08 | [Sharing and links](../done/ui-overhaul/08-sharing.md) | Share models, projects and print cards; links from Safari and catalogues in; thingforge.app links; Handoff | M |
+| 09 | [Printers](../done/ui-overhaul/09-printers.md) | Pick the printer model first, then filtered profiles; add every printer found; away-from-home help; API keys; the next connectors | L |
 | 10 | [Data](10-data.md) | A small SQLite index (GRDB) for history, search and caches; the files stay the truth | M |
-| 11 | [Demo mode](11-demo.md) | A full tour: printer, webcam, history, captures; its own library; used for screenshots | S–M |
+| 11 | [Demo mode](../done/ui-overhaul/11-demo.md) | A full tour: printer, webcam, history, captures; its own library; used for screenshots | S–M |
 | 12 | [Clean-up](12-cleanup.md) | Remove RealityKit from the plate and Quick Look; merge duplicates; fix docs that have drifted | M |
 | 13 | [sampo-3d and scenes](13-viewport.md) | One camera everywhere; light and backdrop presets; filament materials; a printed look; studio renders for thumbnails | L |
-| 14 | [Platform features](14-platform.md) | What we adopt now, next and later (widgets, controls, Visual Intelligence, NFC spools…) | — |
-| 15 | [Screens kit and design hand-off](15-screens-kit.md) | A repeatable zip of every screen in every variant; a brief template for design models | S |
+| 14 | [Platform features](../done/ui-overhaul/14-platform.md) | What we adopt now, next and later (widgets, controls, Visual Intelligence, NFC spools…) | — |
+| 15 | [Screens kit and design hand-off](../done/ui-overhaul/15-screens-kit.md) | A repeatable zip of every screen in every variant; a brief template for design models | S |
 | 16 | [The docs pass](16-docs-pass.md) | A final pass over every repo's docs and the in-app help: old facts out, new docs in, details filled | M |
 
 ## Names
@@ -159,7 +160,7 @@ The old codes, for reading issues, PRs and commits from before 2026-12-16:
   - **"done" means every box is ticked or named as not done**;
   - the folders it owns (below);
   - the CI budget (below);
-  - a before/after screens kit ([15](15-screens-kit.md)).
+  - a before/after screens kit ([15](../done/ui-overhaul/15-screens-kit.md)).
 - **Who owns what.** One session per folder at a time:
   - **S1:** ForgeUI, ForgeTokens, Settings, `RootView` and the string catalogues. Once S1 has split the catalogues into one table per area, each session owns its area's table.
   - **Wave 2 sessions:** the folders of their area, named in each sub-plan.
@@ -232,6 +233,8 @@ GitHub already allows admin merges: the "Release note" ruleset lets admins bypas
 - **After the docs pass:** a one-page summary of what changed in the docs.
 
 ## How we'll know it's done
+**Superseded (2026-12-21):** [Phase 3](phase-3.md)'s checks decide when the overhaul is done. The list below is the 2026-12-14 target, kept as written; what Phases 1 and 2 didn't build waits for after the switch-on (Phase 3, "Left for after the overhaul").
+
 - No colour, font or spacing literal outside ForgeUI, the camera and the 3D views. A CI check enforces this.
 - Both themes work everywhere, including system-presented UI, widgets, the Live Activity, Quick Look and the share extension.
 - The glossary check passes. No banned words appear ("Workspace", "Save for Later" as a button…).

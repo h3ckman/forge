@@ -1,6 +1,8 @@
 # 02 · Themes, colour and appearance
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3 · **Part of:** [the UI overhaul](README.md) · **Session:** S1 · **Size:** M
+**Status:** Done, superseded in part (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** M · **Updated:** 2026-12-21
+
+**Outcome:** Phase 0 and Phase 1 did the work: the AccentColor, the Appearance setting, light and dark; System is a Gallery preview, not an app theme (Phase 0's "go native"). Left for after the overhaul: alternate app icons ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 
 **Goal:** In Ember, Thingforge looks like itself. In System, it looks exactly like iOS. Light and dark both look designed, and people choose.
 
