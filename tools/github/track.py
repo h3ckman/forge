@@ -6,26 +6,36 @@
                  [--milestone "Forge 0.1 beta"] [--status Next|"In progress"] [--parent forge#50]
                  [--body-file what.md | --what "…" --done "…" --links "…"]
   track.py start <ref>                      # In progress + this week's iteration
-  track.py note  <ref> "<progress text>"    # a dated progress comment
-  track.py close <ref> --did "…" [--commits "abc123 def456"] [--followups "forge#12"]
-                 [--docs "docs/…"] [--not-done "…"]
+  track.py note  <ref> ("<progress text>" | --file note.md)   # a dated progress comment
+  track.py close <ref> (--did "…" | --file outcome.md) [--commits "abc123 def456"] [--followups "forge#12"]
+                 [--docs "docs/…"] [--not-done "…"]      # work that lands with no PR
+  track.py milestone <ref> "<milestone>"                  # e.g. "Kit 1.4"
+  track.py goal  <ref> [--set --file done.md]            # print a /goal line from the issue's Done when list;
+                                                          # --set replaces that list with the file's lines
   track.py status <ref> Backlog|Next|"In progress"|Done
   track.py dates <ref> --start 2026-12-14 --target 2027-01-10
-  track.py sync                             # fill missing Product and dates on every Project item
+  track.py land  <pr> [--dry-run]           # after a PR merges into the default branch: close the issues
+                                            # it and its slices fix, note the ones they reference
+  track.py sync [--apply]                   # fill missing Product and dates on every Project item, and list
+                                            # In progress issues with no open PR and at least one PR merged
+                                            # into its repo's default branch; --apply closes only those such
+                                            # a PR closes (Fixes/Closes/Resolves), unless the issue was
+                                            # reopened after that PR merged
 
 Dates and Product take care of themselves (D-57): open sets Product from the repo, start sets
 Start date (if empty), close sets Target date to the day it closed, and sync backfills items that
 were closed some other way (a merged PR) from GitHub's own opened and closed dates.
+Text with quotes, backticks, $ or line breaks, or more than a sentence, goes through --file.
 Initiatives (label `initiative`, the Roadmap's rows) take their Start date and Status from their
 sub-issues; every piece of work belongs to one (--parent).
 
-<repo> is forge, forge-ios, forge-android, SlicerKit, sampo-3d, OrcaCore, forge-business (owner h3ckman), or owner/name.
-ViewportKit and forge-core, sampo-3d's earlier names, still work.
+<repo> is one of the family's repos in family.json ({repos}; owner {owner}), or owner/name.
+Earlier names still work: {aliases}.
 <ref> is forge#8, h3ckman/forge#8, or an issue URL. Prints the issue URL.
 """
-import argparse, datetime, os, sys
+import argparse, datetime, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ghlib import OWNER, PRODUCTS, full_repo, gh, graphql, parse_ref, project, item_for, set_field, field_values
+from ghlib import GhError, OWNER, PRODUCTS, REPO_ALIASES, REPOS, full_repo, gh, graphql, parse_ref, project, item_for, set_field, field_values
 
 TODAY = datetime.date.today().isoformat()
 
@@ -41,6 +51,170 @@ def body_from(a):
     return "\n\n".join(parts)
 
 
+def text_from(ap, a, name, value):
+    """The text given inline as `name` or by --file, exactly one of them; a file's last line break is dropped."""
+    if (value is None) == (a.file is None):
+        ap.error(f"{a.cmd}: give {name} or --file <path>, one of them")
+    if a.file is None:
+        return value
+    with open(a.file) as f:
+        return f.read().rstrip("\n")
+
+
+DONE_HEADING = re.compile(r"^(\*\*Done when:\*\*|#{2,4} Done when)$")
+DONE_ITEM = re.compile(r"^\s*[-*] (?:\[([ xX])\] )?(.*\S)\s*$")
+
+
+def done_when(body):
+    """The body's Done when list: (lines, first item line, line after the list, [(ticked, text)]), or None."""
+    lines = body.split("\n")
+    for i, line in enumerate(lines):
+        if DONE_HEADING.match(line.strip()):
+            first = i + 1
+            while first < len(lines) and not lines[first].strip():
+                first += 1
+            end, items = first, []
+            while end < len(lines) and (m := DONE_ITEM.match(lines[end])):
+                items.append((m.group(1) in ("x", "X"), m.group(2)))
+                end += 1
+            return lines, first, end, items
+    return None
+
+
+def goal_line(ref, title, items):
+    return f"/goal {ref} {title.rstrip('.')}. Done when: {'; '.join(t for _, t in items)}."
+
+
+def goal(repo, number, ref, set_file):
+    issue = json.loads(gh("issue", "view", str(number), "-R", repo, "--json", "title,body"))
+    found = done_when(issue["body"])
+    if set_file:
+        with open(set_file) as f:
+            items = [((m.group(1) or " ") in "xX", m.group(2)) if (m := DONE_ITEM.match(l)) else (False, l.strip())
+                     for l in f if l.strip()]
+        new = [f"- [{'x' if t else ' '}] {x}" for t, x in items]
+        if found:
+            lines, first, end, _ = found
+            body = "\n".join(lines[:first] + new + lines[end:])
+        else:
+            body = issue["body"].rstrip("\n") + "\n\n**Done when:**\n" + "\n".join(new)
+        gh("issue", "edit", str(number), "-R", repo, "--body-file", "-", input=body)
+        print(f"{ref}: Done when list set")
+    elif not found or not found[3]:
+        sys.exit(f"{ref} has no Done when list; give it one with: track.py goal {ref} --set --file <path>")
+    else:
+        items = found[3]
+    print(goal_line(ref, issue["title"], items))
+
+
+PR_FIELDS = "number,title,url,body,headRefName,mergedAt"
+REF_WORDS = re.compile(r"\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\b:?[ \t]+"
+                       r"(https://github\.com/[\w.-]+/[\w.-]+/issues/\d+|(?:[\w.-]+/)?[\w.-]*#\d+)", re.I)
+
+
+def references(text, repo):
+    """{(owner/repo, number): closes} for each Fixes/Closes/Resolves (closes) or Refs line; '#N' is in `repo`."""
+    out = {}
+    for word, ref in REF_WORDS.findall(text or ""):
+        target = (repo, int(ref[1:])) if ref.startswith("#") else parse_ref(ref)
+        out[target] = out.get(target, False) or not word.lower().startswith("ref")
+    return out
+
+
+def pr_text(pr, repo):
+    """The PR's body and its commit messages; only the body in a fork, whose commits name upstream's issues."""
+    commits = [] if REPOS.get(repo.split("/")[1], {}).get("fork") else pr["commits"]
+    return "\n".join([pr["body"] or ""] + [f"{c['messageHeadline']}\n{c['messageBody']}" for c in commits])
+
+
+def landed_prs(repo, top, default):
+    """The PR, then every PR merged into its branch and into theirs (an umbrella's slices), once each.
+
+    Left out: a PR from the default branch (a "main into the umbrella" catch-up, which carries every
+    commit of main's), and a PR merged after the top one (a later wave on a reused branch name)."""
+    prs, seen, numbers, todo = [top], {top["baseRefName"], default}, {top["number"]}, [top["headRefName"]]
+    while todo:
+        branch = todo.pop(0)
+        if branch in seen:
+            continue
+        seen.add(branch)
+        listed = json.loads(gh("pr", "list", "-R", repo, "--base", branch, "--state", "merged", "--limit", "200",
+                               "--json", PR_FIELDS))
+        if len(listed) >= 200:
+            print(f"warning: 200 or more PRs merged into {branch}; only the latest 200 were read", file=sys.stderr)
+        for pr in listed:
+            if pr["number"] in numbers or pr["headRefName"] == default or pr["mergedAt"] > top["mergedAt"]:
+                continue
+            numbers.add(pr["number"])
+            # Commits one PR at a time: asked for in the list, they overrun GitHub's query limit.
+            pr["commits"] = json.loads(gh("pr", "view", str(pr["number"]), "-R", repo, "--json", "commits"))["commits"]
+            prs.append(pr)
+            todo.append(pr["headRefName"])
+    return prs
+
+
+def land(repo, number, dry_run):
+    """Close the issues a merged PR and its slices fix, note the ones they reference; skip what's done already."""
+    top = json.loads(gh("pr", "view", str(number), "-R", repo, "--json",
+                        PR_FIELDS + ",commits,state,mergeCommit,baseRefName"))
+    ref = f"{repo}#{number}"
+    if top["state"] != "MERGED":
+        sys.exit(f"{ref} is {top['state'].lower()}, not merged: land runs after the merge")
+    default = gh("repo", "view", repo, "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name")
+    if top["baseRefName"] != default:
+        sys.exit(f"{ref} merged into {top['baseRefName']}, not {default}: land the PR that reaches {default}")
+    day, sha = top["mergedAt"][:10], top["mergeCommit"]["oid"]
+    marker = f"<!-- track.py land {ref} -->"
+    targets = {}  # (repo, number) → [closes, the PR that names it]
+    for pr in landed_prs(repo, top, default):
+        for target, closes in references(pr_text(pr, repo), repo).items():
+            seen = targets.setdefault(target, [closes, pr])
+            seen[0] = seen[0] or closes
+    for (trepo, tnum), (closes, via) in targets.items():
+        tref = f"{trepo}#{tnum}"
+        if trepo.split("/")[0].lower() != OWNER.lower():
+            print(f"{tref}: skipped, not an {OWNER} repo")
+            continue
+        issue = json.loads(gh("api", f"repos/{trepo}/issues/{tnum}"))
+        if "pull_request" in issue:
+            print(f"{tref}: skipped, a pull request")
+            continue
+        initiative = "initiative" in {l["name"] for l in issue["labels"]}
+        done = closes and not initiative
+        if issue["state"] == "closed" and not closes:
+            print(f"{tref}: skipped, already closed and only referenced")
+            continue
+        # An issue closed before keeps its own Target date; one this PR finishes gets the merge day.
+        keep = ("Start date", "Target date") if issue["state"] == "closed" else ("Start date",)
+        if marker in gh("api", "--paginate", f"repos/{trepo}/issues/{tnum}/comments", "--jq", ".[].body"):
+            # A run that stopped after its comment may not have set the fields: finish them.
+            p = project() if done and not dry_run else None
+            if p and field_values(item_for(p, trepo, tnum)).get("Status") != "Done":
+                fields(trepo, tnum, only_if_empty=keep, Status="Done", Iteration="current",
+                       **{"Start date": day, "Target date": day})
+                print(f"{tref}: already landed; set Done")
+            else:
+                print(f"{tref}: already landed")
+            continue
+        lines = [f"**Landed ({day}):** {top['title']} ({ref}, {top['url']}), merge commit {sha}."]
+        if via is not top:
+            lines.append(f"It came through {repo}#{via['number']}, {via['title']} ({via['url']}).")
+        lines.append(marker)
+        text = "\n".join(lines)
+        verb = "close" if done and issue["state"] == "open" else "note"
+        if dry_run:
+            print(f"{tref}: would {verb}")
+            continue
+        if verb == "close":
+            gh("issue", "close", str(tnum), "-R", trepo, "--reason", "completed", "--comment", text)
+        else:
+            gh("issue", "comment", str(tnum), "-R", trepo, "--body", text)
+        if done:
+            fields(trepo, tnum, only_if_empty=keep, Status="Done", Iteration="current",
+                   **{"Start date": day, "Target date": day})
+        print(f"{tref}: {'closed' if verb == 'close' else 'done' if done else 'noted'}")
+
+
 def fields(repo, number, only_if_empty=(), **values):
     """Set project fields by name; names in only_if_empty keep a value that's already there."""
     p = project()
@@ -54,17 +228,24 @@ def fields(repo, number, only_if_empty=(), **values):
             set_field(p, item, k, v)
 
 
-def sync():
-    """Fill missing Product, Start date and Target date on every issue in the Project."""
+def sync(apply):
+    """Fill missing Product, Start date and Target date on every issue in the Project, and list the open
+    In progress issues that no open pull request references and that at least one PR merged into its repo's
+    default branch references (a PR closed without merging doesn't count). With apply, close those that such a merged PR closes (Fixes/Closes/Resolves), as land would;
+    a PR merged only into an integration branch doesn't count."""
     p = project()
     q = """query($login:String!,$c:String){ user(login:$login){ projectV2(number:%d){ items(first:100, after:$c){
         pageInfo{ hasNextPage endCursor } nodes{ id
         content{ ... on Issue{ number state createdAt closedAt repository{ name } labels(first:20){ nodes{ name } }
-          subIssues(first:100){ nodes{ state createdAt closedAt } } } }
+          subIssues(first:100){ nodes{ state createdAt closedAt } }
+          closedByPullRequestsReferences(first:20, includeClosedPrs:true){ nodes{ url } }
+          reopens: timelineItems(itemTypes:[REOPENED_EVENT], last:1){ nodes{ ... on ReopenedEvent{ createdAt } } }
+          timelineItems(itemTypes:[CROSS_REFERENCED_EVENT], last:50){ pageInfo{ hasPreviousPage } nodes{ ... on CrossReferencedEvent{
+            source{ ... on PullRequest{ number state url mergedAt baseRefName repository{ defaultBranchRef{ name } } } } } } } } }
         fieldValues(first:30){ nodes{
           ... on ProjectV2ItemFieldDateValue{ date field{ ... on ProjectV2FieldCommon{ name } } }
           ... on ProjectV2ItemFieldSingleSelectValue{ name field{ ... on ProjectV2FieldCommon{ name } } } } } } } } } }""" % p["number"]
-    cursor, changed = None, 0
+    cursor, changed, finished, unsure = None, 0, [], []
     while True:
         page = graphql(q, login=OWNER, **({"c": cursor} if cursor else {}))["user"]["projectV2"]["items"]
         for it in page["nodes"]:
@@ -79,7 +260,7 @@ def sync():
             if c["state"] == "CLOSED" and c["closedAt"]:
                 want["Target date"] = c["closedAt"][:10]
             rolled = set()
-            if "initiative" in {l["name"] for l in c["labels"]["nodes"]}:
+            if "initiative" in label_names(c):
                 kids = c["subIssues"]["nodes"]
                 if kids:
                     want["Start date"] = min(k["createdAt"] for k in kids)[:10]
@@ -94,14 +275,65 @@ def sync():
                 if v and (not have.get(k) or (k in rolled and have.get(k) != v)):
                     set_field(p, it["id"], k, v)
                     changed += 1
+            timeline = c["timelineItems"]
+            prs = {n["source"]["url"]: n["source"] for n in timeline["nodes"] if n and (n.get("source") or {}).get("url")}
+            # A PR whose repo has no default branch (an empty repo) never counts as landed.
+            landed = {u: pr for u, pr in prs.items() if pr["state"] == "MERGED"
+                      and pr["baseRefName"] == ((pr["repository"] or {}).get("defaultBranchRef") or {}).get("name")}
+            if (c["state"] == "OPEN" and status == "In progress" and "initiative" not in label_names(c)
+                    and landed and not any(pr["state"] == "OPEN" for pr in prs.values())):
+                closers = {n["url"] for n in c["closedByPullRequestsReferences"]["nodes"]} & set(landed)
+                # GitHub closes an issue when its closing PR merges, so an open one was likely reopened on
+                # purpose: only a closing PR merged after the last reopen still counts.
+                reopened = max((n["createdAt"] for n in c["reopens"]["nodes"] if n), default="")
+                closers = {u for u in closers if landed[u]["mergedAt"] > reopened}
+                ref = (full_repo(c["repository"]["name"]), c["number"], it["id"], landed, closers, reopened)
+                # Only the latest 50 references are read: with more, an older open PR could be missed.
+                (unsure if timeline["pageInfo"]["hasPreviousPage"] else finished).append(ref)
         if not page["pageInfo"]["hasNextPage"]:
             break
         cursor = page["pageInfo"]["endCursor"]
     print(f"sync: {changed} field(s) filled")
+    for repo, number, *_ in unsure:
+        print(f"sync: {repo}#{number} has over 50 references; check it by hand (its latest pull requests have all merged)")
+    if not finished:
+        print("sync: no In progress issue has all its pull requests merged")
+        return
+    print(f"sync: {len(finished)} In progress issue(s) with no open pull request and one merged into the default branch:")
+    for repo, number, item, prs, closers, reopened in finished:
+        if closers:
+            how = "closed by " + ", ".join(sorted(closers))
+        elif reopened:
+            how = f"reopened {reopened[:10]}, after its closing PR merged: left open"
+        else:
+            how = "only referenced (Refs): close it by hand if it's done"
+        print(f"  {repo}#{number}: {', '.join(prs)}; {how}")
+    if not apply:
+        print("Close them with track.py land <pr> for the PR that finished each, or with sync --apply"
+              " (which closes only those a merged PR closes).")
+        return
+    for repo, number, item, prs, closers, reopened in finished:
+        if not closers:
+            why = "it was reopened after its closing PR merged" if reopened else "no merged PR closes it"
+            print(f"{repo}#{number}: left open, {why}")
+            continue
+        day = max(prs[u]["mergedAt"] for u in closers)[:10]
+        gh("issue", "close", str(number), "-R", repo, "--reason", "completed", "--comment",
+           f"**Done ({day}):** closed by {', '.join(sorted(closers))}, merged into the default branch; "
+           "no open pull request references it. Closed by track.py sync --apply.")
+        set_field(p, item, "Status", "Done")
+        set_field(p, item, "Target date", day)
+        print(f"{repo}#{number}: closed")
+
+
+def label_names(c):
+    return {l["name"] for l in c["labels"]["nodes"]}
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    doc = __doc__.format(repos=", ".join(REPOS), owner=OWNER,
+                         aliases=", ".join(f"{a} ({n})" for a, n in REPO_ALIASES.items()))
+    ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     o = sub.add_parser("open"); o.add_argument("repo"); o.add_argument("title")
     o.add_argument("--type", required=True, choices=["task", "bug", "feature", "research", "docs", "idea"])
@@ -110,17 +342,26 @@ def main():
     o.add_argument("--parent", help="the initiative this belongs to, e.g. forge#50")
     o.add_argument("--body-file"); o.add_argument("--what", default=""); o.add_argument("--done", default=""); o.add_argument("--links", default="")
     s = sub.add_parser("start"); s.add_argument("ref")
-    n = sub.add_parser("note"); n.add_argument("ref"); n.add_argument("text")
-    c = sub.add_parser("close"); c.add_argument("ref"); c.add_argument("--did", required=True)
+    n = sub.add_parser("note"); n.add_argument("ref"); n.add_argument("text", nargs="?"); n.add_argument("--file")
+    c = sub.add_parser("close"); c.add_argument("ref"); c.add_argument("--did"); c.add_argument("--file")
     c.add_argument("--commits", default=""); c.add_argument("--followups", default=""); c.add_argument("--docs", default="")
     c.add_argument("--not-done", default="")
     st = sub.add_parser("status"); st.add_argument("ref"); st.add_argument("value")
     d = sub.add_parser("dates"); d.add_argument("ref"); d.add_argument("--start"); d.add_argument("--target")
-    sub.add_parser("sync")
+    la = sub.add_parser("land"); la.add_argument("pr"); la.add_argument("--dry-run", action="store_true")
+    m = sub.add_parser("milestone"); m.add_argument("ref"); m.add_argument("name")
+    g = sub.add_parser("goal"); g.add_argument("ref"); g.add_argument("--set", action="store_true"); g.add_argument("--file")
+    sy = sub.add_parser("sync"); sy.add_argument("--apply", action="store_true")
     a = ap.parse_args()
+    if a.cmd == "note":
+        a.text = text_from(ap, a, "the text", a.text)
+    elif a.cmd == "close":
+        a.did = text_from(ap, a, "--did", a.did)
+    elif a.cmd == "goal" and a.set != bool(a.file):
+        ap.error("goal: --set needs --file <path>, and --file needs --set")
 
     if a.cmd == "sync":
-        sync()
+        sync(a.apply)
         return
 
     if a.cmd == "open":
@@ -141,6 +382,10 @@ def main():
             graphql("mutation($p:ID!,$c:ID!){ addSubIssue(input:{issueId:$p,subIssueId:$c}){ issue{ number } } }",
                     p=node(prepo, pnum), c=node(repo, number))
         print(url)
+        return
+    if a.cmd == "land":
+        repo, number = parse_ref(a.pr)
+        land(repo, number, a.dry_run)
         return
     repo, number = parse_ref(a.ref)
     ref = f"{repo}#{number}"
@@ -169,6 +414,11 @@ def main():
         fields(repo, number, only_if_empty=("Start date",), Status="Done", Iteration="current",
                **{"Start date": TODAY, "Target date": TODAY})
         print(f"{ref}: closed")
+    elif a.cmd == "milestone":
+        gh("issue", "edit", str(number), "-R", repo, "--milestone", a.name)
+        print(f"{ref}: milestone {a.name}")
+    elif a.cmd == "goal":
+        goal(repo, number, ref, a.file)
     elif a.cmd == "status":
         fields(repo, number, Status=a.value)
         print(f"{ref}: {a.value}")
@@ -178,4 +428,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except GhError as e:
+        sys.exit(f"track.py: {e}")

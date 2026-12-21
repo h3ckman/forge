@@ -47,13 +47,27 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^(architect|engineer|researcher|reviewer|verifier)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/subagent-handback.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   },
   "permissions": {
     "allow": [
       "Bash(xcrun xcresulttool get *)",
       "Bash(xcrun simctl list *)",
-      "Bash(gh event listen *)"
+      "Bash(gh event listen *)",
+      "Bash(~/Development/forge/tools/claude/finish-worktree.sh *)",
+      "Bash(~/Development/forge/tools/claude/prune-branches.sh *)"
     ],
     "ask": [
       "Bash(git push --force*)",
@@ -87,6 +101,7 @@
       "Edit(~/Development/*/.claude/settings.local.json)",
       "Edit(~/.claude/hooks/**)",
       "Edit(~/Development/*/tools/claude/hooks/**)",
+      "Edit(~/Development/*/tools/claude/**)",
       "Edit(~/Development/*/tools/github/**)",
       "Bash(bash /*)",
       "Bash(bash ~/*)",
@@ -198,7 +213,8 @@
         "~/Development/**/scripts/check.repo.sh",
         "~/Development/**/scripts/docs-check",
         "~/Development/*/tools/github",
-        "~/Development/*/tools/claude/hooks"
+        "~/Development/*/tools/claude/hooks",
+        "~/Development/*/tools/claude"
       ]
     },
     "excludedCommands": [
@@ -212,6 +228,7 @@
       "git -C * ls-remote *",
       "git -C * worktree *",
       "~/Development/forge/tools/claude/finish-worktree.sh *",
+      "~/Development/forge/tools/claude/prune-branches.sh *",
       "gh *",
       "xcodebuild *",
       "swift *",

@@ -43,6 +43,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | [`guides/github.md`](guides/github.md) | Issues, the Project, labels, milestones, and the GitHub settings we use (D-37) |
 | [`guides/releases.md`](guides/releases.md) | The release note in every PR, how releases and changelogs are built from it, versions, and the metrics (D-57) |
 | [`guides/claude-config.md`](guides/claude-config.md) | Claude Code's hooks, rules and settings, and the repo check every repo runs: the layers, how to change, test and install them, and how to answer a denial (D-64) |
+| [`guides/weekly-run.md`](guides/weekly-run.md) | The weekly run: what it reports on each repo's dependencies and branches, the caller for other repos, and how to read and act on its weekly-maintenance issue |
 | [`guides/adopting-the-docs-layout.md`](guides/adopting-the-docs-layout.md) | How a repo takes on the agent front door and the shared docs layout, step by step, with the check for each step |
 
 **Rules, decisions and plans**

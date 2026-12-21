@@ -14,7 +14,7 @@ _Formats that cross a platform, process or service boundary (D-29): a JSON Schem
 Project files (`capture.json`, `slice.json` and the rest) are still in forge-ios's `spec/` and move here when Android starts (D-35).
 
 ## Checking
-`tools/spec/check.py` checks that every schema is valid, every example validates, and every `catalog/` item is a valid catalogue item. CI runs it on changes to `spec/`, `catalog/` or the tool (`.github/workflows/spec-check.yml`). Locally, with `jsonschema` (through `uv`, or in a virtual environment):
+`tools/spec/check.py` checks that every schema is valid, every example validates, and every `catalog/` item is a valid catalogue item. CI runs it on every pull request and push to `main` (the `spec` job in `.github/workflows/ci.yml`). Locally, with `jsonschema` (through `uv`, or in a virtual environment):
 
 ```bash
 uv run --with jsonschema python3 tools/spec/check.py

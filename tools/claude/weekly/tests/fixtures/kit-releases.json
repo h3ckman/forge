@@ -1,0 +1,5 @@
+[{"tag_name": "kit-v1.4.0-rc.1", "draft": false, "prerelease": true},
+ {"tag_name": "kit-v1.3.0", "draft": false, "prerelease": false},
+ {"tag_name": "kit-v1.10.0", "draft": true, "prerelease": false},
+ {"tag_name": "kit-v1.2.0", "draft": false, "prerelease": false},
+ {"tag_name": "core-v2.5.4-r1", "draft": false, "prerelease": false}]

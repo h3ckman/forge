@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge/tools/github/family.schema.json",
+  "title": "The Forge family's repos and Project, for the tracking tools (family.json)",
+  "type": "object",
+  "required": ["version", "owner", "project", "labels", "repos"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1, "description": "Readers accept older versions; a breaking change gets a new one" },
+    "owner": { "type": "string", "description": "The GitHub user that owns the repos and the Project" },
+    "project": {
+      "type": "object",
+      "required": ["title", "iterationStart", "status", "sizes"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "iterationStart": { "type": "string", "format": "date", "description": "A Monday; iterations run a week" },
+        "status": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["name", "color", "description"], "additionalProperties": false,
+            "properties": { "name": { "type": "string" }, "color": { "type": "string" }, "description": { "type": "string" } }
+          }
+        },
+        "sizes": { "type": "object", "additionalProperties": { "type": "number" } }
+      }
+    },
+    "labels": { "type": "string", "description": "The labels file, beside family.json" },
+    "repos": {
+      "type": "object", "minProperties": 1,
+      "description": "Keyed by the repo's current name on GitHub",
+      "additionalProperties": {
+        "type": "object", "required": ["product"], "additionalProperties": false,
+        "properties": {
+          "product": { "type": ["string", "null"], "description": "The Project's Product option; null for none" },
+          "aliases": { "type": "array", "items": { "type": "string" }, "description": "Earlier names, still accepted" },
+          "fork": { "type": "boolean" },
+          "private": { "type": "boolean", "description": "Labels and the Project only" },
+          "localDir": { "type": "string", "description": "The folder in ~/Development, when it isn't the repo's name" }
+        }
+      }
+    }
+  }
+}

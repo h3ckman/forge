@@ -8,7 +8,7 @@ catalog/featured.json and catalog/originals.json hold their items in the shared 
 (spec/catalog-item.schema.json, format 2 of the lists, catalog/README.md); each item's id.source
 must name its file, and the Featured stories and sections must name items the list holds.
 
-Needs jsonschema (CI pins it in .github/workflows/spec-check.yml): pip install jsonschema in a venv, then run it.
+Needs jsonschema (CI pins it in .github/workflows/ci.yml, the spec job): pip install jsonschema in a venv, then run it.
 """
 from __future__ import annotations
 

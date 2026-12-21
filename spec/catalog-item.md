@@ -68,7 +68,7 @@ JSON-LD adds `"@context": "https://schema.org"` and `"@type": "3DModel"`; fields
 The MyMiniFactory and Thingiverse examples are illustrative, not real listings; the Featured and Original examples are real items from `catalog/`.
 
 ## Thingforge's own lists
-`catalog/featured.json` and `catalog/originals.json` are format 2 of the lists (`catalog/README.md`): their `items` are catalogue items in this format, and `stories` and `sections` name them by key. `tools/spec/check.py` validates every item and every key in CI (`.github/workflows/spec-check.yml`). forge-ios's `CatalogKit` copies them (`sync-catalog.py`) and decodes them with `CatalogItem`'s own decoder, the one it uses for every source; its tests decode and round-trip every example here ([h3ckman/forge#86](https://github.com/h3ckman/forge/issues/86), [h3ckman/forge-ios#125](https://github.com/h3ckman/forge-ios/issues/125)).
+`catalog/featured.json` and `catalog/originals.json` are format 2 of the lists (`catalog/README.md`): their `items` are catalogue items in this format, and `stories` and `sections` name them by key. `tools/spec/check.py` validates every item and every key in CI (the `spec` job in `.github/workflows/ci.yml`). forge-ios's `CatalogKit` copies them (`sync-catalog.py`) and decodes them with `CatalogItem`'s own decoder, the one it uses for every source; its tests decode and round-trip every example here ([h3ckman/forge#86](https://github.com/h3ckman/forge/issues/86), [h3ckman/forge-ios#125](https://github.com/h3ckman/forge-ios/issues/125)).
 
 ## File checksums by source
 | Source | Field | Algorithm | How we know |

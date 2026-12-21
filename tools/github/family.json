@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "owner": "h3ckman",
+  "project": {
+    "title": "Forge",
+    "iterationStart": "2026-12-07",
+    "status": [
+      { "name": "Backlog", "color": "GRAY", "description": "Not planned yet: ideas and later work" },
+      { "name": "Next", "color": "BLUE", "description": "Planned; starts soon" },
+      { "name": "In progress", "color": "YELLOW", "description": "Being worked on now" },
+      { "name": "Done", "color": "GREEN", "description": "Finished; the issue is closed" }
+    ],
+    "sizes": { "S": 1, "M": 3, "L": 8 }
+  },
+  "labels": "labels.tsv",
+  "repos": {
+    "forge": { "product": null },
+    "forge-ios": { "product": "Forge iOS" },
+    "forge-android": { "product": "Forge Android" },
+    "SlicerKit": { "product": "SlicerKit" },
+    "sampo-3d": { "product": "ViewportKit", "aliases": ["ViewportKit", "forge-core"] },
+    "OrcaCore": { "product": "OrcaCore", "aliases": ["OrcaSlicer"], "fork": true, "localDir": "OrcaSlicer(h3ckman)" },
+    "forge-business": { "product": null, "private": true }
+  }
+}

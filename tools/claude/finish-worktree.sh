@@ -20,7 +20,10 @@
 #   - commits on no remote branch and in no merged PR, whatever the base;
 #   - a run where it can't write the worktree's git metadata or .claude/ settings, hooks, skills or
 #     agents (the sandbox's protected files).
-# Then it removes the worktree, deletes its local branch and prints git worktree list.
+# Then it removes the worktree and deletes its local branch; removes the worktree's own Xcode
+# DerivedData (each folder whose info.plist WorkspacePath is the worktree or under it), printing
+# each one's size; runs prune-branches.sh --apply from the repo's main checkout, when that script
+# sits beside this one; and prints git worktree list.
 # Exit status: 0 removed, 1 refused, 2 usage. Tests: tools/claude/test.sh, where
 # FINISH_WORKTREE_GH replaces gh.
 set -u
@@ -38,7 +41,7 @@ base='' arg=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) [ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }; base=$2; shift ;;
-    -h|--help) sed -n '3,25s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,28s/^# \{0,1\}//p' "$0"; exit 0 ;;
     -*) echo "$usage" >&2; exit 2 ;;
     *) [ -z "$arg" ] || { echo "$usage" >&2; exit 2; }; arg=$1 ;;
   esac
@@ -130,5 +133,41 @@ else
 fi
 if [ -n "$branch" ]; then
   git -C "$main" branch -D "$branch" || echo "finish-worktree: the worktree is gone, but its branch $branch wasn't deleted; see above." >&2
+fi
+
+# 5. The worktree's own Xcode build output: each DerivedData folder whose info.plist names the
+# worktree, or a project or package inside it, as its WorkspacePath. Never a bare prefix match:
+# finishing .../foo leaves .../foo-bar's folder alone.
+dd="$HOME/Library/Developer/Xcode/DerivedData"
+# shellcheck disable=SC2016
+own_dd='
+import os, plistlib, sys
+wt = sys.argv[1]
+for f in sys.argv[2:]:
+    try:
+        with open(f, "rb") as h:
+            p = plistlib.load(h).get("WorkspacePath", "")
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        continue
+    if isinstance(p, str) and (p == wt or p.startswith(wt + "/")):
+        print(os.path.dirname(f))
+'
+if [ -d "$dd" ]; then
+  if folders=$(python3 -I -c "$own_dd" "$wt" "$dd"/*/info.plist); then
+    while IFS= read -r folder; do
+      [ -n "$folder" ] || continue
+      echo "finish-worktree: removing its DerivedData, $(du -sh "$folder" 2>/dev/null | cut -f1): $folder"
+      rm -rf "$folder" || echo "finish-worktree: couldn't remove all of $folder; see above." >&2
+    done < <(printf '%s\n' "$folders")
+  else
+    echo "finish-worktree: couldn't read $dd (python3 failed), so its DerivedData stays; see above." >&2
+  fi
+fi
+
+# 6. The repo's other local branches that are already on GitHub or in a PR, when forge's
+# prune-branches.sh sits beside this script: run from the repo's main checkout.
+prune="$(dirname "$0")/prune-branches.sh"
+if [ -x "$prune" ]; then
+  (cd "$main" && "$prune" --apply) || echo "finish-worktree: prune-branches.sh --apply failed; see above. The worktree is removed." >&2
 fi
 git -C "$main" worktree list

@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: MPL-2.0
+# The weekly run (docs/guides/weekly-run.md, docs/plans/kit-1-4-0.md part A): reports on a repo's
+# dependencies and branches, in the job summary and in the repo's own open issue labeled
+# weekly-maintenance (one comment per job, edited in place). It changes nothing in the repo.
+# Reusable: forge's weekly.yml calls it locally at its own commit; every other repo's weekly.yml
+# calls the kit's release:
+#   jobs:
+#     weekly:
+#       permissions:
+#         contents: read
+#         issues: write
+#         pull-requests: read
+#       uses: h3ckman/forge/.github/workflows/weekly-run.yml@kit-v1
+#       with:
+#         tools-ref: kit-v1
+# A called workflow runs with its caller's token, and can't have more permissions than the caller
+# gives it. forge is public, so that token reads the scripts here; no secret is needed.
+# Reading Dependabot alerts needs vulnerability-alerts: read here and in the caller. It comes in kit
+# 1.4.1, once every repo's check honors .github/actionlint.yaml (actionlint doesn't know the scope
+# yet, rhysd/actionlint#713); until then the dependencies job says the alerts aren't readable.
+name: Weekly run
+
+on:
+  workflow_call:
+    inputs:
+      tools-ref:
+        description: The forge ref to take tools/claude/weekly from
+        type: string
+        default: kit-v1
+      report-only:
+        description: Report in the job summary only; write nothing to the weekly-maintenance issue
+        type: boolean
+        default: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  dependencies:
+    name: dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write                # the weekly-maintenance issue, its label and its comment
+    concurrency:
+      group: weekly-run-dependencies-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          persist-credentials: false
+
+      - name: Check out the weekly run's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ inputs.tools-ref }}
+          path: forge-tools
+          sparse-checkout: tools/claude/weekly
+          persist-credentials: false
+
+      # Stable cargo, for `cargo update --dry-run` in each Cargo workspace.
+      - name: Show the tools
+        run: |
+          python3 --version
+          cargo +stable --version
+
+      - name: Report on dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ github.repository }}
+          REPORT_ONLY: ${{ inputs.report-only }}
+        run: |
+          args=(--repo repo --slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
+          if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); fi
+          python3 forge-tools/tools/claude/weekly/dependencies.py "${args[@]}"
+
+  branches:
+    name: branches
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read   # each branch's pull requests
+      issues: write         # the weekly-maintenance issue, its label and its comment
+    concurrency:
+      group: weekly-run-branches-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out the weekly run's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ inputs.tools-ref }}
+          path: forge-tools
+          sparse-checkout: tools/claude/weekly
+          persist-credentials: false
+
+      - name: Report on branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ github.repository }}
+          REPORT_ONLY: ${{ inputs.report-only }}
+        run: |
+          args=(--slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
+          if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); fi
+          python3 forge-tools/tools/claude/weekly/branches.py "${args[@]}"
