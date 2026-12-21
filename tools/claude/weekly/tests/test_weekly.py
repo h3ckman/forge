@@ -5,7 +5,7 @@ import contextlib, io, json, os, shutil, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import branches, dependencies, report, workflow_yaml  # noqa: E402
+import branches, dependencies, issue, report, workflow_yaml  # noqa: E402
 
 FIXTURES = os.path.join(HERE, "fixtures")
 NOW = "2026-12-21T06:00:00Z"
@@ -19,6 +19,10 @@ def fixture(name):
 
 def ok(body):
     return {"status": 200, "body": body}
+
+
+def weekly_issue(number, state="open"):
+    return {"number": number, "title": "Weekly maintenance", "body": "", "labels": ["weekly-maintenance"], "state": state}
 
 
 class Offline(unittest.TestCase):
@@ -65,8 +69,10 @@ class Offline(unittest.TestCase):
         with open(self.state_path, encoding="utf-8") as f:
             return json.load(f)
 
-    def run_main(self, module, *args):
-        self.save()
+    def run_main(self, module, *args, keep=False):
+        """Run a script's main with these arguments; keep=True runs on the state saved already."""
+        if not keep:
+            self.save()
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             code = module.main(list(args))
@@ -156,16 +162,15 @@ class Alerts(Offline):
 
     def test_a_failing_week_exits_one_and_still_reports(self):
         self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100"] = ok(fixture("alerts.json"))
-        code, out = self.run_main(dependencies, "--repo", self.repo, "--slug", SLUG)
+        self.save(labels=["weekly-maintenance"], issues=[weekly_issue(3)])
+        code, out = self.run_main(dependencies, "--repo", self.repo, "--slug", SLUG, "--issue", "3", keep=True)
         self.assertEqual(code, 1)
-        issues = self.state()["issues"]
-        self.assertEqual(len(issues), 1)
-        self.assertIn("**Alert, high, open 8 days:**", self.state()["comments"]["1"][0]["body"])
+        self.assertIn("**Alert, high, open 8 days:**", self.state()["comments"]["3"][0]["body"])
 
     def test_unreadable_alerts_are_named(self):
         self.routes[f"GET repos/{SLUG}/dependabot/alerts?state=open&per_page=100"] = {"status": 403, "body": "Resource not accessible by integration"}
         f = self.deps()
-        self.assertEqual(f.lines, ["**Not checked:** Dependabot alerts: not readable until the workflow gets vulnerability-alerts: read (kit 1.4.1)"])
+        self.assertEqual(f.lines, ["**Not checked:** Dependabot alerts: not readable; the workflow's token needs vulnerability-alerts: read"])
         self.assertEqual(f.failures, [])
 
     def test_other_alert_errors_are_named(self):
@@ -230,53 +235,78 @@ class Branches(Offline):
 
 
 class Issue(Offline):
-    def test_find_or_create_then_edit_in_place(self):
+    """The run's first job finds or opens the issue; the report jobs only comment on it (forge#312)."""
+
+    def issue_calls(self):
+        return [c for c in self.state()["calls"] if c == f"POST repos/{SLUG}/issues"]
+
+    def test_first_run_opens_one_issue_and_both_jobs_comment_on_it(self):
+        self.routes["POST graphql"] = ok(fixture("branches.json"))
         self.save()
-        first = report.post(SLUG, "dependencies", report.body("dependencies", "Dependencies", ["one"]))
+        output = os.path.join(self.tmp, "github-output")
+        code, out = self.run_main(issue, "--slug", SLUG, "--output", output, keep=True)
+        self.assertEqual(code, 0)
+        with open(output, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "number=1\n")
+        code, _ = self.run_main(dependencies, "--repo", self.repo, "--slug", SLUG, "--issue", "1", keep=True)
+        self.assertEqual(code, 0)
+        code, _ = self.run_main(branches, "--slug", SLUG, "--issue", "1", keep=True)
+        self.assertEqual(code, 0)
         s = self.state()
         self.assertEqual(s["labels"], ["weekly-maintenance"])
-        self.assertEqual([(i["number"], i["title"], i["labels"]) for i in s["issues"]], [(1, "Weekly maintenance", ["weekly-maintenance"])])
-        self.assertTrue(first.endswith("#issuecomment-1000"))
+        self.assertEqual([(i["number"], i["title"], i["labels"], i["state"]) for i in s["issues"]],
+                         [(1, "Weekly maintenance", ["weekly-maintenance"], "open")])
+        self.assertEqual(len(self.issue_calls()), 1)
+        thread = s["comments"]["1"]
+        self.assertEqual([c["body"].split("\n")[0] for c in thread],
+                         ["<!-- weekly-run:dependencies -->", "<!-- weekly-run:branches -->"])
 
-        report.post(SLUG, "branches", report.body("branches", "Branches", []))
-        second = report.post(SLUG, "dependencies", report.body("dependencies", "Dependencies", ["two"]))
+    def test_find_or_create_then_edit_in_place(self):
+        self.save()
+        number = report.find_or_create_issue(SLUG)
+        first = report.post(SLUG, number, "dependencies", report.body("dependencies", "Dependencies", ["one"]))
+        self.assertTrue(first.endswith("#issuecomment-1000"))
+        self.assertEqual(report.find_or_create_issue(SLUG), number)   # next week: found, not opened
+        report.post(SLUG, number, "branches", report.body("branches", "Branches", []))
+        second = report.post(SLUG, number, "dependencies", report.body("dependencies", "Dependencies", ["two"]))
         s = self.state()
         self.assertEqual(second, first)
         self.assertEqual(len(s["issues"]), 1)
-        thread = s["comments"]["1"]
+        thread = s["comments"][str(number)]
         self.assertEqual(len(thread), 2)
         self.assertIn("- two", thread[0]["body"])
         self.assertNotIn("- one", thread[0]["body"])
         self.assertIn("Nothing to report.", thread[1]["body"])
         self.assertIn(f"PATCH repos/{SLUG}/issues/comments/1000", s["calls"])
         self.assertEqual(s["calls"].count(f"POST repos/{SLUG}/labels"), 1)
-        self.assertEqual(s["calls"].count(f"POST repos/{SLUG}/issues"), 1)
+        self.assertEqual(len(self.issue_calls()), 1)
 
     def test_an_existing_issue_is_found(self):
-        self.save(labels=["weekly-maintenance"],
-                  issues=[{"number": 12, "title": "Weekly maintenance", "body": "", "labels": ["weekly-maintenance"], "state": "open"},
-                          {"number": 4, "title": "Old one", "body": "", "labels": ["weekly-maintenance"], "state": "closed"}])
-        report.post(SLUG, "branches", "<!-- weekly-run:branches -->\nx\n")
+        self.save(labels=["weekly-maintenance"], issues=[weekly_issue(12), weekly_issue(15), weekly_issue(4, "closed")])
+        self.assertEqual(report.find_or_create_issue(SLUG), 12)   # the oldest open one
         s = self.state()
-        self.assertEqual(list(s["comments"]), ["12"])
-        self.assertNotIn(f"POST repos/{SLUG}/issues", s["calls"])
+        self.assertEqual(self.issue_calls(), [])
         self.assertNotIn(f"POST repos/{SLUG}/labels", s["calls"])
 
-    def test_label_made_by_the_other_job_meanwhile(self):
+    def test_label_made_by_another_run_meanwhile(self):
         self.save(label_race=True)
-        report.post(SLUG, "branches", "<!-- weekly-run:branches -->\nx\n")
+        report.find_or_create_issue(SLUG)
         s = self.state()
         self.assertEqual(s["labels"], ["weekly-maintenance"])
         self.assertEqual(len(s["issues"]), 1)
 
-    def test_two_jobs_creating_the_issue_at_once_keep_one(self):
-        twin = {"number": 1, "title": "Weekly maintenance", "body": "", "labels": ["weekly-maintenance"], "state": "open"}
-        self.save(labels=["weekly-maintenance"], issue_race=[twin])
-        report.post(SLUG, "dependencies", "<!-- weekly-run:dependencies -->\nx\n")
+    def test_a_report_job_never_opens_an_issue(self):
+        self.save(labels=["weekly-maintenance"], issues=[weekly_issue(7)])
+        report.post(SLUG, 7, "branches", "<!-- weekly-run:branches -->\nx\n")
         s = self.state()
-        self.assertEqual([(i["number"], i["state"]) for i in s["issues"]], [(1, "open"), (2, "closed")])
-        self.assertEqual(list(s["comments"]), ["1"])
-        self.assertIn(f"PATCH repos/{SLUG}/issues/2", s["calls"])
+        self.assertEqual(list(s["comments"]), ["7"])
+        self.assertEqual([c for c in s["calls"] if "/labels" in c or c.startswith(f"POST repos/{SLUG}/issues") and "/comments" not in c], [])
+
+    def test_a_report_job_needs_issue_or_dry_run(self):
+        for args in ((), ("--issue", "3", "--dry-run"), ("--issue", "0"), ("--issue", "x")):
+            with self.subTest(args=args), self.assertRaises(SystemExit) as stop:
+                self.run_main(branches, "--slug", SLUG, *args)
+            self.assertEqual(stop.exception.code, 2)
 
     def test_dry_run_writes_nothing(self):
         code, _ = self.run_main(dependencies, "--repo", self.repo, "--slug", SLUG, "--dry-run")

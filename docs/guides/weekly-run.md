@@ -14,7 +14,8 @@ Every Monday, each repo's `weekly.yml` reports on its dependencies and its branc
 - **When:** Mondays at 05:23 UTC (`schedule`), and by hand: `gh workflow run weekly.yml --repo h3ckman/<repo> --ref main`. Both run only from the file on the default branch.
 - **On a pull request** that changes the weekly files, forge's `weekly.yml` runs the same jobs in report-only mode (`report-only: true`): the report goes to the job summary, and nothing is written to the issue. `metrics` doesn't run.
 - **Where it runs:** Linux (`ubuntu-latest`), no Mac minutes. The scripts are standard-library Python in `tools/claude/weekly/`, run at the kit release the caller names (`tools-ref`).
-- **What it may change:** only the repo's `weekly-maintenance` label, its "Weekly maintenance" issue and that issue's comments; forge's `metrics` job also commits to the `metrics` branch. Its permissions say so, per job: `contents: read` and `issues: write`, with `pull-requests: read` for `branches`; `vulnerability-alerts: read` joins them in kit 1.4.1 (below).
+- **What it may change:** only the repo's `weekly-maintenance` label, its "Weekly maintenance" issue and that issue's comments; forge's `metrics` job also commits to the `metrics` branch. Its permissions say so, per job: `contents: read` and `issues: write` for each, with `pull-requests: read` for `branches` and `vulnerability-alerts: read` for `dependencies` (below).
+- **One place opens the issue:** a first job, `issue`, finds the repo's open issue or opens it (and its label), and hands its number to `dependencies` and `branches`, which only comment on it. So a repo's first run opens one issue, not one per job, and the job runs once per repo at a time (a concurrency group), so a scheduled run and a dispatch can't each open one ([h3ckman/forge#312](https://github.com/h3ckman/forge/issues/312)). With `report-only: true` it opens nothing.
 
 ## The caller, in every repo but forge
 A repo's `weekly.yml` calls the kit's reusable workflow at the release the repo has taken. A called workflow runs with its caller's token and gets no more permissions than the caller gives it, so the caller names them:
@@ -37,6 +38,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
+      vulnerability-alerts: read
     uses: h3ckman/forge/.github/workflows/weekly-run.yml@kit-v1
     with:
       tools-ref: kit-v1
@@ -44,10 +46,10 @@ jobs:
 
 Apple repos add their weekly `apple.yml` call to the same file (D-70). forge's own `weekly.yml` calls `./.github/workflows/weekly-run.yml` with `tools-ref` set to its own commit, so a PR tests its own scripts.
 
-**Dependabot alerts need `vulnerability-alerts: read`,** in `weekly-run.yml`'s `dependencies` job and in each caller. actionlint (1.7.12) doesn't know that scope yet ([rhysd/actionlint#713](https://github.com/rhysd/actionlint/issues/713)), so each repo carries a narrow exception in `.github/actionlint.yaml` (that one message, in the weekly files only, as forge's does), and the repo check names that file from kit 1.4.0. The permission itself arrives in kit 1.4.1, once every repo's check has that fix; until then the report's alerts line says they aren't readable yet. Remove the exception once actionlint knows the scope.
+**Dependabot alerts need `vulnerability-alerts: read`,** in `weekly-run.yml`'s `dependencies` job and in each caller, from kit 1.4.1. A caller that doesn't grant it fails to start, since a called workflow can't have more than its caller gives. A token without it (a personal `gh` token, say) gets a "Not checked" line naming the permission. actionlint (1.7.12) doesn't know that scope yet ([rhysd/actionlint#713](https://github.com/rhysd/actionlint/issues/713)), so each repo carries a narrow exception in `.github/actionlint.yaml` (that one message, in the weekly files only, as forge's does), and the repo check reads that file from kit 1.4.0. Remove the exception once actionlint knows the scope.
 
 ## Reading the report
-**Where:** each repo's own open issue labeled `weekly-maintenance`, titled "Weekly maintenance". The first run creates the label and the issue; after that each job edits its own comment in place, so the issue always shows this week's report. Read them all at once:
+**Where:** each repo's own open issue labeled `weekly-maintenance`, titled "Weekly maintenance". The first run's `issue` job creates the label and the issue; after that each report job edits its own comment in place, so the issue always shows this week's report. Read them all at once:
 
 ```bash
 gh search issues --owner h3ckman --label weekly-maintenance --state open
@@ -79,4 +81,4 @@ python3 tools/claude/weekly/branches.py --slug h3ckman/sampo-3d --dry-run
 tools/claude/weekly/test.sh
 ```
 
-`--dry-run` writes nothing to the issue. Reading Dependabot alerts needs a token that may read them; a personal `gh` token without that scope gets a "Not checked" line. `test.sh` runs offline: HTTP from fixtures, stand-ins for `gh` and `cargo`, and a fixed clock, all through the one seam in `outside.py`.
+`--dry-run` writes nothing to the issue; the run itself passes `--issue <number>` instead, from `issue.py`. Reading Dependabot alerts needs a token that may read them; a personal `gh` token without that scope gets a "Not checked" line. `test.sh` runs offline: HTTP from fixtures, stand-ins for `gh` and `cargo`, and a fixed clock, all through the one seam in `outside.py`.

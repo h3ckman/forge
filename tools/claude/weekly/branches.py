@@ -3,12 +3,13 @@
 """The weekly run's branches job (docs/guides/weekly-run.md): lists remote branches to look at,
 and deletes nothing.
 
-  branches.py --slug <owner/name> [--days 14] [--dry-run] [--summary FILE]
+  branches.py --slug <owner/name> (--issue N | --dry-run) [--days 14] [--summary FILE]
 
 - stale: no open PR and no commit for --days days;
 - closed unmerged: its last PR was closed without merging, and none is open.
-The default branch is left out. Prints the report and appends it to --summary; without
---dry-run, also writes it into the repo's weekly-maintenance issue. Exits 0 unless a call fails.
+The default branch is left out. Prints the report and appends it to --summary; with --issue,
+also writes it into that weekly-maintenance issue (issue.py finds or opens it). Exits 0 unless a
+call fails.
 """
 import argparse, datetime, os, sys
 
@@ -74,15 +75,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--slug", required=True, help="owner/name")
     parser.add_argument("--days", type=int, default=14, help="days without a commit before a branch is stale")
-    parser.add_argument("--dry-run", action="store_true", help="report only; write nothing to the issue")
-    parser.add_argument("--summary", help="a file to append the report to (the job summary)")
+    report.add_target(parser)
     args = parser.parse_args(argv)
+    report.check_target(parser, args)
     lines = check(args.slug, args.days)
     text = report.body(JOB, f"Branches: stale after {args.days} days, or closed unmerged (nothing deleted)", lines)
     print(text)
     report.summarize(text, args.summary)
     if not args.dry_run:
-        print("Report:", report.post(args.slug, JOB, text))
+        print("Report:", report.post(args.slug, args.issue, JOB, text))
     return 0
 
 

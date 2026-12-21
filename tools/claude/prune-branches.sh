@@ -14,8 +14,13 @@
 # request on GitHub (GitHub keeps those commits), and no open PR contains its tip. Always kept: main,
 # master and the default branch, branches checked out in a worktree, branches that still exist on
 # GitHub (in use, or kept by a ruleset), a branch with an open PR, a branch with any commit that is
-# unpushed or only in a closed PR, and any branch GitHub can't be asked about. Each branch is listed
-# with the reason it goes or stays. Exits 1 if a repo fails.
+# unpushed or only in a closed PR, and any branch GitHub can't be asked about (the reason names gh's
+# own error). Each branch is listed with the reason it goes or stays; a delete git refuses prints
+# git's error, and a branch something else deleted meanwhile is "already gone", not a failure.
+# --apply holds a lock per repo (prune-branches.lock in its git folder), so runs from several
+# sessions at once don't race: a second run says another prune is running and skips the repo
+# without failing; a lock left by a run that died (its process is gone, or the lock is over an
+# hour old, longer than any run takes) is taken over. Exits 1 if a repo fails.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -27,7 +32,7 @@ for arg in "$@"; do
     --apply) apply=1 ;;
     --no-fetch) fetch=0 ;;
     --all) all=1 ;;
-    -h|--help) sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '3,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "prune-branches: unknown option $arg (see --help)" >&2; exit 2 ;;
     *) repos+=("$arg") ;;
   esac
@@ -68,31 +73,100 @@ github_slug() {
 }
 
 errs=$(mktemp "${TMPDIR:-/tmp}/prune-branches.XXXXXX") || exit 2
-trap 'rm -f "$errs"' EXIT
+lock=""
+trap 'rm -f "$errs"; [ -z "$lock" ] || rm -rf "$lock"' EXIT
 
-# The pull requests GitHub lists for a commit, one "<number> <open|merged|closed>" line each.
-# Returns 0 with the lines, 3 when GitHub doesn't have the commit (HTTP 422 "No commit found"),
-# and 1 when it can't be asked.
+# The last line a command wrote to $errs, or "no message": the cause to print.
+last_error() {
+  local line
+  line=$(sed '/^[[:space:]]*$/d' "$errs" | tail -n 1)
+  printf '%s' "${line:-no message}" | cut -c1-200
+}
+
+# The pull requests GitHub lists for a commit, one "<number> <open|merged|closed>" line each, in
+# $prs. Returns 0 with them, 3 when GitHub doesn't have the commit (HTTP 422 "No commit found"),
+# and 1 when it can't be asked, with gh's exit code and last error line in $gh_error.
+prs="" gh_error=""
 pulls_of() {
-  local out
-  if out=$(gh api --paginate "repos/$slug/commits/$1/pulls" \
-      --jq '.[] | "\(.number) \(if .merged_at then "merged" else .state end)"' 2>"$errs" </dev/null); then
-    printf '%s\n' "$out"
-    return 0
-  fi
+  local rc
+  prs=$(GH_NO_UPDATE_NOTIFIER=1 gh api --paginate "repos/$slug/commits/$1/pulls" \
+    --jq '.[] | "\(.number) \(if .merged_at then "merged" else .state end)"' 2>"$errs" </dev/null)
+  rc=$?
+  [ "$rc" = 0 ] && return 0
   grep -q "No commit found" "$errs" && return 3
+  gh_error="gh exited $rc: $(last_error)"
   return 1
 }
 
+# Takes the repo's prune lock (a folder, made atomically) for an --apply run, in $lock. Returns 0
+# when taken; 1, with the holder in $busy, when a live run holds it; 2, with the cause in $busy,
+# when the lock can't be made at all (a git folder it can't write). A dead run's lock is taken
+# over: removed and made again, then its pid read back, so of two runs taking it over at once
+# the one whose pid isn't there backs off.
+busy=""
+take_lock() {
+  local path=$1/prune-branches.lock holder
+  if ! mkdir "$path" 2>"$errs"; then
+    if [ ! -d "$path" ]; then
+      busy="can't make the prune lock $path: $(last_error)"
+      return 2
+    fi
+    holder=$(cat "$path/pid" 2>/dev/null)
+    if [ -z "$(find "$path" -maxdepth 0 -mmin +60 2>/dev/null)" ] \
+        && { [ -z "$holder" ] || ! kill -0 "$holder" 2>&1 | grep -qi 'no such process'; }; then
+      busy="another prune is running${holder:+ (process $holder)}"
+      return 1
+    fi
+    rm -rf "$path"
+    if ! mkdir "$path" 2>"$errs"; then
+      if [ -d "$path" ]; then busy="another prune took over a stale lock"; return 1; fi
+      busy="can't make the prune lock $path: $(last_error)"
+      return 2
+    fi
+    echo "$$" > "$path/pid"
+    if [ "$(cat "$path/pid" 2>/dev/null)" != "$$" ]; then
+      busy="another prune took over a stale lock"
+      return 1
+    fi
+    echo "   (took over the lock of a prune that died${holder:+, process $holder})"
+    lock=$path
+    return 0
+  fi
+  if ! echo "$$" > "$path/pid" 2>"$errs"; then
+    rm -rf "$path"
+    busy="can't write the prune lock's pid in $path: $(last_error)"
+    return 2
+  fi
+  lock=$path
+}
+release_lock() { [ -z "$lock" ] || rm -rf "$lock"; lock=""; }
+
 failed=0 slug=""
 prune() {
-  local repo=$1 name default branch sha commit prs rc reason open listed deleted=0
+  local repo=$1 name default branch sha commit rc reason open listed common deleted=0 gone=0
   local -a go=() go_sha=() why_go=() keep=() worktree_branches=() local_commits=()
   name=$(basename "$repo")
   if ! git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
     echo "== $name: not a Git repo, skipped"
     failed=1
     return
+  fi
+  # One --apply per repo at a time: the lock is taken before the fetch, which also moves refs.
+  if [ "$apply" = 1 ]; then
+    if ! common=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir 2>"$errs"); then
+      echo "== $name: skipped, git couldn't find its git folder: $(last_error)"
+      failed=1
+      return
+    fi
+    take_lock "$common"; rc=$?
+    if [ "$rc" = 1 ]; then
+      echo "== $name: skipped, $busy; it prunes the same branches"
+      return
+    elif [ "$rc" != 0 ]; then
+      echo "== $name: skipped, $busy"
+      failed=1
+      return
+    fi
   fi
   # Deleting reads origin's branches, so --apply works only from a fresh fetch; a dry run may use what's there.
   if [ "$fetch" = 0 ] || ! git -C "$repo" fetch --prune --quiet origin 2>/dev/null; then
@@ -124,13 +198,15 @@ prune() {
       && reason="checked out in a worktree"
     [ -z "$reason" ] && git -C "$repo" rev-parse --verify --quiet "refs/remotes/origin/$branch" >/dev/null \
       && reason="still a branch on GitHub"
-    if [ -z "$reason" ] && { [ -z "$slug" ] || ! command -v gh >/dev/null; }; then
-      reason="GitHub can't be asked about its pull requests (no GitHub origin, or no gh)"
+    if [ -z "$reason" ] && [ -z "$slug" ]; then
+      reason="GitHub can't be asked about its pull requests: origin isn't a GitHub repo"
+    elif [ -z "$reason" ] && ! command -v gh >/dev/null; then
+      reason="GitHub can't be asked about its pull requests: gh isn't installed"
     fi
     if [ -z "$reason" ]; then
-      prs=$(pulls_of "$sha"); rc=$?
+      pulls_of "$sha"; rc=$?
       if [ "$rc" = 1 ]; then
-        reason="GitHub couldn't be asked about its pull requests"
+        reason="GitHub couldn't be asked about its pull requests ($gh_error)"
       elif open=$(awk '$2 == "open" { printf "%s#%s", sep, $1; sep = ", " }' <<<"$prs") && [ -n "$open" ]; then
         reason="it has an open PR ($open)"
       fi
@@ -144,10 +220,10 @@ prune() {
         reason="git couldn't list its commits"
       fi
       for commit in "${local_commits[@]+"${local_commits[@]}"}"; do
-        prs=$(pulls_of "$commit"); rc=$?
+        pulls_of "$commit"; rc=$?
         case $rc in
           3) reason="commit ${commit:0:9} is unpushed (GitHub doesn't have it)" ;;
-          1) reason="GitHub couldn't be asked about commit ${commit:0:9}" ;;
+          1) reason="GitHub couldn't be asked about commit ${commit:0:9} ($gh_error)" ;;
           *) awk '$2 == "open" || $2 == "merged" { found = 1 } END { exit !found }' <<<"$prs" \
                || reason="commit ${commit:0:9} is in no merged or open PR" ;;
         esac
@@ -172,16 +248,21 @@ prune() {
   for ((i = 0; i < ${#go[@]}; i++)); do
     if [ "$apply" = 0 ]; then
       echo "   would delete ${go[$i]}: ${why_go[$i]}"
-    elif git -C "$repo" update-ref -d "refs/heads/${go[$i]}" "${go_sha[$i]}" 2>/dev/null; then
+    elif git -C "$repo" update-ref -d "refs/heads/${go[$i]}" "${go_sha[$i]}" 2>"$errs"; then
       echo "   deleted ${go[$i]}: ${why_go[$i]}"
       deleted=$((deleted + 1))
+    elif ! git -C "$repo" rev-parse --verify --quiet "refs/heads/${go[$i]}" >/dev/null; then
+      echo "   already gone ${go[$i]}: something else deleted it meanwhile"
+      gone=$((gone + 1))
     else
-      echo "   could not delete ${go[$i]} (it moved since it was checked, or git refused)"
+      echo "   could not delete ${go[$i]}: $(last_error)"
       failed=1
     fi
   done
-  [ "$apply" = 0 ] || echo "   deleted $deleted"
+  if [ "$apply" = 1 ]; then
+    if [ "$gone" = 0 ]; then echo "   deleted $deleted"; else echo "   deleted $deleted, $gone already gone"; fi
+  fi
 }
 
-for repo in "${repos[@]}"; do prune "$repo"; done
+for repo in "${repos[@]}"; do prune "$repo"; release_lock; done
 exit "$failed"

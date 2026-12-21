@@ -63,8 +63,6 @@ if re.fullmatch(repo + r"/issues", bare) and method == "GET":
     found = [i for i in issues if params.get("labels") in i["labels"] and i["state"] == params.get("state", "open")]
     done(200, found if page == 1 else [])
 if re.fullmatch(repo + r"/issues", bare) and method == "POST":
-    for twin in state.pop("issue_race", []):   # another job's issue, made at the same moment
-        issues.append(twin)
     number = max([i["number"] for i in issues] + [0]) + 1
     issue = {"number": number, "title": payload["title"], "body": payload["body"], "labels": payload["labels"], "state": "open"}
     issues.append(issue)

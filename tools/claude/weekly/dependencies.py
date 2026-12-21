@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """The weekly run's dependencies job (docs/guides/weekly-run.md, docs/plans/kit-1-4-0.md part A).
 
-  dependencies.py --repo <checkout> --slug <owner/name> [--dry-run] [--summary FILE]
+  dependencies.py --repo <checkout> --slug <owner/name> (--issue N | --dry-run) [--summary FILE]
 
 Reports, and changes nothing in the repo:
 - open Dependabot alerts, with severity and age;
@@ -15,8 +15,8 @@ Reports, and changes nothing in the repo:
   forge-ios's test job on opened/ready_for_review), or on an image older than GitHub's newest
   xcode-* image.
 
-Prints the report and appends it to --summary; without --dry-run, also writes it into the
-repo's weekly-maintenance issue. Exits 1 only for a critical or high alert open more than 7
+Prints the report and appends it to --summary; with --issue, also writes it into that
+weekly-maintenance issue (issue.py finds or opens it). Exits 1 only for a critical or high alert open more than 7
 days, or a toolchain 4 or more releases behind.
 """
 import argparse, datetime, glob, json, os, re, sys, tomllib
@@ -84,7 +84,7 @@ def alerts(slug, findings):
         items = outside.gh_list(f"repos/{slug}/dependabot/alerts?state=open")
     except outside.OutsideError as e:
         if e.status == 403:
-            findings.unchecked("Dependabot alerts", "not readable until the workflow gets vulnerability-alerts: read (kit 1.4.1)")
+            findings.unchecked("Dependabot alerts", "not readable; the workflow's token needs vulnerability-alerts: read")
         else:
             findings.unchecked("Dependabot alerts", e)
         return
@@ -354,15 +354,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--repo", required=True, help="the repo's checkout")
     parser.add_argument("--slug", required=True, help="owner/name, for its alerts and its issue")
-    parser.add_argument("--dry-run", action="store_true", help="report only; write nothing to the issue")
-    parser.add_argument("--summary", help="a file to append the report to (the job summary)")
+    report.add_target(parser)
     args = parser.parse_args(argv)
+    report.check_target(parser, args)
     findings = check(os.path.abspath(args.repo), args.slug)
     text = report.body(JOB, "Dependencies", findings.lines)
     print(text)
     report.summarize(text, args.summary)
     if not args.dry_run:
-        print("Report:", report.post(args.slug, JOB, text))
+        print("Report:", report.post(args.slug, args.issue, JOB, text))
     if findings.failures:
         print("::error::The dependencies job fails: " + "; ".join(findings.failures), file=sys.stderr)
         return 1
