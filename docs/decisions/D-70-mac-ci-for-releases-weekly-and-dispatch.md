@@ -30,7 +30,7 @@
 **Consequences:**
 - **Breakage can surface later.** If a session didn't check an Apple-only failure locally, it shows up at the weekly run, a release, or the dispatch after a wave, not at merge.
 - **A red run comes first.** A red weekly or release run is fixed before new work starts.
-- **Each repo's workflows are rewritten once,** in kit 1.4's wave B ([plan](../plans/kit-1-4-0.md), [h3ckman/forge#287](https://github.com/h3ckman/forge/issues/287)). The roughly 34 files become about 21.
+- **Each repo's workflows are rewritten once,** in kit 1.4's wave B ([plan](../plans/done/kit-1-4-0.md), [h3ckman/forge#287](https://github.com/h3ckman/forge/issues/287)). The roughly 34 files become about 21.
 - **The weekly report watches for regressions.** It flags any Mac job that's back on a PR or push trigger ([h3ckman/forge#283](https://github.com/h3ckman/forge/issues/283)).
 - **Revisit** if Apple breakage reaches `main` more than rarely.
 

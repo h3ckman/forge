@@ -1,6 +1,6 @@
 # The weekly run
 
-_Kit 1.4 ([h3ckman/forge#283](https://github.com/h3ckman/forge/issues/283), [plan](../plans/kit-1-4-0.md), part A). Runs in forge, forge-ios, SlicerKit, sampo-3d and forge-android; not in forge-business (private, nothing to watch) or OrcaCore (a fork whose dependencies are upstream's)._
+_Kit 1.4 ([h3ckman/forge#283](https://github.com/h3ckman/forge/issues/283), [plan](../plans/done/kit-1-4-0.md), part A). Runs in forge, forge-ios, SlicerKit, sampo-3d and forge-android; not in forge-business (private, nothing to watch) or OrcaCore (a fork whose dependencies are upstream's)._
 
 Every Monday, each repo's `weekly.yml` reports on its dependencies and its branches, in one standing issue in that repo. It changes nothing in the repo: no branch, PR, commit or lock file. What it reports is for the director to read at each plan pass and act on through ordinary issues and PRs.
 
