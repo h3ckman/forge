@@ -23,9 +23,10 @@
 # Then it removes the worktree and deletes its local branch; removes the worktree's own Xcode
 # DerivedData (each folder whose info.plist WorkspacePath is the worktree or under it), printing
 # each one's size; runs prune-branches.sh --apply from the repo's main checkout, when that script
-# sits beside this one; and prints git worktree list.
-# Exit status: 0 removed, 1 refused, 2 usage. Tests: tools/claude/test.sh, where
-# FINISH_WORKTREE_GH replaces gh.
+# sits beside this one; and prints git worktree list. Its last line says what happened.
+# Exit status: 0 removed, and every later step worked; 1 refused, or the removal failed; 2 usage;
+# 3 removed, but deleting the branch, removing DerivedData or the prune failed (named on the last
+# line). Tests: tools/claude/test.sh, where FINISH_WORKTREE_GH replaces gh.
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
@@ -41,7 +42,7 @@ base='' arg=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) [ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }; base=$2; shift ;;
-    -h|--help) sed -n '3,28s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,30s/^# \{0,1\}//p' "$0"; exit 0 ;;
     -*) echo "$usage" >&2; exit 2 ;;
     *) [ -z "$arg" ] || { echo "$usage" >&2; exit 2; }; arg=$1 ;;
   esac
@@ -124,15 +125,17 @@ for f in "$wt"/.claude/settings*.json "$wt/scripts/check.sh" "$wt/scripts/check.
 done
 [ -z "$blocked" ] || refuse "it can't write${blocked}, so git would stop halfway. Run it with the sandbox off (dangerouslyDisableSandbox: true), typed by its ~/ path."
 
-# 4. Remove the worktree, then its branch.
+# 4. Remove the worktree, then its branch. From here on the worktree is gone, so a step that fails
+# is named in $not_done and the run ends with exit 3, not 1.
+not_done=()
 echo "finish-worktree: removing $wt${branch:+ and its branch $branch}"
 if [ "$force" = 1 ]; then
-  git -C "$main" worktree remove --force "$wt" || { echo "finish-worktree: git worktree remove failed; see above." >&2; exit 1; }
+  git -C "$main" worktree remove --force "$wt" || { echo "finish-worktree: git worktree remove failed; see above. Nothing else was done." >&2; exit 1; }
 else
-  git -C "$main" worktree remove "$wt" || { echo "finish-worktree: git worktree remove failed; see above." >&2; exit 1; }
+  git -C "$main" worktree remove "$wt" || { echo "finish-worktree: git worktree remove failed; see above. Nothing else was done." >&2; exit 1; }
 fi
 if [ -n "$branch" ]; then
-  git -C "$main" branch -D "$branch" || echo "finish-worktree: the worktree is gone, but its branch $branch wasn't deleted; see above." >&2
+  git -C "$main" branch -D "$branch" || not_done+=("deleting its branch $branch")
 fi
 
 # 5. The worktree's own Xcode build output: each DerivedData folder whose info.plist names the
@@ -157,10 +160,10 @@ if [ -d "$dd" ]; then
     while IFS= read -r folder; do
       [ -n "$folder" ] || continue
       echo "finish-worktree: removing its DerivedData, $(du -sh "$folder" 2>/dev/null | cut -f1): $folder"
-      rm -rf "$folder" || echo "finish-worktree: couldn't remove all of $folder; see above." >&2
+      rm -rf "$folder" || not_done+=("removing all of $folder")
     done < <(printf '%s\n' "$folders")
   else
-    echo "finish-worktree: couldn't read $dd (python3 failed), so its DerivedData stays; see above." >&2
+    not_done+=("reading $dd for its DerivedData (python3 failed)")
   fi
 fi
 
@@ -168,6 +171,15 @@ fi
 # prune-branches.sh sits beside this script: run from the repo's main checkout.
 prune="$(dirname "$0")/prune-branches.sh"
 if [ -x "$prune" ]; then
-  (cd "$main" && "$prune" --apply) || echo "finish-worktree: prune-branches.sh --apply failed; see above. The worktree is removed." >&2
+  (cd "$main" && "$prune" --apply)
+  rc=$?
+  [ "$rc" = 0 ] || not_done+=("prune-branches.sh --apply (exit $rc)")
 fi
 git -C "$main" worktree list
+if [ "${#not_done[@]}" -eq 0 ]; then
+  echo "finish-worktree: done: removed $wt${branch:+ and its branch $branch}."
+  exit 0
+fi
+printf -v failed '%s; ' "${not_done[@]}"
+echo "finish-worktree: removed $wt, but these failed (see above): ${failed%; }. Exit 3."
+exit 3

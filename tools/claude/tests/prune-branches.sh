@@ -50,7 +50,7 @@ git -C "$repo" commit -q --allow-empty -m init
 git -C "$repo" push -q origin main
 git -C "$repo" remote set-head origin main
 commit_on() { git -C "$repo" switch -q -c "$1" main && git -C "$repo" commit -q --allow-empty -m "$1"; git -C "$repo" rev-parse HEAD; }
-commit_on merged >/dev/null
+merged=$(commit_on merged)
 git -C "$repo" push -q origin merged:main
 squashed=$(commit_on squashed)
 in_pr=$(commit_on later-commit)
@@ -99,7 +99,8 @@ has "$out" "keep later-commit: commit ${later:0:9} is in no merged or open PR" "
 has "$out" "keep unpushed: commit ${unpushed:0:9} is unpushed" "a branch with an unpushed commit stays"
 has "$out" "keep closed-only: commit ${closed:0:9} is in no merged or open PR" "a branch only in a closed PR stays"
 has "$out" "keep open-pr: it has an open PR (#7)" "a branch with an open PR stays"
-has "$out" "keep lookup-fails: GitHub couldn't be asked" "a branch GitHub can't answer for stays, and says why"
+has "$out" "keep lookup-fails: GitHub couldn't be asked about its pull requests (gh exited 1: HTTP 502)" \
+  "a branch GitHub can't answer for stays, naming gh's exit code and error"
 has "$out" "keep other-remote: commit ${other:0:9} is in no merged or open PR" "a commit on another remote's branch only isn't safe"
 has "$out" "keep on-github: still a branch on GitHub" "a branch still on GitHub stays"
 has "$out" "keep in-worktree: checked out in a worktree" "a worktree's branch stays"
@@ -111,6 +112,13 @@ git -C "$repo" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/merged
 out=$("$prune" --no-fetch "$repo" 2>&1)
 has "$out" "keep merged: the default branch" "the default branch stays, whatever its name"
 git -C "$repo" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+
+# An origin that isn't on GitHub is named as the reason, apart from a missing gh.
+git -C "$repo" remote set-url origin "$tmp/origin.git"
+out=$("$prune" --no-fetch "$repo" 2>&1)
+has "$out" "keep squashed: GitHub can't be asked about its pull requests: origin isn't a GitHub repo" \
+  "an origin that isn't GitHub is named as the reason"
+git -C "$repo" remote set-url origin https://github.com/h3ckman/demo.git
 
 # Its working folder is the repo when no folder is given, as finish-worktree.sh runs it.
 out=$(cd "$tmp/wt" && "$prune" --no-fetch 2>&1)
@@ -150,15 +158,66 @@ same "$rc" 1 "--apply fails (exit 1) when git can't list the worktrees"
 has "$out" "== forge: skipped, git couldn't list its worktrees" "a repo whose worktrees can't be listed is skipped"
 same "$(branches "$repo")" "$all" "a repo whose worktrees can't be listed loses nothing"
 
+after="closed-only in-worktree later-commit lookup-fails main on-github open-pr other-remote unpushed "
+restore() { git -C "$repo" branch -f merged "$merged"; git -C "$repo" branch -f squashed "$squashed"; }
+lockdir="$repo/.git/prune-branches.lock"
+# A git on PATH that does something to the delete of squashed, and passes everything else on.
+git_doing() {  # git_doing <shell lines run instead of deleting squashed>
+  printf '#!/bin/bash\ncase " $* " in *" update-ref -d refs/heads/squashed "*) %s ;; esac\nexec "%s" "$@"\n' "$1" "$real_git" > "$tmp/badgit/git"
+}
+
+# A delete git refuses prints git's own error, and fails the run.
+git_doing 'echo "fatal: Unable to create packed-refs.lock: File exists." >&2; exit 128'
+out=$(PATH="$tmp/badgit:$PATH" "$prune" --apply "$repo" 2>&1); rc=$?
+same "$rc" 1 "--apply fails (exit 1) when git refuses a delete"
+has "$out" "could not delete squashed: fatal: Unable to create packed-refs.lock: File exists." "a refused delete prints git's error"
+restore
+# A branch something else deleted meanwhile is "already gone", not a failure.
+git_doing "\"$real_git\" -C \"$repo\" update-ref -d refs/heads/squashed"
+out=$(PATH="$tmp/badgit:$PATH" "$prune" --apply "$repo" 2>&1); rc=$?
+same "$rc" 0 "--apply exits 0 when a branch was already gone"
+has "$out" "already gone squashed: something else deleted it meanwhile" "a branch deleted meanwhile is named as already gone"
+has "$out" "deleted 1, 1 already gone" "--apply counts the branches already gone"
+same "$(branches "$repo")" "$after" "a branch already gone leaves the same result"
+restore
+
+# A live run's lock: a second --apply skips the repo without failing, and deletes nothing.
+mkdir "$lockdir" && echo "$$" > "$lockdir/pid"
+out=$("$prune" --apply "$repo" 2>&1); rc=$?
+same "$rc" 0 "--apply while another prune holds the lock exits 0"
+has "$out" "== forge: skipped, another prune is running (process $$)" "--apply while another prune runs says so and skips"
+same "$(branches "$repo")" "$all" "--apply while another prune runs deletes nothing"
+# A lock whose process is gone is taken over.
+sleep 0 & dead=$!; wait "$dead"
+echo "$dead" > "$lockdir/pid"
+
 # --apply deletes only what the dry run listed.
 out=$("$prune" --apply "$repo" 2>&1); rc=$?
 same "$rc" 0 "--apply exits 0"
+has "$out" "took over the lock of a prune that died, process $dead" "--apply takes over a dead prune's lock"
 has "$out" "deleted squashed: its 1 commit(s)" "--apply says what it deleted and why"
 has "$out" "deleted 2" "--apply counts what it deleted"
-same "$(branches "$repo")" "closed-only in-worktree later-commit lookup-fails main on-github open-pr other-remote unpushed " \
-  "--apply deletes only the branches the dry run listed"
+same "$(branches "$repo")" "$after" "--apply deletes only the branches the dry run listed"
 out=$("$prune" --apply "$repo" 2>&1)
 has "$out" "== forge: 0 to delete, 9 kept" "a second --apply finds nothing more"
+if [ -e "$lockdir" ]; then fail "--apply left its lock behind"; else pass "--apply releases its lock"; fi
+
+# Two --apply runs at once (finish-worktree.sh in several sessions): one prunes, the other skips;
+# neither fails, and the result is one run's. A gh that takes a moment keeps the first one busy.
+restore
+mkdir -p "$tmp/slowbin"
+printf '#!/bin/bash\nsleep 0.3\nexec "%s" "$@"\n' "$standin" > "$tmp/slowbin/gh"
+chmod +x "$tmp/slowbin/gh"
+PATH="$tmp/slowbin:$PATH" "$prune" --apply "$repo" > "$tmp/run1" 2>&1 & first=$!
+PATH="$tmp/slowbin:$PATH" "$prune" --apply "$repo" > "$tmp/run2" 2>&1 & second=$!
+wait "$first"; rc1=$?
+wait "$second"; rc2=$?
+same "$rc1 $rc2" "0 0" "two --apply runs at once both exit 0"
+both=$(cat "$tmp/run1" "$tmp/run2")
+has "$both" "== forge: skipped, another prune is running" "of two --apply runs at once, one skips"
+has "$both" "deleted 2" "of two --apply runs at once, one deletes what one run would"
+if grep -q "could not delete\|already gone" <<<"$both"; then fail "two --apply runs at once raced (output: $both)"; else pass "two --apply runs at once don't race"; fi
+same "$(branches "$repo")" "$after" "two --apply runs at once leave one run's result"
 
 # Nothing was written to GitHub: the stand-in was only asked which pull requests hold a commit.
 if grep -v '"api", "--paginate", "repos/h3ckman/demo/commits/' "$FAKE_GH_LOG" | grep -q .; then

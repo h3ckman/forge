@@ -2453,12 +2453,14 @@ fw_wt() {  # fw_wt <name> [<commit subject>...]: a worktree on feat/<name> with 
   git -C "$fw" worktree add -q -b "feat/$n" "$tmp/fw-$n" origin/main
   for s in "$@"; do git -C "$tmp/fw-$n" commit -q --allow-empty -m "$s"; done
 }
-fw_case() {  # fw_case <want: removed|refused> <name> <worktree> <text the output must contain> [args...]
+fw_case() {  # fw_case <want: removed|partly|refused> <name> <worktree> <text the output must contain> [args...]
   local want=$1 name=$2 dir=$3 text=$4 out rc got
   shift 4
   out=$(FINISH_WORKTREE_GH="${FINISH_WORKTREE_GH:-$tmp/bin/gh}" "$fw_bin" "$@" "$dir" 2>&1)
   rc=$?
+  fw_last=$(tail -n 1 <<<"$out")
   if [ "$rc" = 0 ] && [ ! -e "$dir" ]; then got=removed
+  elif [ "$rc" = 3 ] && [ ! -e "$dir" ]; then got=partly
   elif [ "$rc" = 1 ] && [ -d "$dir" ]; then got=refused
   else got="exit $rc, folder $([ -e "$dir" ] && echo kept || echo gone)"; fi
   if [ "$got" = "$want" ] && grep -qF -- "$text" <<<"$out"; then pass "finish-worktree: $name"; else fail "finish-worktree: $name (got $got: $out)"; fi
@@ -2470,6 +2472,11 @@ git -C "$tmp/fw-merged" push -q origin HEAD:refs/heads/feat/merged
 git -C "$tmp/fw-merged" rev-parse HEAD > "$tmp/bin/merged-heads"
 mkdir -p "$tmp/fw-merged/.claude/.cc-writes" && : > "$tmp/fw-merged/.claude/.cc-writes/x"
 fw_case removed "removes a merged worktree, deletes its branch and lists the rest" "$tmp/fw-merged" "$fw "
+if [ "$fw_last" = "finish-worktree: done: removed $tmp/fw-merged and its branch feat/merged." ]; then
+  pass "finish-worktree: its last line says what it did"
+else
+  fail "finish-worktree: last line: $fw_last"
+fi
 if git -C "$fw" rev-parse -q --verify refs/heads/feat/merged >/dev/null; then fail "finish-worktree: left the branch feat/merged"; else pass "finish-worktree: deleted the branch feat/merged"; fi
 : > "$tmp/bin/merged-heads"
 # Nothing of its own: no GitHub call is needed, so a gh that fails doesn't matter.
@@ -2548,7 +2555,12 @@ fw_case removed "runs prune-branches.sh beside it" "$tmp/fw-prune" 'worktree'
 if [ "$(cat "$tmp/prune-args" 2>/dev/null)" = "$fw --apply" ]; then pass "finish-worktree: ran prune-branches.sh --apply in the main checkout"; else fail "finish-worktree: prune-branches.sh ran as: $(cat "$tmp/prune-args" 2>/dev/null)"; fi
 echo 1 > "$tmp/prune-rc"
 fw_wt prune2
-fw_case removed "a failing prune-branches.sh doesn't undo the removal" "$tmp/fw-prune2" 'prune-branches.sh --apply failed'
+fw_case partly "a failing prune-branches.sh doesn't undo the removal, and exits 3" "$tmp/fw-prune2" 'prune-branches.sh --apply (exit 1)'
+if [ "$fw_last" = "finish-worktree: removed $tmp/fw-prune2, but these failed (see above): prune-branches.sh --apply (exit 1). Exit 3." ]; then
+  pass "finish-worktree: its last line names the step that failed"
+else
+  fail "finish-worktree: last line after a failed prune: $fw_last"
+fi
 fw_bin=$fw_saved
 # A protected file it can't write stands in for the sandbox: refused before anything is deleted.
 fw_wt boxed
