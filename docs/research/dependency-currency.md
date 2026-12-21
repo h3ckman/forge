@@ -2,7 +2,7 @@
 
 _Researched 2026-12-20 ([h3ckman/forge#280](https://github.com/h3ckman/forge/issues/280)). Prices, versions and APIs change; re-check before relying on it. Refresh in place and update this date. (unverified) marks single-source claims._
 
-The plan that acts on this: [`plans/dependencies.md`](../plans/dependencies.md).
+The plan that acts on this: [`plans/dependencies.md`](../plans/done/dependencies.md).
 
 ## TL;DR
 - **Why Rust 1.85.1:** an accident, not a decision. 1.85 is the oldest Rust that builds the 2024 edition, and 1.85.1 was the Homebrew Rust on Alex's Mac (installed 2025-04-05, never upgraded). SlicerKit's first Rust commit (1bb1772, 2026-12-10) pinned CI to it ("keep both on the same version"), sampo-3d copied the pin, and the Rust guide that was meant to set a pin policy (D-55 step 3) was never written. No doc ties it to Apple, Android or wasm.
@@ -98,6 +98,6 @@ Sources: [Xcode releases](https://developer.apple.com/news/releases/), [Swift 6.
 | Alerts API | `GET /repos/{owner}/{repo}/dependabot/alerts` per repo; needs a token with `security_events` | which fine-grained or `GITHUB_TOKEN` permissions work (unverified) | [REST](https://docs.github.com/en/rest/dependabot/alerts) |
 
 ## What it means for us
-- The plan, [`plans/dependencies.md`](../plans/dependencies.md), and D-55's pin policy.
+- The plan, [`plans/dependencies.md`](../plans/done/dependencies.md), and D-55's pin policy.
 - [D-23](../decisions/D-23-license-boundaries.md)'s 2026-12-10 updates call the native engine MPL-2.0, while SK-29 and the engine's README say AGPL-3.0 or commercial: a contradiction for the next docs pass.
 - The i_overlay comment "4.2 and later … need Rust 1.88" isn't what crates.io declares (4.2–4.5 declare no rust-version): the bump settles it by building.

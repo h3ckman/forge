@@ -31,7 +31,7 @@
 - **The work:** a second track under the generators manager.
 - **The rename** was pending here; it's done (below).
 
-**Update (2026-12-20, approved by Alex): the toolchain pin policy** ([forge#280](https://github.com/h3ckman/forge/issues/280); plan [dependencies](../plans/dependencies.md)).
+**Update (2026-12-20, approved by Alex): the toolchain pin policy** ([forge#280](https://github.com/h3ckman/forge/issues/280); plan [dependencies](../plans/done/dependencies.md)).
 - **The pin is current stable Rust,** moved at least once a quarter and whenever a dependency we want needs a newer one. Today: 1.100.1. The 1.85.1 pin of 2026-12-10 matched the Homebrew Rust on Alex's Mac; nothing needed it ([research](../research/dependency-currency.md)).
 - **One `rust-toolchain.toml` per workspace** is the only place the version is written; CI reads it. `rust-version` equals the pin, so Cargo's resolver doesn't hold dependencies back.
 - **rustup only:** no Homebrew Rust beside it.
