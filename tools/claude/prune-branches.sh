@@ -19,8 +19,8 @@
 # git's error, and a branch something else deleted meanwhile is "already gone", not a failure.
 # --apply holds a lock per repo (prune-branches.lock in its git folder), so runs from several
 # sessions at once don't race: a second run says another prune is running and skips the repo
-# without failing; a lock left by a run that died (its process is gone, or the lock is over 10
-# minutes old) is taken over. Exits 1 if a repo fails.
+# without failing; a lock left by a run that died (its process is gone, or the lock is over an
+# hour old, longer than any run takes) is taken over. Exits 1 if a repo fails.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -89,7 +89,7 @@ last_error() {
 prs="" gh_error=""
 pulls_of() {
   local rc
-  prs=$(gh api --paginate "repos/$slug/commits/$1/pulls" \
+  prs=$(GH_NO_UPDATE_NOTIFIER=1 gh api --paginate "repos/$slug/commits/$1/pulls" \
     --jq '.[] | "\(.number) \(if .merged_at then "merged" else .state end)"' 2>"$errs" </dev/null)
   rc=$?
   [ "$rc" = 0 ] && return 0
@@ -105,7 +105,7 @@ take_lock() {
   local path=$1/prune-branches.lock holder
   if ! mkdir "$path" 2>/dev/null; then
     holder=$(cat "$path/pid" 2>/dev/null)
-    if [ -z "$(find "$path" -maxdepth 0 -mmin +10 2>/dev/null)" ] \
+    if [ -z "$(find "$path" -maxdepth 0 -mmin +60 2>/dev/null)" ] \
         && { [ -z "$holder" ] || ! kill -0 "$holder" 2>&1 | grep -qi 'no such process'; }; then
       busy="another prune is running${holder:+ (process $holder)}"
       return 1

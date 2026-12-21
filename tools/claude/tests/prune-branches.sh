@@ -16,7 +16,10 @@ tmp=$(cd "$tmp" && pwd -P)
 
 export HOME="$tmp/home" GIT_CONFIG_GLOBAL="$tmp/gitconfig"
 mkdir -p "$HOME/Development" "$tmp/bin"
-ln -s "$standin" "$tmp/bin/gh"
+# gh prints its update notice on stderr after its answer, as the real one does, unless
+# GH_NO_UPDATE_NOTIFIER is set, so a failure's cause must come from before it.
+printf '#!/bin/bash\n"%s" "$@"; rc=$?\n[ -n "${GH_NO_UPDATE_NOTIFIER:-}" ] || echo "A new release of gh is available" >&2\nexit "$rc"\n' "$standin" > "$tmp/bin/gh"
+chmod +x "$tmp/bin/gh"
 export PATH="$tmp/bin:$PATH" FAKE_GH_LOG="$tmp/gh.log" FAKE_GH_FIXTURES="$tmp/gh.json"
 git config --global user.email test@example.com
 git config --global user.name Test
