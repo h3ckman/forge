@@ -216,21 +216,28 @@ has "$out" "== forge: 0 to delete, 9 kept" "a second --apply finds nothing more"
 if [ -e "$lockdir" ]; then fail "--apply left its lock behind"; else pass "--apply releases its lock"; fi
 
 # Two --apply runs at once (finish-worktree.sh in several sessions): one prunes, the other skips;
-# neither fails, and the result is one run's. A gh that takes a moment keeps the first one busy.
+# neither fails, and the result is one run's. The overlap is forced, not left to timing: run A's
+# gh waits at a gate until run B has finished, so B always meets A's lock. Each wait gives up
+# after 30 seconds, so a broken lock fails the test rather than hanging it.
 restore
-mkdir -p "$tmp/slowbin"
-printf '#!/bin/bash\nsleep 0.3\nexec "%s" "$@"\n' "$standin" > "$tmp/slowbin/gh"
-chmod +x "$tmp/slowbin/gh"
-PATH="$tmp/slowbin:$PATH" "$prune" --apply "$repo" > "$tmp/run1" 2>&1 & first=$!
-PATH="$tmp/slowbin:$PATH" "$prune" --apply "$repo" > "$tmp/run2" 2>&1 & second=$!
+gate="$tmp/gate-open"
+rm -f "$gate"
+mkdir -p "$tmp/gatebin"
+printf '#!/bin/bash\nfor _ in $(seq 300); do [ -e "%s" ] && break; sleep 0.1; done\nexec "%s" "$@"\n' "$gate" "$standin" > "$tmp/gatebin/gh"
+chmod +x "$tmp/gatebin/gh"
+PATH="$tmp/gatebin:$PATH" "$prune" --apply "$repo" > "$tmp/run1" 2>&1 & first=$!
+for _ in $(seq 300); do [ -s "$lockdir/pid" ] && break; sleep 0.1; done
+same "$(cat "$lockdir/pid" 2>/dev/null)" "$first" "run A holds the lock while its gh waits"
+"$prune" --apply "$repo" > "$tmp/run2" 2>&1; rc2=$?
+touch "$gate"
 wait "$first"; rc1=$?
-wait "$second"; rc2=$?
 same "$rc1 $rc2" "0 0" "two --apply runs at once both exit 0"
-both=$(cat "$tmp/run1" "$tmp/run2")
-has "$both" "== forge: skipped, another prune is running" "of two --apply runs at once, one skips"
-has "$both" "deleted 2" "of two --apply runs at once, one deletes what one run would"
-if grep -q "could not delete\|already gone" <<<"$both"; then fail "two --apply runs at once raced (output: $both)"; else pass "two --apply runs at once don't race"; fi
+run1=$(cat "$tmp/run1") run2=$(cat "$tmp/run2")
+has "$run2" "== forge: skipped, another prune is running (process $first)" "of two --apply runs at once, the second skips, naming the first"
+has "$run1" "deleted 2" "of two --apply runs at once, the first deletes what one run would"
+if grep -q "could not delete\|already gone" <<<"$run1$run2"; then fail "two --apply runs at once raced (output: $run1 $run2)"; else pass "two --apply runs at once don't race"; fi
 same "$(branches "$repo")" "$after" "two --apply runs at once leave one run's result"
+if [ -e "$lockdir" ]; then fail "two --apply runs at once left the lock behind"; else pass "two --apply runs at once release the lock"; fi
 
 # Nothing was written to GitHub: the stand-in was only asked which pull requests hold a commit.
 if grep -v '"api", "--paginate", "repos/h3ckman/demo/commits/' "$FAKE_GH_LOG" | grep -q .; then
