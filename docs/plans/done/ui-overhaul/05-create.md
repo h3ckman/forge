@@ -1,6 +1,8 @@
 # 05 · Create, rebuilt
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3; Generators and the core in sampo-3d decided (Alex, 2026-12-18, D-61 option A), and Create is rebuilt in [Phase 2](phase-2.md) · **Part of:** [the UI overhaul](README.md) · **Session:** S2 Create and generators: the geometry core in sampo-3d from Wave 1, the Create UI once S1 merges · **Size:** XL · **Updated:** 2026-12-18
+**Status:** Done, superseded (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** XL · **Updated:** 2026-12-21
+
+**Outcome:** Phase 2 (P2.3) and the Generators plan did the work: Create's home with the camera as headliner, the camera as a cover, the scan, Describe, and the Generators shelf and editor (h3ckman/forge-ios#379, #382); Make a Part on the core is [Phase 3](../../ui-overhaul/phase-3.md)'s step 2. Left for after the overhaul: reading a caliper's display, the credit-card scale, Check Fit in AR ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 
 **Goal:** Every way into Create ends in a **3D preview of a real, printable part**, made on the device, within one screen of starting. Inputs combine into one draft, and every input visibly does something.
 
@@ -101,8 +103,8 @@ Create (tab) ─ Create home
 - **The local Qwen model** stays an optional download. Cloud AI stays opt-in (D-24, D-51).
 
 ## Geometry on the device (the core in sampo-3d, built first in S2)
-- **Manifold in pure Rust** (`h3ckman/manifold-rust`, Apache-2.0) in sampo-3d's geometry core, linked into the app ([D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md) option A, D-55). Each generator's settings are a JSON Schema manifest (`spec/generator.schema.json`). A validator checks every result is watertight, fits the bed and isn't empty.
-- **Which generators come first** is [`generators.md`](../generators.md)'s (Text first; today's basic shapes aren't rebuilt, Alex, 2026-12-18). The list below is the first proposal.
+- **Manifold in pure Rust** (`h3ckman/manifold-rust`, Apache-2.0) in sampo-3d's geometry core, linked into the app ([D-61](../../../decisions/D-61-generators-one-format-built-on-the-device.md) option A, D-55). Each generator's settings are a JSON Schema manifest (`spec/generator.schema.json`). A validator checks every result is watertight, fits the bed and isn't empty.
+- **Which generators come first** is [`generators.md`](../../generators.md)'s (Text first; today's basic shapes aren't rebuilt, Alex, 2026-12-18). The list below is the first proposal.
 - **The first 8 generators,** each with tests (watertight, volume, limits) and a studio-rendered thumbnail:
   1. spacer / standoff
   2. round holder / cup
@@ -131,7 +133,7 @@ Create (tab) ─ Create home
 
 ## Decisions for Alex
 1. Create opens on **Home (recommended)** or Camera. A setting keeps the other.
-2. The names **Measure · Scan · Generators · Describe**: decided, *Generator* rather than *Template* (Alex, 2026-12-18, D-61; see [04](04-words.md)).
+2. The names **Measure · Scan · Generators · Describe**: decided, *Generator* rather than *Template* (Alex, 2026-12-18, D-61; see [04](../../ui-overhaul/04-words.md)).
 3. Drafts live in **Create's Recent only (recommended)**, or also in Library.
 
 ## Done when

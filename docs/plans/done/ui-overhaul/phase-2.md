@@ -1,6 +1,8 @@
 # Phase 2 · The rest of the app on the design baseline
 
-**Status:** Planned; decisions made (Alex, 2026-12-18); the designer pass and the camera-as-cover change await Alex · **Part of:** [the UI overhaul](README.md) · **Issue:** [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212) · **Follows:** [Phase 1](phase-1.md) · **Updated:** 2026-12-18
+**Status:** Done (2026-12-20): Library, the model page, Discover, Search, Create and the plate merged as h3ckman/forge-ios#379 (`18767434`); the app-wide pass (P2.4) and Create's Generators shelf as h3ckman/forge-ios#382 (`fa0b85c8`); all behind `overhaul.rebuilt`. The designer pass and the camera as a cover are settled as built (Alex, 2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Issue:** [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212) · **Follows:** [Phase 1](phase-1.md) · **Next:** [Phase 3](../../ui-overhaul/phase-3.md) · **Updated:** 2026-12-21
+
+**Outcome:** every area in P2.1–P2.4 is built beside the old views, with its pictures in forge-ios `docs/reports/2026-12-19-overhaul-phase-2.md` and `2026-12-20-overhaul-app-wide.md`. Not done here, and now [Phase 3](../../ui-overhaul/phase-3.md)'s: RealityKit's removal (#219, #220), Make a Part on the core (decision 10, reversed by Alex on 2026-12-20), Alex's area approvals and device pass, the docs pass and the switch-on.
 
 **Goal:** Library, the model page, Discover and Search, Create and the plate, and the app-wide pieces are rebuilt from the kit the way Phase 1 rebuilt the printer and the frame, behind the same switch, with every screen's inspirations written down and pictures for Alex.
 
@@ -8,7 +10,7 @@
 - **Phase 1** is nearly built ([its status](phase-1.md)): after S6, the switch is renamed `overhaul.rebuilt`, then the pictures and Phase 1's PR.
 - **The baseline is on `main`** (h3ckman/forge-ios#371, `e280579`), with kit 1.2.0. Engineers work in their own worktrees, two building at once at most.
 - **CI:** pull requests no longer run the Gallery's snapshot matrix; it runs nightly and on demand (h3ckman/forge-ios#345).
-- **Generators:** [D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md) option A is decided and its plan is [`generators.md`](../generators.md), run by its own manager session (decision 10).
+- **Generators:** [D-61](../../../decisions/D-61-generators-one-format-built-on-the-device.md) option A is decided and its plan is [`generators.md`](../../generators.md), run by its own manager session (decision 10).
 
 ## What's left after Phase 1
 Most of the app by size: **Library** (the project page, Get Info, Print Again, kept plates), **the model page** (shared by Discover and Library), **Discover and Search**, **Create** (camera, typing, scan) and **the plate** (the Workspace and the G-code viewer), plus app-wide pieces: the shell, the share and Quick Look extensions, intents and Spotlight, demo mode, words and String Catalogs, and the old plan's clean-up and docs pass.
@@ -27,17 +29,17 @@ Most of the app by size: **Library** (the project page, Get Info, Print Again, k
 **Rulings carried over from Phase 1 (Alex, 2026-12-18):** the Gallery and ForgeUI stay frozen references; new combinations are built in the app from kit pieces and native controls; every screen's inspirations (Gallery ids, Apple's apps in words, rules) go into forge-ios [`docs/ui/screens.md`](https://github.com/h3ckman/forge-ios/blob/main/docs/ui/screens.md); build straight through; snapshots and screenshots for Alex after the views are built; everything lands on `main` behind the switch until he turns it on (D-67).
 
 ## Alex's decisions (2026-12-18)
-1. **Your files ([D-12](../../decisions/D-12-project-storage.md)): kept.** Library offers View, Print…, Share, Get Info and Show in Files; only Thingforge's own plates can be removed. The scene's Rename, Move and Delete are left out.
-2. **The index: not in Phase 2, but wanted next.** Print outcomes, favorites, collections, print-time sort and full-text search are h3ckman/forge-ios#376 (after the overhaul, from the old [10](10-data.md)). Library shows what the files give today.
+1. **Your files ([D-12](../../../decisions/D-12-project-storage.md)): kept.** Library offers View, Print…, Share, Get Info and Show in Files; only Thingforge's own plates can be removed. The scene's Rename, Move and Delete are left out.
+2. **The index: not in Phase 2, but wanted next.** Print outcomes, favorites, collections, print-time sort and full-text search are h3ckman/forge-ios#376 (after the overhaul, from the old [10](../../ui-overhaul/10-data.md)). Library shows what the files give today.
 3. **The words: yes, area by area,** with the banned-words check at the end of Phase 2. **Plus a word for looking without printing** (Alex). The rule:
    - **View** (or **View in 3D** where a picture is showing) only looks: it opens the 3D viewer and never changes anything. **Print…** always leads somewhere that ends in printing: the plate for a model, the preflight for G-code. **Open** is never a button label (it says neither).
    - **Model page:** Print… is the one filled action; View in 3D is a glass button over the pictures (or a bordered button under the title when there are none); Download (bordered) when the model isn't in Library yet.
    - **Library:** a tap on a model opens its model page (looking); its long-press menu leads with View in 3D, then Print…, Share, Get Info, Show in Files. A tap on G-code opens the G-code viewer; Print… there opens the preflight (Print Again only for G-code that has printed). A project opens its page, led by Print….
    - **Search and Discover** cards open the model page, never the plate.
-   - The glossary (forge `docs/glossary.md`, to be written) and the Help page "Words in Thingforge" say this once; the banned list adds "Open on the Plate" and "Add to Library" ([04](04-words.md)).
+   - The glossary (forge `docs/glossary.md`, to be written) and the Help page "Words in Thingforge" say this once; the banned list adds "Open on the Plate" and "Add to Library" ([04](../../ui-overhaul/04-words.md)).
 4. **String Catalogs: yes,** one per area as it's rebuilt, and SWIFT-8's lint over `App/Sources`.
 5. **Create opens on a home, with the camera as its headliner** (Alex: "I want the camera option to be a headliner"). The proposal, after the App Store's Today (one big card, then the rest) and Fitness's Summary (a hero card, then half-width cards):
-   - **The headliner:** a full-width hero card, "Scan or Measure with the Camera", a short line under it, and a big Open Camera action; the card zooms into the camera (UI-7). Art of the camera's coaching (a reticle over a part), never a live feed: no camera permission until it's chosen ([D-45](../../decisions/D-45-create-camera-first-fused-capture.md)'s rule). The designer pass below reshapes it into a Camera card with two buttons.
+   - **The headliner:** a full-width hero card, "Scan or Measure with the Camera", a short line under it, and a big Open Camera action; the card zooms into the camera (UI-7). Art of the camera's coaching (a reticle over a part), never a live feed: no camera permission until it's chosen ([D-45](../../../decisions/D-45-create-camera-first-fused-capture.md)'s rule). The designer pass below reshapes it into a Camera card with two buttons.
    - **Featured ways, two up:** Describe It (AI, with its mark) and Generators, as half-width cards with art; on iPad, three or four across. The designer pass makes this a Generators shelf led by Describe It.
    - **Everything else as a list** (an inset `List` section, `IconTileRow`s): New Plate, Import a File, Scan an Object (Object Capture), Photos.
    - **Then your work:** Drafts and Plates in progress, as rows or a shelf.
@@ -52,10 +54,10 @@ Most of the app by size: **Library** (the project page, Get Info, Print Again, k
    - **For:** one review and one switch-on PR; no mixed states (a rebuilt Library linking to an old model page); simpler code paths.
    - **Against:** nothing ships until everything is approved; old and new views both live on `main` longer (more code, both sets of snapshots); a late problem in one area holds back the rest. The switch-on PR will be large.
    - **Mitigation:** areas still land on `main` as they're done (behind the one switch), each with its own pictures for Alex, so the final switch-on is a review of what he has already seen.
-10. **The geometry core: [D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md) option A** (forge#263): generators are code in sampo-3d's geometry core, with their settings as JSON Schema manifests; the plan is [`generators.md`](../generators.md) (G0–G8). **Today's basic shapes aren't rebuilt** (Alex): the Generators shelf shows the new generators as they land, Text first. Make a Part keeps PartMaker's four shapes until Alex decides what Make It builds (a proposal pending with the generators' manager).
+10. **The geometry core: [D-61](../../../decisions/D-61-generators-one-format-built-on-the-device.md) option A** (forge#263): generators are code in sampo-3d's geometry core, with their settings as JSON Schema manifests; the plan is [`generators.md`](../../generators.md) (G0–G8). **Today's basic shapes aren't rebuilt** (Alex): the Generators shelf shows the new generators as they land, Text first. Make a Part keeps PartMaker's four shapes until Alex decides what Make It builds (a proposal pending with the generators' manager). **Reversed (Alex, 2026-12-20):** PartMaker retires once the core has parity; Make a Part is built by the core in [Phase 3](../../ui-overhaul/phase-3.md)'s step 2.
 
 ## Designer pass (2026-12-18)
-A designer helper reviewed this plan against the Gallery scenes, 17 reference shots across 11 apps, and the rulebooks; the overhaul's lead session cross-checked its citations against the rules. Alex said "start the phase 2 design pass"; the marks below, and the camera as a cover, await his review. Each item: **Take**, **Change** or **Drop**.
+A designer helper reviewed this plan against the Gallery scenes, 17 reference shots across 11 apps, and the rulebooks; the overhaul's lead session cross-checked its citations against the rules. Alex said "start the phase 2 design pass"; the marks below, and the camera as a cover, are settled as built in h3ckman/forge-ios#379 (Alex, 2026-12-21). Each item: **Take**, **Change** or **Drop**.
 
 **Alex's three questions**
 - **Scan vs Camera: Take.** One camera, two ways in. The home's hero becomes a Camera card with *Measure a Part* (filled) and *Scan an Object* (bordered); the Scan an Object and Photos rows go (Walk Around and Photos are already Scan's tools). Built as a `GroupBox` card with two real buttons, not a card button (SWIFTUI-36), each its own zoom source. Inspiration: Camera's one viewfinder with modes; Fitness Summary's full-width first card.
@@ -66,7 +68,7 @@ A designer helper reviewed this plan against the Gallery scenes, 17 reference sh
   - **Describe It** sits at the head of the shelf with the AI mark (the AI picks a generator and fills it in). Inspiration: Pages' Shapes grid with its Generate pill above.
 - **Icons: Take.** UI-36 decides: drawn art for the hero, renders for generators, thumbnails for your work, flat tinted SF Symbols for actions (New Plate, Import a Model), `IconTile`s only for things with identity (printers, sources, settings), sparkles only where AI acts, no icons in section headers. This departs from the Gallery's Create page, whose colored tiles mark actions; the rule wins. The table goes in `docs/ui/screens.md` for every tab. Keep `wand.and.stars` off generators (too close to the AI mark).
 
-**Create home** (iPhone): Camera hero · Generators shelf with Describe It · *Start From* (`RowsCard`: New Plate, Import a Model) · *Continue* (drafts and plates as `MediaRow`s, swipe to discard plates). iPad: hero and shelf side by side, `ViewThatFits` stacking at large type. Typing page: "Make it as" becomes a generator picker; **Make It** stays the button label (Alex, 2026-12-18: "Make It is fine"), so it comes off [04](04-words.md)'s banned list.
+**Create home** (iPhone): Camera hero · Generators shelf with Describe It · *Start From* (`RowsCard`: New Plate, Import a Model) · *Continue* (drafts and plates as `MediaRow`s, swipe to discard plates). iPad: hero and shelf side by side, `ViewThatFits` stacking at large type. Typing page: "Make it as" becomes a generator picker; **Make It** stays the button label (Alex, 2026-12-18: "Make It is fine"), so it comes off [04](../../ui-overhaul/04-words.md)'s banned list.
 
 **Camera:** bottom row as Camera's (last capture, Part · Scan switch, Type), one coaching hint at a time: **Take** (it's `scene.capture`). Panel as a persistent dark sheet with detents: **Drop**. Apple's camera panels aren't sheets, it fights UI-15 and the keyboard, and the plan's `.inspector` (a sheet on iPhone) already works.
 
@@ -90,7 +92,7 @@ A designer helper reviewed this plan against the Gallery scenes, 17 reference sh
 1. **Researcher brief:** facts on today's must-keep list, the Gallery model, the kit's API, Apple's apps (in words) and the rules. Phase 2's first round is done (2026-12-18); the design pass opens the shots the designer cited only from the index.
 2. **The design pass:** a spec per area (Library; the model page, Discover and Search; Create and the plate), drafted by designer helpers from this plan and the designer pass, then checked and finished by the lead session: files owned per slice, each screen's composition with its Gallery and Apple sources, states, words, the accessibility arrangements, what must not change, checks.
 3. **Engineers** build it in `App/Sources` beside the old views, behind the one switch, each in its own worktree, at most two building at once across the family.
-4. **Record:** each screen's section in `docs/ui/screens.md`; a dated line in forge's [`ux-landscape.md`](../../research/ux-landscape.md).
+4. **Record:** each screen's section in `docs/ui/screens.md`; a dated line in forge's [`ux-landscape.md`](../../../research/ux-landscape.md).
 5. **Pictures for Alex:** snapshot suites at compact, expanded and compact at `accessibility3`, every state, dark where a screen draws its own colors; live screenshots in demo mode before and after the switch on iPhone 18 Pro Max, iPad Pro 11 and 13, Light, Dark, AX5, right to left; contact sheets; a report in forge-ios `docs/reports/`.
 6. **Review and land:** a reviewer at the head SHA, the local checks, then the PR ready once (D-67's "Ready means ready").
 
@@ -150,16 +152,16 @@ A designer helper reviewed this plan against the Gallery scenes, 17 reference sh
 - **Switch:** the one overhaul switch.
 
 ## P2.4 App-wide: words, catalogs, shell, extensions, demo, clean-up
-- **Words and catalogs:** the area tables created in P2.1–P2.3; a Shared table; the glossary lint over `App/Sources` (banned: Workspace, Save for Later, Keep, Send to printer, "Prints" for files, Machine, Capture as a label, Forge as the product, Open on the Plate, Add to Library); forge `docs/glossary.md` and the Help page "Words in Thingforge" ([04](04-words.md)).
+- **Words and catalogs:** the area tables created in P2.1–P2.3; a Shared table; the glossary lint over `App/Sources` (banned: Workspace, Save for Later, Keep, Send to printer, "Prints" for files, Machine, Capture as a label, Forge as the product, Open on the Plate, Add to Library); forge `docs/glossary.md` and the Help page "Words in Thingforge" ([04](../../ui-overhaul/04-words.md)).
 - **The shell:** the selected tab in `@SceneStorage` (SWIFTUI-8); the sidebar rows on the kit's words; `forge://` deep links for every new page (library item, model, printer, settings); `RootView`'s `.shared` reads passed in once.
 - **Extensions:** the share extension on the kit (no glass in content; the title "Save to Thingforge"; ForgeUI's tokens), Quick Look's preview without a fixed font size (on wgpu once #220 lands); their strings in a catalog.
 - **Intents and Spotlight:** project entities with thumbnails; Spotlight skipped in demo mode.
 - **Demo mode** (the old [11](11-demo.md)): a "Demo" label with Exit, entry points in the welcome and the empty Printer tab (Phase 1 adds the welcome's), sample history, a draft and a scan: what the pictures and store screenshots need.
 - **Store screenshots UI test:** tab names and labels fixed, added to a test plan.
-- **Clean-up** (the old [12](12-cleanup.md)): RealityKit out (#219, #220); duplicates (3 Keychain wrappers, 4 `JSONValue`s) only where the overhaul touches them; dead code; `ScratchS1RenderTests.swift` and other scratch files removed.
+- **Clean-up** (the old [12](../../ui-overhaul/12-cleanup.md)): RealityKit out (#219, #220); duplicates (3 Keychain wrappers, 4 `JSONValue`s) only where the overhaul touches them; dead code; `ScratchS1RenderTests.swift` and other scratch files removed.
 
 ## Then Phase 3: docs, and switching on
-- **Docs pass** (the old [16](16-docs-pass.md)): the 9 help pages rewritten for the new screens; new pages (words, the printer's look, appearance and units); tips and Shortcuts phrases; forge-ios `docs/app/*` and `docs/features/*` (Discover's search paragraph and the Workspace's RealityKit paragraph are stale today); `docs/ui/screens.md` complete; this folder's 05–16 moved to `done/` with outcomes.
+- **Docs pass** (the old [16](../../ui-overhaul/16-docs-pass.md)): the 9 help pages rewritten for the new screens; new pages (words, the printer's look, appearance and units); tips and Shortcuts phrases; forge-ios `docs/app/*` and `docs/features/*` (Discover's search paragraph and the Workspace's RealityKit paragraph are stale today); `docs/ui/screens.md` complete; this folder's 05–16 moved to `done/` with outcomes.
 - **Switching on:** one PR, after Alex approves every area, turns the switch on for everyone and deletes it, the old views and their snapshots (decision 9). Then Ship's remaining checks run on `main`: the full snapshot pass, contrast and the accessibility audit, a device pass.
 
 ## Order and waves
@@ -185,7 +187,7 @@ At least one per area (Library, Discover and the model page, Create, the plate, 
 - **D-45** (Create camera first becomes camera headlined, the camera a cover) is amended with the Create area; D-12 is kept (decision 1).
 - **The frozen kit** lacks columns, sections and a folder card for Library, and its plate pieces are drawings: more app-side pieces, each listed for the kit's next release.
 - **Create's device-only paths** can't be checked in the simulator: C2 needs Alex's device pass.
-- **Generators arrive on the core's schedule** ([`generators.md`](../generators.md)): C1 builds the shelf and editor around the manifest, so it doesn't wait for any one generator, but the shelf stays empty until the first lands.
+- **Generators arrive on the core's schedule** ([`generators.md`](../../generators.md)): C1 builds the shelf and editor around the manifest, so it doesn't wait for any one generator, but the shelf stays empty until the first lands.
 - **Size:** ~12,000 lines of views rebuilt; old and new coexist until the switch-on PR.
 - **Strings:** ~1,400 literals; a catalog per area keeps the PRs small, but the lint only lands at the end.
 - **CI:** five or six ready macOS runs for Phase 2; PRs no longer run the Gallery's matrix, so each is shorter.

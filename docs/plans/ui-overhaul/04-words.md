@@ -1,6 +1,6 @@
 # 04 · Words
 
-**Status:** Planned; rewritten on the Phase 0 baseline before Phase 3; Generators, *Make It* and the View and Print… rule decided (Alex, 2026-12-18), and the words land area by area in [Phase 2](phase-2.md) · **Part of:** [the UI overhaul](README.md) · **Session:** S1, after 01–03 · **Size:** M · **Updated:** 2026-12-18
+**Status:** In progress: the String Catalogs per area, the Help page "Words in Thingforge" and the glossary lint over the rebuilt screens landed in Phase 2 (P2.4); forge's `docs/glossary.md` is [Phase 3](phase-3.md)'s docs pass (step 5), and the lint over every screen comes with the switch-on (step 6) · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-21
 
 **Goal:** One word for one thing, and it's the word a desktop slicer uses. A beginner who learns Thingforge can then sit down at OrcaSlicer, PrusaSlicer or Bambu Studio and already know the names.
 
@@ -99,7 +99,7 @@ Decisions inside the glossary:
 | Share sheet | Open in Thingforge | **Save to Thingforge** | Says where it went: "Saved to Library › Hook" with Open |
 | Search | Your library › Prints | **G-code** | |
 
-### Looking and printing (Alex, 2026-12-18; [Phase 2](phase-2.md), decision 3)
+### Looking and printing (Alex, 2026-12-18; [Phase 2](../done/ui-overhaul/phase-2.md), decision 3)
 - **View** (or **View in 3D** where a picture is showing) only looks: it opens the 3D viewer and never changes anything.
 - **Print…** always leads somewhere that ends in printing: the plate for a model, the preflight for G-code.
 - **Open** is never a button label: it says neither.

@@ -1,6 +1,8 @@
 # Phase 1 · The printer end to end, and the app's frame
 
-**Status:** In progress (2026-12-18, evening): S0–S5 built on forge-ios `feat/overhaul-frame` (`2eb7376`, `main` merged in); S6 building; then the switch's rename, the pictures and the PR · **Part of:** [the UI overhaul](README.md) · **Issue:** [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212) · **Next:** [Phase 2](phase-2.md) · **Updated:** 2026-12-18
+**Status:** Done (2026-12-19): merged into forge-ios `main` as h3ckman/forge-ios#378 (`6a01f49d`), behind the switch `overhaul.rebuilt`, after Alex approved it on 2026-12-18 · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Issue:** [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212) · **Next:** [Phase 2](phase-2.md) · **Updated:** 2026-12-21
+
+**Outcome:** the Printer tab, setup, the preflight and doctor, the print bar, the Live Activity and Siri, Settings, first launch, help and problem reports, rebuilt from the kit, with each screen's inspirations in forge-ios `docs/ui/screens.md`. What's left for these screens (the device pass, the docs pass, the switch-on) is [Phase 3](../../ui-overhaul/phase-3.md)'s.
 
 **Goal:** Thingforge's printer screens and its frame (Settings, first launch, help) look and behave the way the Gallery and Apple's own apps do, rebuilt in the app from the kit behind one switch, with every screen's inspirations written down and pictures for Alex at the end.
 
@@ -54,14 +56,14 @@
 ## Sources each screen is checked against
 - **forge-ios rules:** `AGENTS.md`, `CONVENTIONS.md`; the UI rules (`ui-structure.md`, `ui-presentation.md`, `ui-style.md`, cited as UI-n); the SwiftUI, Swift and testing rulebooks; the kit's docs (`docs/ui/components.md`, `gallery.md`, `snapshot-tests.md`, `help-and-tips.md`); the app docs (`docs/app/navigation.md`, `system-surfaces.md`, `overview.md`, `problem-reports.md`).
 - **The Gallery (read only):** the scenes in `Gallery/Sources/Scenes/` (the printer dashboard, Add Printer, the shell with its print accessory, Live Print, Settings, First Launch, Ask Siri), the entries in `Gallery/Sources/Entries/`, and the kit's code in `Packages/ForgeUI/`.
-- **forge:** this folder's [README](README.md), [00](00-phase-0.md), [02](02-themes-and-appearance.md), [03](03-type-icons-motion.md), [04](04-words.md), [09](09-printers.md), [14](14-platform.md); [`ui-design.md`](../../ui-design.md); the research in [`apple-frameworks.md`](../../research/apple-frameworks.md) and [`ux-landscape.md`](../../research/ux-landscape.md) ("Printer tab: what Forge takes"); decisions D-15, D-17, D-24, D-25, D-36, D-39, D-49, D-50, D-51, D-60, D-63, D-67; `design/components/`.
+- **forge:** this folder's [README](../../ui-overhaul/README.md), [00](../../ui-overhaul/00-phase-0.md), [02](02-themes-and-appearance.md), [03](03-type-icons-motion.md), [04](../../ui-overhaul/04-words.md), [09](09-printers.md), [14](14-platform.md); [`ui-design.md`](../../../ui-design.md); the research in [`apple-frameworks.md`](../../../research/apple-frameworks.md) and [`ux-landscape.md`](../../../research/ux-landscape.md) ("Printer tab: what Forge takes"); decisions D-15, D-17, D-24, D-25, D-36, D-39, D-49, D-50, D-51, D-60, D-63, D-67; `design/components/`.
 - **Apple's apps (private):** Alex's reference screenshots in `~/Documents/Thingforge/Design/References/`, indexed by its `INDEX.md`. Read only, described in words, never copied into git. Most used here: Home (camera grid and viewer, accessory settings, Add Accessory), Health (checklist, highlights), Fitness, Weather, Find My, Music and Settings.
 
 ## How a screen gets built
 1. **Brief:** a researcher reports the facts, with paths: what the Gallery scene and entries do, what Apple's apps do (in words), what the rules require, what the HIG says.
 2. **Spec:** the session turns them into a short composition spec: kit pieces in order; states and layout per size class; words; the accessibility arrangements; each choice within Apple's range, naming its example.
 3. **Build:** an engineer builds it in `App/Sources` in its own worktree: stores from the environment, value-based navigation, words as localized literals, previews at every layout class and AX5, the old view untouched behind the switch.
-4. **Record:** the spec and the engineer's notes become the screen's section in forge-ios [`docs/ui/screens.md`](https://github.com/h3ckman/forge-ios/blob/main/docs/ui/screens.md), the record of every rebuilt screen (on `feat/overhaul-frame` until Phase 1's PR merges). Forge's [`ux-landscape.md`](../../research/ux-landscape.md) gets a dated section pointing to it.
+4. **Record:** the spec and the engineer's notes become the screen's section in forge-ios [`docs/ui/screens.md`](https://github.com/h3ckman/forge-ios/blob/main/docs/ui/screens.md), the record of every rebuilt screen (on `feat/overhaul-frame` until Phase 1's PR merges). Forge's [`ux-landscape.md`](../../../research/ux-landscape.md) gets a dated section pointing to it.
 
 ## The switch
 - **`overhaul.phase1`,** in `App/Sources/System/OverhaulSwitch.swift`: a `UserDefaults` key, so a launch argument (`-overhaul.phase1 YES`) sets it for the simulator and tests. **It's renamed `overhaul.rebuilt` once S6 is in, and kept for the whole overhaul** (Alex: one switch, [Phase 2](phase-2.md)'s decision 9).
@@ -177,7 +179,7 @@ Modeled on `scene.first-launch`, `kit.welcome-screen` and `kit.whats-new-sheet`.
 
 ## Docs updated as the work lands
 - **forge-ios:** `docs/ui/screens.md` (new); `docs/app/navigation.md` (print bar, sidebar, Settings); `docs/app/system-surfaces.md` (the Live Activity's look, Siri cards, "heated up", the Live Activity switch); `docs/app/overview.md`, `docs/ui/help-and-tips.md`, `docs/app/problem-reports.md`; `docs/roadmap.md`; `spec/` if the attributes change; the report.
-- **forge:** this plan's status line; [09](09-printers.md)'s "The Printer tab"; [14](14-platform.md) (the Live Activity and Siri now); [`ux-landscape.md`](../../research/ux-landscape.md); D-49 (the primer and What's New); [`code-state-switch-over.md`](../code-state-switch-over.md) step 4 (the switch is app-only). The Phase 0 files that the end-of-wave docs pass edits stay untouched.
+- **forge:** this plan's status line; [09](09-printers.md)'s "The Printer tab"; [14](14-platform.md) (the Live Activity and Siri now); [`ux-landscape.md`](../../../research/ux-landscape.md); D-49 (the primer and What's New); [`code-state-switch-over.md`](../../code-state-switch-over.md) step 4 (the switch is app-only). The Phase 0 files that the end-of-wave docs pass edits stay untouched.
 
 ## Risks
 - **The frozen kit** leaves its #298 defects in place. The app works around them, and some arrangements at AX5 differ from the Gallery's.

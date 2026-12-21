@@ -180,11 +180,11 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 ## Phase 5: Model creation (L)
 **On device first (D-09):**
 - [ ] Spike S10: Foundation Models guided generation → template + parameters on the eval set; quality and speed on the floor device
-- [ ] **Generators** on one geometry core (D-61 option A, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): Rust generators with JSON Schema settings in sampo-3d, on Manifold in pure Rust; started 2026-12-18, alongside the overhaul
-  - [ ] G0 decisions, the settings standard and conformance vectors (forge, [h3ckman/forge#262](https://github.com/h3ckman/forge/issues/262))
-  - [ ] G1 the core; G2 parity with PartMaker and the Originals' shapes, both retired; G3 Generators in Create (sampo-3d, forge-ios)
-  - [ ] G4 Text (name keychain, name plate); G5 Fit Test, Box, Gridfinity Bin, Mini Bases and format 1's last four; G6 Lithophane, Image Print (core settings only; proposed: Text first; the order after parity is still Alex's)
-  - [ ] G7 mesh repair in the core, MeshKit retired, `csg-program` evaluated for real; G8 one Rust library in the app
+- [ ] **Generators** on one geometry core (D-61 option A, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): Rust generators with JSON Schema settings in sampo-3d, on Manifold in pure Rust; started 2026-12-18; G2, G7 and G8 run in the UI overhaul's Phase 3 (`plans/ui-overhaul/phase-3.md`)
+  - [x] G0 decisions, the settings standard and conformance vectors (forge, [h3ckman/forge#262](https://github.com/h3ckman/forge/issues/262); 2026-12-18)
+  - [ ] G1 the core (done: Sampo3D 0.3.0, 2026-12-19); G2 parity with PartMaker and the Originals' shapes, both retired ([h3ckman/sampo-3d#55](https://github.com/h3ckman/sampo-3d/issues/55), [h3ckman/forge-ios#377](https://github.com/h3ckman/forge-ios/issues/377)); G3 Generators in Create (in part: [h3ckman/forge-ios#382](https://github.com/h3ckman/forge-ios/pull/382), 2026-12-20)
+  - [ ] G4 Text (name keychain, name plate; done in Sampo3D 0.3.0 and h3ckman/forge-ios#382); G5 Fit Test, Box, Gridfinity Bin, Mini Bases and format 1's last four; G6 Lithophane, Image Print (core settings only; none before the overhaul's switch-on; the order after it is still Alex's)
+  - [ ] G7 mesh repair in the core, MeshKit retired (Phase 3 of the overhaul), `csg-program` evaluated for real (later); G8 one Rust library in the app (Phase 3)
 - [ ] Design mode in the Workspace: parameters in the inspector, live rebuild in the canvas, checks (fits bed, walls, overhangs), save as an iteration, slice
 - [ ] DesignRequest form (tiered fields, templates, AR rough-measure helper)
 - [ ] Spike S9: OrcaSlicer 2.5's Design-tab kernel through SlicerKitOrca (OCCT + SolveSpace on iOS: size, memory, 3MF recipe round-trip with desktop Orca)
