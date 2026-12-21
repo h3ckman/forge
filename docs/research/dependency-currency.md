@@ -2,13 +2,13 @@
 
 _Researched 2026-12-20 ([h3ckman/forge#280](https://github.com/h3ckman/forge/issues/280)). Prices, versions and APIs change; re-check before relying on it. Refresh in place and update this date. (unverified) marks single-source claims._
 
-The plan that acts on this: [`plans/dependencies.md`](../plans/dependencies.md).
+The plan that acts on this: [`plans/dependencies.md`](../plans/done/dependencies.md).
 
 ## TL;DR
 - **Why Rust 1.85.1:** an accident, not a decision. 1.85 is the oldest Rust that builds the 2024 edition, and 1.85.1 was the Homebrew Rust on Alex's Mac (installed 2025-04-05, never upgraded). SlicerKit's first Rust commit (1bb1772, 2026-12-10) pinned CI to it ("keep both on the same version"), sampo-3d copied the pin, and the Rust guide that was meant to set a pin policy (D-55 step 3) was never written. No doc ties it to Apple, Android or wasm.
 - **How far behind:** current stable Rust is **1.100.1** (2026-11-27), 15 releases on. wgpu is 26 against 31, zip 2.6.1 against 9.x (three advisories), i_overlay 4.1 against 9.3, UniFFI 0.29, glam 0.30.
 - **Cargo held things back on its own:** with `resolver = "3"` and `rust-version = "1.85"`, `cargo update` and `cargo add` quietly pick the newest version that fits 1.85. Moving the toolchain without moving `rust-version` would keep doing it.
-- **The Apple, CI and tool side is mostly current:** every GitHub Action but two, Swift 6.4, the runners. Behind: Xcode 27.2 (27.3 shipped 2026-12-14), the ViewportKit → Sampo3D move, llama.cpp, forge-business's kit, and the secret-scan and lint tools, which nothing pins or runs in CI.
+- **The Apple, CI and tool side is mostly current:** every GitHub Action but two, Swift 6.4, the runners. **Corrected (2026-12-20):** forge-ios's CI runs on GitHub's `xcode-27` image, but sampo-3d's and SlicerKit's macOS jobs ran on `macos-26` (Xcode 26.6, Swift 6.3.3); they move to `xcode-27` with Xcode 27.2 in their dependency PRs. Behind: Xcode 27.2 (27.3 shipped 2026-12-14), the ViewportKit → Sampo3D move, llama.cpp, forge-business's kit, and the secret-scan and lint tools, which nothing pins or runs in CI.
 - **What we weren't looking at** (the big ones): wgpu 29–31's cheaper Metal submission, mesh shaders, HDR surfaces and Android fixes for every 3D view; i_overlay's faster, sturdier offsetting for slicing walls; a 3MF reader with fixed zip and a hardened XML parser; UniFFI's Swift 6 concurrency fixes; a maintained text shaper (rustybuzz is archived); Rust's NEON and vectorized-float work on iPhone; Cargo's `min-publish-age` supply-chain guard; OrcaSlicer 2.5.4's multi-filament CLI fix; C++ Manifold 4.0. Details below.
 - **Correction to D-56:** wgpu 27 needs Rust 1.88 and 28 needs 1.92, but 29–31 need only 1.87.
 
@@ -74,7 +74,7 @@ Sources for this section: crates.io's API for each crate, each project's changel
 ## The app, CI and tools
 | Name | Ours | Latest (date) | What moving gives us | Benefit |
 |---|---|---|---|---|
-| Xcode | 27.2 (CI default, this Mac) | 27.3 (2026-12-14) | UI tests in Swift Testing; same Swift 6.4. The snapshot references are tied to the iOS 27.2 simulator (`SNAPSHOT_IOS`), which is the real cost | medium: testing |
+| Xcode | 27.2 (forge-ios's CI and this Mac; sampo-3d's and SlicerKit's CI were on 26.6, corrected 2026-12-20) | 27.3 (2026-12-14) | UI tests in Swift Testing; same Swift 6.4. The snapshot references are tied to the iOS 27.2 simulator (`SNAPSHOT_IOS`), which is the real cost | medium: testing |
 | Swift | 6.4.2 (Xcode); 6.4.3 Linux container | 6.4.4 | patch fixes | low |
 | ViewportKit → Sampo3D | 0.2.0, `upToNextMinor` in ModelViewer | Sampo3D 0.3.0 (2026-12-20) | the renamed library; needs a URL and product change, not just a version (the UI overhaul's G3 does it) | medium–high |
 | llama.cpp XCFramework | b13146 | b13526 (2026-12-19) | upstream fixes and model support (unverified) | low–medium: on-device AI |
@@ -98,6 +98,6 @@ Sources: [Xcode releases](https://developer.apple.com/news/releases/), [Swift 6.
 | Alerts API | `GET /repos/{owner}/{repo}/dependabot/alerts` per repo; needs a token with `security_events` | which fine-grained or `GITHUB_TOKEN` permissions work (unverified) | [REST](https://docs.github.com/en/rest/dependabot/alerts) |
 
 ## What it means for us
-- The plan, [`plans/dependencies.md`](../plans/dependencies.md), and D-55's pin policy.
+- The plan, [`plans/dependencies.md`](../plans/done/dependencies.md), and D-55's pin policy.
 - [D-23](../decisions/D-23-license-boundaries.md)'s 2026-12-10 updates call the native engine MPL-2.0, while SK-29 and the engine's README say AGPL-3.0 or commercial: a contradiction for the next docs pass.
 - The i_overlay comment "4.2 and later … need Rust 1.88" isn't what crates.io declares (4.2–4.5 declare no rust-version): the bump settles it by building.

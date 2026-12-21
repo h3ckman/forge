@@ -27,6 +27,6 @@
 - We own lighting, materials, shadows and anti-aliasing that RealityKit gave for free. Simple lighting is in the spike; image-based lighting is a later step.
 - The app carries wgpu once: about 3.6 MB in a stripped iOS binary in the spike, shared with the G-code renderer after the move.
 - Scenes and materials become possible on every platform: print-bed, studio and tabletop scenes, filament material presets, a "printed look" with layer lines.
-- Revisit if device numbers fail the gate after the per-frame overhead work, or if wgpu's toolchain pin (Rust 1.88 for wgpu 27+) can't move.
+- Revisit if device numbers fail the gate after the per-frame overhead work. (The toolchain pin that held wgpu at 26 moved to Rust 1.100.1 and wgpu 31 on 2026-12-20: D-55's pin policy, [forge#280](https://github.com/h3ckman/forge/issues/280).)
 
 **Update (2026-12-19):** ViewportKit renamed sampo-3d (Sampo3D).

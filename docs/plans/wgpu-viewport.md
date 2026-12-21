@@ -29,7 +29,7 @@ It also covers dragging, snapping and the standard overlays. Measured on the iPh
 - the Context, Target and surface code;
 - a C ABI with error codes and caught panics;
 - drawing on demand from a display link;
-- the wgpu 26.0.1 and Rust 1.85.1 pin.
+- the wgpu 26.0.1 and Rust 1.85.1 pin of the time (both moved on 2026-12-20: wgpu 31 and Rust 1.100.1, [forge#280](https://github.com/h3ckman/forge/issues/280)).
 
 Its `Target` owns the whole render pass, though, so moving in means splitting it into a G-code *layer* that records into a shared pass.
 
@@ -121,7 +121,7 @@ Steps 1–2 can run in parallel; 3–4 follow 1; 5 needs 2–4; 6 and 7 need 1�
 
 ## Risks
 - **Device frame times:** wgpu's per-frame overhead on Metal (SK-32) could cost headroom at 120 Hz. Alex waived the gate on 2026-12-13 (D-56); RealityKit stays as a developer fallback while the wgpu plate is used on devices.
-- **Toolchain pin:** wgpu 27+ needs Rust 1.88, and newer wgpu fixes Metal overhead. Moving the shared toolchain is one change across repos (D-55's Rust guide).
+- **Toolchain pin:** resolved 2026-12-20. Rust 1.100.1 and wgpu 31 across the family ([forge#280](https://github.com/h3ckman/forge/issues/280)); the pin now follows current stable ([Rust guide](../guides/rust.md)).
 - **Owning the look:** lighting, anti-aliasing (4× MSAA today), shadows and image-based lighting were RealityKit's. Simple and good is the bar for step 1; step 8 adds the rest.
 - **Picking round trip:** GPU id picking waits for the GPU (1.6–4.7 ms in the spike). That's fine for taps; hover and drags use the BVH from step 3.
 - **Two renderers during the move:** Sampo3DRealityKit and the wgpu view coexist until step 5. The shared `ModelScene` keeps behaviour identical.
