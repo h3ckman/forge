@@ -34,6 +34,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
+      vulnerability-alerts: read
     uses: ./.github/workflows/weekly-run.yml
     with:
       tools-ref: ${{ github.event.pull_request.head.sha || github.sha }}

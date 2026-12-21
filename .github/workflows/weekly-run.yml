@@ -2,6 +2,8 @@
 # The weekly run (docs/guides/weekly-run.md, docs/plans/kit-1-4-0.md part A): reports on a repo's
 # dependencies and branches, in the job summary and in the repo's own open issue labeled
 # weekly-maintenance (one comment per job, edited in place). It changes nothing in the repo.
+# Its first job, issue, finds that issue or opens it, and hands its number to the two report jobs,
+# which only comment on it, so a repo's first run opens one issue (h3ckman/forge#312).
 # Reusable: forge's weekly.yml calls it locally at its own commit; every other repo's weekly.yml
 # calls the kit's release:
 #   jobs:
@@ -10,14 +12,15 @@
 #         contents: read
 #         issues: write
 #         pull-requests: read
+#         vulnerability-alerts: read
 #       uses: h3ckman/forge/.github/workflows/weekly-run.yml@kit-v1
 #       with:
 #         tools-ref: kit-v1
 # A called workflow runs with its caller's token, and can't have more permissions than the caller
-# gives it. forge is public, so that token reads the scripts here; no secret is needed.
-# Reading Dependabot alerts needs vulnerability-alerts: read here and in the caller. It comes in kit
-# 1.4.1, once every repo's check honors .github/actionlint.yaml (actionlint doesn't know the scope
-# yet, rhysd/actionlint#713); until then the dependencies job says the alerts aren't readable.
+# gives it: a caller without vulnerability-alerts: read fails to start. forge is public, so that
+# token reads the scripts here; no secret is needed. actionlint doesn't know the vulnerability-alerts
+# scope yet (rhysd/actionlint#713), so .github/actionlint.yaml ignores that one message here and in
+# the caller.
 name: Weekly run
 
 on:
@@ -39,13 +42,45 @@ defaults:
     shell: bash
 
 jobs:
+  # The one place that opens the issue. With report-only it opens nothing, and the reports go to
+  # the job summary only.
+  issue:
+    name: issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read        # the weekly run's scripts, checked out with this token
+      issues: write         # the weekly-maintenance issue and its label
+    outputs:
+      number: ${{ steps.issue.outputs.number }}
+    steps:
+      - name: Check out the weekly run's scripts
+        if: ${{ !inputs.report-only }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ inputs.tools-ref }}
+          path: forge-tools
+          sparse-checkout: tools/claude/weekly
+          persist-credentials: false
+
+      - name: Find or open the weekly-maintenance issue
+        id: issue
+        if: ${{ !inputs.report-only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ github.repository }}
+        run: python3 forge-tools/tools/claude/weekly/issue.py --slug "$SLUG" --output "$GITHUB_OUTPUT"
+
   dependencies:
     name: dependencies
+    needs: issue
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      issues: write                # the weekly-maintenance issue, its label and its comment
+      issues: write                # its comment on the weekly-maintenance issue
+      vulnerability-alerts: read   # the repo's Dependabot alerts
     concurrency:
       group: weekly-run-dependencies-${{ github.ref }}
       cancel-in-progress: false
@@ -76,19 +111,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SLUG: ${{ github.repository }}
           REPORT_ONLY: ${{ inputs.report-only }}
+          ISSUE: ${{ needs.issue.outputs.number }}
         run: |
           args=(--repo repo --slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
-          if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); fi
+          if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); else args+=(--issue "$ISSUE"); fi
           python3 forge-tools/tools/claude/weekly/dependencies.py "${args[@]}"
 
   branches:
     name: branches
+    needs: issue
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read   # each branch's pull requests
-      issues: write         # the weekly-maintenance issue, its label and its comment
+      issues: write         # its comment on the weekly-maintenance issue
     concurrency:
       group: weekly-run-branches-${{ github.ref }}
       cancel-in-progress: false
@@ -107,7 +144,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SLUG: ${{ github.repository }}
           REPORT_ONLY: ${{ inputs.report-only }}
+          ISSUE: ${{ needs.issue.outputs.number }}
         run: |
           args=(--slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
-          if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); fi
+          if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); else args+=(--issue "$ISSUE"); fi
           python3 forge-tools/tools/claude/weekly/branches.py "${args[@]}"
