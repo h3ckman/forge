@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # The release-note check (D-57, docs/guides/releases.md): every pull request says in its
-# ```release-note block what changed for the people who use it, or none. Pull requests from
-# bots pass. The PR gets the matching note: label, which GitHub's generated notes fall back on
-# (.github/release.yml). Called by every Forge repo except OrcaCore, and required on main:
+# ```release-note block what changed for the people who use it, or none. A Dependabot pull
+# request without the block passes as Under the hood, with its title as the line, and stays
+# unlabeled (its runs get a read-only token; the job summary says so); other bots' pull requests
+# pass with no note. The PR gets the matching note: label, which GitHub's generated notes fall
+# back on (.github/release.yml). Called by every Forge repo except OrcaCore, and required on main:
 #   jobs:
 #     release-note:
 #       uses: h3ckman/forge/.github/workflows/release-note.yml@main
@@ -41,6 +43,7 @@ jobs:
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: python3 forge-tools/tools/release/notes.py check
       - name: Label the pull request
         if: github.event.pull_request.head.repo.full_name == github.repository && steps.note.outputs.label
