@@ -15,10 +15,10 @@ Design results come back to the app and are saved as new iterations in the proje
 | **P1 Parametric (opt-in)** | Free-form functional parts no generator covers (adapters, cases, dice-tower modules) | Claude → OpenSCAD (+BOSL2) → Manifold render on the hub | SCAD + STL + parameter schema |
 | **P2 Scan cleanup** | Replicate a scanned object | trimesh/manifold3d repair | Watertight, scaled STL |
 | **P3 Scan-to-fit** | Make something that holds, covers, or mates with a scanned object | Scan mesh + P1 (booleans with an offset scan) | SCAD/STL with a pocket or holder |
-| **P4 Image-to-3D** (later) | Decorative or organic shapes (figurines, minis, ornaments) | TRELLIS.2 (self-hosted GPU) or Meshy/Tripo API → repair → scale | STL (not dimensionally exact) |
+| **P4 Image-to-3D** (in 1.0, on the device) | Decorative or organic shapes (figurines, minis, ornaments) | One photo → an on-device model behind one seam (backend chosen after research round 5) → repair → scale; opt-in TRELLIS.2 (self-hosted GPU) or Meshy/Tripo API later | STL (not dimensionally exact) |
 | **P5 Import & fix** | Downloaded STL/3MF | Repair + orient + slice | STL |
 
-Routing: a generator matches → **P0** on device; no generator fits → offer P1 (Apple's Private Cloud Compute model to draft parameters or a plan, or Claude + OpenSCAD on the hub) only with the user's OK; scan with "replicate" → P2 (repair on device first); "holds this scanned thing" → P3; "decorative/figurine" with photos → P4 (when built).
+Routing: a generator matches → **P0** on device; no generator fits → offer P1 (Apple's Private Cloud Compute model to draft parameters or a plan, or Claude + OpenSCAD on the hub) only with the user's OK; scan with "replicate" → P2 (repair on device first); "holds this scanned thing" → P3; "decorative/figurine" with photos → P4 on the device.
 
 **On-device P1 (D-51):** P1 gains an on-device path: a larger model (the person's own Claude or OpenAI account, later the hub's local model) writes a `create.csg-program` (forge `spec/csg-program.schema.json`) that the app evaluates with the geometry core on device: no OpenSCAD, no hub, no code executed. Claude + OpenSCAD on the hub stays for what the CSG format can't express. P3 (scan-to-fit) and P2 cleanup can use the same program's `mesh` leaf, `planeCut` and `resize`.
 
@@ -107,9 +107,10 @@ The app renders sliders, steppers, toggles, and pickers by group, for generators
 3. P1 designs the holder or case; the hub subtracts the offset scan (manifold3d boolean) or uses OpenSCAD `import()` + `difference()`.
 4. Validate as usual; preview the scan ghosted inside the part.
 
-## Image-to-3D (P4, later)
-- **Not now (Alex, 2026-12-11):** needs a GPU server or a paid API; opt-in when it comes (D-51).
-- **TRELLIS.2** (MIT) needs a CUDA GPU (not the Pi): a desktop GPU or an Azure GPU VM on demand. Hosted: **Meshy** or **Tripo** APIs. **Hunyuan3D** has a regional license restriction (EU/UK/South Korea).
+## Image-to-3D (P4, in 1.0 on the device)
+- **In 1.0, on the device (Alex, 2026-12-22; D-51):** rough results allowed and labeled honestly; the last making track after the UI overhaul. Backends sit behind one seam (photo in, mesh out); the first is chosen after research round 5 ([h3ckman/forge#330](https://github.com/h3ckman/forge/issues/330)). Order, trial and seam: [`plans/making-after-the-overhaul.md`](plans/making-after-the-overhaul.md), question 6.
+- **Opt-in routes, later:**
+  - **TRELLIS.2** (MIT) needs a CUDA GPU (not the Pi): a desktop GPU or an Azure GPU VM on demand. Hosted: **Meshy** or **Tripo** APIs. **Hunyuan3D** has a regional license restriction (EU/UK/South Korea).
 - Post-process: watertight repair → scale to the requested height → flatten base → optional hollow + drain hole. Fine details may not survive a 0.4 mm nozzle at mini scale; flag it and suggest 0.12 mm layers.
 
 ## Costs and limits

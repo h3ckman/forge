@@ -42,9 +42,9 @@ Each rung is useful on its own; stop at any rung.
 | 2. Control app | Native app: status, webcam, tunes, macros, files, upload/print; projects in iCloud Drive; save models from links (Discover v1). | iOS |
 | 3. Slice on the phone | SlicerKit (our engine-neutral Swift package) with the OrcaSlicer engine package, published first (G1), slices on device: plate, profiles, slice, G-code preview, print, provenance. PrusaSlicer joins after G2. Discover's Featured list shows fit and print time for your printer. | iOS + SlicerKit |
 | 4. Notifications | forge-hub joins Moonraker as an agent → Lock Screen Live Activities and alerts. | iOS + hub |
-| 5. Scan-to-print | Guided capture on the phone; Mac reconstructs detailed parts; repaired, scaled mesh → slice → print. | iOS + Mac helper + hub |
+| 5. Scan-to-print | Guided capture on the phone; Mac reconstructs detailed parts; repaired, scaled mesh → slice → print. One photo to a rough decorative model on the device (Alex, 2026-12-22). | iOS + Mac helper + hub |
 | 6. Describe-to-print | Generators filled in on device (Thingforge's on-device model or Apple's); free-form requests through Claude + OpenSCAD on the hub if you opt in; tweak sliders; slice; print. | iOS (+ hub + LLM, opt-in) |
-| 7. Stretch | Image-to-3D for decorative parts, OpenSCAD on device, failure detection, Siri/Watch, AR fit checks. | Various |
+| 7. Stretch | OpenSCAD on device, failure detection, Siri/Watch, AR fit checks. | Various |
 
 ## System at a glance
 - **iPhone and iPad app** (`forge-ios`): Discover (a model catalogue), printer control through connectors (D-39), **on-device slicing (SlicerKit, choice of slicer)**, Object Capture, model creation, projects in **iCloud Drive** (or a folder you pick). It uses published SlicerKit versions only.
