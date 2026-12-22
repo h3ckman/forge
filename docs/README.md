@@ -28,7 +28,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 | [`operations.md`](operations.md) | Deployment, security model, failure modes, the spikes that de-risk it |
 | [`ui-design.md`](ui-design.md) | Layout classes, the Workspace, slicer picker, components, tokens (every app) |
 | [`platforms.md`](platforms.md) | What's shared across iOS, Android, and the web, and what's native |
-| [`design-pipeline.md`](design-pipeline.md) | Model creation on device and opt-in AI |
+| [`design-pipeline.md`](design-pipeline.md) | Model creation on device and opt-in AI, and [how photo to 3D works](design-pipeline.md#how-photo-to-3d-works) |
 | [`scanning.md`](scanning.md) | Scan quality, quick vs detailed path, the Mac helper |
 | [`content-policy.md`](content-policy.md) | What Discover shows and filters, reports and hiding, licences and credit for every source |
 
