@@ -12,7 +12,7 @@ The long-lived plan is [`../roadmap.md`](../roadmap.md). Finished plans: [`done/
 - [wgpu-viewport.md](wgpu-viewport.md): one wgpu renderer for every 3D view (D-56, sampo-3d#9), in progress
 - [repo-lines-and-rust.md](repo-lines-and-rust.md): SlicerKit makes G-code, sampo-3d shows 3D, one Rust library in the app (D-55, forge#32), in progress
 - [release-notes.md](release-notes.md): release notes in every PR, Project views, versions as milestones, metrics (D-57, forge#43), in progress
-- [generators.md](generators.md): models made on the device from a few settings: text, boxes, Gridfinity, lithophanes, image prints, as Rust generators in sampo-3d with JSON Schema settings (D-61, forge#90); in progress: G0, G1, G3 and G4 done, G2, G7 and G8 in the UI overhaul's Phase 3
+- [generators.md](generators.md): models made on the device from a few settings: text, boxes, Gridfinity, lithophanes, image prints, as Rust generators in sampo-3d with JSON Schema settings (D-61, forge#90); in progress: G0, G1, G2, G4, G7's mesh tools and G8 done, G3 in part
 - [thingforge-brand-and-release.md](thingforge-brand-and-release.md): the Thingforge name, brand kit, icon, rename and App Store readiness (D-58, forge#60), in progress
 - [originals.md](originals.md): Originals worth printing, built from a script, sliced, pictured (forge#91), in progress
 - [gh-track.md](gh-track.md): `track.py` as a `gh` extension, `gh track`, so tracking runs in the sandbox without a prompt (forge#184), proposed
