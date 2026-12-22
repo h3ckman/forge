@@ -15,7 +15,7 @@ Design results come back to the app and are saved as new iterations in the proje
 | **P1 Parametric (opt-in)** | Free-form functional parts no generator covers (adapters, cases, dice-tower modules) | Claude → OpenSCAD (+BOSL2) → Manifold render on the hub | SCAD + STL + parameter schema |
 | **P2 Scan cleanup** | Replicate a scanned object | trimesh/manifold3d repair | Watertight, scaled STL |
 | **P3 Scan-to-fit** | Make something that holds, covers, or mates with a scanned object | Scan mesh + P1 (booleans with an offset scan) | SCAD/STL with a pocket or holder |
-| **P4 Image-to-3D** (in 1.0, on the device) | Decorative or organic shapes (figurines, minis, ornaments) | One photo → an on-device model behind one seam (backend chosen after research round 5) → repair → scale; opt-in TRELLIS.2 (self-hosted GPU) or Meshy/Tripo API later | STL (not dimensionally exact) |
+| **P4 Image-to-3D** (in 1.0, on the device) | Decorative or organic shapes (figurines, minis, ornaments) | One photo → an on-device model behind one seam (TripoSR recommended first, waiting on Alex; [how it works](#how-photo-to-3d-works)) → repair → scale; opt-in TRELLIS.2 (self-hosted GPU) or Meshy/Tripo API later | STL (not dimensionally exact) |
 | **P5 Import & fix** | Downloaded STL/3MF | Repair + orient + slice | STL |
 
 Routing: a generator matches → **P0** on device; no generator fits → offer P1 (Apple's Private Cloud Compute model to draft parameters or a plan, or Claude + OpenSCAD on the hub) only with the user's OK; scan with "replicate" → P2 (repair on device first); "holds this scanned thing" → P3; "decorative/figurine" with photos → P4 on the device.
