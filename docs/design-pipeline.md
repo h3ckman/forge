@@ -108,10 +108,70 @@ The app renders sliders, steppers, toggles, and pickers by group, for generators
 4. Validate as usual; preview the scan ghosted inside the part.
 
 ## Image-to-3D (P4, in 1.0 on the device)
-- **In 1.0, on the device (Alex, 2026-12-22; D-51):** rough results allowed and labeled honestly; the last making track after the UI overhaul. Backends sit behind one seam (photo in, mesh out); the first is chosen after research round 5 ([h3ckman/forge#330](https://github.com/h3ckman/forge/issues/330)). Order, trial and seam: [`plans/making-after-the-overhaul.md`](plans/making-after-the-overhaul.md), question 6.
+- **In 1.0, on the device (Alex, 2026-12-22; D-51):** rough results allowed and labeled honestly; the last making track after the UI overhaul. Backends sit behind one seam (photo in, mesh out); research round 5 ([h3ckman/forge#330](https://github.com/h3ckman/forge/issues/330)) recommends TripoSR, through our own Core ML export, as the first; the choice waits on Alex's answer to the plan's question 6. Order, trial and seam: [`plans/making-after-the-overhaul.md`](plans/making-after-the-overhaul.md), question 6.
 - **Opt-in routes, later:**
   - **TRELLIS.2** (MIT) needs a CUDA GPU (not the Pi): a desktop GPU or an Azure GPU VM on demand. Hosted: **Meshy** or **Tripo** APIs. **Hunyuan3D** has a regional license restriction (EU/UK/South Korea).
 - Post-process: watertight repair → scale to the requested height → flatten base → optional hollow + drain hole. Fine details may not survive a 0.4 mm nozzle at mini scale; flag it and suggest 0.12 mm layers.
+
+### How photo to 3D works
+**In short:** a photo of one object goes in, and a rough 3D mesh comes out in one pass of a neural network: under half a second on a data-center GPU (an A100), and still unmeasured on any phone. The model sees only one side, so it guesses the rest, and its mesh still has to be repaired and scaled before it can print. The worked example here is TripoSR (MIT, 2024), the first backend we're weighing. Its numbers are from [`research/photo-to-3d.md`](research/photo-to-3d.md), §1 and §3.
+
+**The pipeline.** "Where it runs" follows the plan's draft recommendation ([`plans/making-after-the-overhaul.md`](plans/making-after-the-overhaul.md), question 6), which waits for Alex's answer: it's not a decision yet.
+
+| Stage | What it does | In TripoSR | Where it runs in our plan | Size or cost |
+|---|---|---|---|---|
+| Preparing the photo | Cuts the object out and frames it the way the model was trained | Object filling 0.85 of the frame on 0.5 gray, 512×512; no camera given, the model guesses it | Apple's Vision foreground mask, in the app | Built into iOS 17+; no download |
+| 1. Image reader | Turns the photo into features | DINO ViT-B/16: 12 layers, 768 channels (weights Apache-2.0) | The app's platform layer: Core ML on iOS now; LiteRT or ONNX Runtime on Android later | The whole model is 1.68 GB at full precision (fp32, ~419M parameters); stages 1–2 as ported to Core ML: 411 MB at int8, 240 MB at int4 |
+| 2. Transformer | Turns the features into a compact 3D summary, the triplane | 16 layers, 1024 channels; triplane 32×32×3 tokens, upsampled to 64×64 with 40 channels | Platform layer, as above | (with stage 1) |
+| 3. Decoder | Answers "how solid is the object here?" for any point | A NeRF MLP, width 64 | Platform layer, as above | About 0.1 MB, but asked once per grid point |
+| 4. Meshing | Asks stage 3 across a grid and wraps a surface around the solid part | Marching cubes over a 256³ grid (16.8 million points) at density 25; always outside the model, in app code | Sampo3D, in Rust | 256³ queries; finer grids cost far more memory |
+| Making it printable | Repairs, scales, flattens the base | Output is a unit box with vertex colors | Sampo3D, in Rust | Unmeasured |
+
+**Preparing the photo.** The model was trained on cut-out objects centered on a flat gray background, so the app cuts the object out first. TripoSR's own script uses rembg, whose default model now needs a paid license for commercial use; our plan uses Apple's Vision foreground mask, which works on any kind of object. *What can go wrong:* a bad cut-out (a hand, a table edge) becomes part of the shape, and whether Apple's mask matches what TripoSR was trained on is untested.
+
+**Stage 1, the image reader (an encoder).** An *encoder* turns raw input into *features*: lists of numbers that describe what each part of the image shows. TripoSR reuses Meta's DINO, a vision model trained on many photos, rather than learning to see from scratch. *What can go wrong:* little on its own; it sees only what the photo shows.
+
+**Stage 2, the transformer and the triplane.** A *transformer* is a network that lets every part of its input weigh every other part; here it turns the photo's features into a *triplane*: three flat grids of features, one per pair of axes ([TripoSR paper](https://arxiv.org/abs/2403.02151)). Any point in 3D space can be described by reading the three grids where the point projects onto them. This is where the model invents the hidden back of the object, from what similar objects in its training looked like. *What can go wrong:* the back comes out over-smoothed; the 64×64 planes are coarse, so fine detail aliases into a grid-like pattern; lighting gets baked into the colors; reflective objects fail.
+
+**Stage 3, the decoder (a NeRF).** A *NeRF* (neural radiance field) is a tiny network that, given a point's triplane features, returns its *density* (how solid it is there) and its color. Asked everywhere, it describes a *density field*: a fog that is thick inside the object and thin outside. *What can go wrong:* loose blobs of density away from the object, called "floaters" (the paper trains against them, so they occur).
+
+**Stage 4, meshing (marching cubes).** A printer needs a surface, not a fog. *Marching cubes* samples the density at every point of a 3D grid (256 per side, 16.8 million points) and, cube by cube, places triangles where the density crosses a threshold (25 in TripoSR). That surface is an *isosurface*: every point on it has the same density. *Surface nets* is a related method; the plan names either one, over a grid padded with empty space so the surface comes out closed. *What can go wrong:* stair-stepping on smooth slopes; a grid too coarse for thin parts; the right threshold differs between solid objects and hair or branches (testers suggest about 5 and 10 or more). Finer grids help less than you'd hope: a 512 grid used about 21 GB of GPU memory in testers' reports.
+
+**From raw mesh to printable.** This matches the post-process bullet above.
+- **Repair.** A community census of 97 TripoSR outputs found none *watertight* and 14.4% *non-manifold* (defined below). Sampo3D's repair today welds near-duplicate vertices (0.001 mm), drops pieces under 1% of the largest, orients the faces consistently, fills holes ("watertight when the holes are simple loops") and can reduce the triangle count. It has no surface extraction yet: stage 4 is new work in the plan.
+- **Scale.** The mesh comes out in a unit box, not millimeters, because the camera and the object's size are guessed; the person gives the height.
+- **A flat base,** in Z-up millimeters, as every mesh inside Thingforge (D-15).
+- **Optional hollowing** with a drain hole, to save material on big pieces.
+- **Vertex colors** come with the mesh; a single-color print ignores them.
+
+**Why results look the way they do.**
+- **The back is guessed,** from one view, so it comes out over-smoothed and plausible rather than true.
+- **Thin parts and fine edges suffer** from the 64×64 triplane and the 256³ grid. At 100 mm tall, one grid step is 100 / 256 ≈ 0.39 mm, about one 0.4 mm nozzle width [j: our arithmetic]: detail smaller than that can't survive.
+- **One photo is ambiguous:** a flat picture of a mug can't say how deep it is, or what the handle does behind it.
+- **The scale is unknown,** so every size comes from the person.
+
+**How other kinds of model differ.** Speeds are each source's own hardware; licenses are summarized, with the detail in the linked research.
+
+| Family | How it works | Examples | Speed and size | License fit |
+|---|---|---|---|---|
+| Feed-forward reconstruction | One pass from photo to a 3D field or mesh, as above | TripoSR, Stable Fast 3D, SPAR3D (SPAR3D makes an editable point cloud first) | Under 1 s on a data-center GPU; 1.7–7.3 GB of weights at full precision | TripoSR fits (MIT); Stable Fast 3D and SPAR3D are revenue-capped ([§5](research/photo-to-3d.md#5-the-class-fast-single-image-models-side-by-side)) |
+| Generative 3D models | Refine a 3D shape over many steps with a diffusion or flow model, guided by the photo (TripoSG runs 50 steps) | TRELLIS.2, Hunyuan3D, TripoSG | TRELLIS.2: 560.9 s on a 24 GB M5 Mac; 0.6–4B parameters across the three | TRELLIS.2 and TripoSG are MIT, with non-commercial parts to replace; Hunyuan3D excludes the EU, UK and South Korea ([§5](research/photo-to-3d.md#5-the-class-fast-single-image-models-side-by-side), [U4](research/ai-models.md#u4-image-or-text-to-3d-organic-and-decorative-parts)) |
+| Multi-view first | Draws several views of the object, then reconstructs a mesh from them | InstantMesh | 32.4 s on an H100; about 3 GB | Apache-2.0, but its pipeline pulls a non-commercial rasterizer ([§5](research/photo-to-3d.md#5-the-class-fast-single-image-models-side-by-side)) |
+| Gaussian splats | Makes a cloud of soft colored blobs, not a surface; it needs a meshing step before it can print | Idol, TripoSplat | Idol: 6.7 s on an H100, 158 s and 5.42 GiB on an Android phone; TripoSplat's iPhone port was found infeasible | Idol is Apache-2.0 with DINOv3's banned uses ([§5](research/photo-to-3d.md#5-the-class-fast-single-image-models-side-by-side), [U4](research/ai-models.md#u4-image-or-text-to-3d-organic-and-decorative-parts)) |
+| Text to 3D | Usually text → image → one of the above; TRELLIS-text's authors suggest exactly that, since their text model is "less creative and detailed" | TRELLIS-text | One iPhone report: shape only, 50–57 s, 562–703 MB | MIT ([U4](research/ai-models.md#u4-image-or-text-to-3d-organic-and-decorative-parts)) |
+
+**Terms.**
+
+| Term | Means |
+|---|---|
+| Inference | Running a trained model on new input, as opposed to training it |
+| Quantization (int8, int4) | Storing each weight in 8 or 4 bits instead of 32: smaller and faster, at some cost in quality (int4 loses TripoSR's thin parts) |
+| Core ML, Neural Engine | Apple's framework for running models on the device, and the chip block in iPhones, iPads and Macs built for it; Core ML spreads work across it, the GPU and the CPU |
+| Features, encoder, transformer, triplane, NeRF, density field, marching cubes, surface nets, isosurface | Defined in the stages above |
+| Watertight | The surface is closed, with no holes, so it has a clear inside and outside |
+| Manifold | Every edge joins exactly two faces; a non-manifold mesh has edges shared by three or more, or faces that touch at a single point |
+
+**Sources:** TripoSR's numbers, the repair facts and the families' figures are in [`research/photo-to-3d.md`](research/photo-to-3d.md); TRELLIS-text's and TripoSplat's iPhone facts, and the wider model landscape, are in [`research/ai-models.md`](research/ai-models.md), U4; the triplane's three planes are from the [TripoSR paper](https://arxiv.org/abs/2403.02151); the 0.39 mm is our arithmetic.
 
 ## Costs and limits
 - Log tokens and dollars per job; enforce `LLM_MONTHLY_BUDGET_USD`; warn at 80%.
