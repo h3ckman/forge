@@ -1,6 +1,6 @@
 # Plan: making things after the UI overhaul's switch-on ([h3ckman/forge#323](https://github.com/h3ckman/forge/issues/323))
 
-**Status:** Draft (started 2026-12-21) · waits for research round 4 on questions 4, 5, 6 and 9 · **Updated:** 2026-12-21
+**Status:** Draft (started 2026-12-21) · waits for Alex on questions 4, 5, 6 and 9 · **Updated:** 2026-12-21
 
 **Goal:** when the UI overhaul is switched on, the next making work (the rest of G3, the SCAD track, G6, AI in Create, a smaller G5, and maybe image-to-3D) starts the same day, in the order Alex picked, with AI placed where the model research ([`../research/ai-models.md`](../research/ai-models.md), [h3ckman/forge#322](https://github.com/h3ckman/forge/issues/322)) shows it fits. Facts live in the research; the judgments marked [j] are the plan's.
 
@@ -38,7 +38,7 @@ The facts, with their sources and strength marks, are in [`../research/ai-models
 | D. G6 Pictures | Lithophane, Image Print, and a relief from on-device depth (core in sampo-3d; crop, backlit preview and the depth model in forge-ios) | sampo-3d, forge-ios | The photo picker (Phase 3's ruling 3) | M, L |
 | E. A smaller G5 | Box, Gridfinity Bin, Mini Bases; which of them stay Rust once SCAD runs | sampo-3d, forge | B's S2 | M |
 | F. AI models | The small-model bake-off on `create.fill-generator`; our model behind `LanguageModelExecutor`; the PCC model on `create.csg-program` | forge-ios, forge `ai/` | The PCC entitlement (Alex); B's S1 for real geometry from `csg-program` | S–M |
-| G. Image-to-3D (P4) | Open until round 4 (question 6) | — | Question 6 | L |
+| G. Image-to-3D (P4) | Out of 1.0; if Alex agrees (question 6), one measured trial on the device: TripoSR's Core ML port on an iPhone, trellis.cpp's geometry-only set on an M-series iPad | forge-ios | Question 6; the switch-on | M |
 | H. OCCT trial | The time-boxed trial below | a throwaway target | The switch-on | S |
 
 Two tracks can run side by side in sampo-3d when their files don't overlap (the SCAD crates and the generators), with one release cadence.
@@ -47,24 +47,51 @@ Two tracks can run side by side in sampo-3d when their files don't overlap (the 
 1. **The order after the switch-on.** *Options:* (a) G3's rest with AI fill, and SCAD S0–S2 alongside in sampo-3d; then G6; then SCAD in the app with the AI writing SCAD; then a smaller G5. (b) Phase 3's proposal: G5, then G6, then SCAD. *Costs:* (a) gets AI and SCAD's long tail working first, but the simple generators come last; (b) ships familiar parts sooner but builds Rust generators SCAD could carry, and goes against D-61's update of 2026-12-19. *Recommendation:* (a). *If no answer:* (a), which is what D-61 already says. The overhaul's leftovers in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393) aren't part of this order; Alex picks from that list item by item at the switch-on, alongside track A.
 2. **Who picks up the SCAD drafts** ([h3ckman/sampo-3d#41](https://github.com/h3ckman/sampo-3d/pull/41), idle since 2026-12-20). *Recommendation:* a new engineer session under this effort, starting now in sampo-3d, apart from Phase 3's files, that first recovers the two commits that exist only on one Mac ([h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44)). *Cost:* a build slot shared with Phase 3. *If no answer:* it waits for the switch-on.
 3. **The Fit Test, now that fit is a type and printing error is the slicer's calibration's.** *Recommendation:* drop it from G5. The Fit test Original stays a prebuilt download either way (Phase 3's decision 3). *If no answer:* G5 goes without it.
-4. **Re-checking the on-device model.** *Recommendation:* run `create.fill-generator` on five new Apache-2.0 small models in the same session as [h3ckman/forge-ios#384](https://github.com/h3ckman/forge-ios/issues/384)'s llama.cpp bump, and switch only if one beats Qwen3.5 2B on our evals. *Cost:* about a day of Mac time, no CI. *If no answer:* Qwen3.5 2B stays.
-5. **Apple's Private Cloud Compute model as the larger-model tier.** *Recommendation:* request its entitlement (Alex's to do, on the developer account), then evaluate it on `create.csg-program`. If it passes, it's the default for from-scratch design, and the person's own key stays an advanced option (D-51 and D-10 updated). *Cost:* one request and one eval run. *If no answer:* the larger tier stays the person's own key.
-6. **Image-to-3D (P4) and FLiTo.** *Recommendation:* keep P4 parked until after 1.0; record the Mac route (trellis.cpp, its license stack checked) in D-09 and [`../design-pipeline.md`](../design-pipeline.md), and add DINOv3's banned uses to D-23's table; nothing on FLiTo while its license is research-only. *If no answer:* the same.
+4. **Our own on-device model** (revised after round 4). *Recommendation:*
+   1. A bake-off on our `create.fill-generator` evals picks the base among Qwen3.5 2B and five Apache-2.0 newcomers, with [h3ckman/forge-ios#384](https://github.com/h3ckman/forge-ios/issues/384)'s llama.cpp bump after the freeze.
+   2. A first fine-tune of that base for filling generators, on the Mac with MLX-LM: small and cheap.
+   3. The same base fine-tuned for SCAD once S1 can check programs (question 9).
+
+   Delivery goes through llama.cpp's GGUF, since no tool names a Core ML export. *Cost:* Mac time; no GPU rental without Alex's OK. *If no answer:* Qwen3.5 2B stays until the bake-off runs after the switch-on.
+5. **Apple's Private Cloud Compute model as the larger-model tier** (revised after round 4).
+   - *Facts:* access needs three things: Small Business Program enrollment, fewer than 2 million first-time downloads, and the managed entitlement `com.apple.developer.private-cloud-compute`, requested from Apple's PCC page. Leaving the program or passing the threshold gives 6 months to migrate. There are per-person daily limits (unpublished), and "expanded access" will carry a fee.
+   - *Recommendation:* Alex requests the entitlement once Apple's conditions are met. PCC becomes the default larger tier, with the person's own key kept working because of the exit clause and the limits (D-51 and D-10 updated then).
+   - *If no answer:* the larger tier stays the person's own key.
+6. **Image-to-3D on the device** (revised after round 4).
+   - *Facts:* no fully on-device route has been measured.
+     - TripoSR (MIT, 0.42B) has community Core ML ports at 411 MB (int8) and 240 MB (int4), with no published iPhone figures.
+     - trellis.cpp has no iOS build; its smallest geometry set is about 2.63 GB at Q4.
+     - Apps get about 3.3 GiB on an 8 GB iPhone (about 6 with the increased-memory entitlement), and about 16 GiB on a 16 GB M4 iPad with it [community].
+     - FLiTo's code is usable but its weights aren't, and retraining would take about 128 H100s for 20 days on per-object-licensed data.
+   - *Recommendation:* out of 1.0. After the switch-on, one measured trial on the device: TripoSR's Core ML port on an iPhone, and trellis.cpp's geometry-only set on an M-series iPad. No FLiTo retraining, and no Mac tether. Record the trellis.cpp license stack and DINOv3's banned uses in D-09 and D-23 when the trial is decided.
+   - *If no answer:* parked, with that trial after the switch-on.
 7. **A relief from a photo in G6.** *Recommendation:* yes, as a G6 generator, with the depth map saved as an input. *Cost:* one more generator and Apple's 50 MB Core ML model, downloaded on demand. *If no answer:* G6 stays at Lithophane and Image Print.
 8. **Landing this.** *Recommendation:* once Alex has answered, one docs-only PR in forge lands the research and this plan, and fixes [h3ckman/forge#265](https://github.com/h3ckman/forge/issues/265)'s checklist. *If no answer:* both stay drafts.
-9. **Where S6's training data comes from.** No commercially licensed OpenSCAD data exists, and 94% of Zero-To-CAD-1m's CadQuery programs use fillets, chamfers, shells, lofts, sweeps or splines, which our CSG tree can't express. *Options:* (a) Zero-To-CAD's own method once S1 runs: an Apache-licensed model (gpt-oss-120b, as they used) writes OpenSCAD in a loop, our engine checks every program, and we fine-tune Qwen3.5 0.8B or 2B on the result; (b) translate the roughly 6% of Zero-To-CAD-1m that fits our CSG tree; (c) run CadQuery's model on the device with OpenCASCADE. *Costs:* (a) needs S1 first, and GPU time (Zero-To-CAD's 2B took 16 H100s for 3 epochs); a pilot on the Mac comes first, with no spending without Alex's OK. (b) is small and skews to simple shapes. (c) brings a large C++ kernel and leaves the Rust core. *Recommendation:* (a), as a pilot after S1. *If no answer:* decided at S5.
+9. **Where S6's training data comes from.** No commercially licensed OpenSCAD data exists, and 94% of Zero-To-CAD-1m's CadQuery programs use fillets, chamfers, shells, lofts, sweeps or splines, which our CSG tree can't express. *Options:*
+   - (a) Zero-To-CAD's own method once S1 runs: an Apache-licensed model (gpt-oss-120b, as they used) writes OpenSCAD in a loop, our engine checks every program, and we fine-tune Qwen3.5 0.8B or 2B on the result.
+   - (b) Translate the roughly 6% of Zero-To-CAD-1m that fits our CSG tree.
+   - (c) Run CadQuery's model on the device with OpenCASCADE.
+
+   *Costs:* (a) needs S1 first, and GPU time (Zero-To-CAD's 2B took 16 H100s for 3 epochs); a pilot on the Mac comes first, with no spending without Alex's OK. (b) is small and skews to simple shapes. (c) brings a large C++ kernel and leaves the Rust core.
+
+   *Round 4 on OCCT from Rust:*
+   - No crate builds OCCT for iOS or Android today. cadrum's prebuilt kernels are desktop and WASM only, and its `source` build is untested on phones. OCCT's guide covers Android; OCCTSwift and OpenShape3D show iOS works.
+   - A trimmed OCCT is about 74 MB per architecture for modeling and about 140 MB with STEP, as static libraries, and OpenShape3D's whole App Store download is 56.8 MB.
+   - The relink route in practice is open source plus a build script, which matches ours.
+
+   *Recommendation:* (a), as a pilot after S1. Widen question 10's trial to build OCCT from the Rust core for iOS and Android, measured inside our app. If it works, Zero-To-CAD's data and model open a second, exact-CAD route. *If no answer:* (a), and the trial stays as approved.
 10. **A time-boxed OpenCASCADE trial after the switch-on, Mac first.** Measure an iPhone build's size after trimming, memory, fillet and boolean times on about 20 Zero-To-CAD programs, and STEP onto the plate (*Exact CAD later*, below). *Cost:* a day or two in its own session. *Recommendation:* yes, after the switch-on. *If no answer:* B-rep stays "later", unmeasured.
 
 ## Alex's answers (2026-12-21)
 1. **Order:** "Do: a." The rest of G3 with AI fill, with SCAD S0–S2 alongside in sampo-3d; then G6; then SCAD in the app with the AI writing SCAD; then a smaller G5. The overhaul's leftovers ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)) get picked item by item at the switch-on.
 2. **SCAD S0:** "Start now." Engineer · SCAD groundwork in sampo-3d lands S0 ([h3ckman/sampo-3d#41](https://github.com/h3ckman/sampo-3d/pull/41), with the two local commits) and updates the S1 plan ([h3ckman/sampo-3d#43](https://github.com/h3ckman/sampo-3d/pull/43)).
 3. **Fit Test:** "Drop it."
-4. **The on-device model:** open, waiting for round 4. Alex: "I think the researcher's notes will affect this decision. I know we need a new model, probably fine tuned and trained." [j] The bake-off becomes the step that picks the base for our own fine-tune, the same base S6's SCAD model would use (question 9).
-5. **PCC:** open, waiting for round 4. Alex is taking the steps Apple requires; how to request the entitlement is research round 4.
-6. **Image-to-3D:** open, waiting for round 4. Alex doesn't want a Mac tether, and asks about doing it on the device: forking or rewriting trellis.cpp, and anything usable from FLiTo.
+4. **The on-device model:** open, waiting for Alex. Alex: "I think the researcher's notes will affect this decision. I know we need a new model, probably fine tuned and trained." [j] The bake-off becomes the step that picks the base for our own fine-tune, the same base S6's SCAD model would use (question 9).
+5. **PCC:** open, waiting for Alex. Alex is taking the steps Apple requires; round 4's facts on the entitlement are in question 5.
+6. **Image-to-3D:** open, waiting for Alex. Alex doesn't want a Mac tether, and asks about doing it on the device: forking or rewriting trellis.cpp, and anything usable from FLiTo.
 7. **A relief from a photo:** "Yes", but the name needs to be plain words people know. The name is open.
-8. **Landing:** "start it": the research (rounds 1–3) and this plan in one docs-only PR, with BOSL2's four engine needs added to the SCAD plan's S4 and h3ckman/forge#265's checklist fixed. Round 4 follows in a second docs PR.
-9. **S6's data:** open, waiting for round 4; leaning (a). Alex asks whether OCCT from Rust could be universal across platforms, and whether OCCTSwift's ideas can be used without license implications.
+8. **Landing:** "start it": the research (rounds 1–3) and this plan in one docs-only PR, with BOSL2's four engine needs added to the SCAD plan's S4 and h3ckman/forge#265's checklist fixed. Round 4 was to follow in a second docs PR; once checked, it joined this one.
+9. **S6's data:** open, waiting for Alex; leaning (a). Alex asks whether OCCT from Rust could be universal across platforms, and whether OCCTSwift's ideas can be used without license implications.
 10. **The OCCT trial:** "Yes, after the switch on." OCCT is named the leading candidate for B-rep behind the kernel trait.
 
 ## Exact CAD later: OpenCASCADE
@@ -83,8 +110,8 @@ OCCT (OpenCASCADE) is the B-rep kernel CadQuery and build123d sit on; OCCTSwift 
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | The model research, rounds 1–3 | [h3ckman/forge#322](https://github.com/h3ckman/forge/issues/322) | done; lands with this plan |
-| 1b | Research round 4: the PCC entitlement, image-to-3D on the device, OCCT from Rust | [h3ckman/forge#322](https://github.com/h3ckman/forge/issues/322) | running; lands in a second docs PR |
-| 2 | This plan, with Alex's answers | [h3ckman/forge#323](https://github.com/h3ckman/forge/issues/323) | answers 1, 2, 3, 7, 8 and 10 in; 4, 5, 6 and 9 wait on round 4 |
+| 1b | Research round 4: the PCC entitlement, image-to-3D on the device, OCCT from Rust | [h3ckman/forge#322](https://github.com/h3ckman/forge/issues/322) | done; lands with this plan |
+| 2 | This plan, with Alex's answers | [h3ckman/forge#323](https://github.com/h3ckman/forge/issues/323) | answers 1, 2, 3, 7, 8 and 10 in; 4, 5, 6 and 9 wait on Alex |
 | 3 | The research and this plan land in forge; [`generators.md`](generators.md) and [`scad-engine.md`](scad-engine.md) link them | [h3ckman/forge#323](https://github.com/h3ckman/forge/issues/323) | in review |
 | 3b | SCAD S0 landed and the S1 plan updated (Engineer · SCAD groundwork) | [h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44) | in progress |
 | 4 | Briefs for tracks A, B and F, ready for the switch-on day | to open | not started |
