@@ -60,7 +60,7 @@ Two tracks can run side by side in sampo-3d when their files don't overlap (the 
 2. **SCAD S0:** "Start now." Engineer · SCAD groundwork in sampo-3d lands S0 ([h3ckman/sampo-3d#41](https://github.com/h3ckman/sampo-3d/pull/41), with the two local commits) and updates the S1 plan ([h3ckman/sampo-3d#43](https://github.com/h3ckman/sampo-3d/pull/43)).
 3. **Fit Test:** "Drop it."
 4. **The on-device model:** open, waiting for round 4. Alex: "I think the researcher's notes will affect this decision. I know we need a new model, probably fine tuned and trained." [j] The bake-off becomes the step that picks the base for our own fine-tune, the same base S6's SCAD model would use (question 9).
-5. **PCC:** open, waiting for round 4. Alex is taking the steps Apple requires; how to request the entitlement is research round 4 (first findings in the research's *U1, round 4*).
+5. **PCC:** open, waiting for round 4. Alex is taking the steps Apple requires; how to request the entitlement is research round 4.
 6. **Image-to-3D:** open, waiting for round 4. Alex doesn't want a Mac tether, and asks about doing it on the device: forking or rewriting trellis.cpp, and anything usable from FLiTo.
 7. **A relief from a photo:** "Yes", but the name needs to be plain words people know. The name is open.
 8. **Landing:** "start it": the research (rounds 1–3) and this plan in one docs-only PR, with BOSL2's four engine needs added to the SCAD plan's S4 and h3ckman/forge#265's checklist fixed. Round 4 follows in a second docs PR.
