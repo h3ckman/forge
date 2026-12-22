@@ -431,8 +431,9 @@ Never OpenSCAD's tests (GPL), NonCommercial models, or `marble-run.scad`, which 
 | Modeler 3D | Lua CSG, "Native CSG engine written in Swift" | No | No | No | No | [v](https://apps.apple.com/no/app/modeler-3d/id1573983008) |
 | ScriptSCAD-Suite | OpenSCAD 2025.03.25 and CuraEngine 4.6.1 as WASM inside Scriptable, GPL-3.0 | Slices; sends to Moonraker, OctoPrint, PrusaLink | No | No | No | [v](https://github.com/DarthQuintus/ScriptSCAD-Suite) |
 | Browser tools | OpenSCAD Playground and others run OpenSCAD as WASM | No | No | No | No | [v](https://github.com/openscad/openscad-playground) |
+| Daydream | Writes OpenSCAD from a prompt, renders it on its server and builds a Customizer from the top-level settings; refines over several turns | No: exports the SCAD and an STL | No | No | An unnamed model; no price, license or API published | [v](https://daydream.cariboolabs.ca/about) |
 
-**[j]:** ScriptSCAD shows the whole chain is wanted, but it's a hobbyist bundle on a GPL WASM build. I found no App Store app that finds a model, customizes its SCAD, slices and prints on the device for any printer.
+**[j]:** ScriptSCAD shows the whole chain is wanted, but it's a hobbyist bundle on a GPL WASM build. I found no App Store app that finds a model, customizes its SCAD, slices and prints on the device for any printer. Daydream's own sample gear (read 2026-12-22) calls two helpers it never defines, repeats one block four times and never uses its thickness setting, which is why the plan checks model output with our own engine before anyone sees it.
 
 ## 10. A code editor
 **What a good phone and iPad editor needs:**

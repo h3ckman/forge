@@ -183,7 +183,7 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 - [ ] **Generators** on one geometry core (D-61 option A, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): Rust generators with JSON Schema settings in sampo-3d, on Manifold in pure Rust; started 2026-12-18; G2, G7 and G8 run in the UI overhaul's Phase 3 (`plans/ui-overhaul/phase-3.md`)
   - [x] G0 decisions, the settings standard and conformance vectors (forge, [h3ckman/forge#262](https://github.com/h3ckman/forge/issues/262); 2026-12-18)
   - [ ] G1 the core (done: Sampo3D 0.3.0, 2026-12-19); G2 parity with PartMaker and the Originals' shapes, both retired (done: Sampo3D 0.5.0 and [h3ckman/forge-ios#404](https://github.com/h3ckman/forge-ios/pull/404), 2026-12-22); G3 Generators in Create (in part: [h3ckman/forge-ios#382](https://github.com/h3ckman/forge-ios/pull/382), 2026-12-20)
-  - [ ] G4 Text (name keychain, name plate; done in Sampo3D 0.3.0 and h3ckman/forge-ios#382); G5 Box, Gridfinity Bin, Mini Bases and format 1's last four; G6 Lithophane, Image Print (core settings only; none before the overhaul's switch-on; after it, Alex's order of 2026-12-21 in `plans/making-after-the-overhaul.md`)
+  - [ ] G4 Text (name keychain, name plate; done in Sampo3D 0.3.0 and h3ckman/forge-ios#382); G5 Box, Gridfinity Bin, Mini Bases and format 1's last four; G6 Lithophane, Image Print, Raised Photo (core settings only; none before the overhaul's switch-on; after it, Alex's order of 2026-12-21 in `plans/making-after-the-overhaul.md`)
   - [ ] G7 mesh repair in the core, MeshKit retired (done: Sampo3D 0.5.0 and [h3ckman/forge-ios#406](https://github.com/h3ckman/forge-ios/pull/406), 2026-12-22), `csg-program` evaluated for real (later); G8 one Rust library in the app (done 2026-12-22, Phase 3's step 2d)
 - [ ] Design mode in the Workspace: parameters in the inspector, live rebuild in the canvas, checks (fits bed, walls, overhangs), save as an iteration, slice
 - [ ] DesignRequest form (tiered fields, templates, AR rough-measure helper)
@@ -202,7 +202,6 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 **Exit:** at least 3 of the 5 eval prompts print without failure and fit on the first or second print, at least 2 of them created entirely on device.
 
 ## Phase 6: Stretch (pick by appetite)
-- [ ] Image-to-3D for decorative parts (TRELLIS.2 on a GPU box, or Meshy/Tripo API) + repair
 - [ ] OpenSCAD on device (WebAssembly or native with Manifold) so free-form SCAD renders without the hub
 - [ ] Failure detection (Moonraker-Obico or similar) with a webcam: on the device and opt-in, for any camera that gives images we can keep ([camera plan](plans/camera-monitoring.md), "Later")
 - [ ] Widgets (large ones for iPad and HomeView), Control Center pause, Apple Watch. Siri moved to the Launch track ([siri-ai.md](plans/siri-ai.md))
@@ -224,6 +223,7 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 "Reasonably feature-complete" means Thingforge alone covers a hobbyist's whole loop, on iPhone and iPad, without a computer:
 - **Discover:** Saved, Featured, and Originals, each with fit and print-time estimates for your printer; import from any link or the share sheet with license and attribution kept.
 - **Create:** import STL, 3MF, and OBJ; scan (quick on device, detailed via Mac optional); design from templates with parameters, helped by the on-device model.
+- **Photo to 3D:** on the device, rough results allowed, behind a swappable seam (Alex, 2026-12-22): one photo to a rough decorative model, repaired and scaled ([`plans/making-after-the-overhaul.md`](plans/making-after-the-overhaul.md), question 6).
 - **Prepare:** multiple objects and plates; move/rotate/scale, lay flat, arrange, auto-orient; per-object settings and modifiers; supports (normal and tree); brim, skirt, seam; profile library with import/export; common settings plus the engine's full settings list, rendered from its schema.
 - **Slice and preview:** on device with progress, cancel, and background continuation; layer preview by feature and speed; time and filament estimates; warnings; compare two slices side by side on iPad.
 - **Slicers:** OrcaSlicer, plus PrusaSlicer once G2 lands (question 14 decides whether 1.0 waits for it); every result labeled with its slicer.
