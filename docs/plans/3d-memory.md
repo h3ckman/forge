@@ -1,6 +1,6 @@
 # Plan: keeping big models within each device's memory, and what Sampo3D reuses ([h3ckman/forge#329](https://github.com/h3ckman/forge/issues/329))
 
-**Status:** accepted (Alex, 2026-12-23) · **Updated:** 2026-12-23
+**Status:** accepted (Alex, 2026-12-22) · **Updated:** 2026-12-22
 
 **Goal:** Sampo3D and the apps that use it open, show and make big models without being killed for memory on any device, and refuse or simplify what can't fit with a clear message instead of a crash. They read each device's limits the same way for 3D and for the on-device AI, and reuse maintained Rust libraries where those beat our own code.
 
@@ -8,7 +8,7 @@ The facts are in [`../research/3d-memory-and-reuse.md`](../research/3d-memory-an
 
 **No pick changes a decision.** Alex's overhaul ruling against an app-wide triangle limit (Phase 3's ruling 11) stands: the reader's 20 million triangles stays the ceiling. Two options that weren't picked would have changed one: a table of limits by device model (question 1, B), against D-51's "checked by memory, not by model name" (itself still *Proposed*), and glyphon in the renderer (question 7, B), against [D-56](../decisions/D-56-one-wgpu-viewport-renderer.md)'s native overlays.
 
-## Alex's picks (2026-12-23)
+## Alex's picks (2026-12-22)
 In his words, in two notes on [h3ckman/forge#329](https://github.com/h3ckman/forge/issues/329) ([the first six and the entitlement](https://github.com/h3ckman/forge/issues/329#issuecomment-7979501963), [questions 2, 3 and 4](https://github.com/h3ckman/forge/issues/329#issuecomment-7979896951)). Each question below keeps its options for the record and ends with the pick.
 
 | # | Question | Pick | Affects | Lands |
@@ -83,9 +83,9 @@ That keeps the outside world behind one seam: tests fake `DeviceMemory` with mea
 ### Question 3: GPU memory
 **Where we are:** wgpu 31 ignores memory hints on Metal and can't detect running out of memory there; Sampo3D's hint and error scope do little on iOS (`context.rs:94`, `:167-185`; research A5). On iOS the process limit counts Metal buffers, and jetsam usually comes first (research A1, A4).
 
-**What wgpu already has** (read at Sampo3D's pinned wgpu, `5df0d2d`, 2026-12-23):
+**What wgpu already has** (read at Sampo3D's pinned wgpu, `5df0d2d`, 2026-12-22):
 - **The convention:** `MemoryBudgetThresholds` (`wgpu-types/src/instance.rs:358`), set in the instance descriptor: `for_resource_creation`, a percent of "the memory budget reported by native APIs" past which creating a buffer or texture returns an out-of-memory error, and `for_device_loss`, past which the device is lost. Each backend checks it in `check_if_oom`: DX12 compares the OS's current usage with its budget (`wgpu-hal/src/dx12/device.rs:2774`), Vulkan does the same through its memory-budget extension (`vulkan/device.rs:3208`), and Metal's is a stub returning `Ok(())` with "TODO: see [gfx-rs/wgpu#7460](https://github.com/gfx-rs/wgpu/issues/7460)" (`metal/device.rs:2374-2377`).
-- **Its own counts:** `Device::get_internal_counters` (`wgpu/src/api/device.rs:805`) reports `HalCounters`, including `buffer_memory` and `texture_memory` (`wgpu-types/src/counters.rs:127,129`). Two limits: they exist only with wgpu's `counters` build feature, which its manifest calls counting "for debugging purposes" and which otherwise returns 0 (`wgpu/Cargo.toml:152-155`); and **the Metal backend never updates them** (no `buffer_memory` or `texture_memory` update in `wgpu-hal/src/metal/`, while Vulkan's are at `vulkan/device.rs:1156`, `:1174`, `:1318`), so on Apple they read 0 even with the feature on.
+- **Its own counts:** `Device::get_internal_counters` (`wgpu/src/api/device.rs:805`) reports `HalCounters`, including `buffer_memory` and `texture_memory` (`wgpu-types/src/counters.rs:127,129`). Two limits: they exist only with wgpu's `counters` build feature, which its manifest calls counting "for debugging purposes" and which otherwise returns 0 (`wgpu/Cargo.toml:152-155`); and **the Metal backend counts objects, not bytes**: it keeps `buffers` current (`metal/device.rs:537`) but never `buffer_memory` or `texture_memory`, while Vulkan's are at `vulkan/device.rs:1156`, `:1174`, `:1318`. So on Apple the memory counters read 0 even with the feature on.
 
 | Option | What it is | Costs | Rules out |
 |---|---|---|---|
@@ -100,7 +100,7 @@ That keeps the outside world behind one seam: tests fake `DeviceMemory` with mea
   - **In the host:** the app's side stays Apple's numbers (question 1); wgpu's errors and counters cover the GPU side.
 - **What could go wrong:** on an iPhone, `recommendedMaxWorkingSetSize` may sit above the process limit, so the GPU threshold never fires before iOS kills the app; the process side is then the host's alone, as before. **How we'd find out:** question 1's probe logs `recommendedMaxWorkingSetSize` beside the process limit on each device. Also: the `counters` feature may cost frame time; **how we'd find out:** the Renderer Benchmark screen's orbit timing with the feature on and off, before Sampo3D turns it on in release builds.
 - **Pick: D** (Alex: "I would rather have it now, and ensure we follow the same query convention wgpu uses, follows their rules, etc."). Sampo3D's own counter (C) is dropped. An upstream PR follows wgpu's contribution rules (no fully agentic PRs: the contributor vouches for every change and writes the description, and agent use is disclosed), so whether and when to send one is Alex's call.
-- **Lands:** the fork's work now (an engineer starts it on 2026-12-23); Sampo3D's thresholds and counter readings in the first Sampo3D release that can pin the fork, after the fix release.
+- **Lands:** the fork's work now, tracked on [h3ckman/sampo-3d#78](https://github.com/h3ckman/sampo-3d/issues/78), in two changes: the thresholds, and Metal's `buffer_memory` and `texture_memory` counters as a change of its own. Sampo3D's thresholds land in the first Sampo3D release that can pin the fork, after the fix release; **reading wgpu's counters depends on the counter change** and waits for it.
 - **Gaps:** no iPhone value of `recommendedMaxWorkingSetSize` exists anywhere (research A1); whether `currentAllocatedSize` counts every allocation wgpu makes on that device; the `counters` feature's run-time cost.
 
 ### Question 4: big models (caps)
@@ -212,12 +212,12 @@ Each step becomes an issue as it starts. "Now" means before the switch-on, in ne
 
 | # | Step | Repo | Needs | When | State |
 |---|---|---|---|---|---|
-| 1 | Alex picks per question | forge | This plan | now | done: [his notes of 2026-12-23](https://github.com/h3ckman/forge/issues/329#issuecomment-7979896951) |
-| 2 | Metal's `MemoryBudgetThresholds` and memory counters in the fork, the way DX12 and Vulkan do it (question 3) | h3ckman/wgpu | Nothing | now | starting 2026-12-23 |
+| 1 | Alex picks per question | forge | This plan | now | done: [his notes of 2026-12-22](https://github.com/h3ckman/forge/issues/329#issuecomment-7979896951) |
+| 2 | Metal's `MemoryBudgetThresholds` in the fork, the way DX12 and Vulkan do it; then Metal's `buffer_memory` and `texture_memory` counters, as a change of its own (question 3), [h3ckman/sampo-3d#78](https://github.com/h3ckman/sampo-3d/issues/78) | h3ckman/wgpu | Nothing | now | starting 2026-12-22 |
 | 3 | Quick Look logs its memory in the pin PR; Alex runs the files in his device pass; the measured caps, the simplified preview and "Too large to preview here. Open it in Thingforge." follow (question 2) | forge-ios | The fix release | now, in the fix pass | not started |
 | 4 | The device probe in sampo-3d's sample app: questions 1, 3, 5 and 9's measurement, as PerfKit run files and dated device profiles | sampo-3d | Alex's devices | now | not started |
 | 5 | The text benchmark, committed with fixed inputs (question 8) | sampo-3d | Nothing | now | not started |
-| 6 | Sampo3D sets wgpu's thresholds and reads its counters (question 3) | sampo-3d | Step 2; the fix release | after the fix release | not started |
+| 6 | Sampo3D sets wgpu's thresholds and reads its counters (question 3) | sampo-3d | Step 2's thresholds for the first; its counter change for the second; the fix release | after the fix release | not started |
 | 7 | The simplifier trial (question 6) | sampo-3d | [h3ckman/sampo-3d#74](https://github.com/h3ckman/sampo-3d/pull/74) merged | after #74 | not started |
 | 8 | `DeviceMemory` shared by the AI and 3D (question 1); Quick Look's run-time budgets (question 2); the big-model dialog (question 4); the entitlement (question 9); the text fixes (question 8); the simplifier swap, if any (question 6) | forge-ios, sampo-3d | Steps 3 to 7 | after the switch-on | not started |
 | 9 | Chunked 16-bit uploads with quantized vertices (question 5), if quantization is taken up; host labels anchored to geometry (question 7) | sampo-3d | A screen that needs them | later | not started |
@@ -237,6 +237,6 @@ An upstream PR of step 2's work to gfx-rs/wgpu is Alex's call, under wgpu's cont
 - The research: [`../research/3d-memory-and-reuse.md`](../research/3d-memory-and-reuse.md) and [`../research/3d-reuse-candidates.csv`](../research/3d-reuse-candidates.csv); the device figures it took over from [`../research/ai-models.md`](../research/ai-models.md), U4.
 - The plans: [`photo-to-3d.md`](photo-to-3d.md) (the floor checked by memory), [`ui-overhaul/phase-3.md`](ui-overhaul/phase-3.md) (the fix pass, step 2's device checks, rulings 10 and 11), [`perfkit.md`](perfkit.md) (the run format; PerfKit itself isn't built yet).
 - The decisions: D-23, D-24, D-25, D-26, D-51 (still *Proposed*), D-52, D-54, D-55, D-56, D-61.
-- Alex's picks: [h3ckman/forge#329](https://github.com/h3ckman/forge/issues/329#issuecomment-7979501963) and [its second note](https://github.com/h3ckman/forge/issues/329#issuecomment-7979896951), 2026-12-23.
+- Alex's picks: [h3ckman/forge#329](https://github.com/h3ckman/forge/issues/329#issuecomment-7979501963) and [its second note](https://github.com/h3ckman/forge/issues/329#issuecomment-7979896951), 2026-12-22.
 - wgpu at Sampo3D's pin, `5df0d2d`: `wgpu-types/src/instance.rs`, `wgpu-types/src/counters.rs`, `wgpu-hal/src/{metal,dx12,vulkan}/device.rs`, `wgpu/Cargo.toml`; [gfx-rs/wgpu#7460](https://github.com/gfx-rs/wgpu/issues/7460).
-- The fix pass: Manager · forge-ios's answers of 2026-12-23 and [h3ckman/sampo-3d#69](https://github.com/h3ckman/sampo-3d/issues/69), [#63](https://github.com/h3ckman/sampo-3d/issues/63), [#64](https://github.com/h3ckman/sampo-3d/issues/64), [#75](https://github.com/h3ckman/sampo-3d/issues/75).
+- The fix pass: Manager · forge-ios's answers of 2026-12-22 and [h3ckman/sampo-3d#69](https://github.com/h3ckman/sampo-3d/issues/69), [#63](https://github.com/h3ckman/sampo-3d/issues/63), [#64](https://github.com/h3ckman/sampo-3d/issues/64), [#75](https://github.com/h3ckman/sampo-3d/issues/75).
