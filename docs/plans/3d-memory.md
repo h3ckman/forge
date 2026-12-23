@@ -45,7 +45,7 @@ In every run Metal's `recommendedMaxWorkingSetSize` was 8,589,950,976 B and `max
 
 **What they show:**
 1. **A 12 GB iPhone gives an app about 3.3 GiB,** about what was assumed for 8 GB phones: extra RAM doesn't reach the app without the entitlement.
-2. **The entitlement nearly doubles it** (3.30 → 6.00 GiB), and it signed with Alex's team.
+2. **The entitlement nearly doubles it** (3.30 → 6.00 GiB), and it signed with Alex's free (personal) team, which Apple's documentation leaves open.
 3. **The launch estimate is a sound cap:** it matched the limit within 0.75 % every time, and the two runs without the entitlement agree within 131 KB.
 4. **The first memory warning came at about 80 %** of the limit.
 5. **Metal's working-set figure is 2.4× the limit** without the entitlement and 1.3× with it, so wgpu's Metal thresholds, taken from it alone, would fire only after iOS has killed the app.
@@ -188,7 +188,7 @@ That keeps the outside world behind one seam: tests fake `DeviceMemory` with mea
 - **Interfaces:** none new. `DeviceMemory` derives the process limit from `os_proc_available_memory` plus `phys_footprint` (question 1), so a granted entitlement shows up in the number without code knowing about it; question 4's dialog and photo to 3D's floor then see the larger limit.
 - **What could go wrong:** a device that isn't granted it behaves as today, and Quick Look extensions may not get it at all. **How we'd find out:** question 1's probe, run in a build with the entitlement, on each device; question 2's logging in the extensions.
 - **Lands:** after the switch-on, as an app setting in forge-ios (the entitlement on the app target, and the capability on its App ID, which is Alex's to turn on).
-- **Measured (2026-12-23):** on Alex's 12 GB iPhone it raised the limit from 3.30 to 6.00 GiB, and a build with it signed with his team (*Measured*, above).
+- **Measured (2026-12-23):** on Alex's 12 GB iPhone it raised the limit from 3.30 to 6.00 GiB, and a build with it signed with his free (personal) team, so no paid membership is needed to use it in development (*Measured*, above).
 - **Gaps:** whether it applies to app extensions; which other device models grant it.
 
 ## Text (questions 7 and 8)
