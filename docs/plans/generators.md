@@ -200,7 +200,7 @@ impl Build for Keychain {
 - **Same values, same part, within tolerance:** volume within 0.1%, bounds within 1 µm, the same piece count, and a Hausdorff distance under 1 µm, on iOS, Linux and WebAssembly. Byte-identical meshes aren't a goal.
 - **Round shapes are 96-segment polygons** (PartMaker's and `ShapeRecipe`'s count), the first vertex on +X, unless a manifest's `segments` says otherwise; the conformance vectors' volumes are the polygon's, not a true circle's.
 - **Every output** is watertight and manifold (Manifold guarantees it), fits the bed or says so, and has no pieces under 1 mm³.
-- **Speed:** G2's generators rebuild in under 100 ms on an A17 Pro, text in under 250 ms, a lithophane in under 2 s. The editor debounces, cancels stale builds, and dims the last mesh instead of showing a blank (UI-47).
+- **Speed:** G2's generators rebuild in under 100 ms on an A17 Pro, a lithophane in under 2 s. Text's preview updates within 300 ms of the last keystroke, its wait included ([`3d-memory.md`](3d-memory.md), question 8). The editor debounces, cancels stale builds, and dims the last mesh instead of showing a blank (UI-47).
 - **Size:** the added binary is measured at G1 and G8 and reported; no budget until we see the number.
 - **Tests:** Rust unit tests per op and per generator; the [conformance vectors](../../spec/examples/generator-vectors/README.md) on every platform's CI; fuzzing the values (random values within the schema only ever produce findings, never a crash); Swift tests for the FFI and the form built from manifests.
 
