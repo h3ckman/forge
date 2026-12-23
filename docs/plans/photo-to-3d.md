@@ -108,7 +108,7 @@ One harness in `forge-private`'s `models/` folder, for every model and every rou
 | 5 | The feature: the seam, the Vision cut-out, the download and memory check, Create's photo entry, the honest label, the triplane saved with the part. The last making track, after the smaller G5 | [h3ckman/forge-ios#411](https://github.com/h3ckman/forge-ios/issues/411) | not started |
 | 6 | Docs: research round 6, this plan, D-09, D-23 and D-51, the explainer, the hardware references | [h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336) | in progress |
 
-Steps 1, 2 and 2b's later stops build in parallel within the family's limits (two building at once, 20 GB free); 2b's first stop needs step 1's golden outputs. Issues 408, 409 and 411 are in forge-ios's "Forge 1.0" milestone.
+Steps 1, 2 and 2b's later stops build in parallel within the limits (ten sessions building at once across the Mac, 20 GB free); 2b's first stop needs step 1's golden outputs. Issues 408, 409 and 411 are in forge-ios's "Forge 1.0" milestone.
 
 **Keeping it current:** at each step's start and landing, its issue moves through `track.py`, and this table, the making plan's track G, the roadmap's 1.0 item and [h3ckman/forge#323](https://github.com/h3ckman/forge/issues/323) get their state lines.
 

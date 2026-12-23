@@ -67,7 +67,8 @@
       "Bash(xcrun simctl list *)",
       "Bash(gh event listen *)",
       "Bash(~/Development/forge/tools/claude/finish-worktree.sh *)",
-      "Bash(~/Development/forge/tools/claude/prune-branches.sh *)"
+      "Bash(~/Development/forge/tools/claude/prune-branches.sh *)",
+      "mcp__ccd_pr__set_monitor"
     ],
     "ask": [
       "Bash(git push --force*)",
