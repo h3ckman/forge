@@ -1413,7 +1413,7 @@ fi
 if [ "$(wc -c < "$rule")" -le 3596 ] \
    && grep -qF 'Each piece** gets its own files, its own brief and a way to check it' "$here/skills/start-child/SKILL.md" \
    && grep -qF 'Helpers inherit** the rules and the parent'"'"'s limits' "$here/skills/start-child/SKILL.md" \
-   && grep -qF '2 sessions building at once (Xcode, Swift, Rust), with 20 GB free' "$here/skills/start-child/SKILL.md"; then
+   && grep -qF '10 sessions building at once (Xcode, Swift, Rust) across every session on the Mac' "$here/skills/start-child/SKILL.md"; then
   pass "rules/coordinating-sessions.md: at most 3,596 bytes; its moved detail is in start-child"
 else
   fail "rules/coordinating-sessions.md: over 3,596 bytes (500 under the 4 KB cap), or start-child lost its moved detail"
