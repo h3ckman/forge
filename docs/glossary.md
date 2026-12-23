@@ -54,8 +54,9 @@ These are checked in the iOS app's text; each has its word above.
 | Keep, for a plate | Plates save themselves (Plate in progress) |
 | Send to printer | Print, or Upload Only |
 | Prints, for G-code files | G-code |
-| Machine | Printer |
+| Machine | Printer, or Build Volume for its size |
 | Capture, as a label (Apple's Object Capture is fine) | Scan |
 | Forge, for the product | Thingforge |
 | Open on the Plate | Print… |
 | Add to Library | Download |
+| Make a Model | Make It, or Build Model for a scan |

@@ -1,6 +1,6 @@
 # 04 · Words
 
-**Status:** In progress: the String Catalogs per area, the Help page "Words in Thingforge" and the glossary lint over the rebuilt screens landed in Phase 2 (P2.4); forge's [`docs/glossary.md`](../../glossary.md) came with [Phase 3](phase-3.md)'s docs pass (step 5), and the lint over every screen comes with the switch-on (step 6, h3ckman/forge-ios#428) · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-23
+**Status:** In progress: the String Catalogs per area, the Help page "Words in Thingforge" and the glossary lint over the rebuilt screens landed in Phase 2 (P2.4); forge's [`docs/glossary.md`](../../glossary.md) came with [Phase 3](phase-3.md)'s docs pass (step 5), and the lint over every screen landed when the rebuilt screens went on for everyone (step 6, h3ckman/forge-ios#430, 2026-12-23), banning Make a Model too; the scan's "Use This Model" button waits for Alex's word · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-23
 
 **Goal:** One word for one thing, and it's the word a desktop slicer uses. A beginner who learns Thingforge can then sit down at OrcaSlicer, PrusaSlicer or Bambu Studio and already know the names.
 
