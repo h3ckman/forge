@@ -1,6 +1,6 @@
 # Plan: keeping big models within each device's memory, and what Sampo3D reuses ([h3ckman/forge#329](https://github.com/h3ckman/forge/issues/329))
 
-**Status:** accepted (Alex, 2026-12-22) · **Updated:** 2026-12-22
+**Status:** accepted (Alex, 2026-12-22); steps 2, 5 and 7 measured or built · **Updated:** 2026-12-23
 
 **Goal:** Sampo3D and the apps that use it open, show and make big models without being killed for memory on any device, and refuse or simplify what can't fit with a clear message instead of a crash. They read each device's limits the same way for 3D and for the on-device AI, and reuse maintained Rust libraries where those beat our own code.
 
@@ -20,7 +20,7 @@ In his words, in two notes on [h3ckman/forge#329](https://github.com/h3ckman/for
 | 5 | Mesh uploads | **A now; B later with quantized vertices; C only if STL arrives unindexed** | Later; the web | Guard: the fix release. Chunks: after the switch-on, if quantization is taken up |
 | 6 | Simplifiers | **The measured trial; C dropped** | Photo to 3D, scans, previews | Trial after [h3ckman/sampo-3d#74](https://github.com/h3ckman/sampo-3d/pull/74) merges; the swap, if any, after the switch-on |
 | 7 | Labels drawn by the renderer | **A:** each platform's UI, placed with Sampo3D's camera | Android, the web | Later, with the first label anchored to geometry |
-| 8 | 3D text speed | **Measure first, then A,** "in repeatable ways": a committed benchmark, PerfKit's run format, fixed inputs | Generators' text | Benchmark now; changes after the switch-on |
+| 8 | 3D text speed | **Measured, then D:** a fast preview for every generator (parts drawn separately while editing, the exact part on Save and Print), plus removing the duplicate check | Every generator's preview | Benchmark done; the preview mode in Sampo3D, its use in the app after the switch-on |
 | 9 | The increased-memory-limit entitlement | **Take it:** "I love this, yes absolutely do this" | Photo to 3D's floor, big models on 8 GB and larger devices | After the switch-on (an app setting) |
 
 ## Given: what the fix pass builds
@@ -157,7 +157,8 @@ That keeps the outside world behind one seam: tests fake `DeviceMemory` with mea
 - **What could go wrong:** the port isn't the byte-identical copy it claims, or stops being maintained. **How we'd find out:** the benchmark compares it with the C++ crate's output on the same inputs (D, run once, never shipped); if maintenance stops, its MIT code can be kept in `third_party/` (D-23).
 - **Pick: the measured trial; C is dropped** (Alex: "I agree with this"; asked why C would ever make sense, the answer was that it doesn't). B if the port meets the pass mark, otherwise A, and the loser is removed. The reader's clustering stays as a different job (reducing while reading, where no whole mesh exists). Not D: a C++ build for a pure-Rust library.
 - **Lands:** the benchmark after #74 merges; a swap, if any, after the switch-on.
-- **Gaps:** the port's compiled size; whether its quality holds on scans with holes.
+- **Result (2026-12-23, [h3ckman/sampo-3d#79](https://github.com/h3ckman/sampo-3d/issues/79)):** `decimate.rs` stays, and the port isn't added. The port was 6.5–23× faster and small enough, but its error was higher in 8 of 9 cases and 5 of its 9 results kept non-manifold edges that repair couldn't fix. One finding for question 4: `decimate.rs` needs at least 2.6–2.8 GB more memory and 15–50 s on an M3 Max for a 5.2M-triangle mesh, so a phone's "Open simplified" uses the reader's reduce-while-reading, never simplifying after a full load.
+- **Gaps:** whether its quality holds on scans with holes.
 
 ### Question 9: the increased-memory-limit entitlement
 **Where we are:** the app doesn't ask for `com.apple.developer.kernel.increased-memory-limit`; the language model fits without it (forge-ios `docs/features/ai.md:26`). Apple says it's "only available on some device models"; measured, it raises an 8 GB iPhone's limit from about 3.3 GiB to about 6 GiB, and a 16 GB iPad's from about 5 GiB to about 16 GiB (research A1).
@@ -201,10 +202,12 @@ That keeps the outside world behind one seam: tests fake `DeviceMemory` with mea
 | **A. Remove repeated work** | The check reuses the build's layout instead of laying out again; the parsed face is cached per font with the font table | Small, in sampo-3d and one call site in forge-ios | None to the output: the same layout, done once |
 | **B. Cache glyph outlines and their extrusions** | Keyed by font SHA-256, glyph id, size and the generator's settings that change a glyph's solid; a keystroke then extrudes only new glyphs, and the union joins cached solids | Medium; memory for the cache (bounded by count) | Joining forms and kerning change neighbors' shapes, so the key must be the shaped glyph, not the character |
 | **C. Union only what touches** | Glyphs that don't overlap are combined without a boolean; only overlapping ones (script fonts, tight tracking) go through Manifold | Medium, in the text generator | A missed overlap gives a non-manifold part; the conformance vectors catch it (D-61) |
+| **D. A fast preview for every generator** (added after the measurement) | While editing, a generator returns its parts (each letter's extrusion, the plate) as separate meshes, drawn overlapping without the 3D booleans that join them; the exact part is built only on Save, Print and export, and the check still runs on every keystroke | Medium: one preview mode in the generator interface, implemented first by Keychain and Name Plate | What's on screen while typing isn't byte-for-byte the saved part, though it looks the same |
 
-- **Interfaces:** none change for callers. `Generators.check` and `Generators.build` keep their signatures; the cache lives inside `sampo3d-text`.
-- **Pick: measure first, then A** (Alex: "Agreed, but be sure to do this work in repeatable ways"); B and C only if A misses the pass mark, and only by a new pick. A is small and can't change a part; B and C change how parts are built, so the conformance vectors must pass on every platform (D-61) before either lands. Moving to HarfRust ([h3ckman/sampo-3d#49](https://github.com/h3ckman/sampo-3d/issues/49)) is separate and doesn't wait on this.
-- **Lands:** the benchmark now (sampo-3d, new files); every change after the switch-on.
+- **The measurement's result (2026-12-23, [h3ckman/sampo-3d#80](https://github.com/h3ckman/sampo-3d/issues/80)):** the pass mark is missed already on an M3 Max. A 20-character keystroke takes about 208 ms (Keychain) and 125 ms (Name Plate) at the 95th percentile, check plus build. Layout and shaping are under 0.1 ms, so A as written saves almost nothing. For Keychain the time is extrusion with its 3D union (99 ms), the plate that follows the letters (49 ms), and a whole check that `Registry::build` runs again (about 20 ms).
+- **Interfaces (D):** a preview mode in the generator interface that any generator can implement; one that doesn't falls back to the exact build, and says so in the API. The exact build stays the only path to a saved or printed part, so the conformance vectors are untouched. Tracked in [h3ckman/sampo-3d#84](https://github.com/h3ckman/sampo-3d/issues/84).
+- **Pick: D, with the duplicate check removed** (Alex, 2026-12-23: "I'm good with this. Make sure if other Generators have to do this too it's abstract / universal enough to adopt"). The earlier pick was "measure first, then A" ("Agreed, but be sure to do this work in repeatable ways"); the numbers moved it to D. B and C stay unpicked. Moving to HarfRust ([h3ckman/sampo-3d#49](https://github.com/h3ckman/sampo-3d/issues/49)) is separate and doesn't wait on this.
+- **Lands:** the benchmark is done; the preview mode in Sampo3D whenever it's built; the app's use of it after the switch-on.
 - **Gaps:** whether a joining-script font is bundled for the benchmark (D-61's bundled list); how much of the time is Manifold's single thread, which the benchmark shows.
 
 ## Steps, in order
@@ -213,12 +216,13 @@ Each step becomes an issue as it starts. "Now" means before the switch-on, in ne
 | # | Step | Repo | Needs | When | State |
 |---|---|---|---|---|---|
 | 1 | Alex picks per question | forge | This plan | now | done: [his notes of 2026-12-22](https://github.com/h3ckman/forge/issues/329#issuecomment-7979896951) |
-| 2 | Metal's `MemoryBudgetThresholds` in the fork, the way DX12 and Vulkan do it; then Metal's `buffer_memory` and `texture_memory` counters, as a change of its own (question 3), [h3ckman/sampo-3d#78](https://github.com/h3ckman/sampo-3d/issues/78) | h3ckman/wgpu | Nothing | now | starting 2026-12-22 |
-| 3 | Quick Look logs its memory in the pin PR; Alex runs the files in his device pass; the measured caps, the simplified preview and "Too large to preview here. Open it in Thingforge." follow (question 2) | forge-ios | The fix release | now, in the fix pass | not started |
-| 4 | The device probe in sampo-3d's sample app: questions 1, 3, 5 and 9's measurement, as PerfKit run files and dated device profiles | sampo-3d | Alex's devices | now | not started |
-| 5 | The text benchmark, committed with fixed inputs (question 8) | sampo-3d | Nothing | now | not started |
-| 6 | Sampo3D sets wgpu's thresholds and reads its counters (question 3) | sampo-3d | Step 2's thresholds for the first; its counter change for the second; the fix release | after the fix release | not started |
-| 7 | The simplifier trial (question 6) | sampo-3d | [h3ckman/sampo-3d#74](https://github.com/h3ckman/sampo-3d/pull/74) merged | after #74 | not started |
+| 2 | Metal's `MemoryBudgetThresholds` in the fork, the way DX12 and Vulkan do it; then Metal's `buffer_memory` and `texture_memory` counters, as a change of its own (question 3), [h3ckman/sampo-3d#78](https://github.com/h3ckman/sampo-3d/issues/78) | h3ckman/wgpu | Nothing | now | built and reviewed: two commits on a branch from upstream trunk, and a backport onto Sampo3D's pin; the upstream PR is Alex's |
+| 3 | Quick Look logs its memory in the pin PR; Alex runs the files in his device pass; the measured caps, the simplified preview and "Too large to preview here. Open it in Thingforge." follow (question 2) | forge-ios | The fix release | now, in the fix pass | agreed with Manager · forge-ios, in the app's update to 0.7.0 |
+| 4 | The device probe in sampo-3d's sample app: questions 1, 3, 5 and 9's measurement, as PerfKit run files and dated device profiles, [h3ckman/sampo-3d#81](https://github.com/h3ckman/sampo-3d/issues/81) | sampo-3d | Alex's devices | now | in review, then Alex's run |
+| 5 | The text benchmark, committed with fixed inputs (question 8), [h3ckman/sampo-3d#80](https://github.com/h3ckman/sampo-3d/issues/80) | sampo-3d | Nothing | now | measured; the corrected rerun waits for a quiet Mac |
+| 6 | Sampo3D sets wgpu's thresholds (Alex: 90 for creation, 96 for device loss) and reads its counters (question 3) | sampo-3d | Step 2; the fix release | after the fix release | not started |
+| 7 | The simplifier trial (question 6), [h3ckman/sampo-3d#79](https://github.com/h3ckman/sampo-3d/issues/79) | sampo-3d | [h3ckman/sampo-3d#74](https://github.com/h3ckman/sampo-3d/pull/74) merged | after #74 | measured: `decimate.rs` stays |
+| 7b | The fast preview for every generator, and the duplicate check removed (question 8's pick D), [h3ckman/sampo-3d#84](https://github.com/h3ckman/sampo-3d/issues/84) | sampo-3d | Step 5 | Sampo3D's part any time; the app's after the switch-on | not started |
 | 8 | `DeviceMemory` shared by the AI and 3D (question 1); Quick Look's run-time budgets (question 2); the big-model dialog (question 4); the entitlement (question 9); the text fixes (question 8); the simplifier swap, if any (question 6) | forge-ios, sampo-3d | Steps 3 to 7 | after the switch-on | not started |
 | 9 | Chunked 16-bit uploads with quantized vertices (question 5), if quantization is taken up; host labels anchored to geometry (question 7) | sampo-3d | A screen that needs them | later | not started |
 
