@@ -107,6 +107,6 @@ In a repo with `docs/layout.toml` (format: `tools/docs/checks/config.py`; forge'
 - `sibling`: a link into a sibling repo resolves when that repo is cloned beside this one.
 - `rule`: every rule in a rulebook is `### N. Title`, numbered uniquely under a `## ` topic, and ends with a `**Check:**` line.
 - `rules-index`: `CONVENTIONS.md` lists every rulebook in `docs/conventions/`, and nothing else.
-- `claude-md`: `CLAUDE.md` is only the line `@AGENTS.md`, and an `AGENTS.md` has one beside it (a warning until every repo has moved its lines; a repo makes it fail by naming it in `fail`).
+- `claude-md`: `CLAUDE.md` is only the line `@AGENTS.md`, and an `AGENTS.md` has one beside it. It warns; a repo makes it fail by naming it in `fail`.
 - `cap`, `front-door`: `AGENTS.md` ≤ 80 lines; `CLAUDE.md` starts with `@AGENTS.md` (and holds nothing else: `claude-md`); `CONVENTIONS.md` ≤ 150; rulebooks ≤ 400. A doc whose first line says it's generated is exempt from `length`.
 - `frozen`: with `--staged` or `--since`, a change to `reports/` or `plans/done/` beyond link targets.

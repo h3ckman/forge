@@ -2603,6 +2603,30 @@ git -C "$kc" add .claude/rules/own.md docs/conventions/own.md
 kit_check 0 "kit --staged passes the release's links and a repo's own link" --staged --only kit
 git -C "$kc" reset -q --hard
 rm -rf "$kc/docs/conventions" "$kc/.claude/rules/own.md"
+# A repo still at a format-1 pin (kit 1.5.0: no "format", the rules as plain files in .claude/rules/,
+# no .agents/) passes this check, staged and not: readers accept older versions.
+k1="$tmp/kc-format1"
+cp -R "$kc" "$k1"
+for f in "$k1"/.claude/rules/*.md; do n=$(basename "$f"); rm "$f"; cp "$here/rules/$n" "$f"; done
+rm -rf "$k1/.agents"
+jq --slurpfile p "$k1/.claude/kit.json" -n '$p[0] | del(.format) | .files |= (with_entries(select(.key | startswith(".agents/") | not)))' > "$tmp/k1.json"
+for f in "$k1"/.claude/rules/*.md; do
+  rel=".claude/rules/$(basename "$f")"
+  jq --arg p "$rel" --arg b "$(git hash-object --no-filters "$f")" '.files[$p] = {mode: "100644", blob: $b}' "$tmp/k1.json" > "$tmp/k1.next" && mv "$tmp/k1.next" "$tmp/k1.json"
+done
+mv "$tmp/k1.json" "$k1/.claude/kit.json"
+git -C "$k1" add -A
+for mode in --staged --all; do
+  [ "$mode" = --all ] && git -C "$k1" commit -q -m "Kit 1.5.0's layout"
+  out=$(cd "$k1" && "$check" --only kit "$mode" 2>&1)
+  rc=$?
+  if [ "$rc" = 0 ] && grep -q '^ok    kit' <<<"$out" && ! jq -e 'has("format")' "$k1/.claude/kit.json" >/dev/null; then
+    pass "check.sh: kit passes a format-1 pin with the rules as plain files ($mode)"
+  else
+    fail "check.sh: format-1 pin ($mode, exit $rc): $out"
+  fi
+done
+rm -rf "$k1"
 jq '.hooks.Stop = []' "$kc/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$kc/.claude/settings.json"
 kit_check 0 "kit --staged reads settings.json as staged" --staged --only kit
 git -C "$kc" checkout -q -- .claude/settings.json
