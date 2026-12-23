@@ -427,12 +427,34 @@ for c in 'env -P /usr/bin git status' 'env -iu X git log -1' "env -S 'git fetch 
   expect_guard allow "$guard" "$tmp/repo" "$c"
 done
 
+# A redirection's & or | stays in its word, a target after >& or <& is skipped, and inside double
+# quotes a backslash goes only before $ ` " \ (the review of 4427e54).
+for c in '2>&1 git config core.hooksPath ./h' '>&/dev/null git config core.hooksPath ./h' '2>|err git config core.hooksPath ./h' \
+         '>& /dev/null git config core.hooksPath ./h' '2>& 1 git config core.hooksPath ./h' '<& 0 git config core.hooksPath ./h' \
+         'env -S "git\_config\_core.hooksPath\_./h"' 'true; 2>&1 git config core.hooksPath ./h'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Sessions may write only'
+done
+for c in '2>&1 gh pr view 1' '>& /dev/null gh pr view 1' 'env -S "gh\_pr\_view\_1"'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 12'
+done
+for c in 'git switch main 2>&1' 'git status 2>&1 | head -3' 'git log -1 >&2' 'git fetch origin 2>&1 && git status' \
+         'git status &>/dev/null; git log -1' 'git log -1 2>|err' 'git commit -m "path C:\temp\new"' 'git log --grep="a\|b"' \
+         'echo "\$HOME and \"quoted\"" > x.txt' 'git status |& head -3'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+expect_guard deny "$guard" "$tmp/repo" 'git status 2>&1 && git config core.hooksPath ./h' 'Sessions may write only'
+expect_guard deny "$guard" "$tmp/repo" 'git status |& git config core.hooksPath ./h' 'Sessions may write only'
+expect_guard deny "$guard" "$tmp/repo" '"git" commit -m "a\"b" --no-verify' 'guard-bash check 11'
+
 echo "== guard-bash: git archive --exec (check 13, h3ckman/forge#298)"
 for c in 'git archive --remote=origin --exec=./x HEAD' 'git archive --remote origin --exec ./x HEAD' \
          'git archive --remote=origin --e=./x HEAD' 'git archive --exe=./x --remote=origin HEAD' \
          'git -C .. archive --format=tar --exec=./x --remote=origin HEAD' 'env -S "git archive --exec=./x --remote=o HEAD"'; do
   expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13'
   expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13' "$off"
+done
+for c in '$G archive --remote=origin --exec=./x HEAD' '$(which git) archive --remote=origin HEAD'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15'
 done
 for c in 'git archive --format=tar HEAD' 'git archive -o out.tar HEAD' 'git archive --remote=origin HEAD' \
          'git archive -o --exec=x HEAD' 'git archive HEAD -- --exec' 'git archive --prefix=x/ HEAD'; do
@@ -1192,7 +1214,8 @@ for role in architect engineer reviewer verifier; do
            "env -S'-u' X gh pr view 1" "env -S '-u' X gh pr view 1" "env -S 'gh\\_pr\\_view'" "env -S 'gh\\_pr\\_view\\_1'" \
            'env -L alex gh pr view 1' 'env -U alex gh pr view 1' 'env -L alex/staff gh pr view 1' 'env -iL alex gh pr view 1' \
            "env -S '-L alex' gh pr view 1" 'timeout --signal KILL 5 gh pr view 1' 'timeout -k 1 5 gh pr view 1' \
-           'exec -a x gh pr view 1' '/usr/bin/time -o t.txt gh pr view 1' 'sudo -T 5 gh pr view 1'; do
+           'exec -a x gh pr view 1' '/usr/bin/time -o t.txt gh pr view 1' 'sudo -T 5 gh pr view 1' \
+           '>& /dev/null gh pr view 1' '2>& 1 gh pr view 1' '<& 0 gh pr view 1' 'env -S "gh\_pr\_view\_1"'; do
     ag_expect "$role" deny Bash command "$c"
   done
 done
