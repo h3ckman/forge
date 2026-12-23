@@ -35,7 +35,7 @@ Or the single word `none`, for changes nobody outside would notice (a typo in a 
 | `testflight` | TestFlight "What to Test": what to try, then the fixes to check |
 | `json` | The entries, for other tools |
 
-PRs from before D-57 fall back to their title, categorized by their labels or those of the issue they fix. Runs need `gh` signed in (or `GH_TOKEN`).
+PRs from before D-57 fall back to their title, categorized by their labels, or by the type or labels of the issue they fix (a Feature is New, a Bug is Fixed). Runs need `gh` signed in (or `GH_TOKEN`).
 
 | Repo | How a release is made |
 |---|---|
