@@ -2064,6 +2064,31 @@ for n in sampo-3d ViewportKit forge-core; do
   fi
 done
 
+# The issue forms and the PR template travel with the kit (docs/guides/github.md, "Templates"):
+# a forge-ios clone gets them, pinned; OrcaCore, a fork with upstream's own forms, and
+# forge-business, which has none, don't.
+forms_ok=1
+for f in "$here"/../github/templates/ISSUE_TEMPLATE/*.yml "$here/../github/templates/pull_request_template.md"; do
+  rel=".github/${f#"$here"/../github/templates/}"
+  cmp -s "$f" "$tmp/ios/$rel" && jq -e --arg p "$rel" --arg b "$(blob_of "$f")" '.files[$p].blob == $b' "$tmp/ios/.claude/kit.json" >/dev/null || forms_ok=0
+done
+if [ "$forms_ok" = 1 ] && grep -q '^type: Task$' "$tmp/ios/.github/ISSUE_TEMPLATE/task.yml"; then
+  pass "sync-check: a repo gets the issue forms and the PR template, pinned in kit.json"
+else
+  fail "sync-check: the forms in forge-ios: $(ls -R "$tmp/ios/.github" 2>&1)"
+fi
+for n in OrcaCore forge-business; do
+  git init -q "$tmp/forms-$n"
+  git -C "$tmp/forms-$n" remote add origin "https://github.com/h3ckman/$n.git"
+  "$sync" --no-check-script --version 1.2.3 --to "$tmp/forms-$n" > "$tmp/sync-forms" 2>&1
+  got=$?
+  if [ "$got" = 0 ] && [ ! -e "$tmp/forms-$n/.github" ] && ! jq -e '.files | keys | any(startswith(".github/"))' "$tmp/forms-$n/.claude/kit.json" >/dev/null; then
+    pass "sync-check: $n gets no forms"
+  else
+    fail "sync-check: $n's forms (exit $got): $(cat "$tmp/sync-forms")"
+  fi
+done
+
 # sync-check and the hooks block: left alone where settings.json has no hooks, added with
 # --hooks (keeping the file's other keys), kept in step once it's there, and recorded in the pin.
 echo '{"permissions": {"deny": ["mcp__x"]}}' > "$tmp/ios/.claude/settings.json"
