@@ -1435,6 +1435,15 @@ if [ -f "$rule" ] && [ "$(wc -l < "$rule")" -le 30 ] \
 else
   fail "rules/files-and-output.md: missing, over 30 lines, a point missing, or not linked to claude-config's section"
 fi
+# No kit file or guide names a fixed user id in the sandbox's temp folder: it's /tmp/claude-<uid>, or
+# the id read at run time (h3ckman/forge#191). The changelog records history, so it's left out.
+fixed_uid=$(grep -rnE '/tmp/claude-[0-9]' "$here" "$here/../../docs/guides" 2>/dev/null \
+  | grep -v "^$here/CHANGELOG.md:" || true)
+if [ -z "$fixed_uid" ]; then
+  pass "kit and guides: no /tmp/claude-<digits> path names a fixed user id"
+else
+  fail "kit and guides: a /tmp/claude- path names a fixed user id: $fixed_uid"
+fi
 if grep -qF 'a manager starts its own children: by a card (`start_session`, `own_initiative`) or on Alex'"'"'s word in its session. The director starts only managers and its own direct children.' \
      "$here/skills/start-child/SKILL.md"; then
   pass "start-child: a manager starts its own children; the director only managers and its direct children"
