@@ -1,6 +1,6 @@
 # D-72 · Trusted Mac CI on a managed runner: Blacksmith, after a trial and a move to `thingforge`
 
-**Status:** Decided (Alex, 2026-12-23): Blacksmith on `thingforge`, after the trial; the move to `thingforge` is its own decision · **Updated:** 2026-12-23
+**Status:** Parked (Alex, 2026-12-23). He decided Blacksmith on `thingforge` after the trial, then parked it the same day: "I'm not ready to pay for a dedicated managed runner." Every Mac job stays on GitHub's free runner, and nothing below is in force until Alex takes it up again on [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376). Where it stopped, and how to restart: [`plans/mac-runner.md`](../plans/mac-runner.md), *Parked* · **Updated:** 2026-12-23
 
 **Alex's ruling (2026-12-23),** on the Blacksmith summary ($0.08 a minute, about $70 to $365 a month, the $200 limit that blocks new jobs, alerts at 50% and 80%, the repos moving to `thingforge` later): "This one". OrcaCore on GitHub's free runner, and signing and release builds there until Blacksmith answers in writing, stand as proposed unless he rules otherwise.
 
