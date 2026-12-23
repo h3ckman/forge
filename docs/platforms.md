@@ -69,7 +69,8 @@ Machine-learning models run on each platform's own runtime and accelerator: Core
 Check a GPU feature here before relying on it, in code, plans or decisions:
 - [gpuinfo.org](https://vulkan.gpuinfo.org), the public Vulkan device database: which Android and desktop GPUs report a feature, filterable by platform;
 - Apple's [Metal feature set tables](https://developer.apple.com/metal/capabilities/): what each Apple GPU family supports;
-- wgpu's [`Features`](https://docs.rs/wgpu/latest/wgpu/struct.Features.html) and [`Limits`](https://docs.rs/wgpu/latest/wgpu/struct.Limits.html) docs: what wgpu offers on each backend.
+- wgpu's [`Features`](https://docs.rs/wgpu/latest/wgpu/struct.Features.html) and [`Limits`](https://docs.rs/wgpu/latest/wgpu/struct.Limits.html) docs: what wgpu offers on each backend;
+- our memory probe's device profiles, in sampo-3d's `spec/memory/devices/` ([h3ckman/sampo-3d#87](https://github.com/h3ckman/sampo-3d/pull/87)): the per-app memory limit on iOS, with and without the increased-memory-limit entitlement, and Metal's figures, measured on each device we own. Apple publishes no per-device limits, so measure a new device class with the probe before relying on its numbers ([`plans/3d-memory.md`](plans/3d-memory.md#measured-ioss-limit-on-a-12-gb-iphone-2026-12-23)).
 
 For example, only 42% of Android devices report the rarest of the three features WebGPU's 16-bit-float support needs, and no Adreno GPU has it, so a model that counts on 16-bit math runs at 32-bit there: twice the memory ([`research/photo-to-3d.md`](research/photo-to-3d.md#a-triposr-in-rust-on-wgpu), round 6).
 

@@ -236,6 +236,8 @@ forge `docs/research/scad-engine.md` §5 (lines 280–284) and `docs/plans/scad-
 | iPhone 12 (4 GB) | iOS 27.0.1 | 2.04 GiB at launch | — | [dotnet #136569](https://github.com/dotnet/runtime/issues/136569) |
 | 12 GB iPhones | — | **no measurement found** | — | — |
 
+Measured (2026-12-23): a 12 GB iPhone 18 Pro gives an app about 3.3 GiB without the entitlement and about 6.0 GiB with it, as for 8 GB phones; the numbers are in [`../plans/3d-memory.md`](../plans/3d-memory.md#measured-ioss-limit-on-a-12-gb-iphone-2026-12-23).
+
 Each figure is the limit minus the footprint at the call, so a lower bound on the limit. Corrected (round 4, 2026-12-21): the brief's 8 GB tier (≤3 GB) matches the measured ~3.3 GiB without the entitlement; with it an 8 GB iPhone reports ~6 GiB.
 
 **Related:** the current per-platform memory figures (iOS with and without the entitlement, app extensions, Metal, Android, desktop, the web), caps for big models and a device map now live in [`3d-memory-and-reuse.md`](3d-memory-and-reuse.md#a1-the-limits-each-platform-sets) ([h3ckman/forge#329](https://github.com/h3ckman/forge/issues/329)), which started from this table.
