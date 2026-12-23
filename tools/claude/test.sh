@@ -1505,6 +1505,87 @@ if grep -q '(.claude/kit.json' <<<"$out"; then pass "session-start: names a kit.
 if ! grep -q 'origin/main\|CLAUDE_CONFIG_FORGE' "$start"; then pass "session-start: reads no forge checkout"; else fail "session-start: still reads forge's origin/main"; fi
 rm -rf "$main_ios/.claude" "$main_ios/scripts"
 
+echo "== rules and skills: test first, debugging, re-reviews (h3ckman/forge#375, h3ckman/forge#181)"
+# Test first (h3ckman/forge#375): the rule's four points, after "Contract first", as Alex approved them.
+rule="$here/rules/engineering.md"
+if grep -qF -- '- **Test first:**' "$rule" && grep -qF 'run and seen failing' "$rule" && grep -qF 'done-when list' "$rule" \
+   && grep -qF 'committed before the code that makes them pass' "$rule" && grep -qF 'failing output in the PR' "$rule" \
+   && grep -qF 'A review checks the order' "$rule" \
+   && awk '/^- \*\*Contract first/ { c = NR } /^- \*\*Test first:/ { t = NR } END { exit !(c && t == c + 1) }' "$rule"; then
+  pass "rules/engineering.md: test first, its four points, right after contract first"
+else
+  fail "rules/engineering.md: the test-first bullet is missing, short of a point, or not after contract first"
+fi
+# Every role that writes code is asked for it, and every role that checks code checks the order.
+missing=""
+for f in agents/engineer.md agents/reviewer.md skills/start-child/templates/engineer.md \
+         skills/start-child/templates/reviewer.md skills/child-handback/SKILL.md; do
+  grep -qF '`engineering.md`, "Test first"' "$here/$f" || missing="$missing $f"
+done
+for f in agents/reviewer.md skills/start-child/templates/reviewer.md skills/child-handback/SKILL.md; do
+  grep -qF 'the failing tests came first' "$here/$f" || missing="$missing $f(order)"
+done
+if [ -z "$missing" ]; then pass "agents, templates and child-handback: ask for test first, and the checkers check the order"; else fail "test first not asked for or checked in:$missing"; fi
+# The debugging skill (h3ckman/forge#181): four phases, the boundary, the sandbox, a stop after 3 failed fixes.
+d="$here/skills/debugging/SKILL.md"
+if [ -f "$d" ] && [ "$(awk 'NR == 2' "$d")" = 'name: debugging' ] && grep -q '^description: .' "$d" \
+   && grep -qF '## 1. Reproduce' "$d" && grep -qF '## 2. Isolate' "$d" && grep -qF '## 3. Fix, test first' "$d" \
+   && grep -qF '## 4. Confirm' "$d" && grep -qF 'boundary' "$d" && grep -qF 'sandbox-and-commands.md' "$d" \
+   && grep -qF '3 failed fixes' "$d"; then
+  pass "skills/debugging: four phases, the boundary, the sandbox's rule, a stop after 3 failed fixes"
+else
+  fail "skills/debugging: missing, or short of a phase, the boundary, the sandbox's rule or the stop"
+fi
+if grep -qE '^skills="([^"]* )?debugging( [^"]*)?"$' "$here/sync-check.sh" \
+   && grep -qF '`docs-lookup`, `merge-slice`, `kit-release`, `debugging`; the list is `sync-check.sh`'"'"'s' "$here/../../docs/guides/claude-config.md"; then
+  pass "skills/debugging: listed in sync-check.sh and the guide"
+else
+  fail "skills/debugging: not in sync-check.sh's skills= line or the guide's list"
+fi
+# Each change has its evals beside it: two or three prompts, each with what a good answer does.
+for e in skills/debugging/evals.md agents/evals/reviewer.md; do
+  n=$(grep -c '^## Prompt ' "$here/$e" 2>/dev/null || true)
+  g=$(grep -c '^\*\*A good answer:\*\*' "$here/$e" 2>/dev/null || true)
+  if [ "${n:-0}" -ge 2 ] && [ "${n:-0}" -le 3 ] && [ "$n" = "$g" ]; then pass "$e: $n prompts, each with what a good answer does"; else fail "$e: missing, or not 2-3 prompts each with a good answer"; fi
+done
+# Re-reviews (h3ckman/forge#181): each earlier finding marked, and the two lists the parent settles.
+missing=""
+for f in agents/reviewer.md skills/start-child/templates/reviewer.md skills/child-handback/SKILL.md; do
+  for w in 'ADDRESSED' 'NOT ADDRESSED' "Can't verify from the diff" 'Declined to judge'; do
+    grep -qF "$w" "$here/$f" || missing="$missing $f($w)"
+  done
+done
+grep -qF 'high, medium or low' "$here/agents/reviewer.md" || missing="$missing agents/reviewer.md(confidence)"
+if [ -z "$missing" ]; then pass "reviewer, its template and child-handback: re-reviews mark each finding, with the two lists"; else fail "re-review lists missing:$missing"; fi
+# Bodies go in a file (files-and-output.md): no review is posted with an inline --body.
+inline=$(grep -nE 'gh pr (review|comment)[^`]*--body "' "$here/agents/reviewer.md" "$here/skills/start-child/SKILL.md" \
+  "$here/skills/start-child/templates/reviewer.md" "$here/skills/child-handback/SKILL.md" || true)
+if [ -z "$inline" ] && grep -qF -- '--body-file' "$here/agents/reviewer.md" && grep -qF -- '--body-file' "$here/skills/child-handback/SKILL.md"; then
+  pass "reviews are posted with --body-file, never an inline --body"
+else
+  fail "a review posted with an inline --body: $inline"
+fi
+# The engineer agent self-reviews, and says nothing it can't know about its search tools.
+a="$here/agents/engineer.md"
+if grep -qF 'Self-review' "$a" && grep -qF 'git diff origin/<branch>...HEAD' "$a" && ! grep -qF 'gets no Grep or Glob tool' "$a"; then
+  pass "agents/engineer.md: self-reviews its diff; no claim about Grep and Glob"
+else
+  fail "agents/engineer.md: no self-review, or the Grep and Glob claim is back"
+fi
+# The docs check is the worktree's own, never forge's live one (D-66).
+live=$(grep -rnF '~/Development/forge/tools/docs/check.py' "$here/rules" "$here/skills" "$here/agents" || true)
+if [ -z "$live" ]; then pass "rules, skills and agents: the docs check is the worktree's own"; else fail "forge's live docs check named: $live"; fi
+# The Roles table: a reviewer agent returns the entry and a reviewer session posts it.
+if grep -qF 'returns or posts' "$here/rules/coordinating-sessions.md"; then pass "rules/coordinating-sessions.md: a reviewer returns or posts its entry"; else fail "rules/coordinating-sessions.md: the reviewer only posts"; fi
+# The guide names what the guards do since h3ckman/forge#298.
+g="$here/../../docs/guides/claude-config.md"
+if grep -qF 'and `git archive --exec`, which runs one inside it' "$g" && grep -qF 'a wrapper reader that `agent-guard` holds an identical copy of' "$g" \
+   && grep -qF "FreeBSD's \`env -L\`/\`-U\`" "$g"; then
+  pass "guide: check 13's git archive --exec, the shared wrapper reader, env -L and -U"
+else
+  fail "guide: Engineer · Guards' three edits are missing"
+fi
+
 echo "== install.sh"
 # The install before the switch-over, from a copy of the kit in a checkout whose settings register
 # no hooks: forge's own settings register them, which would make it the install after it.
@@ -1584,7 +1665,7 @@ else
   fail "agents/reviewer.md: no review-entry line at the full SHA"
 fi
 t="$here/skills/start-child/templates/reviewer.md"
-if grep -qF 'gh pr review {{pr number}} --comment --body "Approved at <full 40-char SHA>.' "$t" \
+if grep -qF 'gh pr review {{pr number}} --comment --body-file' "$t" && grep -qF 'Approved at <full 40-char SHA>. <one-line summary>' "$t" \
    && grep -qF 'Changes requested at <full 40-char SHA>:' "$t" && grep -qF 'Never `--approve` or `--request-changes`' "$t" \
    && grep -qF 'gh pr view {{pr number}} --json reviews' "$t"; then
   pass "templates/reviewer.md: posts one comment review at the full SHA, never --approve, and reads it back"
