@@ -24,7 +24,7 @@ SwiftUI, Metal (G-code preview), ARKit and RealityKit Object Capture (D-45, scan
 | **Matter (MatterSupport, Home)** | Power the printer off after a print through a smart plug the user already has | Safety rules apply: never power off while hot or printing |
 
 ## Watch, not yet
-AccessorySetupKit (privacy-preserving pairing; matters if a Bluetooth or Wi-Fi accessory printer appears), Wi-Fi Aware, watchOS app beyond Live Activities, visionOS (inspect models in space), CloudKit (only if print-record sync needs more than iCloud Drive; D-24).
+AccessorySetupKit (privacy-preserving pairing; matters if a Bluetooth or Wi-Fi accessory printer appears), Wi-Fi Aware, watchOS app beyond Live Activities, visionOS (inspect models in space), CloudKit (only if print-record sync needs more than iCloud Drive; D-24), JavaScriptCore (only if plug-ins ever need scripting in the app, under guideline 4.7's rules; [`plugins-and-downloaded-code.md`](plugins-and-downloaded-code.md)).
 
 ## Metal, beyond the G-code preview
 Metal already draws the G-code preview and runs the on-device model (llama.cpp). Further uses, roughly by value:
