@@ -499,7 +499,7 @@ _Read 2026-12-23 for [h3ckman/forge#336](https://github.com/h3ckman/forge/issues
 - TripoSR end to end in Rust on wgpu through Lux3D and our Candle fork, with per-stage residency (load, run and drop each stage) and a C API.
 - **Accuracy:** a parity fix (TripoSR's pinned `transformers` 4.35.0 resizes position embeddings by a scale factor of (32 + 0.1)/14, not a size) brought the 32-bit triplane to a max difference of 0.013 from PyTorch (values reach ±3,500); the density grids' inside-IoU is 0.9961 / 0.9988 at 256³. The golden test passed on all 13 photos at 32-bit and 16-bit.
 - **Size:** linked for a device with dead-stripping and stripped, the library adds 9.5 MB.
-- **Time and memory** (provisional; [the summary](https://github.com/h3ckman/sampo-3d/issues/73#issuecomment-7980966267)): the image stages take 5.6–7.1 s against Core ML int8's 0.43 s, with a peak of 3.3 GB or more held inside Candle's wgpu backend on Metal. Sampo3D's own GPU decoder fills a 256³ grid in 0.95 s.
+- **Time and memory** (provisional; [the summary](https://github.com/h3ckman/sampo-3d/issues/73#issuecomment-7980966267)): the image stages take 5.6–7.1 s against 0.55 s for Core ML's 8-bit model on all compute units (the median in our comparison files; an earlier run gave 0.43 s), with a peak of 3.3 GB or more held inside Candle's wgpu backend on Metal. Sampo3D's own GPU decoder fills a 256³ grid in 0.95 s.
 
 **The profiling** ([report](https://github.com/h3ckman/sampo-3d/issues/73#issuecomment-7982219338)):
 - **It isn't overhead:** the GPU is busy 88–94% of the time, across about 930 GPU jobs per photo.
