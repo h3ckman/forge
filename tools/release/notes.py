@@ -30,7 +30,8 @@ OWNER = "h3ckman"
 CATEGORIES = ["New", "Improved", "Fixed", "Under the hood"]
 LABELS = {c: "note:" + c.lower().replace(" ", "-") for c in CATEGORIES}   # note:new … note:under-the-hood
 LABEL_NONE = "note:none"
-# Labels that already say what kind of change a PR is, for PRs from before the block existed.
+# Labels, or an issue's type as type:<name>, that already say what kind of change a PR is, for PRs
+# from before the block existed.
 FALLBACK_LABELS = {"type:feature": "New", "type:bug": "Fixed"}
 CHANGELOG_HEADINGS = {"New": "Added", "Improved": "Changed", "Fixed": "Fixed", "Under the hood": "Under the hood"}
 APP_STORE_LIMIT = 4000      # App Store Connect: What's New and TestFlight What to Test
@@ -157,10 +158,12 @@ def merged_prs(repo, base, head):
 
 
 def fixed_issue_labels(repo, body):
-    """Labels of the issues a PR body says it fixes or closes (same repo or h3ckman/<repo>#N)."""
+    """Labels of the issues a PR body says it fixes or closes (same repo or h3ckman/<repo>#N), with each
+    issue's type as `type:<name>` (Bug → type:bug): issues carry types now, older ones the labels."""
     labels = set()
     for owner_repo, n in re.findall(r"(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?)\s+([\w.-]+/[\w.-]+)?#(\d+)", body or "", re.I):
-        r = subprocess.run(["gh", "api", f"repos/{owner_repo or repo}/issues/{n}", "--jq", "[.labels[].name]"],
+        r = subprocess.run(["gh", "api", f"repos/{owner_repo or repo}/issues/{n}", "--jq",
+                            '[.labels[].name] + (if .type then ["type:" + (.type.name | ascii_downcase)] else [] end)'],
                            capture_output=True, text=True)
         if r.returncode == 0:
             labels |= set(json.loads(r.stdout))

@@ -58,6 +58,11 @@ class StandIn:
         self.on("node(id:$i)", stdout={"data": {"node": {"fieldValues": {"nodes": nodes}}}})
         self.on("updateProjectV2ItemFieldValue", stdout={"data": {"updateProjectV2ItemFieldValue": {"projectV2Item": {"id": item_id}}}})
 
+    def issue_types(self, names=("Task", "Bug", "Feature", "Research", "Docs", "Idea")):
+        """The account's issue types, as a repository lists them."""
+        self.on("issueTypes(first:25)", stdout={"data": {"repository": {"issueTypes": {
+            "nodes": [{"id": f"IT_{n}", "name": n} for n in names]}}}})
+
     def env(self):
         bin_dir = os.path.join(HERE, "testing")
         return {**os.environ, "PATH": bin_dir + os.pathsep + os.environ.get("PATH", ""),

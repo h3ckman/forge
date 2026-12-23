@@ -142,7 +142,8 @@ for it in data["issues"]:
     else:
         args = ["issue", "create", "-R", r, "--title", title, "--body", it["body"]]
         for l in it["labels"]:
-            args += ["--label", l]
+            # backlog.json predates issue types: its type:x labels become the issue's type.
+            args += ["--type", l[5:].capitalize()] if l.startswith("type:") else ["--label", l]
         if it.get("milestone"):
             args += ["--milestone", it["milestone"]]
         url = do(f"{r}: {title} [{it['state']}]", gh, *args)

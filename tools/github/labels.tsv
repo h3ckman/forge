@@ -1,10 +1,4 @@
 # name	color	description	repos (optional, comma-separated; empty for every repo). The one label table: track.py lint lists any other label on an issue.
-type:task	1d76db	A chunk of work with a clear outcome
-type:bug	d73a4a	Something doesn't work as it should
-type:feature	a2eeef	Something new for people to use
-type:research	5319e7	A question to answer before building
-type:docs	0075ca	Docs, decisions, and plans
-type:idea	c5def5	For later: the backlog
 area:printer	fbca04	Klipper, Moonraker, the Ender
 area:pi	e99695	The Raspberry Pi setup (infra/pi)
 area:slicing	0e8a16	Slicing engines, SlicerKit, GCodeKit

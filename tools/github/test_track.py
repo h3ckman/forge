@@ -28,6 +28,7 @@ class OpenTests(TrackTestCase):
         self.gh.on("repos/h3ckman/forge/issues/50", stdout="N_parent")
         self.gh.on("repos/h3ckman/forge-ios/issues/12", stdout="N_child")
         self.gh.on("addSubIssue", stdout={"data": {"addSubIssue": {"issue": {"number": 50}}}})
+        self.gh.issue_types()
         out = self.run_ok("open", "forge-ios", "A title", "--type", "task", "--area", "pi", "--size", "M",
                           "--status", "In progress", "--what", "Why", "--done", "one; two", "--parent", "forge#50")
         self.assertEqual(out.strip(), "https://github.com/h3ckman/forge-ios/issues/12")
@@ -35,7 +36,8 @@ class OpenTests(TrackTestCase):
         self.assertEqual(create[:5], ["issue", "create", "-R", "h3ckman/forge-ios", "--title"])
         body = create[create.index("--body") + 1]
         self.assertEqual(body, "**What and why:** Why\n\n**Done when:**\n- [ ] one\n- [ ] two")
-        self.assertIn("type:task", create)
+        self.assertFalse(any(x.startswith("type:") for x in create))
+        self.assertEqual(create[create.index("--type") + 1], "Task")
         self.assertIn("area:pi", create)
         self.assertEqual(self.gh.field_writes(), [
             ("F_status", '{singleSelectOptionId:"O_inprogress"}'), ("F_size", "{number:3}"),
@@ -46,8 +48,16 @@ class OpenTests(TrackTestCase):
     def test_open_in_backlog_sets_no_iteration_or_start_date_and_forge_has_no_product(self) -> None:
         self.gh.on("issue create", stdout="https://github.com/h3ckman/forge/issues/3\n")
         self.gh.project()
+        self.gh.issue_types()
         self.run_ok("open", "forge", "T", "--type", "docs", "--body-file", "/dev/null")
         self.assertEqual(self.gh.field_writes(), [("F_status", '{singleSelectOptionId:"O_backlog"}')])
+
+    def test_open_refuses_a_type_the_account_lacks_before_creating_anything(self) -> None:
+        self.gh.issue_types(("Task", "Bug", "Feature"))
+        code, _, err = self.gh.track("open", "forge", "T", "--type", "research", "--body-file", "/dev/null")
+        self.assertEqual(code, 1)
+        self.assertIn("has no issue type Research", err)
+        self.assertEqual(self.gh.writes(), [])
 
 
 class StartNoteCloseTests(TrackTestCase):
@@ -469,43 +479,51 @@ class SyncTests(TrackTestCase):
         self.assertIn("h3ckman/forge-ios#10: closed", out)
 
 
-def lint_issue(number, repo="forge-ios", labels=("type:task",), milestone=None, parent=True, on_project=True,
-               status="Backlog", issue_type=None):
+def lint_issue(number, repo="forge-ios", labels=(), kind="Task", milestone=None, parent=True, on_project=True,
+               status="Backlog"):
     """One open issue as the lint's query returns it."""
     return {"id": f"I_{number}", "number": number, "url": f"https://github.com/h3ckman/{repo}/issues/{number}",
             "labels": {"nodes": [{"name": n} for n in labels]},
             "milestone": {"title": milestone} if milestone else None,
-            "parent": {"id": f"I_{parent}" if isinstance(parent, int) and not isinstance(parent, bool) else f"I_parent_{parent}", "number": 50, "repository": {"nameWithOwner": "h3ckman/forge"}}
-                      if parent else None,
-            "issueType": {"name": issue_type} if issue_type else None,
+            "parent": {"id": f"I_{parent}" if parent is not True else "I_parent", "number": 50,
+                       "repository": {"nameWithOwner": "h3ckman/forge"}} if parent else None,
+            "issueType": {"name": kind} if kind else None,
             "projectItems": {"nodes": [{"project": {"id": "P_forge"}, "fieldValueByName": {"name": status}}]
                              if on_project else []}}
 
 
-def lint_page(*issues, milestones=1):
-    return {"data": {"repository": {"milestones": {"totalCount": milestones}, "issues": {
-        "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": list(issues)}}}}
+ALL_TYPES = ("Task", "Bug", "Feature", "Research", "Docs", "Idea")
+
+
+def lint_page(*issues, milestones=1, types=ALL_TYPES):
+    return {"data": {"repository": {"milestones": {"totalCount": milestones},
+                                    "issueTypes": {"nodes": [{"id": f"IT_{n}", "name": n} for n in types]},
+                                    "issues": {"pageInfo": {"hasNextPage": False, "endCursor": None},
+                                               "nodes": list(issues)}}}}
 
 
 class LintTests(TrackTestCase):
-    def broken(self) -> None:
+    def broken(self, types=ALL_TYPES) -> None:
         self.gh.project()
         self.gh.on("milestones(states:OPEN)", "name=forge-ios", stdout=lint_page(
             lint_issue(1),                                                  # clean
-            lint_issue(2, labels=()),                                       # no type
-            lint_issue(3, labels=("type:task", "type:bug", "wontfix")),     # two types, unknown label
+            lint_issue(2, kind=None),                                       # no type
+            lint_issue(3, labels=("type:task", "type:bug", "wontfix")),     # two type labels, unknown label
             lint_issue(4, parent=False, milestone="Forge 1.0"),             # no parent; its milestone's is 1
             lint_issue(5, milestone="Forge 1.0"),
             lint_issue(6, on_project=False),                                # not on the Project
             lint_issue(7, status="In progress"),                            # In progress, no milestone
-            lint_issue(8, labels=("type:research",), milestone="Forge 1.0"),  # research with a milestone
-            lint_issue(9, labels=("initiative",), parent=False),            # initiatives need neither
-            lint_issue(10, labels=("weekly-maintenance",), parent=False, on_project=False),  # skipped
-            lint_issue(11, labels=("enhancement",), issue_type="Bug"),      # a default label
-            lint_issue(12, labels=(), issue_type="Feature"),                # type from the issue type
-            lint_issue(13, labels=("type:task", "device-tests", "size")),   # forge-ios's own labels
+            lint_issue(8, kind="Research", milestone="Forge 1.0"),          # research with a milestone
+            lint_issue(9, kind=None, labels=("initiative",), parent=False),  # initiatives need neither
+            lint_issue(10, kind=None, labels=("weekly-maintenance",), parent=False, on_project=False),  # skipped
+            lint_issue(11, kind=None, labels=("enhancement",)),             # a default label says the type
+            lint_issue(12, kind=None, labels=("type:idea",)),               # an old type label
+            lint_issue(13, labels=("device-tests", "size")),                # forge-ios's own labels
             lint_issue(14, parent=False, milestone="Forge 0.2 beta"),       # the parent of its milestone's others
-            lint_issue(15, parent=14, milestone="Forge 0.2 beta")))
+            lint_issue(15, parent=14, milestone="Forge 0.2 beta"),
+            lint_issue(16, kind="Bug", labels=("type:bug",)),               # type already set: drop the label
+            types=types))
+        self.gh.issue_types(types)
 
     def test_lint_lists_what_breaks_the_rules_and_writes_nothing(self) -> None:
         self.broken()
@@ -513,17 +531,17 @@ class LintTests(TrackTestCase):
         self.assertEqual(code, 1, err)
         lines = [l for l in out.splitlines() if l.startswith("lint: h3ckman")]
         self.assertEqual(lines, [
-            "lint: h3ckman/forge-ios#2: no `type:` label",
+            "lint: h3ckman/forge-ios#2: no issue type",
             "lint: h3ckman/forge-ios#3: label `wontfix` isn't in labels.tsv",
-            "lint: h3ckman/forge-ios#3: more than one `type:` label (type:bug, type:task)",
+            "lint: h3ckman/forge-ios#3: labels `type:bug`, `type:task` disagree with each other or with its issue type (Task)",
             "lint: h3ckman/forge-ios#4: no parent (an initiative, or the release it ships in)",
             "lint: h3ckman/forge-ios#6: not in the Forge Project",
             "lint: h3ckman/forge-ios#7: In progress with no milestone, in a repo with release milestones",
-            "lint: h3ckman/forge-ios#8: has milestone Forge 1.0, but type:research takes none",
-            "lint: h3ckman/forge-ios#11: label `enhancement` isn't in labels.tsv",
-            "lint: h3ckman/forge-ios#11: no `type:` label",
-            "lint: h3ckman/forge-ios#12: no `type:` label",
-            "lint: h3ckman/forge-ios#14: no parent (an initiative, or the release it ships in)"])
+            "lint: h3ckman/forge-ios#8: has milestone Forge 1.0, but a Research issue takes none",
+            "lint: h3ckman/forge-ios#11: label `enhancement`: an issue type now (Feature)",
+            "lint: h3ckman/forge-ios#12: label `type:idea`: an issue type now (Idea)",
+            "lint: h3ckman/forge-ios#14: no parent (an initiative, or the release it ships in)",
+            "lint: h3ckman/forge-ios#16: label `type:bug`: an issue type now (Bug)"])
         self.assertIn("lint: 11 finding(s) left", out)
         self.assertEqual(self.gh.writes(), [])
 
@@ -538,35 +556,44 @@ class LintTests(TrackTestCase):
         self.assertEqual(code, 1, err)
         self.assertIn("fixed: h3ckman/forge-ios#4: no parent; set to the one its milestone's issues share (Forge 1.0)", out)
         self.assertIn("fixed: h3ckman/forge-ios#6: not in the Forge Project; added", out)
-        self.assertIn("fixed: h3ckman/forge-ios#11: label `enhancement` isn't in labels.tsv; replaced with `type:feature`", out)
-        self.assertIn("fixed: h3ckman/forge-ios#12: no `type:` label; added `type:feature` from its issue type", out)
-        self.assertNotIn("#11: no `type:` label", out)
-        self.assertIn("lint: 6 finding(s) left, 4 fixed", out)
+        self.assertIn("fixed: h3ckman/forge-ios#11: label `enhancement`; issue type set to Feature and the label removed", out)
+        self.assertIn("fixed: h3ckman/forge-ios#12: label `type:idea`; issue type set to Idea and the label removed", out)
+        self.assertIn("fixed: h3ckman/forge-ios#16: label `type:bug`; issue type set to Bug and the label removed", out)
+        self.assertIn("lint: 6 finding(s) left, 5 fixed", out)
         edits = [c["args"] for c in self.gh.calls_with("issue edit")]
         self.assertEqual(edits, [
-            ["issue", "edit", "11", "-R", "h3ckman/forge-ios", "--add-label", "type:feature", "--remove-label", "enhancement"],
-            ["issue", "edit", "12", "-R", "h3ckman/forge-ios", "--add-label", "type:feature"]])
-        self.assertEqual(len(self.gh.calls_with("addSubIssue", "p=I_parent_True", "c=I_4")), 1)
+            ["issue", "edit", "11", "-R", "h3ckman/forge-ios", "--type", "Feature", "--remove-label", "enhancement"],
+            ["issue", "edit", "12", "-R", "h3ckman/forge-ios", "--type", "Idea", "--remove-label", "type:idea"],
+            ["issue", "edit", "16", "-R", "h3ckman/forge-ios", "--remove-label", "type:bug"]])
+        self.assertEqual(len(self.gh.calls_with("addSubIssue", "p=I_parent", "c=I_4")), 1)
         self.assertEqual(self.gh.calls_with("addSubIssue", "c=I_14"), [])
+
+    def test_lint_apply_refuses_while_the_account_lacks_our_types(self) -> None:
+        self.broken(types=("Task", "Bug", "Feature"))
+        code, out, err = self.gh.track("lint", "--repo", "forge-ios", "--apply")
+        self.assertEqual(code, 1)
+        self.assertIn("has no issue type Research, Docs, Idea", err)
+        self.assertIn("Nothing was changed", err)
+        self.assertEqual(self.gh.writes(), [])
 
     def test_lint_json_and_a_token_that_cant_see_the_project(self) -> None:
         self.gh.on("projectsV2(first:20)", stdout={"data": {"user": {"projectsV2": {"nodes": []}}}})
         self.gh.on("milestones(states:OPEN)", "name=SlicerKit", stdout=lint_page(
-            lint_issue(1, repo="SlicerKit", on_project=False, labels=("type:task", "size"))))
+            lint_issue(1, repo="SlicerKit", on_project=False, labels=("size",))))
         out = self.run_ok("lint", "--repo", "SlicerKit", "--json")
         result = json.loads(out)
         self.assertEqual(result["notChecked"], ["Project membership and Status: this token can't see the Forge Project"])
         self.assertEqual(result["findings"], [{"repo": "h3ckman/SlicerKit", "number": 1, "fixed": False,
                                                "url": "https://github.com/h3ckman/SlicerKit/issues/1",
                                                "problem": "label `size` isn't in labels.tsv"}])
+        self.assertNotIn("projectItems", " ".join(self.gh.calls_with("milestones(states:OPEN)")[0]["args"]))
 
     def test_block_sets_blocked_by_across_repos(self) -> None:
-        self.gh.on("repos/h3ckman/forge-ios/issues/5", stdout="N_ios")
-        self.gh.on("repos/h3ckman/SlicerKit/issues/9", stdout="N_sk")
-        self.gh.on("addBlockedBy", stdout={"data": {"addBlockedBy": {"issue": {"number": 5}}}})
+        self.gh.on("issue edit")
         self.assertEqual(self.run_ok("block", "forge-ios#5", "--by", "SlicerKit#9").strip(),
                          "h3ckman/forge-ios#5: blocked by h3ckman/SlicerKit#9")
-        self.assertEqual(len(self.gh.calls_with("addBlockedBy", "i=N_ios", "b=N_sk")), 1)
+        self.assertEqual(self.gh.calls()[0]["args"], ["issue", "edit", "5", "-R", "h3ckman/forge-ios", "--add-blocked-by",
+                                                      "https://github.com/h3ckman/SlicerKit/issues/9"])
 
 
 class LabelTableTests(unittest.TestCase):
@@ -574,7 +601,8 @@ class LabelTableTests(unittest.TestCase):
         from ghlib import labels_for
         self.assertIn("device-tests", labels_for("h3ckman/forge-ios"))
         self.assertNotIn("device-tests", labels_for("SlicerKit"))
-        self.assertIn("type:task", labels_for("ViewportKit"))
+        self.assertIn("area:pi", labels_for("ViewportKit"))
+        self.assertFalse(any(n.startswith("type:") for n in labels_for("forge")))
 
     def test_a_bad_row_or_repo_fails_loudly(self) -> None:
         from ghlib import FamilyError, load_labels
