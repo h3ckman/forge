@@ -445,6 +445,20 @@ done
 expect_guard deny "$guard" "$tmp/repo" 'git status 2>&1 && git config core.hooksPath ./h' 'Sessions may write only'
 expect_guard deny "$guard" "$tmp/repo" 'git status |& git config core.hooksPath ./h' 'Sessions may write only'
 expect_guard deny "$guard" "$tmp/repo" '"git" commit -m "a\"b" --no-verify' 'guard-bash check 11'
+# An escaped \> or \< is a plain character, so the & or | after it runs in the background or pipes
+# (the review of 91d739b); an escaped backslash before > leaves the redirection as it is.
+for c in 'echo \>& git config core.hooksPath ./h' 'echo \<& git config core.hooksPath ./h' \
+         'echo \>| git config core.hooksPath ./h' 'echo a\\\>& git config core.hooksPath ./h'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Sessions may write only'
+done
+expect_guard allow "$guard" "$tmp/repo" 'echo \\>& git config core.hooksPath ./h'
+# env -S replaces ${NAME} with the variable's value, so the guard can't know what its text runs.
+for c in "env -S '\${X}' git config core.hooksPath ./h" "env -S '\${X}' gh pr view 1" "env -S 'git \${X} config core.hooksPath ./h'" \
+         "env -S'\${G}' config core.hooksPath ./h"; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15' "$off"
+done
+expect_guard allow "$guard" "$tmp/repo" "rg -n 'env -S \${X}' tools"
 
 echo "== guard-bash: git archive --exec (check 13, h3ckman/forge#298)"
 for c in 'git archive --remote=origin --exec=./x HEAD' 'git archive --remote origin --exec ./x HEAD' \
@@ -1215,7 +1229,9 @@ for role in architect engineer reviewer verifier; do
            'env -L alex gh pr view 1' 'env -U alex gh pr view 1' 'env -L alex/staff gh pr view 1' 'env -iL alex gh pr view 1' \
            "env -S '-L alex' gh pr view 1" 'timeout --signal KILL 5 gh pr view 1' 'timeout -k 1 5 gh pr view 1' \
            'exec -a x gh pr view 1' '/usr/bin/time -o t.txt gh pr view 1' 'sudo -T 5 gh pr view 1' \
-           '>& /dev/null gh pr view 1' '2>& 1 gh pr view 1' '<& 0 gh pr view 1' 'env -S "gh\_pr\_view\_1"'; do
+           '>& /dev/null gh pr view 1' '2>& 1 gh pr view 1' '<& 0 gh pr view 1' 'env -S "gh\_pr\_view\_1"' \
+           'echo \>& gh pr view 1' 'echo \<& gh pr view 1' 'echo \>| gh pr view 1' "env -S '\${X}' gh pr view 1" \
+           "env -S'\${G}h' pr view 1"; do
     ag_expect "$role" deny Bash command "$c"
   done
 done
