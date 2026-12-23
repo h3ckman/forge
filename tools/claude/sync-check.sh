@@ -5,7 +5,7 @@
 #   tools/claude/check.sh                    -> scripts/check.sh
 #   tools/docs/check.py, checks/*.py         -> scripts/docs-check/ (not forge, which runs tools/docs/)
 #   tools/claude/rules/*.md                  -> .claude/rules/
-#   tools/claude/skills/{start-child,child-handback,track-work,docs-lookup,merge-slice,kit-release}/
+#   tools/claude/skills/{start-child,child-handback,track-work,docs-lookup,merge-slice,kit-release,debugging}/
 #                                            -> .claude/skills/
 #   tools/claude/agents/*.md                 -> .claude/agents/
 #   tools/claude/hooks/*.sh                  -> .claude/hooks/ (mode kept), except guard-bash.sh,
@@ -86,7 +86,7 @@ kit="$forge/tools/claude"
 repos="forge forge-ios forge-android SlicerKit sampo-3d ViewportKit forge-core OrcaCore forge-business"
 # The repos the release workflow writes; forge-business and OrcaCore are synced by hand.
 release_repos="forge forge-ios forge-android SlicerKit sampo-3d"
-skills="start-child child-handback track-work docs-lookup merge-slice kit-release"
+skills="start-child child-handback track-work docs-lookup merge-slice kit-release debugging"
 
 if [ "$list_targets" = 1 ]; then
   gh=${SYNC_CHECK_GH:-gh}
