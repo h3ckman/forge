@@ -261,7 +261,8 @@ def validate_list(data: object) -> list[str]:
         return ["the list must be a JSON object"]
     errors = _fields("the list", data, TOP_FIELDS, ("version", "repo", "products", "components"))
     version = data.get("version")
-    if "version" in data and not (type(version) is int and version in KNOWN_VERSIONS):
+    # JSON Schema reads 1.0 as 1 (core 2020-12, 4.2.1 and 4.2.2), so the check does too; a bool isn't a number.
+    if "version" in data and not (type(version) in (int, float) and version in KNOWN_VERSIONS):
         errors.append(f"version {version!r} isn't one the kit knows ({', '.join(map(str, KNOWN_VERSIONS))})")
     if "repo" in data and not (isinstance(data["repo"], str) and REPO_RE.match(data["repo"])):
         errors.append("'repo' must be owner/name")
@@ -401,6 +402,9 @@ def summary(result: Result) -> str:
         n = result.missing.get(key, 0)
         if n:
             parts.append(f"{n} {one if n == 1 else many}")
+    other = len(result.warnings) - sum(result.missing.values())
+    if other:
+        parts.append(f"{other} other {'finding' if other == 1 else 'findings'}")
     return f"would fail: {', '.join(parts)}; required from {STRICT_FROM}"
 
 
@@ -686,8 +690,14 @@ def crates_command(root: Path, mode: str, lock: str | None, product: str | None,
             elif not crate["license"]:
                 errors.append(f"{each}: error: {crate_id}: cargo reports no license expression (the crate names "
                               "only a license file); compare its file with the row by hand")
-            elif not same_expression(row["license"], crate["license"]):
-                errors.append(f"{LIST}: error: {crate_id}: the row says {row['license']}, cargo says {crate['license']}")
+            else:
+                try:
+                    cargo_expression = _parse(_cargo_style(crate["license"]))
+                except ExpressionError as error:
+                    errors.append(f"{each}: error: {crate_id}: cargo reports {crate['license']!r}: {error}")
+                    continue
+                if _canonical(_parse(_cargo_style(row["license"]))) != _canonical(cargo_expression):
+                    errors.append(f"{LIST}: error: {crate_id}: the row says {row['license']}, cargo says {crate['license']}")
         print("\n".join(errors) if errors else f"{len(found)} crates match cargo's licenses")
         return 1 if errors else 0
     scoped = set(locks)

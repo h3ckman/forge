@@ -9,6 +9,7 @@
   "properties": {
     "version": {
       "description": "The format's version. A reader accepts older versions; a change is additive, and a breaking one is version 2 with a migration.",
+      "type": "integer",
       "const": 1
     },
     "repo": {
