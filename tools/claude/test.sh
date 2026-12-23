@@ -836,17 +836,19 @@ fi
 # each of which refuses work it could lose by itself (Alex, 2026-12-20: auto mode had refused a
 # prune --apply). The exact list is the guarantee; the pattern below only catches an interpreter
 # (a .sh extension isn't one) or gh api slipping in, and nothing a deny or ask rule names may be
-# allowed. magick identify is left out: it runs Ghostscript on PS, EPS and PDF files. The app's own
-# tools (mcp__ccd_*) are left out (Alex, 2026-12-19).
+# allowed. magick identify is left out: it runs Ghostscript on PS, EPS and PDF files. Of the app's
+# own tools (mcp__ccd_*), which keep their prompts (Alex, 2026-12-19), only set_monitor is allowed,
+# so a child turns on Auto-fix for its own PR (Alex, 2026-12-23).
 if jq -e '. as $r | .permissions.allow as $a
           | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)", "Bash(gh event listen *)",
                   "Bash(~/Development/forge/tools/claude/finish-worktree.sh *)",
-                  "Bash(~/Development/forge/tools/claude/prune-branches.sh *)"]
-            and ([$a[] | select(startswith("mcp__"))] | length) == 0
+                  "Bash(~/Development/forge/tools/claude/prune-branches.sh *)",
+                  "mcp__ccd_pr__set_monitor"]
+            and [$a[] | select(startswith("mcp__"))] == ["mcp__ccd_pr__set_monitor"]
             and ([$a[] | select(test("python|node|ruby|perl|(?<!\\.)\\b(ba|z)?sh\\b|eval|gh api"))] | length) == 0
             and ([$a[] as $x | ($r.permissions.deny + $r.permissions.ask) | index($x) | select(. != null)] | length) == 0' \
      "$here/settings-fragment.json" >/dev/null; then
-  pass "settings fragment: allows only its read-only commands and the two clean-up scripts by their ~/ paths, none of the app's tools"
+  pass "settings fragment: allows only its read-only commands, the two clean-up scripts by their ~/ paths and, of the app's tools, only set_monitor"
 else
   fail "settings fragment: permissions.allow is $(jq -c .permissions.allow "$here/settings-fragment.json")"
 fi
@@ -1535,14 +1537,16 @@ else
   fail "install --check: retired entries not named: $out"
 fi
 # A retired allow entry is removed on install, as retired asks and denies are (h3ckman/forge#275):
-# the app's tools, once allowed by an unreleased fragment, go; your own entries stay.
+# the app's tools, once allowed by an unreleased fragment, go, but set_monitor, which the fragment
+# allows (Alex, 2026-12-23), is installed; your own entries stay.
 cp -R "$inst" "$tmp/inst-ra"
-jq '.permissions.allow += ["mcp__ccd_session_mgmt__get_session", "mcp__ccd_settings__get_settings"]' \
+jq '.permissions.allow = (.permissions.allow - ["mcp__ccd_pr__set_monitor"]
+                          + ["mcp__ccd_session_mgmt__get_session", "mcp__ccd_settings__get_settings"])' \
   "$inst/settings.json" > "$tmp/inst-ra/settings.json"
 if CLAUDE_INSTALL_HOME="$tmp/inst-ra" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes >/dev/null 2>&1 \
-   && jq -e '([.permissions.allow[] | select(startswith("mcp__ccd_"))] | length) == 0
+   && jq -e '[.permissions.allow[] | select(startswith("mcp__ccd_"))] == ["mcp__ccd_pr__set_monitor"]
              and (.permissions.allow | index("Bash(mine)"))' "$tmp/inst-ra/settings.json" >/dev/null; then
-  pass "install: removes a retired allow entry and keeps your own"
+  pass "install: removes a retired allow entry, installs set_monitor and keeps your own"
 else
   fail "install: a retired allow entry: $(jq -c .permissions.allow "$tmp/inst-ra/settings.json" 2>&1)"
 fi
