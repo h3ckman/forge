@@ -1,6 +1,6 @@
 # Plan: one checked license list per repo ([h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346))
 
-**Status:** open, needs Alex (2026-12-23): he picks an option; the draft decision is [`D-NN`](../decisions/D-NN-one-license-list-per-repo.md) · **Updated:** 2026-12-23
+**Status:** accepted (Alex, 2026-12-23: "Approved:"): option A, gentle in Kit 1.6.0, strict in Kit 2.0.0; decided in the one checked license list decision ([D-73](../decisions/D-73-one-license-list-per-repo.md)) · **Updated:** 2026-12-23
 
 **Goal:** every Forge repo keeps one machine-readable list of the third-party things it ships, and a kit check fails when something lands without a row or a row's license disagrees with the file that states it. The app's Licenses screen and the App Store text are read from those lists or checked against them, so no license claim is typed from memory again. The license boundaries decision ([D-23](../decisions/D-23-license-boundaries.md)) stays the policy.
 
@@ -57,7 +57,7 @@ Read on 2026-12-23 by a researcher, from each project's own docs:
 
 ## 4. Options
 
-### Option A: our own small list, `third-party.json`, checked by the kit (recommended)
+### Option A: our own small list, `third-party.json`, checked by the kit (chosen)
 **How it works:** each repo keeps `third-party.json` at its root: format version 1, one row per third-party thing, with typed fields (below, section 5). The format's JSON Schema and an example live in forge `spec/`, like the other shared contracts, and forge's spec check validates the example. The check is Python with the standard library only, beside the docs check in `tools/docs/` (already copied into every repo as `scripts/docs-check/` by each kit release, D-66), so it runs offline in every repo with nothing to install. Crate rows are written by a kit script from `cargo metadata`, as sampo-3d's hand-run `cargo tree` commands do today (`rust/NOTICE.md`, above each table); fonts, vendored code, binaries, models and test data are rows written by hand. The tables in today's `NOTICE.md` files become blocks rendered from the list between markers, with their prose kept, and the check fails when a block differs from its render: the pattern forge-business's pitch kit already uses (`docs/pitch/images.json`, `NOTICE.md` written by `tools/pitch/build.py`, unlisted images failed by forge's `tools/pitch/check.py`).
 - **Costs:** forge, about two days for one engineer: the schema and example, the check and its tests, the crate script, the index page, a changelog line. sampo-3d, about half a day (267 locked crates, 19 fonts; much of it generated). SlicerKit, about half a day (OrcaSlicer, its 12 source-notice libraries, 76 locked crates for the native engine). forge-ios, about a day in Manager · Forge's lane (a handful of rows, the screen and the store check). forge-android and forge-business, nothing until they ship something.
 - **Risk:** a format of our own to keep; a license-text matcher of our own (section 6).
@@ -185,15 +185,15 @@ It runs in `scripts/check.sh` with the fast checks (with `--staged` too: it read
 | A hand edit inside a generated block | Rule 5 fails | Edit the list, then render |
 | The store paragraph drifts from the screen | `check_listing.py` fails | Fix the paragraph or add the row |
 
-## 7. Recommendation
-**Option A, with the gentle start: Kit 1.6.0 stays minor, and Kit 2.0.0 makes it strict.**
+## 7. Recommendation, and Alex's pick
+**Option A, with the gentle start: Kit 1.6.0 stays minor, and Kit 2.0.0 makes it strict.** Alex approved all three recommendations on 2026-12-23 ("Approved:"): option A, this release plan, and D-23's bullet.
 - **Why A:** it's the only option that needs no new tool in any repo and still gives the app a list it can read. Its rows carry typed facts (`use`, `in`, `licenseFile`) that the screen and the check need and that CycloneDX would hold only as strings. It grows the pattern the family already runs for the pitch kit's images (a JSON list, a generated notice, a check that fails on an unlisted item). It keeps the door to a standard bill of materials open through a field-by-field mapping (D-38).
 - **Why not B now:** a schema validator to install and pin in every repo and runner, for a standard nobody has asked us for yet. If a buyer, a store or a printer maker asks, A exports it.
 - **Why not C:** the app can't read Markdown, so point 2 could only ever check, never derive; and parsing tables is where a check quietly breaks.
-- **D-23 changes in one bullet, not its policy:** "Going forward" gains "and gets a row in its repo's `third-party.json`", and later dated updates link the row instead of restating licenses. The draft decision says so at its top.
+- **D-23 changes in one bullet, not its policy:** "Going forward" gains "and a row in its repo's `third-party.json`", and later dated updates link the row instead of restating licenses. Done in D-23's update of 2026-12-23.
 
 **Rollout:**
-1. **forge, for Kit 1.6 (Engineer · Licenses):** the schema and example in `spec/`; the check, its license table and tests in `tools/docs/`; `licenses.py crates`; the `licenses` check in `tools/claude/check.sh` with the gentle start; forge's own `third-party.json` (its CI tools, such as lychee, as `ci` rows), so the check runs on forge before it ships; `docs/guides/licenses.md`; D-23's bullet and its stale SlicerKit `gpu/NOTICE.md` pointer; a changelog line (minor); the tracking issue for 2.0.0.
+1. **forge, for Kit 1.6 (Engineer · Licenses):** the schema and example in `spec/`; the check, its license table and tests in `tools/docs/`; `licenses.py crates`; the `licenses` check in `tools/claude/check.sh` with the gentle start; forge's own `third-party.json` (its CI tools, such as lychee, as `ci` rows), so the check runs on forge before it ships; `docs/guides/licenses.md`, which D-23 then links; a changelog line (minor); the tracking issue for 2.0.0.
 2. **After Kit 1.6.0 reaches the repos, one session per repo:** sampo-3d first (the most rows; `rust/NOTICE.md` and the fonts' table become generated blocks), then SlicerKit (OrcaSlicer, its source-notice libraries, the native engine's crates; both `NOTICE.md` files become generated blocks). Each is about half a day, and neither needs the other.
 3. **forge-ios, through Manager · Forge:** its list, the screen read from it, `LicensesTests` generalized, the store check. It doesn't wait for the others: its includes name the notices at today's tags.
 4. **Kit 2.0.0:** when the tracking issue's checklist is done, before the first external TestFlight build.
@@ -206,8 +206,8 @@ It runs in `scripts/check.sh` with the fast checks (with `--staged` too: it read
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | This proposal: Alex picks an option and the release | [h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346) | in progress |
-| 2 | forge: the schema, the check, the crate script, forge's list, the index page, D-23's bullet (Kit 1.6.0) | [h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346) | not started |
+| 1 | This proposal: Alex picks an option and the release | [h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346) | done (Alex, 2026-12-23: option A) |
+| 2 | forge: the schema, the check, the crate script, forge's list, the index page (Kit 1.6.0) | [h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346) | not started |
 | 3 | sampo-3d's list, its notices as generated blocks | an issue in sampo-3d, opened at step 2 | not started |
 | 4 | SlicerKit's list, its notices as generated blocks | an issue in SlicerKit, opened at step 2 | not started |
 | 5 | forge-ios: its list, the screen and the store check (Manager · Forge) | an issue in forge-ios, opened at step 2 | not started |
