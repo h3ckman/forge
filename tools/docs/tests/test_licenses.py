@@ -354,6 +354,13 @@ class GentleStart(RepoCase):
         result = licenses.check(self.root)
         self.assertEqual((result.has_list, result.errors, result.warnings), (False, [], []))
 
+    def test_no_list_and_only_uncounted_warnings(self) -> None:
+        self.repo({"NOTICE.md": "<!-- third-party:begin App -->\n<!-- third-party:end -->\n"}, layout=None)
+        self.commit()
+        result = licenses.check(self.root)
+        self.assertEqual(len(result.warnings), 1, result.warnings)
+        self.assertEqual(licenses.summary(result), "would fail: 1 other finding; required from kit 2.0.0")
+
     def test_no_list_warns_every_missing_row(self) -> None:
         lock = (FIXTURES / "crates" / "cargo-lock.toml").read_text()
         self.repo({"third_party/fonts/inter/OFL.txt": "x", "rust/Cargo.lock": lock}, layout=None)
@@ -433,6 +440,23 @@ class Crates(RepoCase):
     def test_write_needs_a_product_for_a_new_shipped_crate(self) -> None:
         self.list_with([])
         self.assertEqual(self.crates("--write"), 1)
+
+    def test_verify_names_a_cargo_license_outside_the_table(self) -> None:
+        metadata = json.loads(self.metadata.read_text())
+        for package in metadata["packages"]:
+            if package["name"] == "itoa":
+                package["license"] = "WTFPL"
+        self.metadata = self.tmp / "metadata.json"
+        self.metadata.write_text(json.dumps(metadata))
+        self.list_with([{"id": "crate:itoa@1.0.19", "name": "itoa", "version": "1.0.19", "license": "MIT", "kind": "crate",
+                         "use": "shipped", "in": ["App"], "lock": "Cargo.lock", "source": "https://crates.io/crates/itoa/1.0.19"}])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = licenses.main(["crates", "--verify", "--metadata", str(self.metadata), str(self.root)])
+        self.assertEqual(rc, 1)
+        self.assertIn("crate:itoa@1.0.19", out.getvalue())
+        self.assertIn("WTFPL", out.getvalue())
+        self.assertIn("kit's table", out.getvalue())
 
     def test_verify_fails_on_a_license_that_differs(self) -> None:
         self.list_with([{"id": "crate:itoa@1.0.19", "name": "itoa", "version": "1.0.19", "license": "MIT", "kind": "crate",
