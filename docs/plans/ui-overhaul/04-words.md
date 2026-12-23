@@ -1,6 +1,6 @@
 # 04 · Words
 
-**Status:** In progress: the String Catalogs per area, the Help page "Words in Thingforge" and the glossary lint over the rebuilt screens landed in Phase 2 (P2.4); forge's `docs/glossary.md` is [Phase 3](phase-3.md)'s docs pass (step 5), and the lint over every screen comes with the switch-on (step 6) · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-21
+**Status:** In progress: the String Catalogs per area, the Help page "Words in Thingforge" and the glossary lint over the rebuilt screens landed in Phase 2 (P2.4); forge's [`docs/glossary.md`](../../glossary.md) came with [Phase 3](phase-3.md)'s docs pass (step 5), and the lint over every screen comes with the switch-on (step 6, h3ckman/forge-ios#428) · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-23
 
 **Goal:** One word for one thing, and it's the word a desktop slicer uses. A beginner who learns Thingforge can then sit down at OrcaSlicer, PrusaSlicer or Bambu Studio and already know the names.
 
@@ -23,7 +23,7 @@ The audit on 2026-12-14 found the following.
 - **Print:** a G-code file (Library's "Prints"), a job, a printed object, or a verb.
 - **Plate:** the screen, "Plate 1", the button back to Prepare, or the physical build plate.
 - **Part:** Create's goal, an item on the plate, or the object being scanned.
-- **Saved:** a Discover bookmark, or files written to Library.
+- **Saved:** a Discover bookmark, or files written to Library. Now Discover's only; Library's files are downloaded or imported.
 - **Continue:** kept plates in Library, recent projects in Discover, or "next".
 - **Import:** makes a project in Library, but opens a plate that isn't saved in Create.
 - **Capture:** a Create folder, Apple's Object Capture, or any `.usdz` file.
@@ -72,12 +72,12 @@ The audit on 2026-12-14 found the following.
 | **Generator** | A design you set sizes for; Thingforge builds it on the device (D-61). Thingforge Originals become presets of generators | parametric model, OpenSCAD Customizer | template |
 | **Library** | Every project and file Thingforge reads, on this device and in folders you add | — | — |
 | **Location** | A folder you added to Library (the Files app's word) | — | group, unsorted |
-| **Bookmark** | A Discover item kept for later. No files are written | like, collection | saved |
+| **Saved** | A Discover item kept for later, on the Saved shelf. No files are written until you **Download** it | like, collection | bookmark |
 | **Printer health** | The checks over a printer's logs and history | — | doctor |
 
 Decisions inside the glossary:
 - **"Generator"** for the things you set sizes for: decided (Alex, 2026-12-18, [D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md)), replacing *Template*.
-- **Bookmarks** or **Want to Print** for Discover's saved items.
+- **Saved** for Discover's kept items, with a bookmark icon (Alex, 2026-12-23: "I'm ok with that word"), replacing the earlier Bookmarks or Want to Print.
 
 ## Verbs: one per action
 | Where | Today | Becomes | Does |
@@ -85,7 +85,7 @@ Decisions inside the glossary:
 | A model (Discover, Library, model page) | Open on the Plate | **Print…** | Opens Prepare with this model on a new plate, using your printer's profiles |
 | A model page | (missing) | **View in AR** | AR Quick Look at real size |
 | Discover | Add to Library | **Download** (then **Show in Library**, once it's in Library) | Saves files, source and licence to a new project, once |
-| Discover | Save / Saved | **Bookmark** | Keeps it in Bookmarks |
+| Discover | Save / Saved | **Save / Saved** (Alex, 2026-12-23) | Keeps it on the Saved shelf; Library's files are never "saved" |
 | A project page | Slice | **Print…** | Says what it does (**Open** is never a button label, below) |
 | Plate | Slice / Slice Again | **Slice** | Unchanged |
 | Plate, after slicing | Print… / Export… | **Print…** · **Export G-code** | Hand-off |
