@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "repo": "h3ckman/sampo-3d",
+  "products": {
+    "Sampo3DFFI": { "description": "The Rust library, shipped as Sampo3DFFI.xcframework", "notice": "rust/NOTICE.md" }
+  },
+  "components": [
+    {
+      "id": "roboto-slab-bold",
+      "name": "Roboto Slab",
+      "version": "google/fonts@ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9",
+      "license": "Apache-2.0",
+      "kind": "font",
+      "use": "shipped",
+      "in": ["Sampo3DFFI"],
+      "path": "third_party/fonts/roboto-slab/RobotoSlab-Bold.ttf",
+      "licenseFile": "third_party/fonts/roboto-slab/LICENSE.txt",
+      "source": "https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/apache/robotoslab",
+      "notes": "Instanced at wght=700 and subset"
+    },
+    {
+      "id": "crate:uniffi@0.33.0",
+      "name": "uniffi",
+      "version": "0.33.0",
+      "license": "MPL-2.0",
+      "kind": "crate",
+      "use": "shipped",
+      "in": ["Sampo3DFFI"],
+      "lock": "rust/Cargo.lock",
+      "source": "https://crates.io/crates/uniffi/0.33.0"
+    },
+    {
+      "id": "fonttools",
+      "name": "fontTools",
+      "version": "4.69.1",
+      "license": "MIT",
+      "kind": "tool",
+      "use": "build",
+      "source": "https://github.com/fonttools/fonttools/tree/4.69.1"
+    }
+  ]
+}

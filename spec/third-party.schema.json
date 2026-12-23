@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/forge/blob/main/spec/third-party.schema.json",
+  "title": "Third-party list",
+  "description": "A repo's list of the third-party things it uses (third-party.json at its root; D-73, docs/guides/licenses.md). Format version 1. The kit's licenses check (tools/docs/checks/licenses.py) checks the same rules in code, plus what a schema can't: unique ids, a crate id matching its name and version, license expressions whose ids are in the kit's table, and products named in `in`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "repo", "products", "components"],
+  "properties": {
+    "version": {
+      "description": "The format's version. A reader accepts older versions; a change is additive, and a breaking one is version 2 with a migration.",
+      "type": "integer",
+      "const": 1
+    },
+    "repo": {
+      "description": "The repo this list belongs to, as owner/name.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$"
+    },
+    "products": {
+      "description": "What the repo ships, by id.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/product" }
+    },
+    "components": {
+      "description": "One row per third-party thing.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/component" }
+    },
+    "includes": {
+      "description": "Family packages this repo pins, each linking that repo's list (or, for a tag older than the lists, its notice) at the pinned version.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/include" }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "path": {
+      "description": "A path in the repo, relative to its root.",
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)[^/\\s]\\S*$"
+    },
+    "url": { "type": "string", "pattern": "^https://\\S+$" },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description"],
+      "properties": {
+        "description": { "$ref": "#/$defs/text" },
+        "notice": {
+          "description": "The file whose generated block (between <!-- third-party:begin <product> --> and <!-- third-party:end -->) lists this product's rows.",
+          "$ref": "#/$defs/path"
+        }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "version", "license", "kind", "use", "source"],
+      "properties": {
+        "id": {
+          "description": "Unique in the file: crate:<name>@<version> for a crate, kebab-case otherwise.",
+          "type": "string"
+        },
+        "name": { "description": "As upstream names it.", "$ref": "#/$defs/text" },
+        "version": { "description": "A release, a tag or a commit.", "$ref": "#/$defs/text" },
+        "license": {
+          "description": "An SPDX license expression, every id in the kit's table (tools/docs/checks/license_table.py).",
+          "$ref": "#/$defs/text"
+        },
+        "kind": { "enum": ["crate", "swift-package", "binary", "code", "font", "model", "data", "tool"] },
+        "use": {
+          "description": "shipped: in something people get; downloaded: fetched by the app when asked; build, test, ci: never shipped.",
+          "enum": ["shipped", "downloaded", "build", "test", "ci"]
+        },
+        "in": {
+          "description": "The products that carry it.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "path": { "description": "Where it sits in the repo.", "$ref": "#/$defs/path" },
+        "licenseFile": { "description": "The repo path of its license text.", "$ref": "#/$defs/path" },
+        "lock": { "description": "The lockfile that pins it.", "$ref": "#/$defs/path" },
+        "source": { "description": "Where it comes from, with the commit or tag.", "$ref": "#/$defs/url" },
+        "notes": { "description": "What a person needs: a Reserved Font Name, \"subset\", \"never in git\".", "$ref": "#/$defs/text" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "use": { "enum": ["shipped", "downloaded"] } }, "required": ["use"] },
+          "then": { "required": ["in"] }
+        },
+        {
+          "if": { "properties": { "kind": { "enum": ["code", "font", "data"] } }, "required": ["kind"] },
+          "then": { "required": ["path"] }
+        },
+        {
+          "if": { "properties": { "kind": { "enum": ["crate", "swift-package"] } }, "required": ["kind"] },
+          "then": { "required": ["lock"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "crate" } }, "required": ["kind"] },
+          "then": { "properties": { "id": { "pattern": "^crate:[A-Za-z0-9_-]+@\\S+$" } } },
+          "else": { "properties": { "id": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" } } }
+        }
+      ]
+    },
+    "include": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "pin"],
+      "properties": {
+        "name": { "description": "The package's name; matched with the pin's identity, ignoring case.", "$ref": "#/$defs/text" },
+        "version": { "description": "The pinned version; must equal the pin's.", "$ref": "#/$defs/text" },
+        "pin": { "description": "The lockfile that pins it (Package.resolved).", "$ref": "#/$defs/path" },
+        "list": { "description": "That repo's third-party.json at the pinned tag.", "$ref": "#/$defs/url" },
+        "notice": { "description": "That repo's notice at the pinned tag, for a tag older than the lists.", "$ref": "#/$defs/url" }
+      },
+      "oneOf": [
+        { "required": ["list"], "not": { "required": ["notice"] } },
+        { "required": ["notice"], "not": { "required": ["list"] } }
+      ]
+    }
+  }
+}
