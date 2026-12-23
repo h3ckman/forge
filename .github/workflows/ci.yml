@@ -8,6 +8,8 @@
 # - docs: the docs check and the kit check, from the reusable docs-check.yml (other repos' branches
 #   still call it).
 # - tests: the docs check's tests, tools/github's, and the weekly run's offline tests.
+# - kit tests: the kit's own suite, tools/claude/test.sh, on every pull request and push to main, as
+#   the Kit release workflow runs it (h3ckman/forge#324); it takes about a minute here.
 # - spec: every schema in spec/ is valid, every example validates, and every catalog/ item maps to a
 #   valid catalogue item (D-29, tools/spec/check.py).
 # - gitleaks: no secrets in the PR's commits or the push (D-14), with the gitleaks release pinned by
@@ -62,6 +64,19 @@ jobs:
         run: python3 -m unittest discover -s tools/github -v
       - name: The weekly run's offline tests
         run: tools/claude/weekly/test.sh -v
+
+  kit-tests:
+    name: kit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The kit's tests
+        run: tools/claude/test.sh
 
   spec:
     name: spec

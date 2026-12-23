@@ -3,19 +3,19 @@
 # Delete local Git branches whose work is already safe on GitHub (h3ckman/forge#277).
 #
 # Usage: prune-branches.sh [--apply] [--no-fetch] [--all | <repo folder>...]
-#   no folder     the repo the current folder is in (finish-worktree.sh runs it this way)
+#   no folder     the repo the current folder is in
 #   --all         every repo in tools/github/family.json that's cloned in ~/Development
 #   --apply       delete what the dry run lists; without it nothing is deleted
 #   --no-fetch    skip `git fetch --prune origin` first (dry runs only: --apply needs a fetch
 #                 that works, and skips a repo where it fails)
 #
-# finish-worktree.sh runs it with --apply and no check of its own, so it is the safeguard: a branch
-# is deleted only when every commit on it that isn't on an origin (or upstream) branch is in a merged or open pull
-# request on GitHub (GitHub keeps those commits), and no open PR contains its tip. Always kept: main,
-# master and the default branch, branches checked out in a worktree, branches that still exist on
-# GitHub (in use, or kept by a ruleset), a branch with an open PR, a branch with any commit that is
-# unpushed or only in a closed PR, and any branch GitHub can't be asked about (the reason names gh's
-# own error). Each branch is listed with the reason it goes or stays; a delete git refuses prints
+# Run it by hand, after reading the weekly report's branch list (h3ckman/forge#339). A branch is
+# deleted only when every commit on it that isn't on an origin (or upstream) branch is in a merged
+# or open pull request on GitHub (GitHub keeps those commits), and no open PR contains its tip.
+# Always kept: main, master and the default branch, branches checked out in a worktree, branches
+# that still exist on GitHub (in use, or kept by a ruleset), a branch with an open PR, a branch with
+# any commit that is unpushed or only in a closed PR, and any branch GitHub can't be asked about
+# (the reason names gh's own error). Each branch is listed with the reason it goes or stays; a delete git refuses prints
 # git's error, and a branch something else deleted meanwhile is "already gone", not a failure.
 # --apply holds a lock per repo (prune-branches.lock in its git folder), so runs from several
 # sessions at once don't race: a second run says another prune is running and skips the repo
@@ -32,7 +32,7 @@ for arg in "$@"; do
     --apply) apply=1 ;;
     --no-fetch) fetch=0 ;;
     --all) all=1 ;;
-    -h|--help) sed -n '3,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '3,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "prune-branches: unknown option $arg (see --help)" >&2; exit 2 ;;
     *) repos+=("$arg") ;;
   esac

@@ -123,7 +123,7 @@ has "$out" "keep squashed: GitHub can't be asked about its pull requests: origin
   "an origin that isn't GitHub is named as the reason"
 git -C "$repo" remote set-url origin https://github.com/h3ckman/demo.git
 
-# Its working folder is the repo when no folder is given, as finish-worktree.sh runs it.
+# Its working folder is the repo when no folder is given.
 out=$(cd "$tmp/wt" && "$prune" --no-fetch 2>&1)
 has "$out" "would delete squashed" "with no folder, prunes the repo the current folder is in"
 out=$(cd "$tmp" && "$prune" 2>&1); rc=$?
@@ -215,7 +215,7 @@ out=$("$prune" --apply "$repo" 2>&1)
 has "$out" "== forge: 0 to delete, 9 kept" "a second --apply finds nothing more"
 if [ -e "$lockdir" ]; then fail "--apply left its lock behind"; else pass "--apply releases its lock"; fi
 
-# Two --apply runs at once (finish-worktree.sh in several sessions): one prunes, the other skips;
+# Two --apply runs at once (from several sessions): one prunes, the other skips;
 # neither fails, and the result is one run's. The overlap is forced, not left to timing: run A's
 # gh waits at a gate until run B has finished, so B always meets A's lock. Each wait gives up
 # after 30 seconds, so a broken lock fails the test rather than hanging it.

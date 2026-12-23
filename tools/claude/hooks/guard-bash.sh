@@ -6,14 +6,14 @@
 # rule can't express into an instant, explained denial. GitHub's rulesets and the settings' deny
 # rules hold the rest; forge's guide maps them (docs/guides/claude-config.md, "Where each guard
 # lives").
-# Generic checks, in every folder (twelve):
+# Generic checks, in every folder (fifteen):
 #   1. Starting a build with under 20 GB free.
 #   2. A GIT_* variable set for a command: it sets config keys or programs git runs.
 #   3. git --config-env, or git -c with a key check 4 doesn't allow.
 #   4. git config writes to any key but a short list.
 #   5. A forced git worktree remove that would lose commits no remote has.
-#   6. Pushes the asks can't see: a force push in a short-option cluster (-uf), and a remote
-#      branch delete written as :<branch> or -d.
+#   6. Pushes the asks can't see: a force push in a short-option cluster (-uf), a remote branch
+#      delete written as :<branch> or -d, and --mirror by a prefix (--m).
 #   7. The crossing: a git switch, checkout, merge, rebase or reset run inside the sandbox whose
 #      target changes a file the sandbox won't write: Claude Code's .claude/agents, hooks,
 #      skills and settings*.json, and the settings' denyWrite paths (crossing_re below). Git
@@ -33,13 +33,23 @@
 #  13. An option that names a program git runs (--upload-pack, --receive-pack, --exec, by any
 #      prefix git takes, and clone -u) on fetch, pull, push, ls-remote, clone or remote, which
 #      the settings run outside the sandbox.
+#  14. git clone -c or --config with a key check 4 doesn't allow, and --template on clone or init,
+#      by any prefix git takes: they set what the new repo runs.
+#  15. A command whose name is a variable or command substitution ($G config, $(which git)
+#      config) followed by a subcommand or option the git checks read: it may be git, unchecked.
+#  16. A zsh glob qualifier that runs code: *(e:...:) or *(+func).
 # Forge checks, for h3ckman repos (one):
 #   9. gh pr merge --admin, which skips CI, on a PR that changes more than docs. Keyed on the
 #      PR's repo: --repo/-R, GH_REPO or a PR URL, else the folder's origin.
 # Each check reads the line's simple commands by their leading words: the line is split at
 # ; & | ( ) ` and newlines outside quotes, heredoc bodies are skipped and quotes dropped, so
 # text inside a quoted argument or a heredoc never starts a command (h3ckman/forge#206). The
-# body of sh -c, bash -c and the like, and eval's words, are split and checked the same way.
+# body of sh -c, bash -c and the like, and eval's words, are split and checked the same way, and
+# git's dashed form (git-config, libexec/git-core/git-push) is read as git <subcommand>. What a
+# command substitution leaves behind ($(...) config) is read as a command of its own (check 15).
+# Not followed: text a command runs later or elsewhere ($(...) inside double quotes, find -exec,
+# xargs sh -c, a heredoc fed to a shell, a script file); following it needs a shell parser
+# (h3ckman/forge#199).
 # It fails closed: bad input, a missing jq and any internal error exit 2, which refuses the
 # command, with the reason on stderr. A denial is JSON on stdout and exit 0.
 # It runs nothing a repo supplies: its own git calls turn off core.fsmonitor and take no locks.
@@ -105,10 +115,13 @@ config_refused="Sessions may write only these git config keys, with git config o
 
 # One simple command per line. A blank inside quotes or after a backslash is written as \x1f,
 # so a quoted word ("/path with spaces") stays one word; check_seg turns it back into a space.
+# What follows a closing ) or backquote starts a line of its own with the word \x1e (check 15),
+# and a zsh glob qualifier that runs code, a ( right after a word whose qualifiers hold
+# e<delimiter> or +<name>, becomes a line holding \x1d (check 16).
 # shellcheck disable=SC2016
 split_cmd() {
   printf '%s' "$1" | perl -e '
-    my $s = do { local $/; <STDIN> }; my ($o, $q, @hd) = ("", "");
+    my $s = do { local $/; <STDIN> }; my ($o, $q, $bt, @hd) = ("", "", 0);
     sub kept { my $c = shift; $c =~ /[ \t\n]/ ? "\x1f" : $c }
     for (my $i = 0; $i < length $s; $i++) {
       my $c = substr($s, $i, 1);
@@ -121,6 +134,9 @@ split_cmd() {
         for my $d (@hd) { while ($i + 1 < length $s) { my $e = index($s, "\n", $i + 1); $e = length $s if $e < 0; (my $l = substr($s, $i + 1, $e - $i - 1)) =~ s/^\t+//; $i = $e; last if $l eq $d } }
         @hd = (); next;
       }
+      if ($c eq "(" && $i > 0 && substr($s, $i - 1, 1) =~ /[^\s\$<>=(|&;`]/ && substr($s, $i + 1) =~ /^(?:#q)?[^\s()]*?(?:e[^\w\s()]|\+[A-Za-z_])/) { $o .= "\n\x1d\n"; next }
+      if ($c eq ")" || ($c eq "`" && $bt)) { $bt = 0 if $c eq "`"; $o .= "\n\x1e "; next }
+      $bt = 1 if $c eq "`";
       $o .= $c =~ /[;&|()`]/ ? "\n" : $c;
     }
     print $o;'
@@ -146,7 +162,15 @@ check_seg() {
   # shellcheck disable=SC2206
   w=($1)
   set +f
-  [ "${#w[@]}" -gt 0 ] && w=("${w[@]//$'\x1f'/ }")
+  [ "${#w[@]}" -gt 0 ] || return 0
+  w=("${w[@]//$'\x1f'/ }")
+  [ "${w[0]}" = $'\x1d' ] && deny "A zsh glob qualifier that runs code, *(e:...:) or *(+func), runs its text as a command the guard can't check, so it's refused (guard-bash check 16). List the files another way (find, or a plain glob) and run the command on them by name."
+  if [ "${w[0]}" = $'\x1e' ]; then
+    w=(${w[@]+"${w[@]:1}"})
+    [ "${#w[@]}" -gt 0 ] || return 0
+    # shellcheck disable=SC2016  # the name shown in the denial
+    check_expansion '$(...)' "${w[@]}"
+  fi
   # Leading assignments, shell keywords (if, then, do, { and the like) and wrappers (env -u X,
   # command, time, nice -n 5, timeout 5...) aren't the command.
   k=0
@@ -166,6 +190,9 @@ check_seg() {
   [ "$k" -lt "${#w[@]}" ] || return 0
   w=("${w[@]:$k}")
   name=${w[0]##*/}
+  [[ "$name" == *['$`']* ]] && check_expansion "${w[0]}" ${w[@]+"${w[@]:1}"}
+  # git's dashed form, git-config or libexec/git-core/git-push, is git <subcommand>.
+  if [[ "$name" == git-?* ]]; then w=(git "${name#git-}" ${w[@]+"${w[@]:1}"}); name=git; fi
   case "$name" in
     cd|pushd)
       moved=1
@@ -215,6 +242,7 @@ check_seg() {
     worktree) check_worktree_remove; check_worktree_sandbox ;;
     push) check_push ;;
     commit) check_commit ;;
+    clone|init) check_new_repo ;;
   esac
   case "$sub" in
     fetch|pull|push|ls-remote|clone|remote) check_programs ;;
@@ -373,6 +401,9 @@ check_push() {
     if [[ "$a" =~ ^\+?: || "$a" =~ ^-[A-Za-z]*d[A-Za-z]*$ || ( "$a" == --d* && "$a" != --delete && "$a" != --dry-run ) ]]; then
       deny "Delete a remote branch with git push <remote> --delete <branch>, which asks Alex: the ask can't see a :<branch> refspec or -d."
     fi
+    if [[ "$a" == --m* ]]; then
+      case "mirror" in "${a#--}"*) deny "git push $a is --mirror: it makes every branch on the remote match this repo's, deleting the rest, so it's refused (guard-bash check 6). Push the branch you mean: git push origin HEAD:refs/heads/<branch>." ;; esac
+    fi
   done
 }
 
@@ -455,6 +486,68 @@ check_programs() {
         done ;;
     esac
   done
+}
+
+# 14. git clone's -c and --config (by any prefix git takes, and c in a short-option cluster, -qc
+#     <key=value>) with a key outside check 4's list, and --template on clone or init, whose hooks
+#     git copies into the new repo. A word that's a prefix of --config or --template can only be
+#     that option or one git refuses as ambiguous (clone --c, --t), so reading it so costs nothing.
+check_new_repo() {
+  local i a n v rest c
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    a=${args[$i]}
+    case "$a" in
+      --) return 0 ;;
+      --?*)
+        n=${a#--}
+        n=${n%%=*}
+        case "template" in "$n"*) deny "git $sub $a copies hooks from a template folder into the new repo, and git runs them, so it's refused (guard-bash check 14). Drop the option; if a repo really needs one, ask Alex." ;; esac
+        [ "$sub" = clone ] || continue
+        case "config" in
+          "$n"*)
+            if [[ "$a" == *=* ]]; then v=${a#*=}; else i=$((i + 1)); v=${args[$i]:-}; fi
+            allowed_key "${v%%=*}" || deny "git clone $a sets a config key in the new repo. $config_refused"
+            continue ;;
+        esac
+        [[ "$a" != *=* ]] && program_value "$a" && i=$((i + 1)) ;;
+      -?*)
+        [ "$sub" = clone ] || continue
+        rest=${a#-}
+        while [ -n "$rest" ]; do
+          c=${rest:0:1}
+          rest=${rest:1}
+          case "$c" in
+            c) v=$rest; [ -n "$v" ] || { i=$((i + 1)); v=${args[$i]:-}; }
+               allowed_key "${v%%=*}" || deny "git clone $a sets a config key in the new repo. $config_refused"
+               break ;;
+            o|b|j|u) [ -n "$rest" ] || i=$((i + 1)); break ;;
+          esac
+        done ;;
+    esac
+  done
+}
+
+# 15. A command whose name is a variable or a command substitution: $G config, "$(which git)"
+#     config, or what a substitution leaves behind ($(which git) config, git -C $(pwd) push, read
+#     as a command of their own). It may be git, so the words after it are read as git's: an
+#     option -c <section.key=value> or --config-env, or a first word that's a subcommand the git
+#     checks read, is refused. $1 is the name, the rest are its words.
+git_guarded='config|push|commit|worktree|fetch|pull|ls-remote|clone|init|remote|switch|checkout|merge|rebase|reset|restore|stash'
+check_expansion() {
+  local what=$1 i=1 a
+  shift
+  while [ "$i" -le "$#" ]; do
+    a=${!i}
+    case "$a" in
+      -C|--git-dir|--work-tree|--namespace|--exec-path) i=$((i + 2)) ;;
+      -c) i=$((i + 1)); [[ "${!i:-}" =~ ^[A-Za-z][A-Za-z0-9-]*\.[^=]*= ]] && break; i=$((i + 1)) ;;
+      --config-env*) break ;;
+      -*) i=$((i + 1)) ;;
+      *) [[ "$a" =~ ^($git_guarded)$ ]] && break; return 0 ;;
+    esac
+  done
+  [ "$i" -le "$#" ] || return 0
+  deny "A variable or command substitution ($what) stands where the guard reads a command and its first words, followed by git's $a, so it may be git and the guard can't check it (guard-bash check 15). Write git by name (git $a ..., not \$G or \$(which git)), and quote a substitution among its arguments (git -C \"\$(pwd)\" ...); or ask Alex."
 }
 
 # Checks 7 and 8 read the command's target. split_args sorts the words after the

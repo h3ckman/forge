@@ -22,11 +22,12 @@
 #     agents (the sandbox's protected files).
 # Then it removes the worktree and deletes its local branch; removes the worktree's own Xcode
 # DerivedData (each folder whose info.plist WorkspacePath is the worktree or under it), printing
-# each one's size; runs prune-branches.sh --apply from the repo's main checkout, when that script
-# sits beside this one; and prints git worktree list. Its last line says what happened.
+# each one's size; and prints git worktree list. Its last line says what happened. It touches no
+# other branch: repo-wide pruning is a deliberate run of prune-branches.sh --apply, by hand, after
+# reading the weekly report's branch list (h3ckman/forge#339).
 # Exit status: 0 removed, and every later step worked; 1 refused, or the removal failed; 2 usage;
-# 3 removed, but deleting the branch, removing DerivedData or the prune failed (named on the last
-# line). Tests: tools/claude/test.sh, where FINISH_WORKTREE_GH replaces gh.
+# 3 removed, but deleting the branch or removing DerivedData failed (named on the last line).
+# Tests: tools/claude/test.sh, where FINISH_WORKTREE_GH replaces gh.
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
@@ -181,14 +182,6 @@ if [ -d "$dd" ]; then
   fi
 fi
 
-# 6. The repo's other local branches that are already on GitHub or in a PR, when forge's
-# prune-branches.sh sits beside this script: run from the repo's main checkout.
-prune="$(dirname "$0")/prune-branches.sh"
-if [ -x "$prune" ]; then
-  (cd "$main" && "$prune" --apply)
-  rc=$?
-  [ "$rc" = 0 ] || not_done+=("prune-branches.sh --apply (exit $rc)")
-fi
 git -C "$main" worktree list
 if [ "${#not_done[@]}" -eq 0 ]; then
   echo "finish-worktree: done: removed $wt${branch:+ and its branch $branch}."
