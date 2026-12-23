@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # The weekly run (docs/guides/weekly-run.md, docs/plans/done/kit-1-4-0.md part A): reports on a repo's
-# dependencies and branches, in the job summary and in the repo's own open issue labeled
-# weekly-maintenance (one comment per job, edited in place). It changes nothing in the repo.
-# Its first job, issue, finds that issue or opens it, and hands its number to the two report jobs,
+# dependencies, branches, issues (track.py lint) and web links (lychee), in the job summary and in the
+# repo's own open issue labeled weekly-maintenance (one comment per job, edited in place). It changes
+# nothing in the repo. Its first job, issue, finds that issue or opens it, and hands its number to the report jobs,
 # which only comment on it, so a repo's first run opens one issue (h3ckman/forge#312).
 # Reusable: forge's weekly.yml calls it locally at its own commit; every other repo's weekly.yml
 # calls the kit's release:
@@ -155,3 +155,123 @@ jobs:
           args=(--slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
           if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); else args+=(--issue "$ISSUE"); fi
           python3 forge-tools/tools/claude/weekly/branches.py "${args[@]}"
+
+  # The repo's open issues against the tracking rules (forge docs/guides/github.md): track.py lint,
+  # read-only. The run's token can't see a user's private Project, so that part is "Not checked".
+  issues:
+    name: issues
+    needs: issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write   # reads the issues; its comment on the weekly-maintenance issue
+    concurrency:
+      group: weekly-run-issues-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out the weekly run's scripts and track.py
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ inputs.tools-ref }}
+          path: forge-tools
+          sparse-checkout: |
+            tools/claude/weekly
+            tools/github
+          persist-credentials: false
+
+      - name: Report on issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ github.repository }}
+          REPORT_ONLY: ${{ inputs.report-only }}
+          ISSUE: ${{ needs.issue.outputs.number }}
+        # A lint that fails still gets a report: issues.py turns its missing output into a "Not checked" line.
+        run: |
+          python3 forge-tools/tools/github/track.py lint --repo "$SLUG" --json > "$RUNNER_TEMP/lint.json" 2> "$RUNNER_TEMP/lint.err" || true
+          cat "$RUNNER_TEMP/lint.err" >&2
+          args=(--lint "$RUNNER_TEMP/lint.json" --lint-errors "$RUNNER_TEMP/lint.err" --slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
+          if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); else args+=(--issue "$ISSUE"); fi
+          python3 forge-tools/tools/claude/weekly/issues.py "${args[@]}"
+
+  # Web links in the repo's Markdown, by lychee (MIT or Apache-2.0; forge D-23), with a day's cache.
+  # It never fails the run: broken links are lines in the report. Section anchors are checked
+  # offline on every PR by the docs check instead. A repo adds its own exclusions in .lycheeignore.
+  links:
+    name: links
+    needs: issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write   # its comment on the weekly-maintenance issue
+    concurrency:
+      group: weekly-run-links-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          persist-credentials: false
+
+      - name: Check out the weekly run's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ inputs.tools-ref }}
+          path: forge-tools
+          sparse-checkout: tools/claude/weekly
+          persist-credentials: false
+
+      - name: Restore lychee's cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: repo/.lycheecache
+          key: lychee-${{ github.run_id }}
+          restore-keys: lychee-
+
+      # forge-business, forge-private and the Forge Project are private: this token can't see them,
+      # so links to them would always read as broken. Templates' placeholders (<repo>) aren't links.
+      # Model sites refuse robots (403) or rate-limit them (429); those count as reachable.
+      # If lychee can't install or run, the report still runs and says "Not checked".
+      - name: Check web links
+        continue-on-error: true
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          workingDirectory: repo
+          args: >-
+            --cache --max-cache-age 1d --no-progress
+            --exclude-all-private
+            --accept '100..=103,200..=299,403,429'
+            --exclude '^https://github\.com/h3ckman/forge-(business|private)([/#?]|$)'
+            --exclude '%3C|%3E'
+            --exclude '^https://github\.com/users/h3ckman/projects/'
+            --exclude-path third_party --exclude-path node_modules
+            './**/*.md'
+          output: ${{ runner.temp }}/lychee.json
+          format: json
+          fail: false
+          failIfEmpty: false
+          jobSummary: false
+          token: ${{ github.token }}
+
+      - name: Save lychee's cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: repo/.lycheecache
+          key: lychee-${{ github.run_id }}
+
+      - name: Report on links
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ github.repository }}
+          REPORT_ONLY: ${{ inputs.report-only }}
+          ISSUE: ${{ needs.issue.outputs.number }}
+        run: |
+          args=(--lychee "$RUNNER_TEMP/lychee.json" --root "$GITHUB_WORKSPACE/repo" --slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
+          if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); else args+=(--issue "$ISSUE"); fi
+          python3 forge-tools/tools/claude/weekly/links.py "${args[@]}"

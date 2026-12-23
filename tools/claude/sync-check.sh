@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
 # Writes a kit release into Forge repos, or with --check, lists the copies that differ from it
-# (D-66, h3ckman/forge#220). The kit is forge's tools/claude/ and tools/docs/:
+# (D-66, h3ckman/forge#220). The kit is forge's tools/claude/, tools/docs/ and tools/github/templates/:
 #   tools/claude/check.sh                    -> scripts/check.sh
 #   tools/docs/check.py, checks/*.py         -> scripts/docs-check/ (not forge, which runs tools/docs/)
 #   tools/claude/rules/*.md                  -> .claude/rules/
@@ -10,6 +10,9 @@
 #   tools/claude/agents/*.md                 -> .claude/agents/
 #   tools/claude/hooks/*.sh                  -> .claude/hooks/ (mode kept), except guard-bash.sh,
 #                                               which install.sh registers once, for the user (D-65)
+#   tools/github/templates/ISSUE_TEMPLATE/*.yml, pull_request_template.md
+#                                            -> .github/ (OrcaCore keeps its own ISSUE_TEMPLATE/config.yml,
+#                                               which links to upstream OrcaSlicer, and its core_build.yml)
 #   tools/claude/settings-hooks.json's hooks -> .claude/settings.json's "hooks" (not OrcaCore),
 #                                               where it has one or with --hooks
 #   the version, forge's commit and each copy's mode and git blob SHA -> .claude/kit.json
@@ -115,7 +118,10 @@ if [ -n "$release" ]; then
     || { echo "sync-check: no tag $release in $forge; run git -C $forge fetch --tags origin" >&2; exit 2; }
   tree=$(mktemp -d "${TMPDIR:-/tmp}/kit-release.XXXXXX") || exit 2
   trap 'rm -rf "$tree"' EXIT
-  git -C "$forge" archive "$sha" tools/claude tools/docs | tar -x -C "$tree" || { echo "sync-check: can't read $release" >&2; exit 2; }
+  # A release from before kit 1.5 has no forms in the kit; git archive takes only what the tag holds.
+  paths=(tools/claude tools/docs)
+  git -C "$forge" cat-file -e "$sha:tools/github/templates" 2>/dev/null && paths+=(tools/github/templates)
+  git -C "$forge" archive "$sha" "${paths[@]}" | tar -x -C "$tree" || { echo "sync-check: can't read $release" >&2; exit 2; }
   rest=()
   skip_next=0
   for a in "${args[@]}"; do
@@ -139,7 +145,7 @@ if [ -z "$version" ] && [ "$check" = 0 ]; then
 fi
 if [ -z "$commit" ]; then
   commit=$(git -C "$forge" rev-parse HEAD 2>/dev/null) || commit=unknown
-  if [ "$commit" != unknown ] && [ -n "$(git -C "$forge" status --porcelain -- tools/claude tools/docs 2>/dev/null)" ]; then
+  if [ "$commit" != unknown ] && [ -n "$(git -C "$forge" status --porcelain -- tools/claude tools/docs tools/github/templates 2>/dev/null)" ]; then
     commit="$commit-dirty"
   fi
 fi
@@ -159,6 +165,11 @@ kit_files() {
     done
     for s in $skills; do
       [ -d "tools/claude/skills/$s" ] && find "tools/claude/skills/$s" -type f ! -name .DS_Store | sort | sed 's|^tools/claude/\(.*\)|&\|.claude/\1|'
+    done
+    # The issue forms and the PR template (docs/guides/github.md, "Templates").
+    for f in tools/github/templates/ISSUE_TEMPLATE/*.yml tools/github/templates/pull_request_template.md; do
+      [ "$1" = OrcaCore ] && [ "$f" = tools/github/templates/ISSUE_TEMPLATE/config.yml ] && continue
+      [ -f "$f" ] && echo "$f|.github/${f#tools/github/templates/}"
     done
   )
 }

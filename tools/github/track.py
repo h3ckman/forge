@@ -21,6 +21,10 @@
                                             # into its repo's default branch; --apply closes only those such
                                             # a PR closes (Fixes/Closes/Resolves), unless the issue was
                                             # reopened after that PR merged
+  track.py lint [--repo forge-ios ...] [--apply] [--json]   # list open issues that break the rules in
+                                            # docs/guides/github.md (issue type, parent, Project item,
+                                            # milestone, labels.tsv); --apply fixes what it can infer
+  track.py block <ref> --by <ref>           # <ref> waits on --by: GitHub's "blocked by", across repos too
 
 Dates and Product take care of themselves (D-57): open sets Product from the repo, start sets
 Start date (if empty), close sets Target date to the day it closed, and sync backfills items that
@@ -35,9 +39,12 @@ Earlier names still work: {aliases}.
 """
 import argparse, datetime, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ghlib import GhError, OWNER, PRODUCTS, REPO_ALIASES, REPOS, full_repo, gh, graphql, parse_ref, project, item_for, set_field, field_values
+from ghlib import (GhError, OWNER, PRODUCTS, REPO_ALIASES, REPOS, family_repos, full_repo, gh, graphql, labels_for,
+                   load_labels, parse_ref, project, item_for, set_field, field_values)
 
 TODAY = datetime.date.today().isoformat()
+# Our issue types (docs/guides/github.md), by the name --type takes.
+ISSUE_TYPES = {"task": "Task", "bug": "Bug", "feature": "Feature", "research": "Research", "docs": "Docs", "idea": "Idea"}
 
 
 def body_from(a):
@@ -326,6 +333,166 @@ def sync(apply):
         print(f"{repo}#{number}: closed")
 
 
+LINT_QUERY = """query($owner:String!,$name:String!,$c:String){ repository(owner:$owner,name:$name){
+  milestones(states:OPEN){ totalCount } issueTypes(first:25){ nodes{ id name } }
+  issues(states:OPEN, first:50, after:$c){ pageInfo{ hasNextPage endCursor } nodes{ id number url
+    labels(first:30){ nodes{ name } } milestone{ title } parent{ id number repository{ nameWithOwner } }
+    issueType{ name } %s } } } }"""
+# Asked for only when the token can see the Project: a token that can't may be refused the whole query.
+LINT_PROJECT = """projectItems(first:10){ nodes{ project{ id }
+      fieldValueByName(name:"Status"){ ... on ProjectV2ItemFieldSingleSelectValue{ name } } } }"""
+# Issues the rules don't cover: the weekly run's own report.
+LINT_SKIP = {"weekly-maintenance"}
+# Issue types that take no milestone (docs/guides/github.md, Milestones), as initiatives take none;
+# release work takes its release's.
+NO_MILESTONE = {"Research", "Idea"}
+# The issue type --apply sets in place of an old `type:` label or a GitHub default label.
+LABEL_TYPES = {**{f"type:{k}": v for k, v in ISSUE_TYPES.items()},
+               "bug": "Bug", "enhancement": "Feature", "documentation": "Docs"}
+
+
+def issue_type_ids(repo, types=None):
+    """{issue type name: id} the repo offers (its owner's types); `types` is a query's issueTypes, if read."""
+    if types is None:
+        owner, name = repo.split("/")
+        types = graphql("query($owner:String!,$name:String!){ repository(owner:$owner,name:$name){"
+                        " issueTypes(first:25){ nodes{ id name } } } }", owner=owner, name=name)["repository"]["issueTypes"]
+    return {t["name"]: t["id"] for t in (types or {}).get("nodes") or []}
+
+
+def missing_types(ids):
+    """Our issue types (ISSUE_TYPES) the account doesn't have yet."""
+    return [t for t in ISSUE_TYPES.values() if t not in ids]
+
+
+
+def lint_issues(repo, with_project):
+    """(whether the repo has open milestones, {issue type name: id}, its open issues) for 'owner/name'."""
+    owner, name = repo.split("/")
+    query = LINT_QUERY % (LINT_PROJECT if with_project else "")
+    cursor, issues = None, []
+    while True:
+        r = graphql(query, owner=owner, name=name, **({"c": cursor} if cursor else {}))["repository"]
+        issues += r["issues"]["nodes"]
+        if not r["issues"]["pageInfo"]["hasNextPage"]:
+            return r["milestones"]["totalCount"] > 0, issue_type_ids(repo, r["issueTypes"]), issues
+        cursor = r["issues"]["pageInfo"]["endCursor"]
+
+
+def lint_project():
+    """(the Forge project, None), or (None, the reason) when this token can't read it: the weekly
+    run's token can't see a user's private Project."""
+    try:
+        p = project()
+    except GhError as e:
+        return None, f"the Forge Project can't be read with this token ({e})"
+    return (p, None) if p else (None, "this token can't see the Forge Project")
+
+
+def lint(repos, apply):
+    """{'findings': [...], 'notChecked': [...]}: every open issue in `repos` that breaks the rules,
+    each {'repo', 'number', 'url', 'problem', 'fixed'}; with apply, fixed is True where it was fixed."""
+    table = load_labels()
+    if apply:
+        # Refused before anything is written: moving labels to types needs every type in place.
+        for repo in repos:
+            missing = missing_types(issue_type_ids(repo))
+            if missing:
+                sys.exit(f"lint --apply: {repo} has no issue type {', '.join(missing)}; the account's owner adds "
+                         "them in github.com/settings › Planning › Issue types, then run it again. Nothing was changed.")
+    p, why = lint_project()
+    out = {"findings": [], "notChecked": []}
+    if why:
+        out["notChecked"].append(f"Project membership and Status: {why}")
+    for repo in repos:
+        has_milestones, _, issues = lint_issues(repo, p is not None)
+        known = labels_for(repo, table)
+        # A parent --apply can infer: the one parent every other issue in the same milestone shares.
+        by_milestone = {}
+        for i in issues:
+            if i["milestone"] and i["parent"]:
+                by_milestone.setdefault(i["milestone"]["title"], set()).add(i["parent"]["id"])
+        for i in issues:
+            names = {l["name"] for l in i["labels"]["nodes"]}
+            if names & LINT_SKIP:
+                continue
+
+            def found(problem, fixed=False):
+                out["findings"].append({"repo": repo, "number": i["number"], "url": i["url"],
+                                        "problem": problem, "fixed": fixed})
+
+            initiative = "initiative" in names
+            kind = (i["issueType"] or {}).get("name")
+            # Labels that say a type: the old `type:` labels and GitHub's defaults.
+            typed = {l: LABEL_TYPES[l] for l in names - known if l in LABEL_TYPES}
+            for label in sorted(names - known - set(typed)):
+                found(f"label `{label}` isn't in labels.tsv")
+            wanted = set(typed.values())
+            if typed and len(wanted) == 1 and (kind is None or kind in wanted) and not initiative:
+                new = next(iter(wanted))
+                labels = ", ".join(f"`{l}`" for l in sorted(typed))
+                if apply:
+                    # Two calls: gh doesn't order one edit's updates, and the label goes only once the type is set.
+                    try:
+                        if kind is None:
+                            gh("issue", "edit", str(i["number"]), "-R", repo, "--type", new)
+                    except GhError as e:
+                        found(f"label {labels}: setting issue type {new} failed, so the label stays ({e})")
+                    else:
+                        kind = new
+                        gh("issue", "edit", str(i["number"]), "-R", repo,
+                           *[x for l in sorted(typed) for x in ("--remove-label", l)])
+                        found(f"label {labels}; issue type set to {new} and the label removed", True)
+                else:
+                    found(f"label {labels}: an issue type now ({new})")
+            elif typed:
+                labels = ", ".join(f"`{l}`" for l in sorted(typed))
+                found(f"labels {labels} disagree with each other or with its issue type ({kind or 'none'})")
+            if kind is None and not initiative and not typed:
+                found("no issue type")
+            if not i["parent"] and not initiative:
+                # Never itself: a big issue whose own sub-issues share its milestone.
+                parents = by_milestone.get((i["milestone"] or {}).get("title"), set()) - {i["id"]}
+                if apply and len(parents) == 1:
+                    graphql("mutation($p:ID!,$c:ID!){ addSubIssue(input:{issueId:$p,subIssueId:$c}){ issue{ number } } }",
+                            p=next(iter(parents)), c=i["id"])
+                    found(f"no parent; set to the one its milestone's issues share ({i['milestone']['title']})", True)
+                else:
+                    found("no parent (an initiative, or the release it ships in)")
+            no_milestone = initiative or kind in NO_MILESTONE
+            if i["milestone"] and no_milestone:
+                what = "an initiative" if initiative else f"a {kind} issue"
+                found(f"has milestone {i['milestone']['title']}, but {what} takes none")
+            if p:
+                item = next((it for it in i["projectItems"]["nodes"] if it["project"]["id"] == p["id"]), None)
+                if not item:
+                    if apply:
+                        item_for(p, repo, i["number"])
+                    found("not in the Forge Project" + ("; added" if apply else ""), apply)
+                status = ((item or {}).get("fieldValueByName") or {}).get("name")
+                if status in ("Next", "In progress") and has_milestones and not i["milestone"] and not no_milestone:
+                    found(f"{status} with no milestone, in a repo with release milestones")
+    return out
+
+
+def print_lint(result, apply):
+    """Print the findings, one a line; returns the exit code: 1 while any is left."""
+    for line in result["notChecked"]:
+        print(f"lint: not checked: {line}")
+    left = [f for f in result["findings"] if not f["fixed"]]
+    for f in result["findings"]:
+        print(f"{'fixed' if f['fixed'] else 'lint'}: {f['repo']}#{f['number']}: {f['problem']}")
+    print(f"lint: {len(left)} finding(s) left" + (f", {len(result['findings']) - len(left)} fixed" if apply else ""))
+    return 1 if left else 0
+
+
+def block(repo, number, by):
+    """Mark repo#number as blocked by `by` (another issue, in any family repo)."""
+    brepo, bnum = parse_ref(by)
+    gh("issue", "edit", str(number), "-R", repo, "--add-blocked-by", f"https://github.com/{brepo}/issues/{bnum}")
+    print(f"{repo}#{number}: blocked by {brepo}#{bnum}")
+
+
 def label_names(c):
     return {l["name"] for l in c["labels"]["nodes"]}
 
@@ -336,7 +503,7 @@ def main():
     ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     o = sub.add_parser("open"); o.add_argument("repo"); o.add_argument("title")
-    o.add_argument("--type", required=True, choices=["task", "bug", "feature", "research", "docs", "idea"])
+    o.add_argument("--type", required=True, choices=list(ISSUE_TYPES), help="its issue type")
     o.add_argument("--area", action="append", default=[]); o.add_argument("--size", choices=["S", "M", "L"])
     o.add_argument("--milestone"); o.add_argument("--status", default="Backlog")
     o.add_argument("--parent", help="the initiative this belongs to, e.g. forge#50")
@@ -352,6 +519,10 @@ def main():
     m = sub.add_parser("milestone"); m.add_argument("ref"); m.add_argument("name")
     g = sub.add_parser("goal"); g.add_argument("ref"); g.add_argument("--set", action="store_true"); g.add_argument("--file")
     sy = sub.add_parser("sync"); sy.add_argument("--apply", action="store_true")
+    li = sub.add_parser("lint"); li.add_argument("--repo", action="append", default=[],
+                                                 help="a family repo (repeatable); every public one by default")
+    li.add_argument("--apply", action="store_true"); li.add_argument("--json", action="store_true")
+    bl = sub.add_parser("block"); bl.add_argument("ref"); bl.add_argument("--by", required=True)
     a = ap.parse_args()
     if a.cmd == "note":
         a.text = text_from(ap, a, "the text", a.text)
@@ -363,10 +534,21 @@ def main():
     if a.cmd == "sync":
         sync(a.apply)
         return
+    if a.cmd == "lint":
+        repos = [full_repo(r) for r in a.repo] or family_repos(private=False)
+        result = lint(repos, a.apply)
+        if a.json:
+            print(json.dumps(result, indent=2))
+            return
+        sys.exit(print_lint(result, a.apply))
 
     if a.cmd == "open":
         repo = full_repo(a.repo)
-        args = ["issue", "create", "-R", repo, "--title", a.title, "--body", body_from(a), "--label", f"type:{a.type}"]
+        kind = ISSUE_TYPES[a.type]
+        if kind not in issue_type_ids(repo):
+            sys.exit(f"open: {repo} has no issue type {kind}; the account's owner adds it in github.com/settings ›"
+                     " Planning › Issue types. Nothing was created.")
+        args = ["issue", "create", "-R", repo, "--title", a.title, "--body", body_from(a), "--type", kind]
         for x in a.area:
             args += ["--label", f"area:{x}"]
         if a.milestone:
@@ -422,6 +604,8 @@ def main():
     elif a.cmd == "status":
         fields(repo, number, Status=a.value)
         print(f"{ref}: {a.value}")
+    elif a.cmd == "block":
+        block(repo, number, a.by)
     elif a.cmd == "dates":
         fields(repo, number, **{"Start date": a.start, "Target date": a.target})
         print(f"{ref}: dates set")

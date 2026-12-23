@@ -14,8 +14,8 @@ Needs the GitHub CLI logged in as h3ckman with the project scope:
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ghlib import (GhError, OWNER, PROJECT_TITLE, STATUSES, ITERATION_START, LABELS_FILE, PRODUCTS, gh, graphql,
-                   family_repos, project, item_for, set_field)
+from ghlib import (GhError, OWNER, PROJECT_TITLE, STATUSES, ITERATION_START, PRODUCTS, gh, graphql,
+                   family_repos, load_labels, repo_name, project, item_for, set_field)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APPLY = "--apply" in sys.argv
@@ -39,7 +39,7 @@ def do(desc, fn, *args, **kw):
 
 
 data = json.load(open(os.path.join(HERE, "backlog.json")))
-labels = [l.rstrip("\n").split("\t") for l in open(LABELS_FILE) if l.strip() and not l.startswith("#")]
+labels = load_labels()
 
 print("Checking gh…")
 gh("auth", "status")
@@ -68,7 +68,9 @@ for r in REPOS:
 # ---------------------------------------------------------------- labels
 for r in REPOS + PRIVATE:
     print(f"\n{r}: labels")
-    for name, color, desc in labels:
+    for name, color, desc, only in labels:
+        if only and repo_name(r.split("/")[1]) not in only:
+            continue
         do(f"label {name}", gh, "label", "create", name, "--color", color, "--description", desc, "--force", "-R", r)
 
 # ---------------------------------------------------------------- milestones
@@ -140,7 +142,8 @@ for it in data["issues"]:
     else:
         args = ["issue", "create", "-R", r, "--title", title, "--body", it["body"]]
         for l in it["labels"]:
-            args += ["--label", l]
+            # backlog.json predates issue types: its type:x labels become the issue's type.
+            args += ["--type", l[5:].capitalize()] if l.startswith("type:") else ["--label", l]
         if it.get("milestone"):
             args += ["--milestone", it["milestone"]]
         url = do(f"{r}: {title} [{it['state']}]", gh, *args)

@@ -56,6 +56,31 @@ REPO_ALIASES = {alias: name for name, r in REPOS.items() for alias in r.get("ali
 PRODUCTS = {n: r["product"] for name, r in REPOS.items() if r["product"] for n in [name, *r.get("aliases", [])]}
 
 
+def load_labels(path=None):
+    """labels.tsv, the one label table: [(name, color, description, repos)], where repos is the set of
+    repo names a label belongs to (empty for every repo). A row that isn't 3 or 4 columns fails loudly."""
+    rows = []
+    with open(path or LABELS_FILE) as f:
+        for n, line in enumerate(f, 1):
+            if not line.strip() or line.startswith("#"):
+                continue
+            cells = line.rstrip("\n").split("\t")
+            if len(cells) not in (3, 4):
+                raise FamilyError(f"{path or LABELS_FILE}:{n}: wants name, color, description and optional repos, tab-separated")
+            repos = {repo_name(r.strip()) for r in cells[3].split(",") if r.strip()} if len(cells) == 4 else set()
+            unknown = repos - set(REPOS)
+            if unknown:
+                raise FamilyError(f"{path or LABELS_FILE}:{n}: repos {sorted(unknown)} aren't in family.json")
+            rows.append((cells[0], cells[1], cells[2], repos))
+    return rows
+
+
+def labels_for(repo, rows=None):
+    """The label names that belong in a repo ('forge-ios' or 'h3ckman/forge-ios')."""
+    name = repo_name(repo.rpartition("/")[2])
+    return {r[0] for r in (rows if rows is not None else load_labels()) if not r[3] or name in r[3]}
+
+
 def family_repos(fork=None, private=None):
     """'owner/name' of the family's repos, optionally only forks (or not) and private ones (or not)."""
     return [f"{OWNER}/{name}" for name, r in REPOS.items()

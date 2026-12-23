@@ -5,7 +5,7 @@ import contextlib, io, json, os, shutil, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import branches, dependencies, issue, report, workflow_yaml  # noqa: E402
+import branches, dependencies, issue, issues, links, report, workflow_yaml  # noqa: E402
 
 FIXTURES = os.path.join(HERE, "fixtures")
 NOW = "2026-12-21T06:00:00Z"
@@ -234,6 +234,39 @@ class Branches(Offline):
         self.assertEqual(self.state()["calls"], ["POST graphql"])   # report-only: no issue calls
 
 
+class IssuesAndLinks(Offline):
+    def test_lint_findings_one_line_per_issue(self):
+        code, out = self.run_main(issues, "--lint", os.path.join(FIXTURES, "lint.json"), "--slug", SLUG, "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("- **Issue:** [#3](https://github.com/h3ckman/example/issues/3): label `wontfix` isn't in labels.tsv.\n"
+                      "- **Issue:** [#7](https://github.com/h3ckman/example/issues/7): no `type:` label; "
+                      "no parent (an initiative, or the release it ships in).", out)
+        self.assertIn("- **Not checked:** Project membership and Status: this token can't see the Forge Project.", out)
+
+    def test_a_failed_lint_is_not_checked_with_its_error(self):
+        lint_json = os.path.join(self.tmp, "lint.json")
+        lint_err = os.path.join(self.tmp, "lint.err")
+        open(lint_json, "w").close()
+        with open(lint_err, "w", encoding="utf-8") as f:
+            f.write("Traceback (most recent call last):\n  ...\nghlib.GhError: gh api graphql…: HTTP 502\n")
+        code, out = self.run_main(issues, "--lint", lint_json, "--lint-errors", lint_err, "--slug", SLUG, "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("- **Not checked:** lint failed (ghlib.GhError: gh api graphql…: HTTP 502).", out)
+        self.assertNotIn("**Issue:**", out)
+
+    def test_broken_links_are_lines_and_never_fail_the_run(self):
+        code, out = self.run_main(links, "--lychee", os.path.join(FIXTURES, "lychee.json"), "--root", "/work/repo",
+                                  "--slug", SLUG, "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("- **Link:** `docs/guide.md:12`, <https://example.com/gone>: 404 Not Found.", out)
+        self.assertIn("- **Link:** `README.md`, <https://slow.example.com/>: Timeout (Request timed out).", out)
+
+    def test_no_lychee_report_is_not_checked(self):
+        code, out = self.run_main(links, "--lychee", os.path.join(self.tmp, "none.json"), "--slug", SLUG, "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("- **Not checked:** lychee left no report to read", out)
+
+
 class Issue(Offline):
     """The run's first job finds or opens the issue; the report jobs only comment on it (forge#312)."""
 
@@ -328,6 +361,18 @@ class Yaml(unittest.TestCase):
         self.assertEqual(steps[0]["run"].split("\n"), ["          echo '# not a comment'", "          echo two"])
         self.assertEqual(steps[1], {"uses": "x@y"})
         self.assertEqual(doc["jobs"]["a"]["env"]["LIST"], ["one", "two"])
+
+    def test_the_reports_run_when_lint_or_lychee_fails(self):
+        path = os.path.join(HERE, "..", "..", "..", "..", ".github", "workflows", "weekly-run.yml")
+        if not os.path.exists(path):
+            self.skipTest("weekly-run.yml lives in forge only")
+        with open(path, encoding="utf-8") as f:
+            jobs = workflow_yaml.loads(f.read())["jobs"]
+        lychee = next(s for s in jobs["links"]["steps"] if s.get("name") == "Check web links")
+        self.assertEqual(str(lychee.get("continue-on-error")).lower(), "true")
+        run = jobs["issues"]["steps"][-1]["run"]
+        self.assertIn("2> \"$RUNNER_TEMP/lint.err\" || true", run)
+        self.assertIn("--lint-errors \"$RUNNER_TEMP/lint.err\"", run)
 
     def test_anchors_are_refused(self):
         with self.assertRaises(workflow_yaml.YamlError):

@@ -1,6 +1,6 @@
 # D-66 · Forge's kit ships in numbered releases, pinned in every repo
 
-**Status:** Decided (Alex, 2026-12-17), option 1 · **Updated:** 2026-12-19
+**Status:** Decided (Alex, 2026-12-17), option 1 · **Updated:** 2026-12-23
 
 **Why:** every Forge repo runs forge *live*: copies of the kit (`tools/claude/`: rules, agents, hooks, skills, the hooks block, `check.sh`) synced by hand into each repo and branch, a docs check read from the `~/Development/forge` checkout and, in CI, from forge `@main`, and `~/.claude` following forge `main`. On 2026-12-17 that stacked up:
 - forge-ios `main` took a kit sync (h3ckman/forge-ios#324) and `feat/ui-overhaul` didn't. A protected skill file then differed between them, and every checkout between the two stopped halfway in the sandbox. Two more PRs fixed it (#328, #329), with steps Alex ran from a terminal.
@@ -39,3 +39,5 @@
 Raised in [h3ckman/forge#220](https://github.com/h3ckman/forge/issues/220), under [h3ckman/forge#185](https://github.com/h3ckman/forge/issues/185).
 
 **Update (2026-12-19, Alex, [h3ckman/forge#273](https://github.com/h3ckman/forge/issues/273)): releases target `main` only.** The workflow writes each release into the five public repos' `main` and no other branch; it no longer reads the "Shared branches" rulesets. A live umbrella or integration branch takes a release when it next merges `main`: the one-time crossing, with the sandbox off. The rulesets stay, for their protection only (no deletion, no force push), and a new shared branch no longer has to join one to get releases.
+
+**Update (2026-12-23, [h3ckman/forge#350](https://github.com/h3ckman/forge/issues/350)): the kit also carries the issue forms and the PR template.** A release covers `tools/github/templates/` as well: `sync-check.sh` writes its issue forms and PR template into each kit repo's `.github/` and pins them in `.claude/kit.json`, so the `kit` check flags a copy that drifts. Every kit repo takes them, forge-business and OrcaCore by their hand syncs; OrcaCore keeps its own `ISSUE_TEMPLATE/config.yml`, which links to upstream OrcaSlicer (Alex, 2026-12-23). Before, each repo's forms were copied by hand.
