@@ -15,7 +15,7 @@ On 2026-12-22 Alex accepted question 6's recommendation: "I will take your recom
 His other notes, answered:
 - **"Make sure these are next up in priority to be worked":** every issue below is Status Next and Gate 1.0 in the Project.
 - **"Both now":** the conversion and Sampo3D's part start now, before the overhaul's switch-on; the app stays frozen until then. Sampo3D's work stays in new files, away from the fix pass, and its releases follow the fix pass's.
-- **"Private forge-models":** the pipeline lives in a private repo (below).
+- **"Private forge-models":** the pipeline lives in a private repo, renamed `forge-private` and broadened by Alex on 2026-12-22 (below).
 - **"What are the alternatives? Should we try to unify the platforms?":** *Running stages 1–2*, below.
 - **"Ensure we establish repeatable performance tests, scripts, templates":** *Repeatable benchmarks*, below.
 - **"Don't forget subagents, utilize them":** *Subagents*, below.
@@ -73,15 +73,15 @@ The target: a peak well under 1 GB on an 8 GB iPhone, next to the app and the 3D
 - **Never** rembg's default model, RMBG-1.4 or RMBG-2.0: all non-commercial ([round 6, D](../research/photo-to-3d.md#d-background-removal-for-the-cut-out)).
 
 ## Repeatable benchmarks
-One harness in `forge-models`, for every model and every route:
+One harness in `forge-private`'s `models/` folder, for every model and every route:
 - **A fixed set of about 20 photos taken by Alex,** on a local disk with checksums in a manifest, never in git: figurines, toys, mugs, shoes, plants and tools, with a few hard on purpose (thin parts, reflective, see-through, busy backgrounds). Taken in Apple's [Reference Image](https://support.apple.com/en-us/128064) mode where it's available: the signed originals prove the photos are Alex's own and unaltered, and each photo comes in two versions (processed and flatter), so the benchmark also learns whether Apple's processing helps.
 - **A benchmark spec,** JSON Schema with an example (contract first): the model and route (PyTorch reference, Core ML on the Neural Engine, Core ML on the GPU only, Rust on wgpu), the device, the grid size, and the metrics: time per stage, peak memory, closed mesh or not, distance from the golden mesh.
 - **Runs in PerfKit's run format** ([`perfkit.md`](perfkit.md), [D-54](../decisions/D-54-benchmarks-on-existing-tools.md)): one run, device, subject, variant and metrics with units, judged against a budget and a baseline; only the photo-specific metrics sit on top. Our harness is PerfKit's first real user, written so PerfKit can take over its generic part. Whether to start PerfKit itself now is a separate call for Alex.
 - **One runner per route,** golden outputs from the PyTorch reference, and a report template for forge-ios `docs/reports/ai/`.
 
-## `forge-models`, the forks and the skills
-**`forge-models`** is a private repo for Thingforge's model work: one pipeline per model (convert, compare, benchmark, release), golden-data manifests, the benchmark harness, the skills, and later our own fine-tunes. Its rules:
-- private, with no license file while it stays private; public repos and docs may name it, never quote it;
+## `forge-private`, the forks and the skills
+**`forge-private`** ([h3ckman/forge-private](https://github.com/h3ckman/forge-private), named `forge-models` until 2026-12-22) holds Thingforge's private code and data: `models/` (one pipeline per model: convert, compare, benchmark, release; golden-data manifests; the benchmark harness; later our own fine-tunes), `spikes/` (private experiments), `data/` (manifests of private data sets) and `skills/`, each folder with its own short guide linked from the root `AGENTS.md`. `forge-business` keeps the private words and numbers; `forge-private` holds the private code and data. Its rules:
+- private, with no license file while it stays private; public repos and docs may name it, never quote it, as with `forge-business`;
 - no weights, models or golden data in git;
 - licenses checked against D-23 before anything is used;
 - CI on a private repo is billed, so conversions and benchmarks run on the Mac;
@@ -89,18 +89,18 @@ One harness in `forge-models`, for every model and every route:
 
 **The forks:** h3ckman/TripoSR (pinned source of the model), h3ckman/Lux3D and h3ckman/candle (the Rust route).
 - **Each fork holds its agent guide plus small changes by PR into the fork:** the Rust spike's TripoSR-only build and the move to wgpu 31 in h3ckman/Lux3D and h3ckman/candle; MPS or CPU fallbacks in h3ckman/TripoSR.
-- **Pipelines, benchmarks and data live in `forge-models`,** which pins each fork at a commit.
+- **Pipelines, benchmarks and data live in `forge-private`** (`models/`), which pins each fork at a commit.
 - **Nothing goes upstream.**
 - Each fork's guide is `AGENTS.md`, linked from `CLAUDE.md`, and points to the hardware references. TripoSR's is merged ([h3ckman/TripoSR#1](https://github.com/h3ckman/TripoSR/pull/1)).
 
-**The skills,** in `forge-models`' tool-neutral `skills/` folder: `convert-model` (the conversion: the cut, the export and quantization, the golden comparison, the device check, the release) and `bench-model` (running the benchmarks and writing their report). Both start as outlines with each command marked not built yet; step 1 fills them in, and step 3b makes `convert-model` the finished, repeatable skill.
+**The skills,** in `forge-private`'s tool-neutral `skills/` folder: `convert-model` (the conversion: the cut, the export and quantization, the golden comparison, the device check, the release) and `bench-model` (running the benchmarks and writing their report). Both start as outlines with each command marked not built yet; step 1 fills them in, and step 3b makes `convert-model` the finished, repeatable skill.
 
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 0 | Agent guides: `forge-models` (with its skills' outlines) and the three forks | [h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336) | in progress: TripoSR's, `forge-models`' and Lux3D's merged ([h3ckman/TripoSR#1](https://github.com/h3ckman/TripoSR/pull/1), forge-models#1, [h3ckman/Lux3D#1](https://github.com/h3ckman/Lux3D/pull/1)); Candle's next |
-| 1 | The conversion pipeline in `forge-models`, pinned to h3ckman/TripoSR: set up; cut at the seam (photo → triplane, triplane + points → density); Core ML with int8 weights and 16-bit math, plus the weights file for the Rust route; compare against the original on about 20 photos; check on a device; publish the pack. Golden outputs (triplanes and density grids) for Sampo3D's tests | [h3ckman/forge-ios#408](https://github.com/h3ckman/forge-ios/issues/408) | not started |
-| 2 | Sampo3D: the decoder compute shader and CPU reference, surface extraction, the printable chain, triplane and grid inputs, tested against the golden outputs on macOS and Linux; a minor release. It starts on the triplane format and the surface step, which don't need the golden files | [h3ckman/sampo-3d#72](https://github.com/h3ckman/sampo-3d/issues/72) | not started |
+| 0 | Agent guides: `forge-private` (with its skills' outlines) and the three forks | [h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336) | done: [h3ckman/TripoSR#1](https://github.com/h3ckman/TripoSR/pull/1), [h3ckman/forge-private#1](https://github.com/h3ckman/forge-private/pull/1), [h3ckman/Lux3D#1](https://github.com/h3ckman/Lux3D/pull/1), [h3ckman/candle#1](https://github.com/h3ckman/candle/pull/1) (its Actions turned off, Alex, 2026-12-22), and the rename to `forge-private` in each; `forge-private`'s folder layout with a guide per folder is next |
+| 1 | The conversion pipeline in `forge-private`'s `models/`, pinned to h3ckman/TripoSR: set up; cut at the seam (photo → triplane, triplane + points → density); Core ML with int8 weights and 16-bit math, plus the weights file for the Rust route; compare against the original on about 20 photos; check on a device; publish the pack. Golden outputs (triplanes and density grids) for Sampo3D's tests | [h3ckman/forge-ios#408](https://github.com/h3ckman/forge-ios/issues/408) | in progress (started 2026-12-22) |
+| 2 | Sampo3D: the decoder compute shader and CPU reference, surface extraction, the printable chain, triplane and grid inputs, tested against the golden outputs on macOS and Linux; a minor release. It starts on the triplane format and the surface step, which don't need the golden files | [h3ckman/sampo-3d#72](https://github.com/h3ckman/sampo-3d/issues/72) | in progress (started 2026-12-22): input formats drafted, [the post](https://github.com/h3ckman/sampo-3d/issues/72#issuecomment-7975404000) |
 | 2b | The Rust spike on h3ckman/Lux3D and h3ckman/candle, four stops, each useful if the next fails: (i) build on the Mac with wgpu on Metal, weights from a local path, a TripoSR-only build, parity checked against the golden outputs; (ii) 16-bit and one stage at a time, memory measured; (iii) the move to wgpu 31; (iv) an iOS build handed to the trial. Never RMBG-2.0; a short report on the issue | [h3ckman/sampo-3d#73](https://github.com/h3ckman/sampo-3d/issues/73) | not started |
 | 3 | The measured trial: a debug-only harness on Alex's 8 GB iPhone and an M-series iPad, about 20 photos, grids of 192 and 256, the three ways above; report in forge-ios `docs/reports/ai/`. **A gate:** it fits and is fast enough, or the plan changes | [h3ckman/forge-ios#409](https://github.com/h3ckman/forge-ios/issues/409) | not started |
 | 3b | The `convert-model` skill, once the process is repeatable and has been adjusted at least once | [h3ckman/forge-ios#408](https://github.com/h3ckman/forge-ios/issues/408) | not started |

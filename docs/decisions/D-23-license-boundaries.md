@@ -67,6 +67,6 @@ Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), sw
 | BiRefNet_lite, code and weights | MIT / MIT | The cut-out in the benchmark, and for the Rust route |
 | `mcubes` | MIT | Marching cubes in Lux3D |
 | `isomesh` | MIT OR Apache-2.0 | Isosurface extraction, if used |
-| `forge-models` | Private and proprietary (all rights reserved, no license file) | Our conversion pipelines; public repos may name it, never quote it |
+| `forge-private` | Private and proprietary (all rights reserved, no license file) | Thingforge's private code and data: model pipelines in `models/`, `spikes/`, `data/` manifests, `skills/`; public repos may name it, never quote it |
 
 **Excluded:** RMBG-1.4 and RMBG-2.0 (BRIA, non-commercial without an agreement), and so rembg's default model, which is RMBG-2.0; Pi3's and Pi3X's weights (CC BY-NC 4.0); VGGT-1B's weights (CC BY-NC 4.0; its separate gated Commercial checkpoint isn't checked). **Still to check before they ship,** at their sources: `image`, `safetensors`, `tokenizers`, `ash`, `gpu-allocator`, `pollster`, `futures-channel`, `smallvec`, and wgpu 29 as the Candle fork pins it; build-time tools that never ship (coremltools, PyTorch) are checked before the pipeline uses them.
