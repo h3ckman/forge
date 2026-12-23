@@ -2,6 +2,8 @@
 
 _Status: proposed (D-25, D-27, D-29), 2026-12-09. Alex wants a real iPad experience planned before any screen gets iPhone-shaped, with shared sizing, screens, and components; and the same product, native on each platform, on Android and the web later (`platforms.md`)._
 
+The words on every screen: [`glossary.md`](glossary.md).
+
 ## Rules
 1. **Design every screen for both devices at once.** No screen ships with only an iPhone layout.
 2. **Lay out by the window, never by device.** Since iPadOS 26 every iPad app window is freely resizable and gets a menu bar, so an iPad window can be phone-narrow and a large iPhone in landscape is fairly wide. Don't branch on `UIDevice.userInterfaceIdiom`. On Apple platforms, Apple's size class (compact or regular, [HIG: Layout](https://developer.apple.com/design/human-interface-guidelines/layout#Size-classes)) decides the structure: tab bar or sidebar, split-view columns, sheet or inspector. Our layout classes (below) decide density inside a column.

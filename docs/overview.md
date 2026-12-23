@@ -58,6 +58,8 @@ Each rung is useful on its own; stop at any rung.
 Details: `architecture.md` (with `flows.md`, `data-layout.md`, `operations.md`). Scanning strategy: `scanning.md`.
 
 ## Glossary
+The builders' terms. The words people see in the apps are in [`glossary.md`](glossary.md).
+
 - **Forge** (in code): the repos (forge, forge-ios, forge-android), folders, Swift modules (`ForgeUI`, `ForgeTokens`…) and targets keep the name Forge from before the rename to Thingforge (D-58); it never appears in anything people read.
 - **Klipper**: firmware split in two. Motion planning runs on the Pi; a small MCU firmware runs on the printer board. **Moonraker** is its API server. **Fluidd/Mainsail** are web UIs; **Crowsnest** streams webcams.
 - **Agent** (Moonraker): an external program that connects to Moonraker, exposes methods to other clients, emits events, and can be called from Klipper macros. forge-hub is one.

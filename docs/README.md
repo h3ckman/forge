@@ -21,6 +21,7 @@ The plan for every Forge repo. Licensed [CC BY 4.0](LICENSE): share and adapt wi
 |---|---|
 | [`summary.md`](summary.md) | The whole project in one page, to share: goal, principles, what it solves, layers and why they're split, status |
 | [`overview.md`](overview.md) | Vision, principles, scope ladder, glossary |
+| [`glossary.md`](glossary.md) | The words people see in every Thingforge app, and the words never used |
 | [`roadmap.md`](roadmap.md) | Gates, phases, tasks, spikes, the 1.0 bar |
 | [`architecture.md`](architecture.md) | Principles, components, package boundaries, printer connectors, the hub API and the slicer engine contract |
 | [`flows.md`](flows.md) | The key flows step by step: slice and print, design, scan, notifications |
