@@ -359,6 +359,131 @@ expect_guard allow "$guard" "$tmp/repo" 'git -C ../copy -c user.email=t@example.
 expect_guard allow "$guard" "$tmp/repo" 'git commit -c HEAD'
 expect_guard allow "$guard" "$tmp/repo" 'git log -c --stat'
 
+echo "== guard-bash and agent-guard: one wrapper reader (h3ckman/forge#298)"
+# The hooks are installed apart, so each holds its own copy of the reader, between the same two
+# marker lines; the copies must be the same, byte for byte, and neither hook sources a file.
+reader_of() { awk '/^# ---- The wrapper reader/ { on = 1 } on { print } /^# ---- End of the wrapper reader ----$/ { exit }' "$1"; }
+gb_reader=$(reader_of "$guard")
+ag_reader=$(reader_of "$hooks/agent-guard.sh")
+if [ -n "$gb_reader" ] && [ "$gb_reader" = "$ag_reader" ] && grep -q 'End of the wrapper reader' <<<"$gb_reader"; then
+  pass "guard-bash and agent-guard hold the same wrapper reader ($(wc -l <<<"$gb_reader" | tr -d ' ') lines)"
+else
+  fail "guard-bash's and agent-guard's wrapper readers differ or are missing: $(diff <(printf '%s\n' "$gb_reader") <(printf '%s\n' "$ag_reader") | head -5)"
+fi
+if grep -nE '^[[:space:]]*(source|\.)[[:space:]]' "$guard" "$hooks/agent-guard.sh"; then
+  fail "a guard sources a file, but the hooks are installed apart"
+else
+  pass "neither guard sources a file"
+fi
+
+echo "== guard-bash: a command behind a wrapper meets the same checks (h3ckman/forge#298)"
+# env's options with a value (-P, -u in a cluster, FreeBSD's -L and -U), env -S's text (an option
+# in it whose value sits outside it, and its \_ escape), timeout's -s and -k, wrappers by path
+# (/usr/bin/env), the other wrappers agent-guard reads, and leading redirections.
+for c in 'env -P /usr/bin git config core.hooksPath ./h' 'env -iu X git config core.hooksPath ./h' \
+         "env -S 'git config core.hooksPath ./h'" "env -S'git config core.hooksPath ./h'" "env -iS 'git config core.hooksPath ./h'" \
+         "env --split-string='git config core.hooksPath ./h'" "env -S'-u' X git config core.hooksPath ./h" \
+         "env -S 'git\\_config\\_core.hooksPath\\_./h'" "env -S '-i -P /usr/bin git config core.hooksPath ./h'" \
+         'env -L alex git config core.hooksPath ./h' 'env -U alex/staff git config core.hooksPath ./h' \
+         'timeout -s KILL 5 git config core.hooksPath ./h' 'timeout --signal KILL 5 git config core.hooksPath ./h' \
+         'timeout -k 1 5 git config core.hooksPath ./h' 'timeout --kill-after 1 5 git config core.hooksPath ./h' \
+         '/usr/bin/env git config core.hooksPath ./h' '/usr/bin/timeout 5 git config core.hooksPath ./h' \
+         '/usr/bin/nice -n 5 git config core.hooksPath ./h' 'exec -a x git config core.hooksPath ./h' \
+         '/usr/bin/time -o t.txt git config core.hooksPath ./h' 'caffeinate -t 5 git config core.hooksPath ./h' \
+         'stdbuf -o L git config core.hooksPath ./h' 'watch -n 5 git config core.hooksPath ./h' \
+         '>/dev/null git config core.hooksPath ./h' '2>/dev/null git config core.hooksPath ./h' \
+         '2> err.log git config core.hooksPath ./h' '</dev/null git config core.hooksPath ./h' \
+         'env -i >/dev/null git config core.hooksPath ./h' 'sudo -u alex git config core.hooksPath ./h'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Sessions may write only'
+done
+for c in 'env -P /usr/bin git fetch --upload-pack=./x origin' "env -S 'git fetch --upl=./x origin'" \
+         'timeout -s KILL 5 git fetch --upload-pack=./x origin' '/usr/bin/env git ls-remote --u=./x origin' \
+         '>/dev/null git push --rece=./x origin x' "env -S'-u' X git fetch --upl=./x origin"; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13' "$off"
+done
+for c in 'env -P /usr/bin git -c core.pager=./x log' "env -S 'git -c core.pager=./x log'" \
+         'timeout -s KILL 5 git -c core.pager=./x log' '>/dev/null git -c core.pager=./x log'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Ask Alex to set'
+done
+for c in "env -S 'GIT_PAGER=./x git log'" "env -S 'X=1 GIT_PAGER=./x' git log" '>/dev/null GIT_PAGER=./x git log'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'GIT_'
+done
+expect_guard deny "$guard" "$tmp/repo" 'timeout -s KILL 5 git push -uf origin main' 'so Alex can approve it'
+expect_guard deny "$guard" "$tmp/repo" "env -S 'git commit --no-verify -m x'" 'guard-bash check 11'
+expect_guard deny "$guard" "$tmp/repo" '/usr/bin/env git worktree remove ../x' 'guard-bash check 10'
+# gh behind the same wrappers isn't plain (check 12).
+for c in 'env -P /usr/bin gh pr view 1' "env -S 'gh pr view 1'" 'timeout -s KILL 5 gh pr view 1' \
+         '/usr/bin/env gh pr view 1' '>/dev/null gh pr view 1' "env -S'-u' X gh pr view 1" 'env -L alex gh pr view 1'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 12'
+done
+# The same commands typed plain, and wrappers around commands that aren't git, still pass.
+for c in 'env -P /usr/bin git status' 'env -iu X git log -1' "env -S 'git fetch origin'" 'timeout -s KILL 5 git fetch origin' \
+         '/usr/bin/env git status' '>/dev/null git status' '2>/dev/null git log -1' "env -S 'rg -n git' tools" \
+         "env -S 'echo git config core.hooksPath x'" "env -S'-u' X git status" "env -S 'git\\_status'" \
+         'env -L alex git log -1' 'timeout --signal=KILL 5 git status' 'exec -a x git status' \
+         'env -S "# git config core.hooksPath x"' "env -S 'rg\\cgit config core.hooksPath x'" \
+         'env -P /usr/bin rg -n "git config" tools' '/usr/bin/time -o t.txt git status'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+# A redirection's & or | stays in its word, a target after >& or <& is skipped, and inside double
+# quotes a backslash goes only before $ ` " \ (the review of 4427e54).
+for c in '2>&1 git config core.hooksPath ./h' '>&/dev/null git config core.hooksPath ./h' '2>|err git config core.hooksPath ./h' \
+         '>& /dev/null git config core.hooksPath ./h' '2>& 1 git config core.hooksPath ./h' '<& 0 git config core.hooksPath ./h' \
+         'env -S "git\_config\_core.hooksPath\_./h"' 'true; 2>&1 git config core.hooksPath ./h'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Sessions may write only'
+done
+for c in '2>&1 gh pr view 1' '>& /dev/null gh pr view 1' 'env -S "gh\_pr\_view\_1"'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 12'
+done
+for c in 'git switch main 2>&1' 'git status 2>&1 | head -3' 'git log -1 >&2' 'git fetch origin 2>&1 && git status' \
+         'git status &>/dev/null; git log -1' 'git log -1 2>|err' 'git commit -m "path C:\temp\new"' 'git log --grep="a\|b"' \
+         'echo "\$HOME and \"quoted\"" > x.txt' 'git status |& head -3'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+expect_guard deny "$guard" "$tmp/repo" 'git status 2>&1 && git config core.hooksPath ./h' 'Sessions may write only'
+expect_guard deny "$guard" "$tmp/repo" 'git status |& git config core.hooksPath ./h' 'Sessions may write only'
+expect_guard deny "$guard" "$tmp/repo" '"git" commit -m "a\"b" --no-verify' 'guard-bash check 11'
+# An escaped \> or \< is a plain character, so the & or | after it runs in the background or pipes
+# (the review of 91d739b); an escaped backslash before > leaves the redirection as it is.
+for c in 'echo \>& git config core.hooksPath ./h' 'echo \<& git config core.hooksPath ./h' \
+         'echo \>| git config core.hooksPath ./h' 'echo a\\\>& git config core.hooksPath ./h'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Sessions may write only'
+done
+expect_guard allow "$guard" "$tmp/repo" 'echo \\>& git config core.hooksPath ./h'
+# env -S replaces ${NAME} with the variable's value, so the guard can't know what its text runs.
+for c in "env -S '\${X}' git config core.hooksPath ./h" "env -S '\${X}' gh pr view 1" "env -S 'git \${X} config core.hooksPath ./h'" \
+         "env -S'\${G}' config core.hooksPath ./h"; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15' "$off"
+done
+expect_guard allow "$guard" "$tmp/repo" "rg -n 'env -S \${X}' tools"
+
+echo "== guard-bash: git archive --exec (check 13, h3ckman/forge#298)"
+for c in 'git archive --remote=origin --exec=./x HEAD' 'git archive --remote origin --exec ./x HEAD' \
+         'git archive --remote=origin --e=./x HEAD' 'git archive --exe=./x --remote=origin HEAD' \
+         'git -C .. archive --format=tar --exec=./x --remote=origin HEAD' 'env -S "git archive --exec=./x --remote=o HEAD"'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13' "$off"
+done
+for c in '$G archive --remote=origin --exec=./x HEAD' '$(which git) archive --remote=origin HEAD'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15'
+done
+for c in 'git archive --format=tar HEAD' 'git archive -o out.tar HEAD' 'git archive --remote=origin HEAD' \
+         'git archive -o --exec=x HEAD' 'git archive HEAD -- --exec' 'git archive --prefix=x/ HEAD'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+echo "== guard-bash: clone -c by any spelling (check 14, h3ckman/forge#298)"
+# The first-words deny rules (git clone *-c *, *--con*) miss these; check 14 reads them.
+for c in 'git clone -ccore.sshCommand=./x https://example.com/r' 'git clone -qc core.sshCommand=./x https://example.com/r' \
+         'git clone --co=core.sshCommand=./x https://example.com/r' 'git clone -qccore.sshCommand=./x https://example.com/r' \
+         'git clone --c core.sshCommand=./x https://example.com/r' 'timeout -s KILL 5 git clone -ccore.sshCommand=./x https://example.com/r'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'sets a config key in the new repo'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'sets a config key in the new repo' "$off"
+done
+
 echo "== guard-bash: git config writes only to listed keys"
 for key in user.name user.email pull.rebase pull.ff push.default push.autoSetupRemote init.defaultBranch \
            branch.feat/x.remote branch.v1.2.merge core.autocrlf fetch.prune; do
@@ -1099,10 +1224,23 @@ for role in architect engineer reviewer verifier; do
            '&>/dev/null gh pr view 1' 'env -i >/dev/null gh pr view 1' 'echo 1 | xargs -S 255 gh pr view' \
            "env -iS 'gh pr view 1'" 'env -iu X gh pr view 1' "env --split='gh pr view 1'" "env --s='gh pr view 1'" \
            "env --split 'gh pr view 1'" "env -S '-i gh pr view 1'" "env -S '-u X gh pr view 1'" 'env -P /usr/bin gh pr view 1' \
-           'env --unset X gh pr view 1' 'env --un=X gh pr view 1' '2>|err gh pr view 1' '2>| err gh pr view 1'; do
+           'env --unset X gh pr view 1' 'env --un=X gh pr view 1' '2>|err gh pr view 1' '2>| err gh pr view 1' \
+           "env -S'-u' X gh pr view 1" "env -S '-u' X gh pr view 1" "env -S 'gh\\_pr\\_view'" "env -S 'gh\\_pr\\_view\\_1'" \
+           'env -L alex gh pr view 1' 'env -U alex gh pr view 1' 'env -L alex/staff gh pr view 1' 'env -iL alex gh pr view 1' \
+           "env -S '-L alex' gh pr view 1" 'timeout --signal KILL 5 gh pr view 1' 'timeout -k 1 5 gh pr view 1' \
+           'exec -a x gh pr view 1' '/usr/bin/time -o t.txt gh pr view 1' 'sudo -T 5 gh pr view 1' \
+           '>& /dev/null gh pr view 1' '2>& 1 gh pr view 1' '<& 0 gh pr view 1' 'env -S "gh\_pr\_view\_1"' \
+           'echo \>& gh pr view 1' 'echo \<& gh pr view 1' 'echo \>| gh pr view 1' "env -S '\${X}' gh pr view 1" \
+           "env -S'\${G}h' pr view 1"; do
     ag_expect "$role" deny Bash command "$c"
   done
 done
+# What env -S's text holds is read in its place, so a command that isn't gh still passes.
+ag_expect engineer allow Bash command "env -S'-u' X rg -n gh tools"
+ag_expect engineer allow Bash command "env -S 'rg\\_-n\\_gh' tools"
+ag_expect engineer allow Bash command 'env -L alex rg -n gh tools'
+ag_expect engineer allow Bash command "env -S 'rg -n x \\c gh pr view 1'"
+ag_expect engineer allow Bash command "env -S '# gh pr view 1' rg -n x"
 
 echo "== lint-workflows"
 lint="$hooks/lint-workflows.sh"
