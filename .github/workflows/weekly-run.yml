@@ -187,9 +187,11 @@ jobs:
           SLUG: ${{ github.repository }}
           REPORT_ONLY: ${{ inputs.report-only }}
           ISSUE: ${{ needs.issue.outputs.number }}
+        # A lint that fails still gets a report: issues.py turns its missing output into a "Not checked" line.
         run: |
-          python3 forge-tools/tools/github/track.py lint --repo "$SLUG" --json > "$RUNNER_TEMP/lint.json"
-          args=(--lint "$RUNNER_TEMP/lint.json" --slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
+          python3 forge-tools/tools/github/track.py lint --repo "$SLUG" --json > "$RUNNER_TEMP/lint.json" 2> "$RUNNER_TEMP/lint.err" || true
+          cat "$RUNNER_TEMP/lint.err" >&2
+          args=(--lint "$RUNNER_TEMP/lint.json" --lint-errors "$RUNNER_TEMP/lint.err" --slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
           if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); else args+=(--issue "$ISSUE"); fi
           python3 forge-tools/tools/claude/weekly/issues.py "${args[@]}"
 
@@ -233,7 +235,9 @@ jobs:
       # forge-business, forge-private and the Forge Project are private: this token can't see them,
       # so links to them would always read as broken. Templates' placeholders (<repo>) aren't links.
       # Model sites refuse robots (403) or rate-limit them (429); those count as reachable.
+      # If lychee can't install or run, the report still runs and says "Not checked".
       - name: Check web links
+        continue-on-error: true
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           lycheeVersion: v0.24.2

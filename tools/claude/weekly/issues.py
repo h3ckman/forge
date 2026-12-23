@@ -3,10 +3,11 @@
 """The weekly run's issues job (docs/guides/weekly-run.md): reports the repo's open issues that break
 the tracking rules (forge docs/guides/github.md), from `track.py lint --json`. It fixes nothing.
 
-  issues.py --lint FILE --slug <owner/name> (--issue N | --dry-run) [--summary FILE]
+  issues.py --lint FILE [--lint-errors FILE] --slug <owner/name> (--issue N | --dry-run) [--summary FILE]
 
 FILE is `track.py lint --repo <slug> --json`'s output (forge tools/github/track.py). One line per
-issue, naming each rule it breaks; what the run's token couldn't read is a "Not checked" line.
+issue, naming each rule it breaks; what the run's token couldn't read is a "Not checked" line. When
+lint left no report, the whole check is one "Not checked" line, with the last line of its stderr.
 Exits 0 unless a call fails: the findings are for the plan pass, never a red run.
 """
 import argparse, json, os, sys
@@ -27,16 +28,32 @@ def lines(result):
     return out
 
 
+def lint_error(path):
+    """The last line track.py lint wrote to stderr (its error), or None when there's none to read."""
+    if not path:
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            errors = [l.strip() for l in f if l.strip()]
+    except OSError:
+        return None
+    return errors[-1] if errors else None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--lint", required=True, help="track.py lint --json's output")
+    parser.add_argument("--lint-errors", help="track.py lint's stderr, for the reason when it left no report")
     parser.add_argument("--slug", required=True, help="owner/name")
     report.add_target(parser)
     args = parser.parse_args(argv)
     report.check_target(parser, args)
-    with open(args.lint, encoding="utf-8") as f:
-        result = json.load(f)
-    text = report.body(JOB, "Issues that break the tracking rules (track.py lint; nothing changed)", lines(result))
+    try:
+        with open(args.lint, encoding="utf-8") as f:
+            found = lines(json.load(f))
+    except (OSError, ValueError) as e:
+        found = [f"**Not checked:** lint failed ({lint_error(args.lint_errors) or e})."]
+    text = report.body(JOB, "Issues that break the tracking rules (track.py lint; nothing changed)", found)
     print(text)
     report.summarize(text, args.summary)
     if not args.dry_run:
