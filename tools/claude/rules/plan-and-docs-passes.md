@@ -20,7 +20,7 @@ Run one at the start of a wave, when a checkpoint lands, and when Alex changes d
   - finished plans.
 
   Docs stay in size (`files-and-output.md`).
-  Run the repo's docs check before committing (Forge: `python3 ~/Development/forge/tools/docs/check.py .`); the pre-commit hook runs it too, as `scripts/check.sh --staged`.
+  Run the repo's docs check before committing (the kit release's copy, `python3 scripts/docs-check/check.py .`; in forge, its source, `python3 tools/docs/check.py .`); the pre-commit hook runs it too, as `scripts/check.sh --staged`.
 - **The director** does a docs pass across the repos at the end of each wave:
   - README status lines and product tables;
   - roadmaps and plans that are behind releases;
