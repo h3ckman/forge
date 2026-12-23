@@ -2065,8 +2065,8 @@ for n in sampo-3d ViewportKit forge-core; do
 done
 
 # The issue forms and the PR template travel with the kit (docs/guides/github.md, "Templates"):
-# a forge-ios clone gets them, pinned; OrcaCore, a fork with upstream's own forms, and
-# forge-business, which has none, don't.
+# a forge-ios clone gets them, pinned, and so does forge-business; OrcaCore, a fork with
+# upstream's own forms, doesn't.
 forms_ok=1
 for f in "$here"/../github/templates/ISSUE_TEMPLATE/*.yml "$here/../github/templates/pull_request_template.md"; do
   rel=".github/${f#"$here"/../github/templates/}"
@@ -2077,7 +2077,7 @@ if [ "$forms_ok" = 1 ] && grep -q '^type: Task$' "$tmp/ios/.github/ISSUE_TEMPLAT
 else
   fail "sync-check: the forms in forge-ios: $(ls -R "$tmp/ios/.github" 2>&1)"
 fi
-for n in OrcaCore forge-business; do
+for n in OrcaCore; do
   git init -q "$tmp/forms-$n"
   git -C "$tmp/forms-$n" remote add origin "https://github.com/h3ckman/$n.git"
   "$sync" --no-check-script --version 1.2.3 --to "$tmp/forms-$n" > "$tmp/sync-forms" 2>&1
@@ -2088,6 +2088,16 @@ for n in OrcaCore forge-business; do
     fail "sync-check: $n's forms (exit $got): $(cat "$tmp/sync-forms")"
   fi
 done
+git init -q "$tmp/forms-business"
+git -C "$tmp/forms-business" remote add origin https://github.com/h3ckman/forge-business.git
+"$sync" --no-check-script --version 1.2.3 --to "$tmp/forms-business" > "$tmp/sync-forms" 2>&1
+got=$?
+if [ "$got" = 0 ] && cmp -s "$here/../github/templates/ISSUE_TEMPLATE/task.yml" "$tmp/forms-business/.github/ISSUE_TEMPLATE/task.yml" \
+   && jq -e '.files | has(".github/pull_request_template.md")' "$tmp/forms-business/.claude/kit.json" >/dev/null; then
+  pass "sync-check: forge-business gets the forms, which it had none of"
+else
+  fail "sync-check: forge-business's forms (exit $got): $(cat "$tmp/sync-forms")"
+fi
 
 # sync-check and the hooks block: left alone where settings.json has no hooks, added with
 # --hooks (keeping the file's other keys), kept in step once it's there, and recorded in the pin.

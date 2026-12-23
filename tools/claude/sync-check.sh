@@ -11,8 +11,7 @@
 #   tools/claude/hooks/*.sh                  -> .claude/hooks/ (mode kept), except guard-bash.sh,
 #                                               which install.sh registers once, for the user (D-65)
 #   tools/github/templates/ISSUE_TEMPLATE/*.yml, pull_request_template.md
-#                                            -> .github/ (not OrcaCore, a fork with upstream's own forms,
-#                                               nor forge-business, which has none)
+#                                            -> .github/ (not OrcaCore, a fork with upstream's own forms)
 #   tools/claude/settings-hooks.json's hooks -> .claude/settings.json's "hooks" (not OrcaCore),
 #                                               where it has one or with --hooks
 #   the version, forge's commit and each copy's mode and git blob SHA -> .claude/kit.json
@@ -167,7 +166,7 @@ kit_files() {
       [ -d "tools/claude/skills/$s" ] && find "tools/claude/skills/$s" -type f ! -name .DS_Store | sort | sed 's|^tools/claude/\(.*\)|&\|.claude/\1|'
     done
     # The issue forms and the PR template (docs/guides/github.md, "Templates").
-    case "$1" in OrcaCore|forge-business) ;; *)
+    case "$1" in OrcaCore) ;; *)
       for f in tools/github/templates/ISSUE_TEMPLATE/*.yml tools/github/templates/pull_request_template.md; do
         [ -f "$f" ] && echo "$f|.github/${f#tools/github/templates/}"
       done ;;
