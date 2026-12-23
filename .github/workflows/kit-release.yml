@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# Kit release (D-66, docs/plans/kit-releases.md): publishes kit-vX.Y.Z, forge's tools/claude/ and
+# Kit release (D-66, docs/plans/done/kit-releases.md): publishes kit-vX.Y.Z, forge's tools/claude/ and
 # tools/docs/, and writes it into the main branch of each of the five public kit repos, one PR
 # each (main only since forge#273; other branches take a release when they merge main). Run by hand from main; a dry run is the default.
 # - check: no secrets. Tests the kit, checks the version and its CHANGELOG.md entry, lists the
