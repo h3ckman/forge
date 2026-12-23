@@ -3,6 +3,8 @@
 family's real license files, rules 2 to 6 in throwaway repos, the gentle start, and the crate script."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import shutil
 import subprocess
@@ -148,7 +150,7 @@ class Matcher(unittest.TestCase):
     """Rule 4's matcher on real license files: it names the text each one holds, and nothing else."""
 
     def test_every_fixture_is_expected(self) -> None:
-        self.assertEqual(sorted(p.name for p in TEXTS.iterdir()), sorted(EXPECTED))
+        self.assertEqual(sorted(p.name for p in TEXTS.iterdir() if not p.name.startswith(".")), sorted(EXPECTED))
 
     def test_family_texts(self) -> None:
         for name, texts in EXPECTED.items():
@@ -313,7 +315,8 @@ class RepoRules(RepoCase):
         data = self.notice_list()
         stale = "# Notices\n\n<!-- third-party:begin App -->\nold\n<!-- third-party:end -->\n\nAfter.\n"
         self.put({"third_party/roboto-slab/LICENSE.txt": self.apache(), "third_party/roboto-slab/a.ttf": "x", "NOTICE.md": stale}, data)
-        self.assertEqual(licenses.main(["notices", "--write", str(self.root)]), 0)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(licenses.main(["notices", "--write", str(self.root)]), 0)
         text = (self.root / "NOTICE.md").read_text()
         self.assertTrue(text.startswith("# Notices\n\n") and text.endswith("\nAfter.\n"), text)
         self.assertIn("Roboto Slab", text)
@@ -360,7 +363,7 @@ class GentleStart(RepoCase):
         self.commit()
         out = subprocess.run([sys.executable, str(Path(licenses.__file__)), str(self.root)], capture_output=True, text=True)
         self.assertEqual(out.returncode, 3, out.stdout + out.stderr)
-        self.assertIn("third_party/fonts/inter", out.stdout)
+        self.assertIn("third_party/fonts: has no row", out.stdout)
         self.assertIn("required from kit 2.0.0", out.stdout)
         self.assertNotIn("skip", out.stdout)
         self.write("third-party.json", json.dumps({"version": 1, "repo": "h3ckman/example", "products": {}, "components": []}))
@@ -384,7 +387,8 @@ class Crates(RepoCase):
         self.commit()
 
     def crates(self, *args: str) -> int:
-        return licenses.main(["crates", *args, "--metadata", str(self.metadata), str(self.root)])
+        with contextlib.redirect_stdout(io.StringIO()):
+            return licenses.main(["crates", *args, "--metadata", str(self.metadata), str(self.root)])
 
     def test_write_then_verify(self) -> None:
         font = font_list()["components"][0]
@@ -430,10 +434,13 @@ class Crates(RepoCase):
     def test_without_cargo_it_fails(self) -> None:
         self.list_with([])
         script = str(Path(licenses.__file__))
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "git").symlink_to(shutil.which("git"))
         out = subprocess.run([sys.executable, script, "crates", "--verify", str(self.root)], capture_output=True, text=True,
-                             env={"PATH": str(self.tmp)})
+                             env={"PATH": str(bin_dir)})
         self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
-        self.assertIn("cargo", out.stdout + out.stderr)
+        self.assertIn("cargo isn't installed", out.stdout + out.stderr)
 
 
 class ForgeOwnList(unittest.TestCase):
