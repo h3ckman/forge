@@ -2053,7 +2053,7 @@ check_case() {  # check_case <want exit> <name> <args...>
 check_case 0 "nothing changed" --only json
 echo '{"a": ' > "$tmp/chk/a.json"
 check_case 1 "a broken JSON file fails" --only json
-check_case 0 "--skip leaves a check out" --skip json,secrets
+check_case 0 "--skip leaves a check out" --skip json,secrets,licenses
 git -C "$tmp/chk" add a.json
 echo '{"a": 2}' > "$tmp/chk/a.json"
 check_case 1 "--staged checks what's staged, not the working tree" --staged --only json
@@ -2420,7 +2420,7 @@ else
   fail "check.sh: docs failure: $(cat "$tmp/kc-out")"
 fi
 FORGE_DOCS_CHECK="$here/../docs/check.py" kit_check 1 "FORGE_DOCS_CHECK is no way round it" --only docs --all
-kit_check 0 "kit is a note, not a failure, before the first release" --only kit --all
+kit_check 0 "kit is a note, not a failure, before the first release" --only kit --all --skip licenses
 if grep -q 'skip  kit .*no .claude/kit.json yet' "$tmp/kc-out"; then pass "check.sh: says the repo has no pin yet"; else fail "check.sh: no-pin note: $(cat "$tmp/kc-out")"; fi
 # A release's files: what the workflow's per-target check runs.
 "$here/sync-check.sh" --hooks --version 1.2.3 --to "$kc" >/dev/null 2>&1

@@ -513,6 +513,8 @@ def check(root: Path, staged: bool = False) -> Result:
         for name in ("path", "licenseFile", "lock"):
             if name in row and not repo.has(row[name]):
                 finding(LIST, f"{row['id']}: its {name} {row[name]} isn't there")
+            elif name in ("licenseFile", "lock") and name in row and row[name] not in repo.files:
+                finding(LIST, f"{row['id']}: its {name} {row[name]} is a folder; name the file")
         lock = row.get("lock")
         if lock and repo.has(lock) and row["kind"] == "crate":
             crates = locks.get(lock, lock_crates(repo.read(lock)) if lock in repo.files else [])
@@ -709,6 +711,8 @@ def crates_command(root: Path, mode: str, lock: str | None, product: str | None,
                 continue
             row["in"] = carried
         row.update(lock=each, source=crate["source"])
+        if "notes" in rows.get(crate_id, {}):
+            row["notes"] = rows[crate_id]["notes"]
         written.append(row)
     if errors:
         print("\n".join(errors))
