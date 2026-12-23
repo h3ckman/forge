@@ -66,8 +66,10 @@ runs_git() {
 
 # One simple command per line: split at ; & | ( ) ` and newlines outside quotes, heredoc bodies
 # skipped, quotes dropped; a blank inside quotes is written as \x1f, so a quoted word stays one
-# word. The & or | of a redirection (2>&1, >&2, &>file, 2>|file) stays in its word. guard-bash's split_cmd reads
-# the same way but for that; the hooks are installed apart, so each has its own.
+# word. The & or | of a redirection (2>&1, >&2, &>file, 2>|file) stays in its word, and inside
+# double quotes a backslash is dropped only before $ ` " \ or a line break. guard-bash's split_cmd
+# reads the same way, and also marks what follows a ) and zsh glob qualifiers; the hooks are
+# installed apart, so each has its own.
 # shellcheck disable=SC2016
 split_cmd() {
   printf '%s' "$1" | perl -e '
@@ -75,7 +77,7 @@ split_cmd() {
     sub kept { my $c = shift; $c =~ /[ \t\n]/ ? "\x1f" : $c }
     for (my $i = 0; $i < length $s; $i++) {
       my $c = substr($s, $i, 1);
-      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { $o .= kept(substr($s, ++$i, 1)) } else { $o .= kept($c) } next }
+      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { my $d = substr($s, ++$i, 1); $o .= ($d =~ /[\$`"\\\n]/ ? "" : "\\") . kept($d) } else { $o .= kept($c) } next }
       if ($c eq "\x27" || $c eq "\"") { $q = $c; next }
       if ($c eq "\\") { my $d = substr($s, ++$i, 1); $o .= $d eq "\n" ? " " : kept($d); next }
       if (substr($s, $i, 3) ne "<<<" && substr($s, $i) =~ /^<<-?[ \t]*([\x27"]?)([^\s\x27"<>;&|()]+)\1/) { push @hd, $2; $o .= " "; $i += length($&) - 1; next }
@@ -97,7 +99,7 @@ split_cmd() {
 #
 # skip_wrappers reads the words of one simple command, the array w, and sets k to the index of
 # the command they run (${#w[@]} when there's none). It skips assignments (X=1), redirections
-# (>/dev/null, 2>&1, 2> err.log), shell keywords (if, then, do, {, and the like), and wrappers
+# (>/dev/null, 2>&1, 2> err.log, >& file), shell keywords (if, then, do, {, and the like), and wrappers
 # named by any path (env, timeout, xargs, sudo, /usr/bin/env...) with their options and the
 # options' values. env's -S text (--split-string, by any prefix) is split the way env splits it
 # and put in w in its place, so what it holds is read like the words around it: env -S'-u' X gh
@@ -111,7 +113,7 @@ skip_wrappers() {
       if|then|else|elif|fi|do|done|while|until|\{|\}) wr='' ;;
       [A-Za-z_]*=*) ;;
       # A redirection: its target is in the word (>/dev/null, 2>&1, 2>|err) or the next one (2> err.log).
-      [0-9]*[\<\>]*|[\<\>]*|\&[\<\>]*) case "$o" in *[\<\>]|*\>\|) k=$((k + 1)) ;; esac ;;
+      [0-9]*[\<\>]*|[\<\>]*|\&[\<\>]*) case "$o" in *[\<\>]|*\>\||*[\<\>]\&) k=$((k + 1)) ;; esac ;;
       -*) [ -n "$wr" ] || break
           if [ "$wr" = env ]; then
             env_opt "$o" "${w[$((k + 1))]:-}"
@@ -138,6 +140,8 @@ skip_wrappers() {
     esac
     k=$((k + 1))
   done
+  # A redirection last, with no target after it (2> at a line's end), mustn't leave k past the words.
+  [ "$k" -le "${#w[@]}" ] || k=${#w[@]}
   return 0
 }
 

@@ -118,6 +118,8 @@ config_refused="Sessions may write only these git config keys, with git config o
 
 # One simple command per line. A blank inside quotes or after a backslash is written as \x1f,
 # so a quoted word ("/path with spaces") stays one word; check_seg turns it back into a space.
+# The & or | of a redirection (2>&1, >&2, &>file, 2>|file) stays in its word, and inside double
+# quotes a backslash is dropped only before $ ` " \ or a line break, as the shell drops it.
 # What follows a closing ) or backquote starts a line of its own with the word \x1e (check 15),
 # and a zsh glob qualifier that runs code, a ( right after a word whose qualifiers hold
 # e<delimiter> or +<name>, becomes a line holding \x1d (check 16).
@@ -128,7 +130,7 @@ split_cmd() {
     sub kept { my $c = shift; $c =~ /[ \t\n]/ ? "\x1f" : $c }
     for (my $i = 0; $i < length $s; $i++) {
       my $c = substr($s, $i, 1);
-      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { $o .= kept(substr($s, ++$i, 1)) } else { $o .= kept($c) } next }
+      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { my $d = substr($s, ++$i, 1); $o .= ($d =~ /[\$`"\\\n]/ ? "" : "\\") . kept($d) } else { $o .= kept($c) } next }
       if ($c eq "\x27" || $c eq "\"") { $q = $c; next }
       if ($c eq "\\") { my $d = substr($s, ++$i, 1); $o .= $d eq "\n" ? " " : kept($d); next }
       if (substr($s, $i, 3) ne "<<<" && substr($s, $i) =~ /^<<-?[ \t]*([\x27"]?)([^\s\x27"<>;&|()]+)\1/) { push @hd, $2; $o .= " "; $i += length($&) - 1; next }
@@ -138,6 +140,8 @@ split_cmd() {
         @hd = (); next;
       }
       if ($c eq "(" && $i > 0 && substr($s, $i - 1, 1) =~ /[^\s\$<>=(|&;`]/ && substr($s, $i + 1) =~ /^(?:#q)?[^\s()]*?(?:e[^\w\s()]|\+[A-Za-z_])/) { $o .= "\n\x1d\n"; next }
+      if ($c eq "&" && (($i > 0 && substr($s, $i - 1, 1) =~ /[<>]/) || substr($s, $i + 1, 1) eq ">")) { $o .= $c; next }
+      if ($c eq "|" && $i > 0 && substr($s, $i - 1, 1) eq ">") { $o .= $c; next }
       if ($c eq ")" || ($c eq "`" && $bt)) { $bt = 0 if $c eq "`"; $o .= "\n\x1e "; next }
       $bt = 1 if $c eq "`";
       $o .= $c =~ /[;&|()`]/ ? "\n" : $c;
@@ -160,7 +164,7 @@ scan() {  # checks every simple command in $1
 #
 # skip_wrappers reads the words of one simple command, the array w, and sets k to the index of
 # the command they run (${#w[@]} when there's none). It skips assignments (X=1), redirections
-# (>/dev/null, 2>&1, 2> err.log), shell keywords (if, then, do, {, and the like), and wrappers
+# (>/dev/null, 2>&1, 2> err.log, >& file), shell keywords (if, then, do, {, and the like), and wrappers
 # named by any path (env, timeout, xargs, sudo, /usr/bin/env...) with their options and the
 # options' values. env's -S text (--split-string, by any prefix) is split the way env splits it
 # and put in w in its place, so what it holds is read like the words around it: env -S'-u' X gh
@@ -174,7 +178,7 @@ skip_wrappers() {
       if|then|else|elif|fi|do|done|while|until|\{|\}) wr='' ;;
       [A-Za-z_]*=*) ;;
       # A redirection: its target is in the word (>/dev/null, 2>&1, 2>|err) or the next one (2> err.log).
-      [0-9]*[\<\>]*|[\<\>]*|\&[\<\>]*) case "$o" in *[\<\>]|*\>\|) k=$((k + 1)) ;; esac ;;
+      [0-9]*[\<\>]*|[\<\>]*|\&[\<\>]*) case "$o" in *[\<\>]|*\>\||*[\<\>]\&) k=$((k + 1)) ;; esac ;;
       -*) [ -n "$wr" ] || break
           if [ "$wr" = env ]; then
             env_opt "$o" "${w[$((k + 1))]:-}"
@@ -201,6 +205,8 @@ skip_wrappers() {
     esac
     k=$((k + 1))
   done
+  # A redirection last, with no target after it (2> at a line's end), mustn't leave k past the words.
+  [ "$k" -le "${#w[@]}" ] || k=${#w[@]}
   return 0
 }
 
@@ -664,7 +670,7 @@ check_new_repo() {
 #     as a command of their own). It may be git, so the words after it are read as git's: an
 #     option -c <section.key=value> or --config-env, or a first word that's a subcommand the git
 #     checks read, is refused. $1 is the name, the rest are its words.
-git_guarded='config|push|commit|worktree|fetch|pull|ls-remote|clone|init|remote|switch|checkout|merge|rebase|reset|restore|stash'
+git_guarded='config|push|commit|worktree|fetch|pull|ls-remote|clone|init|remote|archive|switch|checkout|merge|rebase|reset|restore|stash'
 check_expansion() {
   local what=$1 i=1 a
   shift
