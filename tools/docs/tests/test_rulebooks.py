@@ -161,6 +161,41 @@ class CapTests(RepoCase):
         self.assertEqual(self.findings(kinds={"cap", "front-door"}), [])
 
 
+
+class ClaudeMdTests(RepoCase):
+    """forge DOC-14 (h3ckman/forge#386): CLAUDE.md is the one line @AGENTS.md, beside an AGENTS.md."""
+
+    def claude_md(self, files: dict[str, str], layout: str = "version = 1\n") -> list[tuple[str, int]]:
+        self.repo(files, layout=layout)
+        return [(p, n) for _, p, n, _ in self.findings(kinds={"claude-md"})]
+
+    def test_the_one_line_passes(self) -> None:
+        self.assertEqual(self.claude_md({"AGENTS.md": "# Guide\n", "CLAUDE.md": "@AGENTS.md\n"}), [])
+
+    def test_more_than_the_import_warns_at_the_first_other_line(self) -> None:
+        self.assertEqual(self.claude_md({"AGENTS.md": "# Guide\n", "CLAUDE.md": "# CLAUDE.md\n\n@AGENTS.md\n\n- a line\n"}),
+                         [("CLAUDE.md", 1)])
+        self.assertEqual(self.claude_md({"AGENTS.md": "# Guide\n", "CLAUDE.md": "@AGENTS.md\n\n## Claude Code only\n"}),
+                         [("CLAUDE.md", 3)])
+
+    def test_agents_md_without_claude_md_warns(self) -> None:
+        self.assertEqual(self.claude_md({"AGENTS.md": "# Guide\n"}), [("AGENTS.md", 1)])
+
+    def test_a_repo_with_neither_says_nothing(self) -> None:
+        self.assertEqual(self.claude_md({"docs/README.md": "# Docs\n"}), [])
+
+    def test_it_is_a_warning_and_front_door_still_fails(self) -> None:
+        self.repo({"AGENTS.md": "# Guide\n", "CLAUDE.md": "# C\nRead AGENTS.md.\n@AGENTS.md\n"},
+                  layout='version = 1\nfail = ["front-door"]\n')
+        found = {k for k, *_ in self.findings()}
+        self.assertEqual({"front-door", "claude-md"} & found, {"front-door", "claude-md"})
+        self.assertIn("front-door", self.failing())
+        self.assertNotIn("claude-md", self.failing())
+
+    def test_exempt_skips_it(self) -> None:
+        self.assertEqual(self.claude_md({"AGENTS.md": "# Guide\n", "CLAUDE.md": "@AGENTS.md\nmore\n"},
+                                        layout='version = 1\n[exempt]\nclaude-md = ["CLAUDE.md"]\n'), [])
+
 class LengthTests(RepoCase):
     def length_paths(self, files: dict[str, str], layout: str = "version = 1\n", *argv: str) -> list[str]:
         self.repo(files, layout=layout)
