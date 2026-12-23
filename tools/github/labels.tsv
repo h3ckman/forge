@@ -1,4 +1,4 @@
-# name	color	description
+# name	color	description	repos (optional, comma-separated; empty for every repo). The one label table: track.py lint lists any other label on an issue.
 type:task	1d76db	A chunk of work with a clear outcome
 type:bug	d73a4a	Something doesn't work as it should
 type:feature	a2eeef	Something new for people to use
@@ -23,3 +23,7 @@ note:fixed	d73a4a	Release note: a bug is gone (D-57)
 note:under-the-hood	ededed	Release note: dependencies, build, refactors, docs (D-57)
 note:none	ffffff	No release note (D-57)
 initiative	5319e7	A big-picture outcome: the Roadmap rows, with the work as sub-issues (D-57)
+weekly-maintenance	c5def5	The weekly run's standing report (docs/guides/weekly-run.md in h3ckman/forge)
+device-tests	5319E7	Runs the device test pass (every test simulator) on this pull request	forge-ios
+size	0E8A16	Run the App size check on this PR	forge-ios
+skip-snapshots	D93F0B	Alex only: the PR's Mac run uses the Unit test plan	forge-ios

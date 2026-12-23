@@ -1,0 +1,8 @@
+{
+  "findings": [
+    {"repo": "h3ckman/example", "number": 7, "url": "https://github.com/h3ckman/example/issues/7", "problem": "no `type:` label", "fixed": false},
+    {"repo": "h3ckman/example", "number": 3, "url": "https://github.com/h3ckman/example/issues/3", "problem": "label `wontfix` isn't in labels.tsv", "fixed": false},
+    {"repo": "h3ckman/example", "number": 7, "url": "https://github.com/h3ckman/example/issues/7", "problem": "no parent (an initiative, or the release it ships in)", "fixed": false}
+  ],
+  "notChecked": ["Project membership and Status: this token can't see the Forge Project"]
+}

@@ -21,6 +21,10 @@
                                             # into its repo's default branch; --apply closes only those such
                                             # a PR closes (Fixes/Closes/Resolves), unless the issue was
                                             # reopened after that PR merged
+  track.py lint [--repo forge-ios ...] [--apply] [--json]   # list open issues that break the rules in
+                                            # docs/guides/github.md (type label, parent, Project item,
+                                            # milestone, labels.tsv); --apply fixes what it can infer
+  track.py block <ref> --by <ref>           # <ref> waits on --by: GitHub's "blocked by", across repos too
 
 Dates and Product take care of themselves (D-57): open sets Product from the repo, start sets
 Start date (if empty), close sets Target date to the day it closed, and sync backfills items that
@@ -35,7 +39,8 @@ Earlier names still work: {aliases}.
 """
 import argparse, datetime, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ghlib import GhError, OWNER, PRODUCTS, REPO_ALIASES, REPOS, full_repo, gh, graphql, parse_ref, project, item_for, set_field, field_values
+from ghlib import (GhError, OWNER, PRODUCTS, REPO_ALIASES, REPOS, family_repos, full_repo, gh, graphql, labels_for,
+                   load_labels, parse_ref, project, item_for, set_field, field_values)
 
 TODAY = datetime.date.today().isoformat()
 
@@ -326,6 +331,135 @@ def sync(apply):
         print(f"{repo}#{number}: closed")
 
 
+LINT_QUERY = """query($owner:String!,$name:String!,$c:String){ repository(owner:$owner,name:$name){
+  milestones(states:OPEN){ totalCount }
+  issues(states:OPEN, first:50, after:$c){ pageInfo{ hasNextPage endCursor } nodes{ id number url
+    labels(first:30){ nodes{ name } } milestone{ title } parent{ id number repository{ nameWithOwner } }
+    issueType{ name } %s } } } }"""
+# Asked for only when the token can see the Project: a token that can't may be refused the whole query.
+LINT_PROJECT = """projectItems(first:10){ nodes{ project{ id }
+      fieldValueByName(name:"Status"){ ... on ProjectV2ItemFieldSingleSelectValue{ name } } } }"""
+# Issues the rules don't cover: the weekly run's own report.
+LINT_SKIP = {"weekly-maintenance"}
+# Labels that take no milestone (docs/guides/github.md, Milestones); release work takes its release's.
+NO_MILESTONE = {"type:research", "type:idea", "initiative"}
+# What --apply puts in place of a GitHub default label, or infers from an issue type.
+DEFAULT_LABELS = {"bug": "type:bug", "enhancement": "type:feature", "documentation": "type:docs"}
+TYPE_LABELS = {"Task": "type:task", "Bug": "type:bug", "Feature": "type:feature"}
+
+
+def lint_issues(repo, with_project):
+    """(whether the repo has open milestones, its open issues) for 'owner/name'."""
+    owner, name = repo.split("/")
+    query = LINT_QUERY % (LINT_PROJECT if with_project else "")
+    cursor, issues, milestones = None, [], 0
+    while True:
+        r = graphql(query, owner=owner, name=name, **({"c": cursor} if cursor else {}))["repository"]
+        milestones = r["milestones"]["totalCount"]
+        issues += r["issues"]["nodes"]
+        if not r["issues"]["pageInfo"]["hasNextPage"]:
+            return milestones > 0, issues
+        cursor = r["issues"]["pageInfo"]["endCursor"]
+
+
+def lint_project():
+    """(the Forge project, None), or (None, the reason) when this token can't read it: the weekly
+    run's token can't see a user's private Project."""
+    try:
+        p = project()
+    except GhError as e:
+        return None, f"the Forge Project can't be read with this token ({e})"
+    return (p, None) if p else (None, "this token can't see the Forge Project")
+
+
+def lint(repos, apply):
+    """{'findings': [...], 'notChecked': [...]}: every open issue in `repos` that breaks the rules,
+    each {'repo', 'number', 'url', 'problem', 'fixed'}; with apply, fixed is True where it was fixed."""
+    table = load_labels()
+    p, why = lint_project()
+    out = {"findings": [], "notChecked": []}
+    if why:
+        out["notChecked"].append(f"Project membership and Status: {why}")
+    for repo in repos:
+        has_milestones, issues = lint_issues(repo, p is not None)
+        known = labels_for(repo, table)
+        # A parent --apply can infer: the one parent every other issue in the same milestone shares.
+        by_milestone = {}
+        for i in issues:
+            if i["milestone"] and i["parent"]:
+                by_milestone.setdefault(i["milestone"]["title"], set()).add(i["parent"]["id"])
+        for i in issues:
+            names = {l["name"] for l in i["labels"]["nodes"]}
+            if names & LINT_SKIP:
+                continue
+
+            def found(problem, fixed=False):
+                out["findings"].append({"repo": repo, "number": i["number"], "url": i["url"],
+                                        "problem": problem, "fixed": fixed})
+
+            initiative = "initiative" in names
+            for label in sorted(names - known):
+                swap = DEFAULT_LABELS.get(label)
+                if apply and swap and not any(n.startswith("type:") for n in names):
+                    gh("issue", "edit", str(i["number"]), "-R", repo, "--add-label", swap, "--remove-label", label)
+                    names = (names - {label}) | {swap}
+                    found(f"label `{label}` isn't in labels.tsv; replaced with `{swap}`", True)
+                else:
+                    found(f"label `{label}` isn't in labels.tsv")
+            types = sorted(n for n in names if n.startswith("type:"))
+            if not types and not initiative:
+                guess = TYPE_LABELS.get((i["issueType"] or {}).get("name"))
+                if apply and guess:
+                    gh("issue", "edit", str(i["number"]), "-R", repo, "--add-label", guess)
+                    found(f"no `type:` label; added `{guess}` from its issue type", True)
+                else:
+                    found("no `type:` label")
+            elif len(types) > 1:
+                found(f"more than one `type:` label ({', '.join(types)})")
+            if not i["parent"] and not initiative:
+                parents = by_milestone.get((i["milestone"] or {}).get("title"), set())
+                if apply and len(parents) == 1:
+                    graphql("mutation($p:ID!,$c:ID!){ addSubIssue(input:{issueId:$p,subIssueId:$c}){ issue{ number } } }",
+                            p=next(iter(parents)), c=i["id"])
+                    found(f"no parent; set to the one its milestone's issues share ({i['milestone']['title']})", True)
+                else:
+                    found("no parent (an initiative, or the release it ships in)")
+            if i["milestone"] and names & NO_MILESTONE:
+                kind = "an initiative" if initiative else next(n for n in sorted(names) if n in NO_MILESTONE)
+                found(f"has milestone {i['milestone']['title']}, but {kind} takes none")
+            if p:
+                item = next((it for it in i["projectItems"]["nodes"] if it["project"]["id"] == p["id"]), None)
+                if not item:
+                    if apply:
+                        item_for(p, repo, i["number"])
+                    found("not in the Forge Project" + ("; added" if apply else ""), apply)
+                status = ((item or {}).get("fieldValueByName") or {}).get("name")
+                if (status in ("Next", "In progress") and has_milestones and not i["milestone"]
+                        and not names & NO_MILESTONE):
+                    found(f"{status} with no milestone, in a repo with release milestones")
+    return out
+
+
+def print_lint(result, apply):
+    """Print the findings, one a line; returns the exit code: 1 while any is left."""
+    for line in result["notChecked"]:
+        print(f"lint: not checked: {line}")
+    left = [f for f in result["findings"] if not f["fixed"]]
+    for f in result["findings"]:
+        print(f"{'fixed' if f['fixed'] else 'lint'}: {f['repo']}#{f['number']}: {f['problem']}")
+    print(f"lint: {len(left)} finding(s) left" + (f", {len(result['findings']) - len(left)} fixed" if apply else ""))
+    return 1 if left else 0
+
+
+def block(repo, number, by):
+    """Mark repo#number as blocked by `by` (another issue, in any family repo)."""
+    node = lambda r, n: gh("api", f"repos/{r}/issues/{n}", "-q", ".node_id")
+    brepo, bnum = parse_ref(by)
+    graphql("mutation($i:ID!,$b:ID!){ addBlockedBy(input:{issueId:$i,blockingIssueId:$b}){ issue{ number } } }",
+            i=node(repo, number), b=node(brepo, bnum))
+    print(f"{repo}#{number}: blocked by {brepo}#{bnum}")
+
+
 def label_names(c):
     return {l["name"] for l in c["labels"]["nodes"]}
 
@@ -352,6 +486,10 @@ def main():
     m = sub.add_parser("milestone"); m.add_argument("ref"); m.add_argument("name")
     g = sub.add_parser("goal"); g.add_argument("ref"); g.add_argument("--set", action="store_true"); g.add_argument("--file")
     sy = sub.add_parser("sync"); sy.add_argument("--apply", action="store_true")
+    li = sub.add_parser("lint"); li.add_argument("--repo", action="append", default=[],
+                                                 help="a family repo (repeatable); every public one by default")
+    li.add_argument("--apply", action="store_true"); li.add_argument("--json", action="store_true")
+    bl = sub.add_parser("block"); bl.add_argument("ref"); bl.add_argument("--by", required=True)
     a = ap.parse_args()
     if a.cmd == "note":
         a.text = text_from(ap, a, "the text", a.text)
@@ -363,6 +501,13 @@ def main():
     if a.cmd == "sync":
         sync(a.apply)
         return
+    if a.cmd == "lint":
+        repos = [full_repo(r) for r in a.repo] or family_repos(private=False)
+        result = lint(repos, a.apply)
+        if a.json:
+            print(json.dumps(result, indent=2))
+            return
+        sys.exit(print_lint(result, a.apply))
 
     if a.cmd == "open":
         repo = full_repo(a.repo)
@@ -422,6 +567,8 @@ def main():
     elif a.cmd == "status":
         fields(repo, number, Status=a.value)
         print(f"{ref}: {a.value}")
+    elif a.cmd == "block":
+        block(repo, number, a.by)
     elif a.cmd == "dates":
         fields(repo, number, **{"Start date": a.start, "Target date": a.target})
         print(f"{ref}: dates set")

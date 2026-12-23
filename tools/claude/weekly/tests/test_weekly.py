@@ -5,7 +5,7 @@ import contextlib, io, json, os, shutil, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import branches, dependencies, issue, report, workflow_yaml  # noqa: E402
+import branches, dependencies, issue, issues, links, report, workflow_yaml  # noqa: E402
 
 FIXTURES = os.path.join(HERE, "fixtures")
 NOW = "2026-12-21T06:00:00Z"
@@ -232,6 +232,28 @@ class Branches(Offline):
         for kept in ("`main`", "feat/slow-review", "feat/new"):
             self.assertNotIn(kept, out)
         self.assertEqual(self.state()["calls"], ["POST graphql"])   # report-only: no issue calls
+
+
+class IssuesAndLinks(Offline):
+    def test_lint_findings_one_line_per_issue(self):
+        code, out = self.run_main(issues, "--lint", os.path.join(FIXTURES, "lint.json"), "--slug", SLUG, "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("- **Issue:** [#3](https://github.com/h3ckman/example/issues/3): label `wontfix` isn't in labels.tsv.\n"
+                      "- **Issue:** [#7](https://github.com/h3ckman/example/issues/7): no `type:` label; "
+                      "no parent (an initiative, or the release it ships in).", out)
+        self.assertIn("- **Not checked:** Project membership and Status: this token can't see the Forge Project.", out)
+
+    def test_broken_links_are_lines_and_never_fail_the_run(self):
+        code, out = self.run_main(links, "--lychee", os.path.join(FIXTURES, "lychee.json"), "--root", "/work/repo",
+                                  "--slug", SLUG, "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("- **Link:** `docs/guide.md:12`, <https://example.com/gone>: 404 Not Found.", out)
+        self.assertIn("- **Link:** `README.md`, <https://slow.example.com/>: Timeout (Request timed out).", out)
+
+    def test_no_lychee_report_is_not_checked(self):
+        code, out = self.run_main(links, "--lychee", os.path.join(self.tmp, "none.json"), "--slug", SLUG, "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("- **Not checked:** lychee left no report to read", out)
 
 
 class Issue(Offline):

@@ -20,6 +20,9 @@ on:
       - .github/workflows/weekly-run.yml
       - .github/actionlint.yaml
       - tools/claude/weekly/**
+      - tools/github/track.py
+      - tools/github/ghlib.py
+      - tools/github/labels.tsv
 
 permissions: {}
 

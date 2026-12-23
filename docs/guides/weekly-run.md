@@ -2,20 +2,22 @@
 
 _Kit 1.4 ([h3ckman/forge#283](https://github.com/h3ckman/forge/issues/283), [plan](../plans/done/kit-1-4-0.md), part A). Runs in forge, forge-ios, SlicerKit, sampo-3d and forge-android; not in forge-business (private, nothing to watch) or OrcaCore (a fork whose dependencies are upstream's)._
 
-Every Monday, each repo's `weekly.yml` reports on its dependencies and its branches, in one standing issue in that repo. It changes nothing in the repo: no branch, PR, commit or lock file. What it reports is for the director to read at each plan pass and act on through ordinary issues and PRs.
+Every Monday, each repo's `weekly.yml` reports on its dependencies, its branches, its open issues and the web links in its docs, in one standing issue in that repo. It changes nothing in the repo: no branch, PR, commit or lock file. What it reports is for the director to read at each plan pass and act on through ordinary issues and PRs.
 
 ## What runs, and when
 | Job | Reports | Fails the run when |
 |---|---|---|
 | `dependencies` | Open Dependabot alerts, with severity and age; each `rust-toolchain.toml` two or more releases behind current stable Rust; per Cargo workspace, what its `rust-version` holds back (`cargo update --dry-run` with the resolver allowed past it) and hand-written upper bounds (`<4.2`); direct dependencies a major version behind crates.io; `.claude/kit.json` behind the latest `kit-v*` release; workflow jobs on a macOS or `xcode-*` runner that still run on `pull_request` or `push` (D-70; forge-ios's `test` job on `opened` and `ready_for_review` is the one exception), or on an image older than GitHub's newest `xcode-*` image | a critical or high alert has been open more than 7 days, or a toolchain is 4 or more releases behind |
 | `branches` | Remote branches with no open PR and no commit for 14 days, and those whose last PR was closed without merging. The default branch is left out. It deletes nothing | never, unless a call fails |
+| `issues` | Open issues that break the tracking rules (`track.py lint --repo <repo>`, [github.md](github.md#the-lint)): no `type:` label or more than one, no parent, a milestone missing or one it shouldn't have, a label not in `tools/github/labels.tsv`. Project membership and Status are "Not checked": the run's token can't see the private Project | never, unless a call fails |
+| `links` | Web links in the repo's Markdown that [lychee](https://github.com/lycheeverse/lychee) 0.24.2 couldn't reach (an error or a timeout), with a day's cache and the run's token for GitHub links. It leaves out private addresses, forge-business and the private Project, and whatever the repo lists in its own `.lycheeignore` (one regular expression per line). Section anchors are checked offline on every PR by the docs check instead | never: sites flake and rate-limit |
 | `metrics` (forge only) | The Forge repos' numbers over time, on forge's `metrics` branch ([releases.md](releases.md), *Numbers over time*) | a call fails |
 
 - **When:** Mondays at 05:23 UTC (`schedule`), and by hand: `gh workflow run weekly.yml --repo h3ckman/<repo> --ref main`. Both run only from the file on the default branch.
 - **On a pull request** that changes the weekly files, forge's `weekly.yml` runs the same jobs in report-only mode (`report-only: true`): the report goes to the job summary, and nothing is written to the issue. `metrics` doesn't run.
 - **Where it runs:** Linux (`ubuntu-latest`), no Mac minutes. The scripts are standard-library Python in `tools/claude/weekly/`, run at the kit release the caller names (`tools-ref`).
-- **What it may change:** only the repo's `weekly-maintenance` label, its "Weekly maintenance" issue and that issue's comments; forge's `metrics` job also commits to the `metrics` branch. Its permissions say so, per job: `contents: read` and `issues: write` for each, with `pull-requests: read` for `branches` and `vulnerability-alerts: read` for `dependencies` (below).
-- **One place opens the issue:** a first job, `issue`, finds the repo's open issue or opens it (and its label), and hands its number to `dependencies` and `branches`, which only comment on it. So a repo's first run opens one issue, not one per job, and the job runs once per repo at a time (a concurrency group), so a scheduled run and a dispatch can't each open one ([h3ckman/forge#312](https://github.com/h3ckman/forge/issues/312)). With `report-only: true` it opens nothing.
+- **What it may change:** only the repo's `weekly-maintenance` label, its "Weekly maintenance" issue and that issue's comments; forge's `metrics` job also commits to the `metrics` branch. Its permissions say so, per job: `contents: read` and `issues: write` for each, with `pull-requests: read` for `branches` and `vulnerability-alerts: read` for `dependencies` (below). The `issues` and `links` jobs (kit 1.5) need nothing new from a caller.
+- **One place opens the issue:** a first job, `issue`, finds the repo's open issue or opens it (and its label), and hands its number to the report jobs, which only comment on it. So a repo's first run opens one issue, not one per job, and the job runs once per repo at a time (a concurrency group), so a scheduled run and a dispatch can't each open one ([h3ckman/forge#312](https://github.com/h3ckman/forge/issues/312)). With `report-only: true` it opens nothing.
 
 ## The caller, in every repo but forge
 A repo's `weekly.yml` calls the kit's reusable workflow at the release the repo has taken. A called workflow runs with its caller's token and gets no more permissions than the caller gives it, so the caller names them:
@@ -69,6 +71,8 @@ Each comment is one line per finding, or "Nothing to report". A line marked **Fa
 | **Mac job on pull_request or push** | Move the job into `apple.yml` on dispatch, weekly and release only (D-70). |
 | **Mac image** | Move the job to GitHub's newest `xcode-*` image, and the Mac to the same Xcode. |
 | **Stale** or **Closed unmerged** | Delete the branch if its work is merged or dropped; nothing is deleted for you. |
+| **Issue** | Fix the issue by hand, or run `track.py lint --repo <repo> --apply` for what it can infer ([github.md](github.md#the-lint)). |
+| **Link** | Fix or replace the link; a site that's fine but refuses robots goes in the repo's `.lycheeignore`. |
 
 A red run is fixed before new work, as a red weekly Mac run is (D-70).
 
@@ -78,6 +82,7 @@ From a forge checkout, with `gh` signed in (run it outside Claude's sandbox) and
 ```bash
 python3 tools/claude/weekly/dependencies.py --repo ../sampo-3d --slug h3ckman/sampo-3d --dry-run
 python3 tools/claude/weekly/branches.py --slug h3ckman/sampo-3d --dry-run
+python3 tools/github/track.py lint --repo sampo-3d
 tools/claude/weekly/test.sh
 ```
 

@@ -1,0 +1,8 @@
+{
+  "total": 4, "successful": 2, "errors": 1, "timeouts": 1,
+  "error_map": {"/work/repo/docs/guide.md": [
+    {"url": "https://example.com/gone", "status": {"text": "404 Not Found", "code": 404}, "span": {"line": 12, "column": 3}}]},
+  "timeout_map": {"README.md": [
+    {"url": "https://slow.example.com/", "status": {"text": "Timeout", "details": "Request timed out"}}]},
+  "success_map": {}, "excluded_map": {}
+}
