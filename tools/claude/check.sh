@@ -13,6 +13,9 @@
 #              in repos with docs/README.md
 #   kit        the kit's copies match .claude/kit.json, offline (D-66), and no settings file
 #              turns hooks off (disableAllHooks)
+#   licenses   third-party.json against what the repo tracks (D-73), from the docs check's
+#              folder; it also runs when kit is asked for, warns without a list until kit 2.0.0,
+#              and fails, never skips, without python3
 #   secrets    gitleaks over the changes
 #   json       changed .json and .xcstrings files parse
 #   shell      bash -n, then shellcheck (errors only), on changed shell scripts
@@ -30,8 +33,8 @@
 # Usage: scripts/check.sh [--staged | --all] [--base <ref>] [--only <checks>] [--skip <checks>]
 #   (default)  the whole branch: committed, uncommitted and untracked changes since the base,
 #              with builds and the layer's checks. The Stop hook runs this.
-#   --staged   staged files only, as staged, and only the fast checks: docs, kit, secrets,
-#              json, shell, workflows and python. The git pre-commit hook runs this.
+#   --staged   staged files only, as staged, and only the fast checks: docs, kit, licenses,
+#              secrets, json, shell, workflows and python. The git pre-commit hook runs this.
 #   --all      every file in the repo, for instance after changing this script
 #   --base     compare with this ref instead of the remote's default branch
 #   --only     run only these checks, comma-separated, named as above or by the layer
@@ -380,6 +383,41 @@ if wanted kit; then
     failed="$failed kit"
   else
     run kit "copies match kit $(jq -r .version .claude/kit.json 2>/dev/null)" kit_matches
+  fi
+fi
+
+# licenses: third-party.json against what the repo tracks (D-73; docs/guides/licenses.md in forge). It comes
+# with the docs check (scripts/docs-check/checks/; forge runs tools/docs/checks/), reports under its own name,
+# and runs whenever kit is asked for too, so CI's --only docs,kit runs it. --skip licenses leaves it out;
+# --skip kit doesn't. Without third-party.json its findings are warn lines until kit 2.0.0; never a skip.
+licenses_wanted() {
+  case ",$skip," in *",licenses,"*) return 1 ;; esac
+  [ -z "$only" ] && return 0
+  case ",$only," in *",licenses,"*|*",kit,"*) return 0 ;; esac
+  return 1
+}
+if licenses_wanted; then
+  licenses_check=""
+  for c in "$root/tools/docs/checks/licenses.py" "$root/scripts/docs-check/checks/licenses.py"; do
+    if [ -f "$c" ]; then licenses_check=$c; break; fi
+  done
+  if [ -z "$licenses_check" ]; then
+    printf 'FAIL  %-9s %s\n' licenses "no licenses check here: take the latest kit release (scripts/docs-check/checks/, docs/guides/claude-config.md in forge, \"Releases\")"
+    failed="$failed licenses"
+  elif ! have python3; then
+    printf 'FAIL  %-9s %s\n' licenses "python3 isn't installed, and the licenses check needs it"
+    failed="$failed licenses"
+  else
+    licenses_args=("$root")
+    [ "$CHECK_MODE" = staged ] && licenses_args+=(--staged)
+    start=$SECONDS
+    out=$(python3 "$licenses_check" "${licenses_args[@]}" 2>&1)
+    rc=$?
+    case "$rc" in
+      0) printf 'ok    %-9s %s (%ss)\n' licenses "$(printf '%s\n' "$out" | tail -n 1)" $((SECONDS - start)) ;;
+      3) printf '%s\n' "$out" | while IFS= read -r line; do printf 'warn  %-9s %s\n' licenses "$line"; done ;;
+      *) report licenses "third-party.json" "$start" "$rc" "$out" ;;
+    esac
   fi
 fi
 

@@ -9,6 +9,7 @@ _Formats that cross a platform, process or service boundary (D-29): a JSON Schem
 | [`generator-run.schema.json`](generator-run.schema.json) | A generator's values, saved: the record beside a made model (`generator.json`), or a person's preset (`.tfpreset`) | [`../docs/plans/generators.md`](../docs/plans/generators.md) |
 | [`generator-vectors.schema.json`](generator-vectors.schema.json) | Conformance vectors: a generator's values and the volume, bounds and pieces they must make, within tolerance, on every platform | [`examples/generator-vectors/README.md`](examples/generator-vectors/README.md) |
 | [`csg-program.schema.json`](csg-program.schema.json) | A part as a declarative geometry program the apps evaluate on the device: the AI's free-form format (D-51); format 2 uses OpenSCAD's op names, format 1 still validates | `ai/README.md` |
+| [`third-party.schema.json`](third-party.schema.json) | A repo's list of the third-party things it uses (`third-party.json` at its root, D-73), which the kit's `licenses` check reads; `tools/spec/check.py` also checks that the schema and that check agree on every fixture | [`../docs/guides/licenses.md`](../docs/guides/licenses.md) |
 | [`printed-toolpath.schema.json`](printed-toolpath.schema.json) | The path the printed reveal draws a picture along, layer by layer; `tools/icons/motion.py` writes the icon's | [`../docs/research/printed-icon.md`](../docs/research/printed-icon.md) |
 
 Project files (`capture.json`, `slice.json` and the rest) are still in forge-ios's `spec/` and move here when Android starts (D-35).
