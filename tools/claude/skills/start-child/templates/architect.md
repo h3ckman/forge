@@ -48,7 +48,7 @@ In this order:
 - **Rulings:** where you narrow or read the question, write `Ruling: what — why — cost if wrong` on {{issue}}.
 
 ## How to finish
-1. A self-review of your diff (the `code-review` skill at medium), with what it finds fixed. Then `python3 ~/Development/forge/tools/docs/check.py . --strict` is clean, and `./scripts/check.sh` passes.
+1. A self-review of your diff (the `code-review` skill at medium), with what it finds fixed. Then the worktree's own docs check is clean (`python3 tools/docs/check.py . --strict` in forge, `python3 scripts/docs-check/check.py . --strict` elsewhere, the kit release's copy), and `./scripts/check.sh` passes.
 2. A draft PR, docs only, into `{{base branch}}`: its body summarizes the options and the recommendation, says how it was checked, and has the release note (`none` for a plan).
 3. Report to your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines that link the PR rather than paste it:
    - first, a status: `DONE`, `DONE_WITH_CONCERNS` (your doubts come next), `BLOCKED` (what blocks you, and what would unblock it) or `NEEDS_CONTEXT` (your question, and your best guess);
