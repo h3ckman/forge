@@ -562,11 +562,29 @@ class LintTests(TrackTestCase):
         self.assertIn("lint: 6 finding(s) left, 5 fixed", out)
         edits = [c["args"] for c in self.gh.calls_with("issue edit")]
         self.assertEqual(edits, [
-            ["issue", "edit", "11", "-R", "h3ckman/forge-ios", "--type", "Feature", "--remove-label", "enhancement"],
-            ["issue", "edit", "12", "-R", "h3ckman/forge-ios", "--type", "Idea", "--remove-label", "type:idea"],
+            ["issue", "edit", "11", "-R", "h3ckman/forge-ios", "--type", "Feature"],
+            ["issue", "edit", "11", "-R", "h3ckman/forge-ios", "--remove-label", "enhancement"],
+            ["issue", "edit", "12", "-R", "h3ckman/forge-ios", "--type", "Idea"],
+            ["issue", "edit", "12", "-R", "h3ckman/forge-ios", "--remove-label", "type:idea"],
             ["issue", "edit", "16", "-R", "h3ckman/forge-ios", "--remove-label", "type:bug"]])
         self.assertEqual(len(self.gh.calls_with("addSubIssue", "p=I_parent", "c=I_4")), 1)
         self.assertEqual(self.gh.calls_with("addSubIssue", "c=I_14"), [])
+
+    def test_lint_apply_keeps_the_label_when_setting_the_type_fails(self) -> None:
+        self.broken()
+        self.gh.on("issue edit", "12 -R h3ckman/forge-ios --type Idea", exit=1, stderr="type not allowed\n")
+        self.gh.on("issue edit")
+        self.gh.on("addSubIssue", stdout={"data": {"addSubIssue": {"issue": {"number": 50}}}})
+        self.gh.on("projectItems(first:20)", stdout={"data": {"repository": {"issue": {
+            "id": "I_6", "url": "", "projectItems": {"nodes": []}}}}})
+        self.gh.on("addProjectV2ItemById", stdout={"data": {"addProjectV2ItemById": {"item": {"id": "PVTI_6"}}}})
+        code, out, err = self.gh.track("lint", "--repo", "forge-ios", "--apply")
+        self.assertEqual(code, 1, err)
+        self.assertIn("lint: h3ckman/forge-ios#12: label `type:idea`: setting issue type Idea failed, so the label "
+                      "stays (gh issue edit 12 -R…: type not allowed)", out)
+        self.assertIn("fixed: h3ckman/forge-ios#11: label `enhancement`; issue type set to Feature and the label removed", out)
+        self.assertEqual(self.gh.calls_with("issue edit", "12 -R", "--remove-label"), [])
+        self.assertEqual(len(self.gh.calls_with("issue edit", "11 -R", "--remove-label")), 1)
 
     def test_lint_apply_refuses_while_the_account_lacks_our_types(self) -> None:
         self.broken(types=("Task", "Bug", "Feature"))

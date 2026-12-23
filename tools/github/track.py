@@ -432,10 +432,17 @@ def lint(repos, apply):
                 new = next(iter(wanted))
                 labels = ", ".join(f"`{l}`" for l in sorted(typed))
                 if apply:
-                    gh("issue", "edit", str(i["number"]), "-R", repo, *(["--type", new] if kind is None else []),
-                       *[x for l in sorted(typed) for x in ("--remove-label", l)])
-                    kind = new
-                    found(f"label {labels}; issue type set to {new} and the label removed", True)
+                    # Two calls: gh doesn't order one edit's updates, and the label goes only once the type is set.
+                    try:
+                        if kind is None:
+                            gh("issue", "edit", str(i["number"]), "-R", repo, "--type", new)
+                    except GhError as e:
+                        found(f"label {labels}: setting issue type {new} failed, so the label stays ({e})")
+                    else:
+                        kind = new
+                        gh("issue", "edit", str(i["number"]), "-R", repo,
+                           *[x for l in sorted(typed) for x in ("--remove-label", l)])
+                        found(f"label {labels}; issue type set to {new} and the label removed", True)
                 else:
                     found(f"label {labels}: an issue type now ({new})")
             elif typed:
