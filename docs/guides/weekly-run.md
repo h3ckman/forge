@@ -68,7 +68,7 @@ Each comment is one line per finding, or "Nothing to report". A line marked **Fa
 | **Kit** | The repo takes the release through the Kit release workflow's PR (D-66), never by hand. |
 | **Mac job on pull_request or push** | Move the job into `apple.yml` on dispatch, weekly and release only (D-70). |
 | **Mac image** | Move the job to GitHub's newest `xcode-*` image, and the Mac to the same Xcode. |
-| **Stale** or **Closed unmerged** | Delete the branch if its work is merged or dropped; nothing is deleted for you. |
+| **Stale** or **Closed unmerged** | Delete the branch if its work is merged or dropped; nothing is deleted for you. Then clear the local branches in the repo's main checkout: `~/Development/forge/tools/claude/prune-branches.sh` lists what it would delete and why, and `--apply` deletes it. No session's finish does this for you (h3ckman/forge#339). |
 
 A red run is fixed before new work, as a red weekly Mac run is (D-70).
 

@@ -101,7 +101,7 @@ echo "== guard-bash: the header"
 for section in Generic Forge; do
   said=$(sed -n "s/^# $section checks.*(\([a-z]*\)):\$/\1/p" "$guard")
   listed=$(awk -v s="# $section checks" 'index($0, s) == 1 { on = 1; next } on && /^# [A-Za-z]/ { exit } on && /^# +[0-9]+\. / { n++ } END { print n + 0 }' "$guard")
-  case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; thirteen) n=13 ;; *) n=0 ;; esac
+  case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; thirteen) n=13 ;; fourteen) n=14 ;; fifteen) n=15 ;; sixteen) n=16 ;; *) n=0 ;; esac
   if [ "$n" -gt 0 ] && [ "$n" = "$listed" ]; then pass "guard-bash: its $section section says ($said) and lists $listed"; else fail "guard-bash: its $section section says '$said' but lists $listed"; fi
 done
 
@@ -114,7 +114,6 @@ expect_guard allow "$guard" "$tmp/repo" 'git push origin HEAD:refs/heads/claude/
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 239 --auto --merge'
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 239 --rebase'
 expect_guard allow "$guard" "$tmp/repo" 'bash ~/Development/forge/scripts/a.sh'
-expect_guard allow "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
 # Deleting scratch files passes (friction 3.1); main's hook allowed it too.
 expect_guard allow "$guard" "$tmp/repo" 'rm -f $TMPDIR/install-0d7.sh'
 expect_guard allow "$guard" "$tmp/repo" "rm /tmp/claude-$uid/a.sh /tmp/claude-$uid/b.sh"
@@ -238,12 +237,74 @@ done
 for c in 'git fetch --update-head-ok origin' 'git fetch --unshallow origin' 'git pull --rebase origin main' \
          'git push -u origin HEAD:refs/heads/feat/x' 'git push --recurse-submodules=check origin x' 'git push --repo=origin' \
          'git pull --edit origin main' 'git clone -q -b --upload-pack https://example.com/r' 'git clone -o --u https://example.com/r' \
-         'git clone -c core.x=--upload-pack https://example.com/r' 'git push -o --exec=x origin x' \
+         'git clone -c user.name=--upload-pack https://example.com/r' 'git push -o --exec=x origin x' \
          'git fetch origin -- --upload-pack' 'git commit -m "--upload-pack is refused"' "git log --grep='--receive-pack'" \
          'git fetch origin' 'git ls-remote --heads origin' 'git clone https://example.com/r' 'git merge --upload-pack x' \
          'git fetch -j 4 origin' 'git fetch --jobs 4 origin' 'git clone --branch main --origin up https://example.com/r' \
          'git ls-remote -o --exec=x origin' 'git remote add -m --exec up https://example.com/r' \
          'git --attr-source HEAD ls-remote origin' 'git -C . --attr-source HEAD fetch origin'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+echo "== guard-bash: clone and init options that set what the new repo runs (check 14, h3ckman/forge#199)"
+for c in 'git clone --template=./t https://example.com/x' 'git clone --te ./t https://example.com/x' \
+         'git clone --templ=./t https://example.com/x' 'git init --t=./t r' 'git init --template ./t r' \
+         'git -C .. init -q --tem=./t r' 'git clone --config user.name=x --template=./t https://example.com/r' \
+         'git clone -c user.name=x --te ./t https://example.com/r'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 14'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 14' "$off"
+done
+for c in 'git clone -c core.hooksPath=./h https://example.com/r' 'git clone --co core.hooksPath=./h https://example.com/r' \
+         'git clone --config=core.fsmonitor=./x https://example.com/r' 'git clone -qccore.hooksPath=./h https://example.com/r' \
+         'git clone -q -c core.sshCommand=./x https://example.com/r' 'git -C .. clone --con core.pager=x https://example.com/r' \
+         'git clone -b main -c core.pager=x https://example.com/r'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'sets a config key in the new repo'
+done
+for c in 'git clone -c user.name=Test https://example.com/r' 'git clone --config branch.main.remote=origin https://example.com/r' \
+         'git clone --no-template https://example.com/r' 'git clone --tags --checkout https://example.com/r' \
+         'git clone -b main -o up https://example.com/r' 'git init -q r' 'git init --bare r.git' 'git init --object-format=sha256 r'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+echo "== guard-bash: push --mirror by a prefix (check 6, h3ckman/forge#199)"
+for c in 'git push --m origin' 'git push --mirr origin' 'git push origin --mirror' 'git -C ../x push --mi'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 6'
+done
+expect_guard allow "$guard" "$tmp/repo" 'git push --no-mirror origin HEAD:refs/heads/feat/x'
+
+echo "== guard-bash: git's dashed form is git <subcommand> (h3ckman/forge#199)"
+expect_guard deny  "$guard" "$tmp/repo" 'git-config core.hooksPath ./h' 'Sessions may write only'
+expect_guard deny  "$guard" "$tmp/repo" '/Library/Developer/CommandLineTools/usr/libexec/git-core/git-config core.pager x' 'Sessions may write only'
+expect_guard deny  "$guard" "$tmp/repo" 'git-push --m origin' 'guard-bash check 6'
+expect_guard allow "$guard" "$tmp/repo" 'git-config --get user.name'
+expect_guard allow "$guard" "$tmp/repo" 'git-lfs install'
+
+echo "== guard-bash: a command named by a variable or substitution (check 15, h3ckman/forge#199)"
+for c in '$G config core.hooksPath ./h' '"$G" config core.hooksPath ./h' '${GIT} push origin x' \
+         '$(which git) config core.hooksPath ./h' '`which git` config core.hooksPath ./h' \
+         '"$(which git)" -c core.hooksPath=./h status' '$(which git) -c core.pager=x log' \
+         'git -C $(pwd) push origin -d x' '$G --config-env=core.pager=X log' '$G -C /r config core.hooksPath x' \
+         'echo ok; $(command -v git) worktree remove --force ../x'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15' "$off"
+done
+for c in '$EDITOR config.yml' '"$VENV/bin/python" -c "print(1)"' '$SHELL -c "echo hi"' '$PAGER README.md' \
+         'git log $(git merge-base main HEAD)..HEAD' 'git -C "$(pwd)" status' 'x=$(git rev-parse HEAD) && echo $x' \
+         'for f in $(ls); do echo $f; done' '(cd sub && git status) && git log -1' 'case $x in a) git status;; esac' \
+         'echo `date` done' '"$HOME/bin/git" status'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+# What follows a ) is still checked as a command of its own.
+expect_guard deny  "$guard" "$tmp/repo" 'case $x in a) git config core.hooksPath x;; esac' 'Sessions may write only'
+expect_guard deny  "$guard" "$tmp/repo" '"$HOME/bin/git" config core.hooksPath x' 'Sessions may write only'
+
+echo "== guard-bash: zsh glob qualifiers that run code (check 16, h3ckman/forge#199)"
+for c in "ls *(e:'git config core.hooksPath x':)" 'print -l *(.e{true})' 'ls *(+myfunc)' 'echo **/*(N.e:REPLY=x:)' \
+         "ls -d *(/e:'git push -f origin x':)" 'echo ok && ls *(oe:REPLY=1:)'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 16'
+done
+for c in 'ls *(.)' 'ls *(/)' 'ls **/*.md(N)' 'ls *(.Lm+5)' 'ls *(om[1,3])' 'f() { echo hi; }' 'echo $((e+1))' \
+         'a=(e x y)' 'git log --format="%(e:x)"' "grep -E 'x(e:y)' f"; do
   expect_guard allow "$guard" "$tmp/repo" "$c"
 done
 
@@ -2561,27 +2622,33 @@ else
   fail "finish-worktree: DerivedData left: $(ls "$dd" | tr '\n' ' ')"
 fi
 rm -rf "$HOME/Library"
-# prune-branches.sh beside it (L4) runs with --apply from the repo's main checkout; when it fails,
-# the worktree is still removed and it says so.
+# It removes only its own branch (h3ckman/forge#339): a prune-branches.sh beside it isn't run, and
+# another local branch whose work is already on GitHub stays.
 mkdir -p "$tmp/fwk"
 cp "$fw_bin" "$tmp/fwk/finish-worktree.sh"
-printf '#!/bin/bash\necho "$PWD $*" > "%s/prune-args"\nexit "$(cat "%s/prune-rc")"\n' "$tmp" "$tmp" > "$tmp/fwk/prune-branches.sh"
+printf '#!/bin/bash\necho "$PWD $*" > "%s/prune-args"\n' "$tmp" > "$tmp/fwk/prune-branches.sh"
 chmod +x "$tmp/fwk/finish-worktree.sh" "$tmp/fwk/prune-branches.sh"
 fw_saved=$fw_bin
 fw_bin=$tmp/fwk/finish-worktree.sh
-echo 0 > "$tmp/prune-rc"
-fw_wt prune
-fw_case removed "runs prune-branches.sh beside it" "$tmp/fw-prune" 'worktree'
-if [ "$(cat "$tmp/prune-args" 2>/dev/null)" = "$fw --apply" ]; then pass "finish-worktree: ran prune-branches.sh --apply in the main checkout"; else fail "finish-worktree: prune-branches.sh ran as: $(cat "$tmp/prune-args" 2>/dev/null)"; fi
-echo 1 > "$tmp/prune-rc"
-fw_wt prune2
-fw_case partly "a failing prune-branches.sh doesn't undo the removal, and exits 3" "$tmp/fw-prune2" 'prune-branches.sh --apply (exit 1)'
-if [ "$fw_last" = "finish-worktree: removed $tmp/fw-prune2, but these failed (see above): prune-branches.sh --apply (exit 1). Exit 3." ]; then
+git -C "$fw" branch feat/other-pushed origin/main
+fw_wt own
+fw_case removed "removes its own worktree and branch" "$tmp/fw-own" 'feat/own'
+if [ -e "$tmp/prune-args" ]; then fail "finish-worktree: ran prune-branches.sh: $(cat "$tmp/prune-args")"; else pass "finish-worktree: doesn't run prune-branches.sh"; fi
+if git -C "$fw" rev-parse -q --verify refs/heads/feat/other-pushed >/dev/null; then pass "finish-worktree: left another local branch alone"; else fail "finish-worktree: deleted another local branch, feat/other-pushed"; fi
+git -C "$fw" branch -D -q feat/other-pushed
+fw_bin=$fw_saved
+# When deleting its branch fails (a lock git can't take), the worktree is still removed and it
+# exits 3, naming the step.
+fw_wt locked
+: > "$fw/.git/refs/heads/feat/locked.lock"
+fw_case partly "a branch it can't delete doesn't undo the removal, and exits 3" "$tmp/fw-locked" 'deleting its branch feat/locked'
+if [ "$fw_last" = "finish-worktree: removed $tmp/fw-locked, but these failed (see above): deleting its branch feat/locked. Exit 3." ]; then
   pass "finish-worktree: its last line names the step that failed"
 else
-  fail "finish-worktree: last line after a failed prune: $fw_last"
+  fail "finish-worktree: last line after a failed branch delete: $fw_last"
 fi
-fw_bin=$fw_saved
+rm -f "$fw/.git/refs/heads/feat/locked.lock"
+git -C "$fw" branch -D -q feat/locked
 # A protected file it can't write stands in for the sandbox: refused before anything is deleted.
 fw_wt boxed
 mkdir -p "$tmp/fw-boxed/.claude"
