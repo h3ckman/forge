@@ -417,7 +417,8 @@ def lint(repos, apply):
             elif len(types) > 1:
                 found(f"more than one `type:` label ({', '.join(types)})")
             if not i["parent"] and not initiative:
-                parents = by_milestone.get((i["milestone"] or {}).get("title"), set())
+                # Never itself: a big issue whose own sub-issues share its milestone.
+                parents = by_milestone.get((i["milestone"] or {}).get("title"), set()) - {i["id"]}
                 if apply and len(parents) == 1:
                     graphql("mutation($p:ID!,$c:ID!){ addSubIssue(input:{issueId:$p,subIssueId:$c}){ issue{ number } } }",
                             p=next(iter(parents)), c=i["id"])
