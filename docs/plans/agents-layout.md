@@ -120,7 +120,8 @@ With every `CLAUDE.md` importing `AGENTS.md`, Claude Code loads `AGENTS.md` on e
 
 | When | The line |
 |---|---|
-| No `AGENTS.md` at the root | `Instructions: this repo has no AGENTS.md, so its instructions didn't load. Create it from CLAUDE.md's content and leave CLAUDE.md as the one line @AGENTS.md (forge DOC-14); tell the director.` |
+| Neither file at the root | `Instructions: this repo has neither AGENTS.md nor CLAUDE.md, so no project instructions loaded. Tell the director.` |
+| No `AGENTS.md`, with a `CLAUDE.md` | `Instructions: this repo has no AGENTS.md, the one instructions file (forge DOC-14); its instructions are still in CLAUDE.md, which loaded. Move them into AGENTS.md and leave CLAUDE.md as the one line @AGENTS.md.` |
 | No `CLAUDE.md` at the root | `Instructions: this repo has no CLAUDE.md, so Claude Code reads AGENTS.md only where its built-in reader works. Add CLAUDE.md as the one line @AGENTS.md (forge DOC-14).` |
 | A `CLAUDE.md` whose first line that isn't blank or a heading isn't `@AGENTS.md` | `Instructions: CLAUDE.md doesn't import AGENTS.md, so AGENTS.md didn't load. Make CLAUDE.md the one line @AGENTS.md (forge DOC-14); until then, read AGENTS.md now.` |
 

@@ -186,9 +186,9 @@ def check_front_door(ctx: Context, report: Report) -> None:
         if not line.strip() or line.startswith("#"):
             continue
         if line.strip() != "@AGENTS.md":
-            report("front-door", ctx.root / rel, n, "CLAUDE.md should start with @AGENTS.md on a line of its own, after its title")
+            report("front-door", ctx.root / rel, n, "CLAUDE.md should start with @AGENTS.md on a line of its own (forge DOC-14: it is only that line)")
         return
-    report("front-door", ctx.root / rel, 1, "CLAUDE.md should start with @AGENTS.md on a line of its own, after its title")
+    report("front-door", ctx.root / rel, 1, "CLAUDE.md should start with @AGENTS.md on a line of its own (forge DOC-14: it is only that line)")
 
 
 def check_claude_md(ctx: Context, report: Report) -> None:

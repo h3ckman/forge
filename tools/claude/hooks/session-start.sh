@@ -149,8 +149,10 @@ fi
 # The instructions (forge DOC-14): AGENTS.md, and CLAUDE.md as the line @AGENTS.md, which loads it in
 # every Claude Code version and session. Read in this session's own checkout, the files Claude loads.
 if [ "$has_kit" = 1 ]; then
-  if [ ! -f "$root/AGENTS.md" ]; then
-    warn_loud "Instructions: this repo has no AGENTS.md, so its instructions didn't load. Create it from CLAUDE.md's content and leave CLAUDE.md as the one line @AGENTS.md (forge DOC-14); tell the director."
+  if [ ! -f "$root/AGENTS.md" ] && [ ! -f "$root/CLAUDE.md" ]; then
+    warn_loud "Instructions: this repo has neither AGENTS.md nor CLAUDE.md, so no project instructions loaded. Tell the director."
+  elif [ ! -f "$root/AGENTS.md" ]; then
+    warn_loud "Instructions: this repo has no AGENTS.md, the one instructions file (forge DOC-14); its instructions are still in CLAUDE.md, which loaded. Move them into AGENTS.md and leave CLAUDE.md as the one line @AGENTS.md."
   elif [ ! -f "$root/CLAUDE.md" ]; then
     warn_loud "Instructions: this repo has no CLAUDE.md, so Claude Code reads AGENTS.md only where its built-in reader works. Add CLAUDE.md as the one line @AGENTS.md (forge DOC-14)."
   elif [ "$(grep -v -e '^[[:space:]]*$' -e '^#' "$root/CLAUDE.md" | head -1 | tr -d '[:space:]')" != "@AGENTS.md" ]; then
