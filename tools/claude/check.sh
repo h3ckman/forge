@@ -315,7 +315,8 @@ if wanted docs && [ -f docs/README.md ]; then
   fi
 fi
 
-# kit: each file .claude/kit.json lists is there with its mode and blob, and settings.json's hooks
+# kit: each file .claude/kit.json lists is there with its mode and blob, each link it lists is that
+# link (120000, its target) to a file that's there, and settings.json's hooks
 # are the release's block (D-66). With --staged it reads what's staged. A repo the first release
 # hasn't reached has no kit.json yet, which is a note, not a failure.
 kit_matches() {
@@ -327,7 +328,25 @@ kit_matches() {
     git show :.claude/settings.json > "$settings" 2>/dev/null || : > "$settings"
   fi
   jq -e '.files | type == "object"' "$pin" >/dev/null 2>&1 || { echo ".claude/kit.json: error: doesn't parse, or has no files"; return 1; }
-  while IFS=$'\t' read -r path mode blob; do
+  while IFS=$'\t' read -r path mode blob target; do
+    if [ "$CHECK_MODE" != staged ] && [ "$mode" = 120000 ]; then
+      # A pinned link (h3ckman/forge#386): that link, to a file that's there. A link checked out as a
+      # plain file holds the link's own text, so its blob matches and only its type tells.
+      if [ -L "$path" ]; then
+        if [ "$(readlink "$path")" != "$target" ]; then
+          echo "$path: error: links to $(readlink "$path"), want $target"; bad=1
+        elif [ ! -f "$path" ]; then
+          echo "$path: error: links to a file that isn't there"; bad=1
+        fi
+      elif [ -f "$path" ] && [ "$(git hash-object --no-filters -- "$path")" = "$blob" ]; then
+        echo "$path: error: is a link checked out as a plain file (core.symlinks is off, as on Windows): turn it on and check out again"; bad=1
+      elif [ -e "$path" ]; then
+        echo "$path: error: is a file, not a link to $target"; bad=1
+      else
+        echo "$path: error: is missing"; bad=1
+      fi
+      continue
+    fi
     if [ "$CHECK_MODE" = staged ]; then
       staged=$(git ls-files -s -- "$path")
       got="${staged%% *} $(awk '{print $2}' <<<"$staged")"
@@ -341,7 +360,7 @@ kit_matches() {
       echo "$path: error: differs from kit $(jq -r .version "$pin") (want $mode $blob, have ${got:-missing})"
       bad=1
     fi
-  done < <(jq -r '.files | to_entries[] | [.key, .value.mode, .value.blob] | @tsv' "$pin")
+  done < <(jq -r '.files | to_entries[] | [.key, .value.mode, .value.blob, (.value.target // "")] | @tsv' "$pin")
   if jq -e 'has("hooks")' "$pin" >/dev/null && ! jq -e --slurpfile k "$pin" '
        .hooks as $h | all($k[0].hooks | keys[]; $h[.] == $k[0].hooks[.])' "$settings" >/dev/null 2>&1; then
     echo ".claude/settings.json: error: its hooks differ from kit $(jq -r .version "$pin")"

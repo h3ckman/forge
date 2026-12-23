@@ -8,7 +8,7 @@ import unittest
 
 from helpers import RepoCase
 
-KINDS = {"path-space", "import-space", "import-quoted", "rule-size", "rule-home"}
+KINDS = {"path-space", "import-space", "import-quoted", "rule-size"}
 
 
 class ClaudeCase(RepoCase):
@@ -97,6 +97,10 @@ class RuleSizeTests(ClaudeCase):
 
 class AgentsRulesTests(ClaudeCase):
     """The kit's rules live in .agents/rules/, with .claude/rules/ linking to them (h3ckman/forge#386)."""
+
+    def found(self) -> list[tuple[str, str, int]]:
+        self.commit()
+        return sorted((k, rel, n) for k, rel, n, _ in self.findings(kinds=KINDS | {"rule-home"}))
 
     def link(self, rel: str, target: str) -> None:
         path = self.root / rel

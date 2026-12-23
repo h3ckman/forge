@@ -367,8 +367,14 @@ if [ "$check" = 1 ]; then
     fi
     # A repo's kit copies match its pin; before its first release, its check matches the source.
     if [ -f "$dir/.claude/kit.json" ]; then
-      bad=$(jq -r '.files | to_entries[] | [.key, .value.blob] | @tsv' "$dir/.claude/kit.json" 2>/dev/null | while IFS=$'\t' read -r rel b; do
-        [ "$(blob "$dir/$rel")" = "$b" ] || printf ' %s' "$rel"
+      # A pinned link (120000, h3ckman/forge#386) is compared as a link: hash-object would read the
+      # file it points at.
+      bad=$(jq -r '.files | to_entries[] | [.key, .value.blob, .value.mode, (.value.target // "")] | @tsv' "$dir/.claude/kit.json" 2>/dev/null | while IFS=$'\t' read -r rel b m target; do
+        if [ "$m" = 120000 ]; then
+          [ -L "$dir/$rel" ] && [ "$(readlink "$dir/$rel")" = "$target" ] || printf ' %s' "$rel"
+        else
+          [ ! -L "$dir/$rel" ] && [ "$(blob "$dir/$rel")" = "$b" ] || printf ' %s' "$rel"
+        fi
       done)
       [ -z "$bad" ] || say "differs  $name: from its pin, kit $(jq -r .version "$dir/.claude/kit.json"):$bad (pull it)"
     elif [ -f "$dir/scripts/check.sh" ] && ! cmp -s "$src/check.sh" "$dir/scripts/check.sh"; then
