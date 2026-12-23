@@ -1,6 +1,6 @@
 # D-NN · One checked license list per repo
 
-**Status:** Proposed (2026-12-23), for Alex to pick from; the number is given when it merges · **Updated:** 2026-12-23
+**Status:** Open (needs Alex, 2026-12-23): he picks an option; the number is given when it merges · **Updated:** 2026-12-23
 
 **Changes the license boundaries decision ([D-23](D-23-license-boundaries.md)) in one bullet, not its policy:** "Going forward" would gain "and gets a row in its repo's `third-party.json`", and later dated updates would link the row instead of restating a license. D-23's table of licenses doesn't change.
 
@@ -8,8 +8,8 @@
 
 **Decision (proposed: option A):**
 - **One list per repo:** `third-party.json` at each repo's root, format version 1, one typed row per third-party thing the repo uses: name, version, SPDX license expression, kind, use (`shipped`, `downloaded`, `build`, `test`, `ci`), the products that carry it, its path and license file when they're in the repo, its lock, its source. Family packages a repo pins are `includes`, linking that repo's list at the pinned tag. The schema and an example live in forge `spec/`.
-- **The kit checks it:** a `licenses` check, Python standard library only, shipped with the docs check in each kit release (D-66) and run as part of the `kit` check, so each repo's CI runs it with no workflow change. It fails when the list is malformed; when a `third_party/` folder, a locked crate or Swift package, or a remote binary has no row; when a row points at nothing; when a license file's text names a license its row doesn't; when a `NOTICE.md` block rendered from the list was edited by hand; or when an include is off its pin. A missing `python3` fails, never skips. Each Rust repo's CI also compares crate rows with the licenses cargo reports.
-- **Derive, then check:** today's `NOTICE.md` tables become blocks rendered from the list, prose kept, so D-23's engine notices stay. forge-ios's Licenses screen builds its rows from its list, and its store check fails when the content-rights paragraph names a license no row backs.
+- **The kit checks it:** a `licenses` check, Python standard library only, shipped with the docs check in each kit release (the kit releases decision, [D-66](D-66-kit-releases-pinned-in-every-repo.md)) and run as part of the `kit` check, so each repo's CI runs it with no workflow change. It fails when the list is malformed; when a `third_party/` folder, a locked crate or Swift package, or a remote binary has no row; when a row points at nothing; when a license file's text names a license its row doesn't; when a `NOTICE.md` block rendered from the list was edited by hand; or when an include is off its pin. A missing `python3` fails, never skips. Each Rust repo's CI also compares crate rows with the licenses cargo reports.
+- **Derive, then check:** today's `NOTICE.md` tables become blocks rendered from the list, prose kept, so the engine notices D-23 relies on stay. forge-ios's Licenses screen builds its rows from its list, and its store check fails when the content-rights paragraph names a license no row backs.
 - **A forge index page,** `docs/guides/licenses.md`, links each repo's list and notices without copying a row.
 - **Release:** Kit 1.6.0 adds the check gently and stays minor: it fails in a repo with a list, and in a repo without one prints every missing row as a warning, never a skip. Kit 2.0.0 makes a missing list fail wherever the check finds anything third-party; it's cut once sampo-3d, SlicerKit, forge-ios and forge have lists, and before the first external TestFlight build.
 
@@ -20,7 +20,7 @@
 | B. A CycloneDX 1.7 bill of materials per repo | About a day more in forge; a pinned schema validator in every repo and runner | Forge's facts become untyped `properties`; a standard nobody has asked for yet. A can export it when someone does |
 | C. The Markdown tables as the source, in one fixed shape | The least: about a day in forge | The app can't read it, so the screen is only ever checked, never derived; parsing tables breaks quietly |
 | SPDX 2.3 or 3.0.1 documents | Heavy to write by hand; 3.0.1 needs SHACL to validate | No package field points at a license file |
-| REUSE | A GPL-3.0-or-later tool | License per file, with no component name or version |
+| REUSE | Its own lint tool in every repo | License per file, with no component name or version |
 
 **Consequences:**
 - forge gains the schema, the check, a crate script and the index page (about two days); sampo-3d and SlicerKit about half a day each; forge-ios about a day, in Manager · Forge's lane.

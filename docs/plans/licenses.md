@@ -1,6 +1,6 @@
 # Plan: one checked license list per repo ([h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346))
 
-**Status:** proposed (2026-12-23), for Alex to pick from; the draft decision is [`D-NN`](../decisions/D-NN-one-license-list-per-repo.md) · **Updated:** 2026-12-23
+**Status:** open, needs Alex (2026-12-23): he picks an option; the draft decision is [`D-NN`](../decisions/D-NN-one-license-list-per-repo.md) · **Updated:** 2026-12-23
 
 **Goal:** every Forge repo keeps one machine-readable list of the third-party things it ships, and a kit check fails when something lands without a row or a row's license disagrees with the file that states it. The app's Licenses screen and the App Store text are read from those lists or checked against them, so no license claim is typed from memory again. The license boundaries decision ([D-23](../decisions/D-23-license-boundaries.md)) stays the policy.
 
@@ -46,12 +46,12 @@ Read at each repo's `origin/main` on 2026-12-23 (SlicerKit `066493ad22442415ad32
 
 ## 3. Formats we could reuse
 Read on 2026-12-23 by a researcher, from each project's own docs:
-- **CycloneDX 1.7** (2025-10-21, also ECMA-424; <https://cyclonedx.org/specification/overview/>): a component needs only `type` and `name`, and can carry `version`, `licenses[]` (an SPDX `id` or a full `expression`), `evidence.occurrences[].location` (a path) and free `properties` (<https://cyclonedx.org/docs/1.7/json/>). Its JSON Schema is published (<https://github.com/CycloneDX/specification/blob/master/schema/bom-1.7.schema.json>) and references a separate `spdx.schema.json`. A Rust generator exists, cargo-cyclonedx (Apache-2.0, <https://github.com/CycloneDX/cyclonedx-rust-cargo>), whose README doesn't say whether licenses come through.
+- **CycloneDX 1.7** (2025-10-21, also ECMA-424; <https://cyclonedx.org/specification/overview/>): a component needs only `type` and `name`, and can carry `version`, `licenses[]` (an SPDX `id` or a full `expression`), `evidence.occurrences[].location` (a path) and free `properties` (<https://cyclonedx.org/docs/1.7/json/>). Its JSON Schema is published (<https://github.com/CycloneDX/specification/blob/master/schema/bom-1.7.schema.json>) and references a separate `spdx.schema.json`. A Rust generator exists, cargo-cyclonedx (<https://github.com/CycloneDX/cyclonedx-rust-cargo>), whose README doesn't say whether licenses come through.
 - **SPDX 2.3 and 3.0.1:** a 2.3 package needs a name, an id and a download location; no package field points at a license file, and a file entry needs a SHA-1 (<https://spdx.github.io/spdx-spec/v2.3.1/package-information/>, <https://spdx.github.io/spdx-spec/v2.3.1/file-information/>). 3.0.1 is a JSON-LD graph whose full validation needs the model and its SHACL rules (<https://spdx.github.io/spdx-spec/v3.0.1/serializations/>). Heavy to write by hand.
-- **REUSE 3.3** (<https://reuse.software/spec-3.3/>): license per file, with no component name or version; `reuse lint` checks that declarations and `LICENSES/` agree, not that a text matches its id (<https://reuse.readthedocs.io/en/stable/man/reuse-lint.html>); the tool is GPL-3.0-or-later (<https://codeberg.org/fsfe/reuse-tool>).
-- **Rust:** cargo-about (MIT OR Apache-2.0) writes a JSON or templated list with each license's text and fails on a license outside its accepted list (<https://embarkstudios.github.io/cargo-about/cli/generate/output.html>); cargo-deny (MIT OR Apache-2.0) fails on licenses outside an allow list and says it doesn't check a crate's `Cargo.toml` license against its `LICENSE` files (<https://embarkstudios.github.io/cargo-deny/checks/licenses/index.html>).
-- **Swift:** `Package.resolved` holds pins (identity, location, version or revision) and no license; a remote `binaryTarget` isn't in it at all (forge-ios's llama.cpp, above). LicensePlist (MIT, <https://github.com/mono0926/LicensePlist>) and swift-package-list (MIT, <https://github.com/FelixHerrmann/swift-package-list>) build lists from it, the first calling GitHub's API unless `--sandbox-mode`.
-- **Reading a license file offline:** licensee (MIT, Ruby; <https://github.com/licensee/licensee>) compares a file with a named license, but knows only choosealicense.com's licenses, and whether OFL-1.1, Zlib or BSL-1.0 are among them isn't stated (<https://github.com/licensee/licensee/blob/main/docs/what-we-look-at.md>). ClearlyDefined is a hosted service, not a local scan.
+- **REUSE 3.3** (<https://reuse.software/spec-3.3/>): license per file, with no component name or version; `reuse lint` checks that declarations and `LICENSES/` agree, not that a text matches its id (<https://reuse.readthedocs.io/en/stable/man/reuse-lint.html>) (the tool: <https://codeberg.org/fsfe/reuse-tool>).
+- **Rust:** cargo-about writes a JSON or templated list with each license's text and fails on a license outside its accepted list (<https://embarkstudios.github.io/cargo-about/cli/generate/output.html>); cargo-deny fails on licenses outside an allow list and says it doesn't check a crate's `Cargo.toml` license against its `LICENSE` files (<https://embarkstudios.github.io/cargo-deny/checks/licenses/index.html>).
+- **Swift:** `Package.resolved` holds pins (identity, location, version or revision) and no license; a remote `binaryTarget` isn't in it at all (forge-ios's llama.cpp, above). LicensePlist (<https://github.com/mono0926/LicensePlist>) and swift-package-list (<https://github.com/FelixHerrmann/swift-package-list>) build lists from it, the first calling GitHub's API unless `--sandbox-mode`.
+- **Reading a license file offline:** licensee (a Ruby tool; <https://github.com/licensee/licensee>) compares a file with a named license, but knows only choosealicense.com's licenses, and whether OFL-1.1, Zlib or BSL-1.0 are among them isn't stated (<https://github.com/licensee/licensee/blob/main/docs/what-we-look-at.md>). ClearlyDefined is a hosted service, not a local scan.
 
 **What none of them does:** list vendored fonts, prebuilt XCFrameworks, downloaded model files or test data without hand-written entries. Those are half of what went wrong on 2026-12-22, so hand-written rows are needed whichever format we pick.
 
@@ -62,7 +62,7 @@ Read on 2026-12-23 by a researcher, from each project's own docs:
 - **Costs:** forge, about two days for one engineer: the schema and example, the check and its tests, the crate script, the index page, a changelog line. sampo-3d, about half a day (267 locked crates, 19 fonts; much of it generated). SlicerKit, about half a day (OrcaSlicer, its 12 source-notice libraries, 76 locked crates for the native engine). forge-ios, about a day in Manager · Forge's lane (a handful of rows, the screen and the store check). forge-android and forge-business, nothing until they ship something.
 - **Risk:** a format of our own to keep; a license-text matcher of our own (section 6).
 - **Rules out:** nothing. Every field maps onto CycloneDX 1.7 (name, version, `licenses[].expression`, `evidence.occurrences[].location`, the rest as `properties`), so a standard bill of materials can be exported when a store, a printer maker or a buyer asks for one (D-38).
-- **Decisions:** adds one; changes one bullet of D-23 (section 7); D-66's checks gain one.
+- **Decisions:** adds one; changes one bullet of the license boundaries decision (D-23) (section 7); the kit releases decision's (D-66) checks gain one.
 - **Release:** with the gentle start below, Kit 1.6.0 stays minor; it turns strict in Kit 2.0.0.
 
 ### Option B: a CycloneDX 1.7 bill of materials per repo
@@ -116,7 +116,7 @@ A row:
 | `source` | string | yes | Where it comes from: a URL, with the commit or tag |
 | `notes` | string | no | What a person needs: a Reserved Font Name, "subset", "never in git" |
 
-An example, three rows from sampo-3d as it is on 2026-12-23 (the font from `third_party/fonts/README.md`'s `roboto-slab-bold` row, the crate from `rust/NOTICE.md`'s `uniffi v0.33.0` row):
+An example, two rows from sampo-3d as it is on 2026-12-23 (the font from `third_party/fonts/README.md`'s `roboto-slab-bold` row, the crate from `rust/NOTICE.md`'s `uniffi v0.33.0` row):
 
 ```json
 {
@@ -142,16 +142,18 @@ An example, three rows from sampo-3d as it is on 2026-12-23 (the font from `thir
 }
 ```
 
-The schema goes in forge as `spec/third-party.schema.json` with `spec/examples/third-party.json`, so forge's spec check (`tools/spec/check.py`) validates the example. Its rows are strict (`additionalProperties: false`), so a misspelt field fails.
+The schema goes in forge as `spec/third-party.schema.json` with `spec/examples/third-party.json`, so forge's spec check (`tools/spec/check.py`) validates the example. Its rows are strict (`additionalProperties: false`), so a misspelt field fails. The kit check can't use `jsonschema` (it isn't in Python's standard library), so it checks the same rules in code; forge's tests run every fixture, good and bad, through both and require the same verdict, so the schema and the check can't drift apart.
 
 ### The check: `licenses`, a new kit check
-It runs in `scripts/check.sh` with the fast checks (with `--staged` too: it reads files only), as part of the `kit` check, so each repo's Linux CI, which already runs `scripts/check.sh --only docs,kit` (D-66), runs it with no workflow change; a repo that has to edit a workflow would make the release major (`tools/claude/CHANGELOG.md` line 5). `--only licenses` runs it alone. It needs only `python3`, which the docs check already needs; if `python3` is missing it fails, never skips. It fails when:
+It runs in `scripts/check.sh` with the fast checks (with `--staged` too: it reads files only), as part of the `kit` check, so each repo's Linux CI, which already runs `scripts/check.sh --only docs,kit` (the kit releases decision, D-66), runs it with no workflow change; a repo that has to edit a workflow would make the release major (`tools/claude/CHANGELOG.md` line 5). `--only licenses` runs it alone. It reads tracked files only (`git ls-files`), so build output and worktrees under `.claude/worktrees/` never count. It needs only `python3`, which the docs check already needs; if `python3` is missing it fails, never skips. It fails when:
 1. **The list is wrong:** it doesn't parse; its `version` isn't one the kit knows; a required field is missing, a field is unknown, or two rows share an id; a license expression doesn't parse or names an id outside the kit's table.
-2. **Something has no row:** a folder directly under any `third_party/`; a `[[package]]` in any `Cargo.lock` with a `source` (crates.io or git: not the repo's own crates) without a row of that name and version; a pin in any `Package.resolved` without a row or an `includes` entry; a `binaryTarget` with a `url:` in any `Package.swift` without a row whose `source` is that URL.
+2. **Something has no row:** a folder directly under any `third_party/` with no row whose `path` is that folder or inside it (sampo-3d's `third_party/fonts/` is covered by its font rows); a `[[package]]` in any `Cargo.lock` with a `source` (crates.io or git: not the repo's own crates) without a row of that name and version; a pin in any `Package.resolved` without a row or an `includes` entry; a `binaryTarget` with a `url:` in any `Package.swift` without a row whose `source` is that URL.
 3. **A row points at nothing:** its `path`, `licenseFile` or `lock` isn't there, or its crate isn't in its lock at that version.
 4. **A license text disagrees with its row:** the kit's table recognizes the text of a row's `licenseFile` as a license its expression doesn't name, or recognizes no license in it ("unknown license text: add it to the kit's table, in a kit PR checked against D-23").
 5. **A generated block differs:** a `NOTICE.md` block between `<!-- third-party:begin <product> -->` and `<!-- third-party:end -->` isn't what the list renders for that product.
 6. **An include is off its pin:** an `includes` version differs from the pin in its `pin` file.
+
+**The check doesn't enforce the policy:** an id in the kit's table passes in any repo, so an AGPL row in an MPL-2.0 package isn't caught here; D-23 stays the policy, applied when a row is added and reviewed.
 
 **The kit's license table** holds, for each SPDX id the family uses, its name and the phrases that identify its text (the opening lines of the Apache-2.0, MPL-2.0, AGPL-3.0, OFL-1.1, BSL-1.0 texts; MIT's and Zlib's permission sentences; BSD-3-Clause's third clause). It starts with the ids in today's lists and D-23. A new id is a kit PR, which is when it's checked against D-23. The tests run the matcher on every license file in the family's repos as fixtures.
 
