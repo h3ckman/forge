@@ -217,7 +217,9 @@ merged_settings() {  # the settings after the merge, on stdout
                    | with_entries(select(.value | length > 0)))
       else . end
     | if .hooks == {} then del(.hooks) else . end
-    | .permissions.allow = union(.permissions.allow; $f.permissions.allow) - ($r.permissions.allow // [])
+    # An allow entry the fragment lists is never retired: mcp__ccd_pr__set_monitor stays allowed
+    # while the other tools of the Claude app keep their prompts (Alex, 2026-12-23).
+    | .permissions.allow = union(.permissions.allow; $f.permissions.allow) - (($r.permissions.allow // []) - $f.permissions.allow)
     | .permissions.ask   = union(.permissions.ask;   $f.permissions.ask) - $r.permissions.ask
     | .permissions.deny  = union(.permissions.deny;  $f.permissions.deny) - ($r.permissions.deny // [])
     | .sandbox.filesystem.denyWrite = union(.sandbox.filesystem.denyWrite; $f.sandbox.filesystem.denyWrite) - $r.sandbox.filesystem.denyWrite
@@ -337,13 +339,15 @@ if [ "$check" = 1 ]; then
     while IFS= read -r m; do
       [ -n "$m" ] && say "missing  settings.json $m"
     done <<<"$missing"
-    # Retired entries still in the settings: the install would remove them.
-    stale=$(jq -r --argjson r "$retired" '
+    # Retired entries still in the settings: the install would remove them. One the fragment
+    # lists isn't retired.
+    stale=$(jq -r --argjson r "$retired" --argjson f "$(cat "$cmp_src/settings-fragment.json")" '
       . as $s
       | [["permissions","allow"], ["permissions","ask"], ["permissions","deny"],
          ["sandbox","filesystem","denyWrite"], ["sandbox","excludedCommands"]][]
       | . as $p
-      | ((($s | getpath($p)) // []) - ((($s | getpath($p)) // []) - (($r | getpath($p)) // [])))[] as $e
+      | ((($s | getpath($p)) // []) - ((($s | getpath($p)) // [])
+           - ((($r | getpath($p)) // []) - (($f | getpath($p)) // []))))[] as $e
       | "\($p | join(".")): \($e)"
       ' "$settings") || say "invalid  ~/.claude/settings.json"
     while IFS= read -r m; do

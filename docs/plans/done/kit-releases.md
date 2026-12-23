@@ -1,6 +1,8 @@
 # Plan: kit releases, pinned in every repo ([h3ckman/forge#220](https://github.com/h3ckman/forge/issues/220))
 
-**Status:** in progress: `kit-v1.0.0` released 2026-12-17 (run 50138606692), all 8 release PRs merged, and Alex installed the user part; the switch-over waits on forge-business's hand sync, and the five workflow-pin PRs (step 9) aren't done. `kit-v1.1.0` is ready, its dry run passed, held until the baseline is tagged · **Updated:** 2026-12-19
+**Status:** done 2026-12-22 · **Updated:** 2026-12-22
+
+**Outcome:** kit releases are built and in use: the Kit release workflow (`.github/workflows/kit-release.yml`), the `.claude/kit.json` pin and the `kit` check in every repo, the `kit-release` skill, and releases `kit-v1.0.0` to `kit-v1.4.1`. Step 9 is done in forge-ios, SlicerKit, sampo-3d and forge-android: each `ci.yml` runs `scripts/check.sh --only docs,kit`. forge-business and OrcaCore stay hand-synced ([h3ckman/forge#282](https://github.com/h3ckman/forge/issues/282)). Step 10 is superseded by D-66's freeze rule.
 
 **Goal:** no Forge repo runs forge *live*. Each repo carries a released, pinned copy of the kit and the docs check. Once Alex approves a release, it reaches `main` of the five public kit repos in one run, with forge-business synced by hand; live branches take it when they next merge `main` (`main` only since 2026-12-19, h3ckman/forge#273). After `kit-v1.0.0`, the kit changes only by release. This plan builds option 1 of D-66.
 
@@ -33,7 +35,7 @@
    - deployment branches: `main` only;
    - environment variable `KIT_APP_CLIENT_ID` (the App's Client ID) and environment secret `KIT_APP_PRIVATE_KEY` (a private key generated on the App's page). Nothing goes in forge's repo-wide secrets or in the other repos, so no other workflow can read the key.
 3. **Nothing else on GitHub:** the App pushes only `kit/…` branches, which no ruleset covers, and its PRs pass the required checks like anyone's ("Bot PRs pass" the release-note check).
-4. **After the first release** (step 8): `git -C ~/Development/forge fetch --tags origin`, then `~/Development/forge/tools/claude/install.sh --release kit-v1.0.0`. It installs the user part, `guard-bash` in `~/.claude/hooks/` included, and registers the guard in `~/.claude/settings.json`. Then the switch-over's last steps ([`guides/claude-config.md`](../guides/claude-config.md), "The switch-over").
+4. **After the first release** (step 8): `git -C ~/Development/forge fetch --tags origin`, then `~/Development/forge/tools/claude/install.sh --release kit-v1.0.0`. It installs the user part, `guard-bash` in `~/.claude/hooks/` included, and registers the guard in `~/.claude/settings.json`. Then the switch-over's last steps ([`guides/claude-config.md`](../../guides/claude-config.md), "The switch-over").
 5. **Later, optional:** D-65's managed registration, `install.sh --managed` (with sudo). It puts `guard-bash` root-owned in `/Library/Application Support/ClaudeCode/hooks/`; from then on, `--release` asks for sudo only when a release changes `guard-bash.sh`.
 6. **Each release:** approve its run on the workflow run's page ("Review deployments"), after reading the drafted notes and the targets in the run's summary. A release run waits for one approval.
 
@@ -53,8 +55,8 @@
 | 6 | Docs: `guides/claude-config.md` ("Copy it out" and "Drift" become "Releases"; in "The switch-over", the bullet saying forge's `.claude/` stays links into `tools/claude/` becomes copies at its pin), `guides/releases.md` (forge's row), D-64's update line, `tools/claude/README.md`, the rules' lines on syncs and protected crossings | forge#220 | done |
 | 7 | When steps 2 to 6 are merged: one message to Alex with every command he runs, in order ("What Alex creates" 1 to 4, approving `kit-v1.0.0`, the switch-over), then he runs them | forge#220 | done |
 | 8 | `kit-v1.0.0`, so the first release also lands the switch-over's hooks blocks without `guard-bash` (D-65: the repos stop registering and carrying it), replacing the switch-over's hand PRs. forge-business by hand, as each release | forge#185, forge#220 | released 2026-12-17 (run 50138606692): all 8 release PRs merged, Alex installed the user part; the switch-over waits on forge-business's hand sync |
-| 9 | One hand PR per repo (the App can't edit workflows), after step 8, so the vendored check exists. Its docs-check workflow runs `scripts/check.sh --only docs,kit` on Linux instead of forge's workflow `@main`; its `pr-release-note.yml` calls `release-note.yml@kit-v1` instead of `@main` | each repo | not started |
-| 10 | The freeze starts: a dated note on forge#220 and forge#185 | forge#220 | not started |
+| 9 | One hand PR per repo (the App can't edit workflows), after step 8, so the vendored check exists. Its docs-check workflow runs `scripts/check.sh --only docs,kit` on Linux instead of forge's workflow `@main`; its `pr-release-note.yml` calls `release-note.yml@kit-v1` instead of `@main` | each repo | done in forge-ios, SlicerKit, sampo-3d and forge-android (each `ci.yml` runs `scripts/check.sh --only docs,kit`); forge-business and OrcaCore stay hand-synced ([h3ckman/forge#282](https://github.com/h3ckman/forge/issues/282)) |
+| 10 | The freeze starts: a dated note on forge#220 and forge#185 | forge#220 | superseded by D-66's freeze rule, which starts it from `kit-v1.0.0` |
 
 Steps 2 to 4 and 6 touch `tools/claude/` and docs only, so one engineer builds them on one branch and one PR; step 4 goes to whoever builds D-65's `guard-bash`. Step 5 can be a second engineer, since it adds only `.github/workflows/kit-release.yml`.
 

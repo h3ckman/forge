@@ -101,7 +101,7 @@ echo "== guard-bash: the header"
 for section in Generic Forge; do
   said=$(sed -n "s/^# $section checks.*(\([a-z]*\)):\$/\1/p" "$guard")
   listed=$(awk -v s="# $section checks" 'index($0, s) == 1 { on = 1; next } on && /^# [A-Za-z]/ { exit } on && /^# +[0-9]+\. / { n++ } END { print n + 0 }' "$guard")
-  case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; thirteen) n=13 ;; *) n=0 ;; esac
+  case "$said" in one) n=1 ;; two) n=2 ;; three) n=3 ;; four) n=4 ;; five) n=5 ;; six) n=6 ;; seven) n=7 ;; eight) n=8 ;; nine) n=9 ;; ten) n=10 ;; eleven) n=11 ;; twelve) n=12 ;; thirteen) n=13 ;; fourteen) n=14 ;; fifteen) n=15 ;; sixteen) n=16 ;; *) n=0 ;; esac
   if [ "$n" -gt 0 ] && [ "$n" = "$listed" ]; then pass "guard-bash: its $section section says ($said) and lists $listed"; else fail "guard-bash: its $section section says '$said' but lists $listed"; fi
 done
 
@@ -114,7 +114,6 @@ expect_guard allow "$guard" "$tmp/repo" 'git push origin HEAD:refs/heads/claude/
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 239 --auto --merge'
 expect_guard allow "$guard" "$tmp/repo" 'gh pr merge 239 --rebase'
 expect_guard allow "$guard" "$tmp/repo" 'bash ~/Development/forge/scripts/a.sh'
-expect_guard allow "$guard" "$tmp/repo" 'git clone --template=./t https://example.com/x'
 # Deleting scratch files passes (friction 3.1); main's hook allowed it too.
 expect_guard allow "$guard" "$tmp/repo" 'rm -f $TMPDIR/install-0d7.sh'
 expect_guard allow "$guard" "$tmp/repo" "rm /tmp/claude-$uid/a.sh /tmp/claude-$uid/b.sh"
@@ -238,12 +237,74 @@ done
 for c in 'git fetch --update-head-ok origin' 'git fetch --unshallow origin' 'git pull --rebase origin main' \
          'git push -u origin HEAD:refs/heads/feat/x' 'git push --recurse-submodules=check origin x' 'git push --repo=origin' \
          'git pull --edit origin main' 'git clone -q -b --upload-pack https://example.com/r' 'git clone -o --u https://example.com/r' \
-         'git clone -c core.x=--upload-pack https://example.com/r' 'git push -o --exec=x origin x' \
+         'git clone -c user.name=--upload-pack https://example.com/r' 'git push -o --exec=x origin x' \
          'git fetch origin -- --upload-pack' 'git commit -m "--upload-pack is refused"' "git log --grep='--receive-pack'" \
          'git fetch origin' 'git ls-remote --heads origin' 'git clone https://example.com/r' 'git merge --upload-pack x' \
          'git fetch -j 4 origin' 'git fetch --jobs 4 origin' 'git clone --branch main --origin up https://example.com/r' \
          'git ls-remote -o --exec=x origin' 'git remote add -m --exec up https://example.com/r' \
          'git --attr-source HEAD ls-remote origin' 'git -C . --attr-source HEAD fetch origin'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+echo "== guard-bash: clone and init options that set what the new repo runs (check 14, h3ckman/forge#199)"
+for c in 'git clone --template=./t https://example.com/x' 'git clone --te ./t https://example.com/x' \
+         'git clone --templ=./t https://example.com/x' 'git init --t=./t r' 'git init --template ./t r' \
+         'git -C .. init -q --tem=./t r' 'git clone --config user.name=x --template=./t https://example.com/r' \
+         'git clone -c user.name=x --te ./t https://example.com/r'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 14'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 14' "$off"
+done
+for c in 'git clone -c core.hooksPath=./h https://example.com/r' 'git clone --co core.hooksPath=./h https://example.com/r' \
+         'git clone --config=core.fsmonitor=./x https://example.com/r' 'git clone -qccore.hooksPath=./h https://example.com/r' \
+         'git clone -q -c core.sshCommand=./x https://example.com/r' 'git -C .. clone --con core.pager=x https://example.com/r' \
+         'git clone -b main -c core.pager=x https://example.com/r'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'sets a config key in the new repo'
+done
+for c in 'git clone -c user.name=Test https://example.com/r' 'git clone --config branch.main.remote=origin https://example.com/r' \
+         'git clone --no-template https://example.com/r' 'git clone --tags --checkout https://example.com/r' \
+         'git clone -b main -o up https://example.com/r' 'git init -q r' 'git init --bare r.git' 'git init --object-format=sha256 r'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+echo "== guard-bash: push --mirror by a prefix (check 6, h3ckman/forge#199)"
+for c in 'git push --m origin' 'git push --mirr origin' 'git push origin --mirror' 'git -C ../x push --mi'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 6'
+done
+expect_guard allow "$guard" "$tmp/repo" 'git push --no-mirror origin HEAD:refs/heads/feat/x'
+
+echo "== guard-bash: git's dashed form is git <subcommand> (h3ckman/forge#199)"
+expect_guard deny  "$guard" "$tmp/repo" 'git-config core.hooksPath ./h' 'Sessions may write only'
+expect_guard deny  "$guard" "$tmp/repo" '/Library/Developer/CommandLineTools/usr/libexec/git-core/git-config core.pager x' 'Sessions may write only'
+expect_guard deny  "$guard" "$tmp/repo" 'git-push --m origin' 'guard-bash check 6'
+expect_guard allow "$guard" "$tmp/repo" 'git-config --get user.name'
+expect_guard allow "$guard" "$tmp/repo" 'git-lfs install'
+
+echo "== guard-bash: a command named by a variable or substitution (check 15, h3ckman/forge#199)"
+for c in '$G config core.hooksPath ./h' '"$G" config core.hooksPath ./h' '${GIT} push origin x' \
+         '$(which git) config core.hooksPath ./h' '`which git` config core.hooksPath ./h' \
+         '"$(which git)" -c core.hooksPath=./h status' '$(which git) -c core.pager=x log' \
+         'git -C $(pwd) push origin -d x' '$G --config-env=core.pager=X log' '$G -C /r config core.hooksPath x' \
+         'echo ok; $(command -v git) worktree remove --force ../x'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15' "$off"
+done
+for c in '$EDITOR config.yml' '"$VENV/bin/python" -c "print(1)"' '$SHELL -c "echo hi"' '$PAGER README.md' \
+         'git log $(git merge-base main HEAD)..HEAD' 'git -C "$(pwd)" status' 'x=$(git rev-parse HEAD) && echo $x' \
+         'for f in $(ls); do echo $f; done' '(cd sub && git status) && git log -1' 'case $x in a) git status;; esac' \
+         'echo `date` done' '"$HOME/bin/git" status'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+# What follows a ) is still checked as a command of its own.
+expect_guard deny  "$guard" "$tmp/repo" 'case $x in a) git config core.hooksPath x;; esac' 'Sessions may write only'
+expect_guard deny  "$guard" "$tmp/repo" '"$HOME/bin/git" config core.hooksPath x' 'Sessions may write only'
+
+echo "== guard-bash: zsh glob qualifiers that run code (check 16, h3ckman/forge#199)"
+for c in "ls *(e:'git config core.hooksPath x':)" 'print -l *(.e{true})' 'ls *(+myfunc)' 'echo **/*(N.e:REPLY=x:)' \
+         "ls -d *(/e:'git push -f origin x':)" 'echo ok && ls *(oe:REPLY=1:)'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 16'
+done
+for c in 'ls *(.)' 'ls *(/)' 'ls **/*.md(N)' 'ls *(.Lm+5)' 'ls *(om[1,3])' 'f() { echo hi; }' 'echo $((e+1))' \
+         'a=(e x y)' 'git log --format="%(e:x)"' "grep -E 'x(e:y)' f"; do
   expect_guard allow "$guard" "$tmp/repo" "$c"
 done
 
@@ -836,17 +897,19 @@ fi
 # each of which refuses work it could lose by itself (Alex, 2026-12-20: auto mode had refused a
 # prune --apply). The exact list is the guarantee; the pattern below only catches an interpreter
 # (a .sh extension isn't one) or gh api slipping in, and nothing a deny or ask rule names may be
-# allowed. magick identify is left out: it runs Ghostscript on PS, EPS and PDF files. The app's own
-# tools (mcp__ccd_*) are left out (Alex, 2026-12-19).
+# allowed. magick identify is left out: it runs Ghostscript on PS, EPS and PDF files. Of the app's
+# own tools (mcp__ccd_*), which keep their prompts (Alex, 2026-12-19), only set_monitor is allowed,
+# so a child turns on Auto-fix for its own PR (Alex, 2026-12-23).
 if jq -e '. as $r | .permissions.allow as $a
           | $a == ["Bash(xcrun xcresulttool get *)", "Bash(xcrun simctl list *)", "Bash(gh event listen *)",
                   "Bash(~/Development/forge/tools/claude/finish-worktree.sh *)",
-                  "Bash(~/Development/forge/tools/claude/prune-branches.sh *)"]
-            and ([$a[] | select(startswith("mcp__"))] | length) == 0
+                  "Bash(~/Development/forge/tools/claude/prune-branches.sh *)",
+                  "mcp__ccd_pr__set_monitor"]
+            and [$a[] | select(startswith("mcp__"))] == ["mcp__ccd_pr__set_monitor"]
             and ([$a[] | select(test("python|node|ruby|perl|(?<!\\.)\\b(ba|z)?sh\\b|eval|gh api"))] | length) == 0
             and ([$a[] as $x | ($r.permissions.deny + $r.permissions.ask) | index($x) | select(. != null)] | length) == 0' \
      "$here/settings-fragment.json" >/dev/null; then
-  pass "settings fragment: allows only its read-only commands and the two clean-up scripts by their ~/ paths, none of the app's tools"
+  pass "settings fragment: allows only its read-only commands, the two clean-up scripts by their ~/ paths and, of the app's tools, only set_monitor"
 else
   fail "settings fragment: permissions.allow is $(jq -c .permissions.allow "$here/settings-fragment.json")"
 fi
@@ -1413,7 +1476,7 @@ fi
 if [ "$(wc -c < "$rule")" -le 3596 ] \
    && grep -qF 'Each piece** gets its own files, its own brief and a way to check it' "$here/skills/start-child/SKILL.md" \
    && grep -qF 'Helpers inherit** the rules and the parent'"'"'s limits' "$here/skills/start-child/SKILL.md" \
-   && grep -qF '2 sessions building at once (Xcode, Swift, Rust), with 20 GB free' "$here/skills/start-child/SKILL.md"; then
+   && grep -qF '10 sessions building at once (Xcode, Swift, Rust) across every session on the Mac' "$here/skills/start-child/SKILL.md"; then
   pass "rules/coordinating-sessions.md: at most 3,596 bytes; its moved detail is in start-child"
 else
   fail "rules/coordinating-sessions.md: over 3,596 bytes (500 under the 4 KB cap), or start-child lost its moved detail"
@@ -1434,6 +1497,15 @@ if [ -f "$rule" ] && [ "$(wc -l < "$rule")" -le 30 ] \
   pass "rules/files-and-output.md: at most 30 lines, its six points, linked to the guide's section"
 else
   fail "rules/files-and-output.md: missing, over 30 lines, a point missing, or not linked to claude-config's section"
+fi
+# No kit file or guide names a fixed user id in the sandbox's temp folder: it's /tmp/claude-<uid>, or
+# the id read at run time (h3ckman/forge#191). The changelog records history, so it's left out.
+fixed_uid=$(grep -rnE '/tmp/claude-[0-9]' "$here" "$here/../../docs/guides" 2>/dev/null \
+  | grep -v "^$here/CHANGELOG.md:" || true)
+if [ -z "$fixed_uid" ]; then
+  pass "kit and guides: no /tmp/claude-<digits> path names a fixed user id"
+else
+  fail "kit and guides: a /tmp/claude- path names a fixed user id: $fixed_uid"
 fi
 if grep -qF 'a manager starts its own children: by a card (`start_session`, `own_initiative`) or on Alex'"'"'s word in its session. The director starts only managers and its own direct children.' \
      "$here/skills/start-child/SKILL.md"; then
@@ -1526,14 +1598,16 @@ else
   fail "install --check: retired entries not named: $out"
 fi
 # A retired allow entry is removed on install, as retired asks and denies are (h3ckman/forge#275):
-# the app's tools, once allowed by an unreleased fragment, go; your own entries stay.
+# the app's tools, once allowed by an unreleased fragment, go, but set_monitor, which the fragment
+# allows (Alex, 2026-12-23), is installed; your own entries stay.
 cp -R "$inst" "$tmp/inst-ra"
-jq '.permissions.allow += ["mcp__ccd_session_mgmt__get_session", "mcp__ccd_settings__get_settings"]' \
+jq '.permissions.allow = (.permissions.allow - ["mcp__ccd_pr__set_monitor"]
+                          + ["mcp__ccd_session_mgmt__get_session", "mcp__ccd_settings__get_settings"])' \
   "$inst/settings.json" > "$tmp/inst-ra/settings.json"
 if CLAUDE_INSTALL_HOME="$tmp/inst-ra" FORGE_REPOS_DIR="$tmp/repos" "$install" --yes >/dev/null 2>&1 \
-   && jq -e '([.permissions.allow[] | select(startswith("mcp__ccd_"))] | length) == 0
+   && jq -e '[.permissions.allow[] | select(startswith("mcp__ccd_"))] == ["mcp__ccd_pr__set_monitor"]
              and (.permissions.allow | index("Bash(mine)"))' "$tmp/inst-ra/settings.json" >/dev/null; then
-  pass "install: removes a retired allow entry and keeps your own"
+  pass "install: removes a retired allow entry, installs set_monitor and keeps your own"
 else
   fail "install: a retired allow entry: $(jq -c .permissions.allow "$tmp/inst-ra/settings.json" 2>&1)"
 fi
@@ -2561,27 +2635,33 @@ else
   fail "finish-worktree: DerivedData left: $(ls "$dd" | tr '\n' ' ')"
 fi
 rm -rf "$HOME/Library"
-# prune-branches.sh beside it (L4) runs with --apply from the repo's main checkout; when it fails,
-# the worktree is still removed and it says so.
+# It removes only its own branch (h3ckman/forge#339): a prune-branches.sh beside it isn't run, and
+# another local branch whose work is already on GitHub stays.
 mkdir -p "$tmp/fwk"
 cp "$fw_bin" "$tmp/fwk/finish-worktree.sh"
-printf '#!/bin/bash\necho "$PWD $*" > "%s/prune-args"\nexit "$(cat "%s/prune-rc")"\n' "$tmp" "$tmp" > "$tmp/fwk/prune-branches.sh"
+printf '#!/bin/bash\necho "$PWD $*" > "%s/prune-args"\n' "$tmp" > "$tmp/fwk/prune-branches.sh"
 chmod +x "$tmp/fwk/finish-worktree.sh" "$tmp/fwk/prune-branches.sh"
 fw_saved=$fw_bin
 fw_bin=$tmp/fwk/finish-worktree.sh
-echo 0 > "$tmp/prune-rc"
-fw_wt prune
-fw_case removed "runs prune-branches.sh beside it" "$tmp/fw-prune" 'worktree'
-if [ "$(cat "$tmp/prune-args" 2>/dev/null)" = "$fw --apply" ]; then pass "finish-worktree: ran prune-branches.sh --apply in the main checkout"; else fail "finish-worktree: prune-branches.sh ran as: $(cat "$tmp/prune-args" 2>/dev/null)"; fi
-echo 1 > "$tmp/prune-rc"
-fw_wt prune2
-fw_case partly "a failing prune-branches.sh doesn't undo the removal, and exits 3" "$tmp/fw-prune2" 'prune-branches.sh --apply (exit 1)'
-if [ "$fw_last" = "finish-worktree: removed $tmp/fw-prune2, but these failed (see above): prune-branches.sh --apply (exit 1). Exit 3." ]; then
+git -C "$fw" branch feat/other-pushed origin/main
+fw_wt own
+fw_case removed "removes its own worktree and branch" "$tmp/fw-own" 'feat/own'
+if [ -e "$tmp/prune-args" ]; then fail "finish-worktree: ran prune-branches.sh: $(cat "$tmp/prune-args")"; else pass "finish-worktree: doesn't run prune-branches.sh"; fi
+if git -C "$fw" rev-parse -q --verify refs/heads/feat/other-pushed >/dev/null; then pass "finish-worktree: left another local branch alone"; else fail "finish-worktree: deleted another local branch, feat/other-pushed"; fi
+git -C "$fw" branch -D -q feat/other-pushed
+fw_bin=$fw_saved
+# When deleting its branch fails (a lock git can't take), the worktree is still removed and it
+# exits 3, naming the step.
+fw_wt locked
+: > "$fw/.git/refs/heads/feat/locked.lock"
+fw_case partly "a branch it can't delete doesn't undo the removal, and exits 3" "$tmp/fw-locked" 'deleting its branch feat/locked'
+if [ "$fw_last" = "finish-worktree: removed $tmp/fw-locked, but these failed (see above): deleting its branch feat/locked. Exit 3." ]; then
   pass "finish-worktree: its last line names the step that failed"
 else
-  fail "finish-worktree: last line after a failed prune: $fw_last"
+  fail "finish-worktree: last line after a failed branch delete: $fw_last"
 fi
-fw_bin=$fw_saved
+rm -f "$fw/.git/refs/heads/feat/locked.lock"
+git -C "$fw" branch -D -q feat/locked
 # A protected file it can't write stands in for the sandbox: refused before anything is deleted.
 fw_wt boxed
 mkdir -p "$tmp/fw-boxed/.claude"
