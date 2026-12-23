@@ -8,10 +8,8 @@
 # - docs: the docs check and the kit check, from the reusable docs-check.yml (other repos' branches
 #   still call it).
 # - tests: the docs check's tests, tools/github's, and the weekly run's offline tests.
-# - kit tests: the kit's own suite, tools/claude/test.sh, as the Kit release workflow runs it
-#   (h3ckman/forge#324): on pushes to main, and on pull requests that change tools/claude/,
-#   tools/docs/ (which the kit copies into each repo) or this file. On other pull requests the job
-#   still runs and says why it skipped the suite, so a skipped job never hides an earlier red one.
+# - kit tests: the kit's own suite, tools/claude/test.sh, on every pull request and push to main, as
+#   the Kit release workflow runs it (h3ckman/forge#324); it takes about a minute here.
 # - spec: every schema in spec/ is valid, every example validates, and every catalog/ item maps to a
 #   valid catalogue item (D-29, tools/spec/check.py).
 # - gitleaks: no secrets in the PR's commits or the push (D-14), with the gitleaks release pinned by
@@ -70,35 +68,14 @@ jobs:
   kit-tests:
     name: kit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0   # the PR's base, to list what it changes
           persist-credentials: false
-      - name: Does the change touch the kit?
-        id: scope
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            echo "A push to main: the suite runs."
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          changed=$(git diff --name-only "$BASE...$HEAD") || { echo "::error::Couldn't list the PR's files ($BASE...$HEAD)."; exit 1; }
-          if grep -qE '^(tools/claude/|tools/docs/|\.github/workflows/ci\.yml$)' <<<"$changed"; then
-            echo "The PR changes tools/claude/, tools/docs/ or ci.yml: the suite runs."
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "The PR changes none of tools/claude/, tools/docs/ or ci.yml: the suite is skipped."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
       - name: The kit's tests
-        if: steps.scope.outputs.run == 'true'
         run: tools/claude/test.sh
 
   spec:
