@@ -1,6 +1,6 @@
 # Plan: photo to 3D, from our own TripoSR export to the app ([h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336))
 
-**Status:** accepted (Alex, 2026-12-22); the seam made official 2026-12-23 (D-09); step 2 released in Sampo3D 0.8.0; the trial waits on Alex's test photos · **Updated:** 2026-12-23
+**Status:** accepted (Alex, 2026-12-22); the seam made official 2026-12-23 (D-09); step 2 released in Sampo3D 0.8.0, and taking the model's output without a copy in [0.9.0](https://github.com/h3ckman/sampo-3d/releases/tag/0.9.0); the trial waits on Alex's test photos · **Updated:** 2026-12-23
 
 **Goal:** one photo of an object becomes a rough, printable mesh on the device, in 1.0, labeled honestly (D-51's update of 2026-12-22). TripoSR comes first, converted by us from its official MIT weights through a repeatable pipeline, behind one seam that later models (TripoSG first) plug into. The seam is decided (Alex, 2026-12-23; [D-09](../decisions/D-09-model-creation.md)): each platform runs the image model on its own accelerator (Core ML on iOS, LiteRT on Android), and Sampo3D, in Rust, does everything after the triplane. It's the making plan's track G ([`making-after-the-overhaul.md`](making-after-the-overhaul.md), question 6), under initiative [h3ckman/forge#54](https://github.com/h3ckman/forge/issues/54).
 
@@ -32,7 +32,7 @@ His other notes, answered:
   - **then** repair, the height the person asks for, and a flat base, reusing `Mesh::repaired`, `scaled` and the cut tools in `sampo3d-mesh`.
 - **The decoder is the one exception** to the making plan's "inference stays on the platform side": TripoSR's decoder is about 0.1 MB ([`../research/photo-to-3d.md`](../research/photo-to-3d.md), §3).
 - **The triplane is saved with the part, as its input,** like Raised Photo's depth map: "generators stay deterministic by saving model outputs as inputs". Re-meshing at another grid, threshold or height never reruns the model.
-- **The model's output reaches Sampo3D without a copy** where memory is shared (Apple silicon): the host hands Sampo3D's decoder the buffer Core ML wrote, rather than its bytes. Small for a 1 MB triplane, large for TripoSG's grids (Alex, 2026-12-23: "We should do this"; [h3ckman/sampo-3d#94](https://github.com/h3ckman/sampo-3d/issues/94), [`../research/apple-silicon-ml.md`](../research/apple-silicon-ml.md#memory)).
+- **The model's output reaches Sampo3D without a copy** where memory is shared (Apple silicon): the host hands Sampo3D's decoder the buffer Core ML wrote, rather than its bytes. Small for a 1 MB triplane, large for TripoSG's grids (Alex, 2026-12-23: "We should do this"; [h3ckman/sampo-3d#94](https://github.com/h3ckman/sampo-3d/issues/94), [`../research/apple-silicon-ml.md`](../research/apple-silicon-ml.md#memory)). Built in [h3ckman/sampo-3d#95](https://github.com/h3ckman/sampo-3d/pull/95) and released in Sampo3D 0.9.0: 61 MB less peak memory for a 256³ grid in 32-bit floats, 67 MB in 16-bit.
 - **Sampo3D also accepts a ready density or SDF grid** (a signed distance field: how far each point is from the surface, negative inside). A backend whose decoder is too big for a compute shader, such as TripoSG's, hands over a grid instead; surface extraction and everything after it stay shared.
 
 ## The model and its packages
