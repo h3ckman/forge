@@ -59,7 +59,7 @@ forge is laid out the same: the release writes forge's own `.agents/rules/` from
 
 **Each repo does, in its own session and PR, during the 1.6 rollout:** removes `CLAUDE.md` and moves its lines into `AGENTS.md` (section 6). Alex's yes covers each, since both files are his.
 
-**The kit works with no repo acting.** After the release, a repo that still has `CLAUDE.md` loads exactly what it loads today: its `CLAUDE.md`, `AGENTS.md` through the `@AGENTS.md` import, and the same rule text through the links ("Don't count, and keep loading alongside `AGENTS.md`: … `.claude/rules/` files"). No check fails on it: the docs check keeps accepting a `CLAUDE.md` that starts with `@AGENTS.md`, and the kit check passes on the release's own files. The release workflow commits with `git -C "$dir" add -A` from a real clone (`.github/workflows/kit-release.yml`, the "write the copies" job), which records links as links, so the workflow needs no change.
+**The kit works with no repo acting.** After the release, a repo that still has `CLAUDE.md` loads exactly what it loads today: its `CLAUDE.md`, `AGENTS.md` through the `@AGENTS.md` import, and the same rule text through the links ("Don't count, and keep loading alongside `AGENTS.md`: … `.claude/rules/` files"). No check fails on it: the docs check keeps accepting a `CLAUDE.md` that starts with `@AGENTS.md`, and the kit check passes on the release's own files. The release workflow commits with `git -C "$dir" add -A` from a real clone (`.github/workflows/kit-release.yml`, the "Release and sync" job's "Open a PR per target" step), which records links as links, so the workflow needs no change.
 
 **So the version is 1.6.0** (minor: a new check of the links, a new layout the release writes itself). The changelog's rule makes a release major when "a repo has to act (a file moves …)"; here the release moves the files itself. One caveat, for Alex (decision 1): a clone with `core.symlinks` off (Windows, section 4) gets text files where the links are, and its kit check fails until its owner turns symlinks on. No Windows clone of a Forge repo is known; forge-ios already ships eleven rule links (`git ls-tree origin/main .claude/rules/`, mode `120000`), so the exposure isn't new.
 
@@ -99,12 +99,13 @@ A link to a file that differs from its pin fails through the target's own entry 
 | `sync-check.sh` (header, "a link there is replaced"; `unlink_path`, `linked`) | Replaces any link at a copy's path, or on the way to it, with a copy | Same for every copy; for a pinned link, writes the link (`rm -f`, then `ln -s <target>`) over a file or a wrong link. `--check` says `differs … (a file; a release writes a link)` or `(links to X; a release links to Y)` |
 | `session-start.sh` (the drift loop: `[ -L "$copy" ]` counts as drift) | A link at any pinned path is drift | A `120000` entry is drift unless it's a link with the pinned text; other entries as today |
 | `check.sh` `kit_matches` (`[ -L "$path" ]` reads as `missing`) | A link reads as missing | As section 2 |
+| `install.sh --check` (each repo's pin: `git hash-object --no-filters "$dir/$rel"` against the pinned blob) | `hash-object` follows a link and hashes its target's text, so a pinned link would read as "differs … (pull it)" in every repo | A `120000` entry is compared by `readlink` with its `target`, as in `check.sh`; other entries as today |
 
 An earlier release's pin listed `.claude/rules/<name>.md` as a file; 1.6.0 lists the same path as a link, so the sync replaces it rather than removing it. A later release that retires a rule removes both its copy and its link, as today's "a file an earlier release wrote … that this one doesn't … is removed".
 
 ## 4. Links: the guide's limits, and Windows
 - **Approval for a target outside the working directory:** doesn't apply. The target is `../../.agents/rules/<name>.md`, inside the same checkout or worktree as the link. The pilot checks that no approval dialog appears.
-- **`paths:` rules through an outside link "may not load":** doesn't apply, for the same reason: only links "whose target is outside your working directory" lose their `paths:` rules. `engineering.md` is a `paths:` rule (`**/*.swift`, `**/*.sh`, …), so the pilot proves it loads through its link when a matching file is read. forge-ios already relies on this: the [prompt audit](../reports/2026-12-23-prompt-audit.md) measured ten of its eleven linked rulebooks loading when a session reads one file in `App/Sources/`.
+- **`paths:` rules through an outside link "may not load":** doesn't apply, for the same reason: only links "whose target is outside your working directory" lose their `paths:` rules. `engineering.md` is a `paths:` rule (`**/*.swift`, `**/*.sh`, …), so the pilot proves it loads through its link when a matching file is read. forge-ios already relies on this: the [prompt audit](../reports/2026-12-23-prompt-audit.md) counts ten of its eleven linked rulebooks as matching a file in `App/Sources/`, loaded when a session reads one. The pilot's session A is the proof for the kit's links.
 - **The `paths:` base folder:** the guide says "the directory that contains the rule's `.claude` folder". Reached as `.claude/rules/engineering.md`, that's the repo's root, as today; the pilot checks it.
 - **A Windows clone** (forge-android's contributors may use one): git checks each link out as a one-line text file unless `core.symlinks` is on, so Claude Code there would load `../../.agents/rules/ci.md` as a rule's whole text. Nothing is silent about it: the kit check fails with the "checked out as a plain file" line (section 2), `session-start` names the same files as drift, and `AGENTS.md` names `.agents/rules/`, where the real files are, so any agent can read them. The fix is the contributor's: Developer Mode (or Administrator) and `git config core.symlinks true`, then a fresh checkout. No Forge repo's hooks have been run on Windows; that stays out of scope (non-goals).
 
@@ -114,7 +115,7 @@ An earlier release's pin listed `.claude/rules/<name>.md` as a file; 1.6.0 lists
 
 - **What the repo relies on:** the session's checkout root (`git rev-parse --show-toplevel` from the hook's `cwd`). It relies on `AGENTS.md` directly when the root has `AGENTS.md` and neither `CLAUDE.md` nor `.claude/CLAUDE.md`. A root with a `CLAUDE.md` loads it, whatever the version, so the check says nothing there; whether that `CLAUDE.md` imports `AGENTS.md` stays the docs check's `front-door`.
 - **The version running the session:** no hook input carries it, and the `claude` on `PATH` can be another version (section "What Claude Code does"). So the hook walks up from its parent process, at most 8 levels (`ps -o ppid=,comm= -p <pid>`, which gives the full path on macOS), to the first executable named `claude` or `claude.exe`, or one in a `claude/versions/` folder (the native install names its binary for its version), and runs it with `--version` (0.03 s on this Mac), taking `X.Y.Z` from a line that ends `(Claude Code)`. Only such a binary runs; nothing from the repo does, the hook's existing promise. Tests set `CLAUDE_SESSION_START_VERSION`, beside the hook's two existing test variables.
-- **Files that stop `AGENTS.md` loading:** a `CLAUDE.local.md` at the root, and a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in a folder above it, up to `/`, leaving out `~/.claude/` and, for a worktree under the main checkout's `.claude/worktrees/`, the main checkout (this session loaded its worktree's `CLAUDE.md` and not the main checkout's; the pilot's session B checks the same for `AGENTS.md`).
+- **Files that stop `AGENTS.md` loading:** a `CLAUDE.local.md` at the root, and a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in a folder above it, up to `/`, leaving out `~/.claude/` and, for a worktree under the main checkout's `.claude/worktrees/`, the main checkout (this session loaded its worktree's `CLAUDE.md` and not the main checkout's; the pilot's session B checks the same for `AGENTS.md`; if B shows the main checkout's `CLAUDE.md` does count, the hook stops leaving it out and warns about it like any other).
 - **The Project instructions setting,** only on Alex's yes (decision 3): `instructionFiles` under `pluginConfigs` → `cc-plugin-agents-md@builtin` or `agents-md@builtin` in `~/.claude/settings.json` and the managed settings, read with `jq`, one key, nothing written.
 
 **What it prints,** when the repo relies on `AGENTS.md` directly. Each line goes to Claude, as today (`additionalContext`), and to the person too (`systemMessage`, "Warning message shown to the user"), so it's loud:
@@ -175,7 +176,7 @@ Three lines recur, so they're written once here and used in each repo:
 Each `AGENTS.md` stays under the 80-line cap after the move (today: forge 68, forge-ios 48, SlicerKit 57, sampo-3d 47, forge-business 46 lines; OrcaCore has no `docs/README.md`, so the docs layout's caps don't apply there). Seen while reading and left alone: forge-android's `CLAUDE.md` still names ViewportKit (sampo-3d now) and asks for a by-hand `git config core.hooksPath .githooks`, which `session-start` now sets.
 
 ## 7. sampo-3d's Rust rulebook
-sampo-3d's own change, in its session and PR after the release: `docs/conventions/rust.md` gains frontmatter `paths: ["rust/**"]` (its first lines today are the title and the status line), and `.claude/rules/rust.md` becomes a link to `../../docs/conventions/rust.md`, as forge-ios's rulebooks are. It's the repo's, not the kit's: the release neither writes nor pins it. It loads when a session reads a file under `rust/`; the PR shows that with `/context all` before and after.
+sampo-3d's own change, in its session and PR after the release: `docs/conventions/rust.md` gains frontmatter `paths: ["rust/**"]` (its first lines today are the title and the status line), and a new `.claude/rules/rust.md` links to `../../docs/conventions/rust.md`, as forge-ios's rulebooks are. It's the repo's, not the kit's: the release neither writes nor pins it. It loads when a session reads a file under `rust/`; the PR shows that with `/context all` before and after.
 
 ## 8. The pilot
 A throwaway repo synced from this branch, so no real repo's kit copies change outside a release (D-66), then forge-android first after the release. Three parts:
@@ -185,6 +186,7 @@ A throwaway repo synced from this branch, so no real repo's kit copies change ou
 - a clone at kit 1.5.0's layout (rules as files): `--check` names each `.claude/rules/` copy as `differs … (a file; a release writes a link)`, a sync turns them into links, and nothing is listed for removal;
 - the kit check fails, naming the path, for a link replaced by a file, a link checked out as a text file, a link to another target, a missing link, a dangling link, and an edited `.agents/rules/` copy; and passes for a repo's own unpinned link (forge-ios's `ui.md` shape);
 - `session-start` says nothing for the synced clone, and names a replaced or retargeted link as drift;
+- `install.sh --check` says nothing about a repo synced to 1.6.0, and names a replaced link;
 - the warning: with `AGENTS.md` and no `CLAUDE.md`, `CLAUDE_SESSION_START_VERSION` at 2.1.276 warns, 2.1.281 doesn't, and `unknown` gives the "can't tell" line; a `CLAUDE.local.md` warns, naming it; a `CLAUDE.md` above the root warns, and one in `~/.claude/` doesn't; the main checkout's `CLAUDE.md` above a `.claude/worktrees/` worktree doesn't; with a `CLAUDE.md` at the root, 2.1.276 says nothing; neither file warns; each warning is in `systemMessage` as well as `additionalContext`;
 - the version walk: a fake process tree isn't possible in `test.sh`, so its parsing is a function tested on `--version` lines (`2.1.355 (Claude Code)`, a line with no version, another program's output), and the walk itself is the pilot's part b.
 
@@ -195,18 +197,19 @@ The docs check's tests (`tools/docs/tests/`) add: a repo with `AGENTS.md`, `.age
 1. `git clone --quiet ~/Development/forge-android ~/agents-pilot`
 2. `git -C ~/agents-pilot remote set-url origin https://github.com/h3ckman/forge-android.git`
 3. `git -C ~/agents-pilot remote set-url --push origin ~/agents-pilot-no-push`
-4. `~/Development/forge/.claude/worktrees/xenodochial-moser-d5404b/tools/claude/sync-check.sh --hooks --version 1.6.0 --to ~/agents-pilot`
-5. `git -C ~/agents-pilot add .agents .claude .github scripts`
-6. `git -C ~/agents-pilot commit -q -m "Kit 1.6.0 pilot"`
-7. `git -C ~/agents-pilot worktree add -b pilot/agents-only ~/agents-pilot/.claude/worktrees/agents-only`
-8. `git -C ~/agents-pilot/.claude/worktrees/agents-only mv CLAUDE.md AGENTS.md`
-9. `cd ~/agents-pilot`
-10. `CLAUDE_SESSION_START_NO_FETCH=1 claude` — **session A, before the repo acts:** accept the folder's trust prompt; `/memory` lists `CLAUDE.md`; `/context all` lists the `.claude/rules/` files except `engineering.md`, and no approval dialog for external imports appears; then ask "Read scripts/check.sh" and `/context all` lists `engineering.md` too. Exit.
-11. `cd ~/agents-pilot/.claude/worktrees/agents-only`
-12. `CLAUDE_SESSION_START_NO_FETCH=1 claude` — **session B, after it acts, in a worktree whose main checkout still has `CLAUDE.md`:** `/memory` lists this worktree's `AGENTS.md` and no `CLAUDE.md`; the rules as in A; no hook warning. Exit.
-13. `touch ~/agents-pilot/.claude/worktrees/agents-only/CLAUDE.local.md`
-14. `CLAUDE_SESSION_START_NO_FETCH=1 claude` — **session C, the loud warning:** the hook's `CLAUDE.local.md` line shows to Alex, and Claude repeats it when asked about its instructions. Exit.
-15. `rm ~/agents-pilot/.claude/worktrees/agents-only/CLAUDE.local.md`
+4. `git -C ~/Development/forge/.claude/worktrees/xenodochial-moser-d5404b log -1 --oneline` — the SHA phase 2's report names
+5. `~/Development/forge/.claude/worktrees/xenodochial-moser-d5404b/tools/claude/sync-check.sh --hooks --version 1.6.0 --to ~/agents-pilot`
+6. `git -C ~/agents-pilot add .agents .claude .github scripts`
+7. `git -C ~/agents-pilot commit -q -m "Kit 1.6.0 pilot"`
+8. `git -C ~/agents-pilot worktree add -b pilot/agents-only ~/agents-pilot/.claude/worktrees/agents-only`
+9. `git -C ~/agents-pilot/.claude/worktrees/agents-only mv CLAUDE.md AGENTS.md`
+10. `cd ~/agents-pilot`
+11. `CLAUDE_SESSION_START_NO_FETCH=1 claude` — **session A, before the repo acts:** accept the folder's trust prompt; `/memory` lists `CLAUDE.md`; `/context all` lists the `.claude/rules/` files except `engineering.md`, and no approval dialog for external imports appears; then ask "Read scripts/check.sh" and `/context all` lists `engineering.md` too. Exit.
+12. `cd ~/agents-pilot/.claude/worktrees/agents-only`
+13. `CLAUDE_SESSION_START_NO_FETCH=1 claude` — **session B, after it acts, in a worktree whose main checkout still has `CLAUDE.md`:** `/memory` lists this worktree's `AGENTS.md` and no `CLAUDE.md`; the rules as in A; no hook warning. Exit.
+14. `touch ~/agents-pilot/.claude/worktrees/agents-only/CLAUDE.local.md`
+15. `CLAUDE_SESSION_START_NO_FETCH=1 claude` — **session C, the loud warning:** the hook's `CLAUDE.local.md` line shows to Alex, and Claude repeats it when asked about its instructions. Exit.
+16. `rm ~/agents-pilot/.claude/worktrees/agents-only/CLAUDE.local.md`
 
 Alex sends a screenshot or the text of each `/memory` and `/context all`, and the result goes in the PR body. The `claude` here is the one on `PATH`, 2.1.353 on 2026-12-23, which `/memory` needs to be 2.1.280 or later to list `AGENTS.md`. To try the desktop app too, open `~/agents-pilot/.claude/worktrees/agents-only` there; the app sets no `CLAUDE_SESSION_START_NO_FETCH`, so the hook fetches public forge-android, read-only. When he's done, `~/agents-pilot` and `~/agents-pilot-no-push` are his to delete.
 
@@ -219,6 +222,7 @@ Alex sends a screenshot or the text of each `/memory` and `/context all`, and th
 | `tools/claude/check.sh` (`kit_matches`) | section 2 | Engineer · Agents layout |
 | `tools/claude/hooks/session-start.sh` | the link drift (section 3) and the warning (section 5), with `systemMessage` for those lines | Engineer · Agents layout |
 | `tools/claude/test.sh` | section 8a | Engineer · Agents layout |
+| `tools/claude/install.sh` (`--check`'s pin comparison) | section 3 | not in the brief's list: Manager · Kit 1.6 to confirm |
 | `tools/docs/checks/claude.py`, `rulebooks.py`, `config.py`, `core.py`, `tools/docs/check.py` (its help) | `.agents/rules/**/*.md` are instruction files, read once even through a link; `rule-home`; `front-door` and `cap` unchanged while a `CLAUDE.md` exists | Engineer · Agents layout |
 | `tools/docs/tests/test_claude.py`, `test_rulebooks.py` | section 8a's docs cases | Engineer · Agents layout |
 | `docs/templates/agents-md.md`, `README.md` (rows 16–17); `claude-md.md` | `AGENTS.md` names `.agents/rules/` and carries (K), (R) and (H); `claude-md.md` is removed, so no new repo starts a `CLAUDE.md` | Engineer · Agents layout |
@@ -267,4 +271,4 @@ Left alone: plans in `docs/plans/` other than this one, `docs/research/` and `do
 1. **The version.** (a) 1.6.0: the release moves the files itself and no repo has to act; a Windows clone, if one exists, turns on `core.symlinks` (section 1). (b) 2.0.0, treating the Windows case as "a repo has to act". Recommendation: (a). If you don't answer: (a), as Manager · Forge ruled on [h3ckman/forge#378](https://github.com/h3ckman/forge/issues/378).
 2. **The backstop line** for what the hook can't see (`/plugin` turning the reader off, the first session after an upgrade): (a) one line in every session of a repo that relies on `AGENTS.md`, about 40 tokens, asking Claude to read `AGENTS.md` if its text isn't in context; (b) no line, the gap named in the guide. Recommendation: (a), since "a loud warning, never a silent gap" is the issue's ask. If you don't answer: (a).
 3. **The hook reads one key of `~/.claude/settings.json`** (and the managed settings): the Project instructions value, read-only with `jq`, to warn when it's `claude-md` or `managed-only`. It already reads `~/.claude/kit-install.json`. (a) yes; (b) no, and the guide names the setting as a gap. Recommendation: (a). If you don't answer: (b), since it's your file.
-4. **Your fresh-session check** (section 8b): fifteen commands and three short sessions once phase 2 is pushed, about 15 minutes. Recommendation: yes; without it, `paths:` rules through the links and `AGENTS.md` in a worktree stay proven only by forge-ios's rulebooks and the guide.
+4. **Your fresh-session check** (section 8b): sixteen commands and three short sessions once phase 2 is pushed, about 15 minutes. Recommendation: yes; without it, `paths:` rules through the links and `AGENTS.md` in a worktree stay proven only by forge-ios's rulebooks and the guide.
