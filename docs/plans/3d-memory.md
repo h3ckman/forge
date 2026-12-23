@@ -1,6 +1,6 @@
 # Plan: keeping big models within each device's memory, and what Sampo3D reuses ([h3ckman/forge#329](https://github.com/h3ckman/forge/issues/329))
 
-**Status:** accepted (Alex, 2026-12-22); steps 2, 5 and 7 measured or built · **Updated:** 2026-12-23
+**Status:** accepted (Alex, 2026-12-22); steps 2, 4, 5 and 7 measured or built; iOS's limit measured and the iOS GPU cap ruled (2026-12-23) · **Updated:** 2026-12-23
 
 **Goal:** Sampo3D and the apps that use it open, show and make big models without being killed for memory on any device, and refuse or simplify what can't fit with a clear message instead of a crash. They read each device's limits the same way for 3D and for the on-device AI, and reuse maintained Rust libraries where those beat our own code.
 
@@ -32,6 +32,26 @@ Manager · forge-ios's memory fix (Engineer · Memory fix, one Sampo3D release, 
 
 It doesn't build a device map, caps, warnings or levels of detail, Quick Look's real limits, GPU memory thresholds or counters, quantization or per-frame upload limits; those are this plan's. Its pin PR (the app's move to the release) is where the Quick Look extensions start logging their memory (question 2).
 
+## Measured: iOS's limit on a 12 GB iPhone (2026-12-23)
+Alex's iPhone 18 Pro (iPhone19,2; 12 GB, 12,188,975,104 B physical; iOS 27.2.1; GPU Apple A20 Pro), measured on 2026-12-23 by the sample app's memory probe ([h3ckman/sampo-3d#83](https://github.com/h3ckman/sampo-3d/pull/83), [h3ckman/sampo-3d#81](https://github.com/h3ckman/sampo-3d/issues/81)). The device profiles are in sampo-3d's `spec/memory/devices/` ([h3ckman/sampo-3d#87](https://github.com/h3ckman/sampo-3d/pull/87), in review); the table and the ruling are on [h3ckman/sampo-3d#78](https://github.com/h3ckman/sampo-3d/issues/78#issuecomment-7983803893).
+
+| Run | Increased-memory-limit entitlement | Killed at | Launch estimate (`os_proc_available_memory` + footprint) | First memory warning |
+|---|---|---|---|---|
+| 1 | off | 3,514,749,144 B (3.51 GB) | 3,539,992,576 B (3.30 GiB), +0.72 % | 2,831,830,776 B |
+| 2 | off | 3,514,880,216 B (3.51 GB) | 3,539,992,576 B, +0.71 % | 2,843,266,808 B |
+| 3 | on | 6,402,726,144 B (6.40 GB) | 6,442,450,944 B (6.00 GiB), +0.62 % | 5,155,820,936 B |
+
+In every run Metal's `recommendedMaxWorkingSetSize` was 8,589,950,976 B and `maxBufferLength` 6 GiB; wgpu reported `max_buffer_size` 4,294,967,295 B and `SHADER_F16` supported.
+
+**What they show:**
+1. **A 12 GB iPhone gives an app about 3.3 GiB,** about what was assumed for 8 GB phones: extra RAM doesn't reach the app without the entitlement.
+2. **The entitlement nearly doubles it** (3.30 → 6.00 GiB), and it signed with Alex's team.
+3. **The launch estimate is a sound cap:** it matched the limit within 0.75 % every time, and the two runs without the entitlement agree within 131 KB.
+4. **The first memory warning came at about 80 %** of the limit.
+5. **Metal's working-set figure is 2.4× the limit** without the entitlement and 1.3× with it, so wgpu's Metal thresholds, taken from it alone, would fire only after iOS has killed the app.
+
+**Ruling (Alex, 2026-12-23):** "Yep do this." On iOS, Sampo3D's GPU memory cap is the smaller of Metal's `recommendedMaxWorkingSetSize` and the launch-time process limit, with 90 % (creation fails) and 96 % (device lost) applied to that. It lives in Sampo3D; the wgpu fork and its upstream PR stay Metal-only. On the Mac, which sets no per-app limit, the cap is Metal's figure. iPads are unmeasured until the probe runs on one. (The 96 % is Alex's earlier "Let's set the upper to 96 instead.")
+
 ## The memory core (questions 1 to 6, and 9)
 ### One shared shape for every budget
 Questions 1 to 4 meet in one flow. Alex asked that the byte measuring be "clean and not convoluted", so every number in it is one the platform or wgpu reports, and the one figure of ours is a measured one:
@@ -62,7 +82,7 @@ That keeps the outside world behind one seam: tests fake `DeviceMemory` with mea
 - **Pick: C** (Alex: "Let's do this one"). Run-time reading is the only source that stays right when iOS changes, and it's what `MemoryBudget` already does. One module serves the AI, photo to 3D (its floor "checked by memory" is the plan's intent; D-51 is still *Proposed*) and the 3D views.
 - **How the fixtures stay current** (Alex asked how a table would update only when something changes): each measured device profile is a fixture named for its device and dated with its iOS version. The probe runs again on a new major iOS release and on each new device we get; a profile changes only when a run differs from it. Fixtures are never read at run time, so a stale one can fail a test but never mislead a device.
 - **Lands:** the probe now (sample app); the module after the switch-on, since moving `MemoryBudget` touches the app.
-- **Gaps:** whether `os_proc_available_memory` answers inside Quick Look extensions (question 2's logging shows it); no 12 GB iPhone or 8 GB iPad figures (research, *Not confirmed*).
+- **Gaps:** whether `os_proc_available_memory` answers inside Quick Look extensions (question 2's logging shows it); no 8 GB iPad figures. The 12 GB iPhone is measured (*Measured*, above), and the launch estimate matched the kill point within 0.75 %.
 
 ### Question 2: Quick Look's limits
 **Where we are:** the extensions use fixed caps set without a current limit: 100,000 triangles for thumbnails (about 31 MB) and 300,000 for previews (about 70 MB) (forge-ios `Packages/ModelViewer/Sources/ModelViewer/Preview/PreviewModel.swift:34,36`), pictures at 512 pixels (`ModelSnapshot.swift:24`). The only reported limits are 100–120 MB from 2019, and several thumbnail requests can run at once in one process (research A1).
@@ -101,7 +121,8 @@ That keeps the outside world behind one seam: tests fake `DeviceMemory` with mea
 - **What could go wrong:** on an iPhone, `recommendedMaxWorkingSetSize` may sit above the process limit, so the GPU threshold never fires before iOS kills the app; the process side is then the host's alone, as before. **How we'd find out:** question 1's probe logs `recommendedMaxWorkingSetSize` beside the process limit on each device. Also: the `counters` feature may cost frame time; **how we'd find out:** the Renderer Benchmark screen's orbit timing with the feature on and off, before Sampo3D turns it on in release builds.
 - **Pick: D** (Alex: "I would rather have it now, and ensure we follow the same query convention wgpu uses, follows their rules, etc."). Sampo3D's own counter (C) is dropped. An upstream PR follows wgpu's contribution rules (no fully agentic PRs: the contributor vouches for every change and writes the description, and agent use is disclosed), so whether and when to send one is Alex's call.
 - **Lands:** the fork's work now, tracked on [h3ckman/sampo-3d#78](https://github.com/h3ckman/sampo-3d/issues/78), in two changes: the thresholds, and Metal's `buffer_memory` and `texture_memory` counters as a change of its own. Sampo3D's thresholds land in the first Sampo3D release that can pin the fork, after the fix release; **reading wgpu's counters depends on the counter change** and waits for it.
-- **Gaps:** no iPhone value of `recommendedMaxWorkingSetSize` exists anywhere (research A1); whether `currentAllocatedSize` counts every allocation wgpu makes on that device; the `counters` feature's run-time cost.
+- **Measured (2026-12-23):** on the 12 GB iPhone, `recommendedMaxWorkingSetSize` sits well above the process limit, the case "what could go wrong" names, so the cap on iOS also takes the process limit (*Measured*, above, and its ruling).
+- **Gaps:** iPad values of `recommendedMaxWorkingSetSize`; whether `currentAllocatedSize` counts every allocation wgpu makes on that device; the `counters` feature's run-time cost.
 
 ### Question 4: big models (caps)
 **Where we are:** the parser refuses past 20M triangles (`sampo3d-formats/src/lib.rs:153`, `:364`; `ReadOptions.maximum_triangles` is public, `:138`); Quick Look has its fixed caps (question 2); Phase 3's ruling 11 rejected an app-wide triangle limit because it would refuse files that open today. Shipping apps warn (slicers at 1M triangles), cap by device class (Autodesk), or simplify automatically (Onshape, Object Capture); none we found caps from RAM (research A3).
@@ -167,7 +188,8 @@ That keeps the outside world behind one seam: tests fake `DeviceMemory` with mea
 - **Interfaces:** none new. `DeviceMemory` derives the process limit from `os_proc_available_memory` plus `phys_footprint` (question 1), so a granted entitlement shows up in the number without code knowing about it; question 4's dialog and photo to 3D's floor then see the larger limit.
 - **What could go wrong:** a device that isn't granted it behaves as today, and Quick Look extensions may not get it at all. **How we'd find out:** question 1's probe, run in a build with the entitlement, on each device; question 2's logging in the extensions.
 - **Lands:** after the switch-on, as an app setting in forge-ios (the entitlement on the app target, and the capability on its App ID, which is Alex's to turn on).
-- **Gaps:** whether it applies to app extensions; which device models grant it.
+- **Measured (2026-12-23):** on Alex's 12 GB iPhone it raised the limit from 3.30 to 6.00 GiB, and a build with it signed with his team (*Measured*, above).
+- **Gaps:** whether it applies to app extensions; which other device models grant it.
 
 ## Text (questions 7 and 8)
 
@@ -218,9 +240,9 @@ Each step becomes an issue as it starts. "Now" means before the switch-on, in ne
 | 1 | Alex picks per question | forge | This plan | now | done: [his notes of 2026-12-22](https://github.com/h3ckman/forge/issues/329#issuecomment-7979896951) |
 | 2 | Metal's `MemoryBudgetThresholds` in the fork, the way DX12 and Vulkan do it; then Metal's `buffer_memory` and `texture_memory` counters, as a change of its own (question 3), [h3ckman/sampo-3d#78](https://github.com/h3ckman/sampo-3d/issues/78) | h3ckman/wgpu | Nothing | now | built and reviewed: two commits on a branch from upstream trunk, and a backport onto Sampo3D's pin; the upstream PR is Alex's |
 | 3 | Quick Look logs its memory in the pin PR; Alex runs the files in his device pass; the measured caps, the simplified preview and "Too large to preview here. Open it in Thingforge." follow (question 2) | forge-ios | The fix release | now, in the fix pass | agreed with Manager · forge-ios, in the app's update to 0.7.0 |
-| 4 | The device probe in sampo-3d's sample app: questions 1, 3, 5 and 9's measurement, as PerfKit run files and dated device profiles, [h3ckman/sampo-3d#81](https://github.com/h3ckman/sampo-3d/issues/81) | sampo-3d | Alex's devices | now | in review, then Alex's run |
+| 4 | The device probe in sampo-3d's sample app: questions 1, 3, 5 and 9's measurement, as PerfKit run files and dated device profiles, [h3ckman/sampo-3d#81](https://github.com/h3ckman/sampo-3d/issues/81) | sampo-3d | Alex's devices | now | run on Alex's iPhone 2026-12-23 (*Measured*, above); profiles in [h3ckman/sampo-3d#87](https://github.com/h3ckman/sampo-3d/pull/87); an iPad next |
 | 5 | The text benchmark, committed with fixed inputs (question 8), [h3ckman/sampo-3d#80](https://github.com/h3ckman/sampo-3d/issues/80) | sampo-3d | Nothing | now | measured; the corrected rerun waits for a quiet Mac |
-| 6 | Sampo3D sets wgpu's thresholds (Alex: 90 for creation, 96 for device loss) and reads its counters (question 3) | sampo-3d | Step 2; the fix release | after the fix release | not started |
+| 6 | Sampo3D sets wgpu's thresholds (Alex: 90 for creation, 96 for device loss), on iOS against the smaller of Metal's working-set figure and the launch-time process limit (the 2026-12-23 ruling), and reads its counters (question 3) | sampo-3d | Step 2; the fix release | after the fix release | not started |
 | 7 | The simplifier trial (question 6), [h3ckman/sampo-3d#79](https://github.com/h3ckman/sampo-3d/issues/79) | sampo-3d | [h3ckman/sampo-3d#74](https://github.com/h3ckman/sampo-3d/pull/74) merged | after #74 | measured: `decimate.rs` stays |
 | 7b | The fast preview for every generator, and the duplicate check removed (question 8's pick D), [h3ckman/sampo-3d#84](https://github.com/h3ckman/sampo-3d/issues/84) | sampo-3d | Step 5 | Sampo3D's part any time; the app's after the switch-on | not started |
 | 8 | `DeviceMemory` shared by the AI and 3D (question 1); Quick Look's run-time budgets (question 2); the big-model dialog (question 4); the entitlement (question 9); the text fixes (question 8); the simplifier swap, if any (question 6) | forge-ios, sampo-3d | Steps 3 to 7 | after the switch-on | not started |

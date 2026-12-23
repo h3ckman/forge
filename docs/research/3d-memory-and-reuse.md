@@ -42,6 +42,8 @@ _Researched 2026-12-22 ([h3ckman/forge#329](https://github.com/h3ckman/forge/iss
 | 6 GB iPhone 14 | ~2.8 GB | — | unnamed search summary [unverified] |
 | 12 GB iPhones, 8 GB M-series iPads | **not found** | — | — |
 
+**Measured (2026-12-23):** on Alex's iPhone 18 Pro (12 GB, iOS 27.2.1), our own probe found the limit at 3.30 GiB without the entitlement (killed at 3.51 GB) and 6.00 GiB with it (killed at 6.40 GB), and `os_proc_available_memory` plus the footprint at launch matched the kill point within 0.75 % [ours]. The table above stays as it was found; the measurement and what it means are in [`../plans/3d-memory.md`](../plans/3d-memory.md#measured-ioss-limit-on-a-12-gb-iphone-2026-12-23), with the device profiles in [h3ckman/sampo-3d#87](https://github.com/h3ckman/sampo-3d/pull/87). 8 GB iPads remain unmeasured.
+
 **iOS app extensions.** Apple publishes no numbers; its header says only some extensions "have a small memory limit".
 - Widgets: 30 MB. An Apple engineer said so, and the crash text reads "limit=30 MB" ([forum 713561](https://developer.apple.com/forums/thread/713561), [forum 650204](https://developer.apple.com/forums/thread/650204)) [community, search summaries].
 - Share and action extensions: 120 MB ([forum 115259](https://developer.apple.com/forums/thread/115259); [Kulman](https://blog.kulman.sk/dealing-with-memory-limits-in-app-extensions/), which also gives 24 MB for notification service extensions) [community].
@@ -54,7 +56,7 @@ _Researched 2026-12-22 ([h3ckman/forge#329](https://github.com/h3ckman/forge/iss
 **Metal** [official]:
 - `recommendedMaxWorkingSetSize` is "an approximation of how much memory… this GPU device can allocate without affecting its runtime performance" (iOS 16+). `currentAllocatedSize` is "the total amount of memory… the GPU device is using for all of its resources" ([docs](https://developer.apple.com/tutorials/data/documentation/metal/mtldevice/recommendedmaxworkingsetsize.json)).
 - **Measured on Macs** [community]: about 75% of RAM; M2 Max 32 GiB: 26.8 GB; M5 Pro 48 GB: 40.2 GB, with a 30.15 GB single buffer; it can be raised with `sysctl iogpu.wired_limit_mb` ([stencel.io](https://stencel.io/posts/apple-silicon-limitations-with-usage-on-local-llm%20.html), [llmconfigurator](https://llmconfigurator.com/en/guides/troubleshooting/increase-metal-vram-limit-apple-silicon)).
-- **iPhone and iPad values: not found.** The Simulator reports 0.
+- **iPhone and iPad values: not found.** The Simulator reports 0. **Measured (2026-12-23):** 8,589,950,976 B on Alex's 12 GB iPhone in every run, 2.4× the process limit without the entitlement and 1.3× with it [ours] ([`../plans/3d-memory.md`](../plans/3d-memory.md#measured-ioss-limit-on-a-12-gb-iphone-2026-12-23)).
 - `maxBufferLength` has varied by device since iOS 12 and must be asked at runtime ([Metal Feature Set Tables](https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf); not reopened).
 - **What counts against the iOS limit:**
   - The footprint is dirty plus compressed memory. Clean, mmapped, read-only pages "don't really count" ([WWDC18 416](https://developer.apple.com/videos/play/wwdc2018/416/)) [official].
@@ -241,7 +243,7 @@ The table is [`3d-reuse-candidates.csv`](3d-reuse-candidates.csv), 30 crates wit
 
 ## Not confirmed, and how sure
 - **Low confidence:** the per-iPhone limits for 3 GB, 6 GB and SE devices (search summaries, which disagree); the Quick Look extension limit (2019 reports, 100 or 120 MB); Scaniverse, Polycam, SketchUp and Blender (summaries).
-- **Not found:** 12 GB iPhone and 8 GB iPad limits; any iOS `recommendedMaxWorkingSetSize`; whether Android's cgroup charges GPU memory; typical `getLargeMemoryClass` values; browser tab limits; Draco decode speed; figures for instancing and streaming readers; any timing of text steps; compiled sizes of the candidates.
+- **Not found:** 12 GB iPhone and 8 GB iPad limits; any iOS `recommendedMaxWorkingSetSize` (both measured for a 12 GB iPhone on 2026-12-23, A1; 8 GB iPads still not); whether Android's cgroup charges GPU memory; typical `getLargeMemoryClass` values; browser tab limits; Draco decode speed; figures for instancing and streaming readers; any timing of text steps; compiled sizes of the candidates.
 - **Not checked:** transitive licenses; crates.io owner counts; meshopt's vendored C++ license, which is MIT upstream but wasn't read; macOS and Linux memory policy.
 - **High confidence:** the wgpu facts marked [pinned], read in source; the Android 17 table, checked on Android's own page; the OrcaSlicer threshold, read in its source; every sampo-3d and forge-ios path, read on `origin/main`.
 
