@@ -104,7 +104,7 @@ class Wiring(unittest.TestCase):
             if not os.path.isdir(folder):
                 continue
             for name in os.listdir(folder):
-                if name.startswith("python") or (bin_dir / name).exists():
+                if name.startswith("python") or os.path.lexists(bin_dir / name):
                     continue
                 (bin_dir / name).symlink_to(os.path.join(folder, name))
         out = self.run_check("--only", "licenses", "--all", path=str(bin_dir))
