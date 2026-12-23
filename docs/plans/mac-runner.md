@@ -1,6 +1,6 @@
 # Plan: trusted Mac CI on a managed runner ([h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376))
 
-**Status:** in progress (started 2026-12-23): Alex chose Blacksmith (option A) on 2026-12-23; the trial is next · **Updated:** 2026-12-23
+**Status:** in progress (started 2026-12-23): Alex chose Blacksmith (option A) on 2026-12-23; the trial's third run passed every check but one known flake, and a green full run follows the flake's fix · **Updated:** 2026-12-23
 
 **Goal:** the Forge repos' trusted Mac jobs run on a faster managed macOS runner that's affordable, capped and safe for secrets, while pull requests from forks stay on GitHub's free runner. Switching vendor or going back to GitHub is one variable. The decision on the Mac runner ([D-72](../decisions/D-72-managed-mac-runner.md)) holds what Alex chose; this plan holds the evidence, the interfaces, the trial and the move.
 
@@ -11,7 +11,7 @@ Every vendor fact below was read on its vendor's own page on 2026-12-23, unless 
 |---|---|---|---|
 | 1 | This proposal: options, costs, one recommendation | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | done |
 | 2 | Alex chooses (decision on the Mac runner, D-72) | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | done (2026-12-23): Blacksmith, "This one" |
-| 3 | The trial on `thingforge/forge-ios` (section 4) | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | next |
+| 3 | The trial on `thingforge/forge-ios` (section 4) | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | in progress: trial 3 passed but for a known flake (section 4); trial 4, a green full run, after [h3ckman/forge-ios#381](https://github.com/h3ckman/forge-ios/issues/381)'s fix |
 | 4 | Alex decides the move to `thingforge` (section 5) | to open | not started |
 | 5 | The CI-budget cut to forge-ios's pull-request run, before that run moves (section 6) | [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377) | not started |
 | 6 | Kit 1.6: the seam, the guard, the Xcode step, the weekly report's watch | [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)'s release | not started |
@@ -96,7 +96,7 @@ runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.h
 
 Signing adds a fourth: the `testflight` environment's required reviewer. On an organization, its runner group must allow public repositories, since "By default, only private repositories can access runners in a runner group" ([runner groups](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access)); a free organization has only the default group.
 
-**Xcode chosen by version, not by path:** one step, the same in each repo, that selects the Xcode whose `CFBundleShortVersionString` equals `XCODE_VERSION`, looking in `/Applications/Xcode*.app` and `/Volumes/*/Xcode*.app` (where the third-party probe finds Blacksmith's default), and fails with the list it found when none matches. It replaces the `xcode-select -s /Applications/Xcode_${XCODE_VERSION}.app` lines, and `testflight`'s `if [ -d … ]`, which carries on silently with the default Xcode when the path is missing. Written once as a composite action in forge, pinned by SHA in each repo, since four repos would otherwise copy it. forge-ios's existing check for the iPhone 18 Pro Max on the `SNAPSHOT_IOS` runtime stays; it gains the runtime's build (24B8117), so a different 27.2 build fails loudly instead of drawing different snapshots.
+**Xcode chosen by version, not by path:** one step, the same in each repo, that selects the Xcode whose `CFBundleShortVersionString` equals `XCODE_VERSION`, looking in `/Applications/Xcode*.app` and `/Volumes/*/Xcode*.app` (where the third-party probe finds Blacksmith's default), and fails with the list it found when none matches. It replaces the `xcode-select -s /Applications/Xcode_${XCODE_VERSION}.app` lines, and `testflight`'s `if [ -d … ]`, which carries on silently with the default Xcode when the path is missing. Written once as a composite action in forge, pinned by SHA in each repo, since four repos would otherwise copy it. The same step checks that `metal` runs and, when it doesn't, runs `xcodebuild -downloadComponent MetalToolchain` and then `xcrun --kill-cache` (Blacksmith's image has no Metal toolchain installed, section 4). forge-ios's existing check for the iPhone 18 Pro Max on the `SNAPSHOT_IOS` runtime stays; it gains the runtime's build (24B8117), so a different 27.2 build fails loudly instead of drawing different snapshots.
 
 **The fallback to GitHub:** none automatic, by design: a blocked or missing vendor runner fails the job before its first step. Going back is one command for Alex, `gh variable set MAC_RUNNER --org thingforge --body xcode-27`, and the weekly report names the failure (section 7).
 
@@ -134,6 +134,22 @@ It runs the full plan, the Gallery's matrix included, as the weekly run does.
 - the snapshot suites pass against the references. If they fail on rendering alone, the references are recorded once on the new runner, in their own PR, and GitHub's runner is checked against them for drift.
 
 **If it fails:** an Xcode or runtime mismatch, or snapshots that differ, go to Blacksmith's support with the log. A second trial on Namespace in the same fork (`APP_RUNNER=namespace-profile-<name>`, within its 30-day trial) is the fallback's proof. It's another macOS run, so Alex hears before it starts.
+
+### The result (2026-12-23)
+Trial 3, [run 51451152328](https://github.com/thingforge/forge-ios/actions/runs/51451152328) at `57441a52`, the full plan on `blacksmith-6vcpu-macos-27`, read from its job log:
+
+| Check | GitHub, [run 50869965303](https://github.com/h3ckman/forge-ios/actions/runs/50869965303) | Blacksmith, trial 3 | Passes? |
+|---|---|---|---|
+| Queue | 22 s | 26 s | yes |
+| Test job | 52.9 min | 23.0 min: build 81 s with no package cache, simulator boot 29 s, tests 20.2 min | yes: **2.3× faster** |
+| Xcode | 27.2 (27B52) | 27.2 (27B52), found at both `/Applications/Xcode_27.2.app` and `/Volumes/XC272/Xcode_27.2.app` | yes |
+| iOS runtime | 27.2 (24B8117) | iPhone 18 Pro Max on iOS 27.2 (24B8117) | yes |
+| Snapshots | green | 1 of 1,162 Gallery cases failed: the Photos sheet (`native.photo-file-pickers--photos-sheet--full--iphone-light-system`), a known flake ([h3ckman/forge-ios#381](https://github.com/h3ckman/forge-ios/issues/381)); every other case matched, so no re-recording | yes, but for the flake |
+| Unit and UI tests | green | 485 tests in 88 suites passed | yes |
+
+**What the trial found to fix:** the image has no Metal toolchain installed. Trials 1 and 2 failed on our Metal step ([run 51443237234](https://github.com/thingforge/forge-ios/actions/runs/51443237234), [run 51450354982](https://github.com/thingforge/forge-ios/actions/runs/51450354982)); trial 3's step downloads it (27B47) and then runs `xcrun --kill-cache` so `metal` finds it, about 10 s. That goes into the Xcode step (section 3).
+
+**Still to come:** trial 4, a green full run, after the fix for [h3ckman/forge-ios#381](https://github.com/h3ckman/forge-ios/issues/381) merges. The 2.3× is one run of the full plan; the pull-request run (the Forge plan without the Gallery's matrix) may speed up by a different factor, and the first month's bill shows it.
 
 ## 5. Moving to `thingforge`
 Blacksmith needs it; Namespace doesn't. This is Alex's to decide, after the trial, and carried out later.
@@ -174,25 +190,25 @@ Measured from the Actions API on 2026-12-23: every macOS job's run time (start t
 
 Per run, on GitHub's runner: forge-ios's weekly full run 63 minutes (test 53, size 10, [run 50869965303](https://github.com/h3ckman/forge-ios/actions/runs/50869965303)); a pull request's run 37 minutes on the Forge plan ([run 51282126164](https://github.com/h3ckman/forge-ios/actions/runs/51282126164)); sampo-3d's weekly full run 83 minutes ([run 50896603022](https://github.com/h3ckman/sampo-3d/actions/runs/50896603022)). forge-ios merged 160 pull requests into `main` in those 30 days, and D-70 keeps one Mac run for each, so that run sets the bill.
 
-**The volume to plan for,** for the three repos that move (OrcaCore stays): **about 2,000 to 7,000 minutes a month at GitHub's speed**. The low end is the weekly runs (about 930 minutes: forge-ios 270, sampo-3d 360, SlicerKit about 300), releases and a slower pull-request pace. The high end is last month's pull-request pace kept under D-70's one run each: 160 × 37 minutes is about 5,900 for forge-ios's pull-request runs alone, plus the weekly runs; forge-ios's 563 minutes in its first 28 runs under D-70, over about two and a half days, would run higher still if that pace held. On the managed runner that's **about 1,000 to 4,700 minutes**, at a speedup of 1.5× to 2× (Blacksmith claims "over 2x"); the trial measures the real factor.
+**The volume to plan for,** for the three repos that move (OrcaCore stays): **about 2,000 to 7,000 minutes a month at GitHub's speed**. The low end is the weekly runs (about 930 minutes: forge-ios 270, sampo-3d 360, SlicerKit about 300), releases and a slower pull-request pace. The high end is last month's pull-request pace kept under D-70's one run each: 160 × 37 minutes is about 5,900 for forge-ios's pull-request runs alone, plus the weekly runs; forge-ios's 563 minutes in its first 28 runs under D-70, over about two and a half days, would run higher still if that pace held. On the managed runner that's **about 870 to 3,040 minutes**, at the trial's measured speedup of 2.3× (52.9 minutes on GitHub against 23.0 on Blacksmith, the full plan, section 4).
 
 ### Cost per month
-| Option | At 1,000 managed minutes | At 2,500 | At 4,700 | How it's worked out |
+| Option | At 870 managed minutes | At 2,000 | At 3,040 | How it's worked out |
 |---|---|---|---|---|
-| A: Blacksmith 6 vCPU | $68 | $188 | $364 | (minutes − 150 free) × $0.08 |
-| B: Namespace 6 vCPU/14 GB, Team plan | $100 | $175 | $373 | $100 for 1,666 minutes, then $0.09 |
-| B: Namespace, pay as you go | $90 | $225 | $423 | × $0.09 |
+| A: Blacksmith 6 vCPU | $58 | $148 | $231 | (minutes − 150 free) × $0.08 |
+| B: Namespace 6 vCPU/14 GB, Team plan | $100 | $130 | $224 | $100 for 1,666 minutes, then $0.09 |
+| B: Namespace, pay as you go | $78 | $180 | $274 | × $0.09 |
 | C: GitHub `xcode-27-xlarge` | about $136 to $476 | | | 2,000 to 7,000 minutes × $0.102 at an unknown speedup over the M1, taken as 1.5×; plus any GitHub plan an organization might need, which the pages read don't state (section 8) |
 | D: GitHub free | $0 | $0 | $0 | the queue stays |
 
-OrcaCore staying free saves about $65 to $130 a month (1,609 minutes, at $0.08, with or without a 2× speedup).
+The B rows assume Namespace runs as fast as Blacksmith; it wasn't trialed. OrcaCore staying free saves about $55 to $130 a month (1,609 minutes at $0.08, with or without the 2.3× speedup).
 
 ### The recommendation: A, Blacksmith on `thingforge`, after the trial
-- **Why A over B:** a spend limit that blocks, which a monthly bill for CI needs and Namespace doesn't document; 24 GB of RAM at 6 vCPU against 14 GB; no concurrency limit, where Namespace's Developer plan allows two Macs and 3-hour jobs; and the standard cache. On permissions it's a wash: both Apps hold write access that could reach secrets indirectly, Blacksmith's over code and workflows, Namespace's over repository settings. The price is $22 to $32 below B's at 1,000 minutes, at most $13 above it at 2,500 (against Namespace's Team plan), and below both at 4,700. The move it needs also opens WarpBuild, Depot and Namespace's lighter organization install as fallbacks, so we aren't tied to one vendor.
+- **Why A over B:** a spend limit that blocks, which a monthly bill for CI needs and Namespace doesn't document; 24 GB of RAM at 6 vCPU against 14 GB; no concurrency limit, where Namespace's Developer plan allows two Macs and 3-hour jobs; and the standard cache. On permissions it's a wash: both Apps hold write access that could reach secrets indirectly, Blacksmith's over code and workflows, Namespace's over repository settings. The price is $20 to $42 below B's at 870 minutes, $18 above Namespace's Team plan at 2,000, and $7 above it at 3,040, below pay as you go throughout. The move it needs also opens WarpBuild, Depot and Namespace's lighter organization install as fallbacks, so we aren't tied to one vendor.
 - **Why not C:** no evidence a personal account can use it, older hardware, the highest price.
 - **Why not stay on D:** the queue (1,846 minutes of waiting last month, up to an hour for one job) and the 53-minute weekly test job against a 55-minute timeout.
-- **Cost:** about $70 to $365 a month. The top is forge-ios's pull-request run at last month's pace; the CI-budget work ([h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)) is what brings it toward the middle.
-- **Spend limit:** **$200 a month, in block mode,** with alerts at 50% and 80% by email. Past about 2,650 managed minutes in a month, new jobs are blocked, and the estimate's top ($364 at 4,700) is above that. So **forge-ios's pull-request run moves last,** after the CI-budget work ([h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)) has cut it and a month under D-70 shows its real pace (step 5); its weekly, dispatch and release test runs move first. If that pace still points past $200, the limit is Alex's call, with the 80% alert (about 2,150 minutes) as the warning. A blocked job fails before its first step; Alex then raises the limit or sets `MAC_RUNNER` back to `xcode-27`.
+- **Cost:** about $60 to $230 a month at the measured 2.3×. The top is forge-ios's pull-request run at last month's pace; the CI-budget work ([h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)) is what brings it toward the middle.
+- **Spend limit:** **$200 a month, in block mode,** with alerts at 50% and 80% by email. Past about 2,650 managed minutes in a month (about 6,100 at GitHub's speed), new jobs are blocked, and the estimate's top ($231 at 3,040) is above that. So **forge-ios's pull-request run moves last,** after the CI-budget work ([h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)) has cut it and a month under D-70 shows its real pace (step 5); its weekly, dispatch and release test runs move first. If that pace still points past $200, the limit is Alex's call, with the 80% alert (about 2,150 minutes) as the warning. A blocked job fails before its first step; Alex then raises the limit or sets `MAC_RUNNER` back to `xcode-27`.
 - **What moves:** forge-ios's `test` (its pull-request run last, as above), `size` and `slicerkit`; SlicerKit's and sampo-3d's Mac test jobs. **What stays:** OrcaCore (its own `MAC_RUNNER=macos-26`); forge-ios's `testflight` and the release builds (SlicerKit's engine and DocC inside a release, sampo-3d's `binaries`), until the two signing questions are answered (section 2).
 - **If Alex declines the move:** B, Namespace on `h3ckman`, with a per-profile cap of two concurrent Macs, the Team plan's $100 commitment, and a weekly spend check, since there's no cap to block it.
 
@@ -242,7 +258,7 @@ Alex's Gemini analysis of macOS runners, kept with Manager · Forge's briefs out
 
 ## 9. The gaps
 **Not confirmed, and what would change the pick:**
-- **Blacksmith's iOS 27.2 runtime build,** and whether its macOS image keeps up with GitHub's (the probe saw Xcode 26.5 missing). The trial settles the first. A mismatch that support can't fix makes Namespace, which publishes 24B8117, the pick.
+- **Whether Blacksmith's macOS image keeps up with GitHub's** (the probe saw Xcode 26.5 missing). The trial settled the runtime: 24B8117, as GitHub's. A later mismatch that support can't fix makes Namespace, which publishes its images, the fallback.
 - **A fresh VM per macOS job, and retention,** for both vendors. A "no" or no answer keeps signing on GitHub's runner for good; it doesn't change the pick for the other jobs.
 - **Blacksmith's open-source program** for MPL-2.0 repos (SlicerKit's root, sampo-3d) and for macOS. A yes would cut the bill; ask once, after the move.
 - **Whether `vars` reach a fork's run,** and the payload field names in the guard; the guard doesn't rely on the first, and the engineer checks the second against GitHub's `pull_request` webhook docs.
@@ -251,5 +267,5 @@ Alex's Gemini analysis of macOS runners, kept with Manager · Forge's briefs out
 - **Namespace's spend cap:** none documented. One documented later would make B the cheaper path with no move.
 - **A spend API** for the weekly report, from either vendor.
 - **Blacksmith's job time limit:** not stated on the pages read; a cold SlicerKit engine build can run up to six hours.
-- **The real speedup:** the trial's number replaces the 1.5× to 2× assumption, and the cost table moves with it.
+- **The speedup on other runs:** the trial measured 2.3× on one full-plan run. The pull-request run, SlicerKit's and sampo-3d's jobs may differ; the first month's bill gives the real figure.
 - **Our volume:** the month measured is mostly before D-70's cut. A month under it, with the CI-budget work, gives the number the cap should follow.
