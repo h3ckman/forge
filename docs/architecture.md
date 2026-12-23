@@ -118,6 +118,7 @@ Python service in Docker, CPU-capped:
 - **Built with:** Python 3.12+, `uv`, FastAPI, Pydantic v2; Ruff, mypy and pytest. Packages: `forge_hub/agent`, `forge_hub/api`, `forge_hub/jobs`, `forge_hub/engines/{orca,openscad,mesh}`, `forge_hub/llm`, `forge_hub/push`.
 - **Agent:** reconnects to Moonraker with backoff. **Engines** (Orca CLI, OpenSCAD, mesh tools) run as subprocesses, each with its own temp dir, a timeout, a memory cap, no network, and not as root.
 - **Later,** it may serve the web app too, on Moonraker's origin ([`platforms.md`](platforms.md)).
+- **Later, extensions:** plug-ins on the hub (printer integrations, post-processing, workflows), with the app drawing their screens inside frames it owns ([h3ckman/forge#371](https://github.com/h3ckman/forge/issues/371); the precedent, Apple's rules and the design rules: [`research/plugins-and-downloaded-code.md`](research/plugins-and-downloaded-code.md)).
 
 ### Mac helper (`apps/mac-helper`, optional)
 Swift CLI/menu-bar app watching the projects folder on the Mac (Alex's `~/Documents/Interests/3d Printing`; macOS asks once for access to Documents). Watches for captures marked "detailed", runs `PhotogrammetrySession` at `.raw`/`.full`, writes `model_raw.usdz` + a status file next to the capture, and optionally asks the hub to push "scan ready" (D-19).

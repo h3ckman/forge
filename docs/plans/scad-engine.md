@@ -511,6 +511,7 @@ shaft_gap = 0.1; // [0:0.05:0.5]
   - **Shipped generators stay Rust:** speed, typed checks, compiled in for App Review, the same part everywhere.
   - **SCAD generators** (a `.scad` with a Customizer) become a second kind, sharing the form, AI fill, presets, fit types, measurements and provenance, for community, user and AI parts.
   - **Our own catalog** could ship `.scad` later without an app update. That's Alex's call, since it changes D-61's "nothing downloaded".
+  - **Apple's rules allow SCAD generators as content** (guideline 1.2 and the license agreement's interpreted-code clause), and AI-written ones too: [`../research/plugins-and-downloaded-code.md`](../research/plugins-and-downloaded-code.md), [h3ckman/forge#370](https://github.com/h3ckman/forge/issues/370).
 
 ## 7. ScadBox's six components, and a new name for the library
 **ScadBox's six components** (dates and licenses [v]; uses [j]; the dependency-tree evidence is in research §1):
