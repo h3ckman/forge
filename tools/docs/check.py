@@ -6,11 +6,11 @@
 
 Fail (exit 1):
   link        a relative Markdown link points at a file that isn't there
+  conflict    a doc still has merge markers (<<<<<<< or >>>>>>>)
+Warn (exit 0 unless --strict; a repo makes one fail by naming it in docs/layout.toml's `fail`):
   anchor      a link to a section (`file.md#part`, `#part`) of a Markdown file in the repo names a heading
               or HTML id that file doesn't have (GitHub's anchors: lowercase, punctuation dropped, spaces
               as hyphens, a repeated heading's -1, -2)
-  conflict    a doc still has merge markers (<<<<<<< or >>>>>>>)
-Warn (exit 0 unless --strict):
   length      a doc under docs/ is over --max-lines, 700 by default (the rule's limit is about 1000 lines;
               LICENSE, templates and generated docs exempt)
   status      a plan or decision has no status line

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .common import Report, prose_lines, strip_code
 
-FAIL = {"link", "anchor", "conflict"}
+FAIL = {"link", "conflict"}
 DEFAULT_EXEMPT = ["docs/LICENSE*", "docs/templates/*"]
 FROZEN = ("docs/reports/", "docs/plans/done/", "docs/templates/")
 LINK = re.compile(r"!?\[[^\]]*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+\"[^\"]*\")?\s*\)")

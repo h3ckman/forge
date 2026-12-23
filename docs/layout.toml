@@ -10,7 +10,7 @@ assets = ["docs/research/images"]
 
 # Checks named here fail; the rest warn.
 fail = ["loose", "folder", "area", "depth", "name", "dated", "stutter", "docpath", "sibling", "rule",
-        "rules-index", "cap", "front-door", "frozen"]
+        "rules-index", "cap", "front-door", "frozen", "anchor"]
 
 [exempt]
 name = ["docs/decisions/D-*.md"]

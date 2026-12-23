@@ -39,12 +39,14 @@ class AnchorTests(RepoCase):
         }, layout=None)
         self.assertEqual(self.kinds(), [])
 
-    def test_a_broken_anchor_fails_the_check(self) -> None:
+    def test_a_broken_anchor_warns_and_fails_where_the_layout_says(self) -> None:
         self.repo({
             "docs/guide.md": "# Guide\n\nSee [nowhere](#nowhere).\n",
             "README.md": "Intro.\n[g](docs/guide.md#gone)\n```\n[skip](docs/guide.md#also-gone)\n```\n",
         }, layout=None)
         self.assertEqual(sorted(self.kinds()), [("anchor", "README.md", 2), ("anchor", "docs/guide.md", 3)])
+        self.assertNotIn("anchor", self.failing())
+        self.repo({}, layout='version = 1\nfail = ["anchor"]\n')
         self.assertIn("anchor", self.failing())
 
     def test_a_missing_file_is_a_link_finding_not_an_anchor_one(self) -> None:
