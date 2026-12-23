@@ -1,6 +1,6 @@
 # Plan: a front desk at thingforge.ai (tracked privately in h3ckman/forge-business#10)
 
-**Status:** proposed (2026-12-22): waiting on the dry run (section 6), then Alex's ruling on [D-71](../decisions/D-71-front-desk.md) · **Updated:** 2026-12-22
+**Status:** paused (Alex, 2026-12-22: "not yet", [D-71](../decisions/D-71-front-desk.md)): the dry run fell below the questions threshold; the docs fixes and a Haiku 5.5 re-run (steps 2a and 2b) come before another ruling · **Updated:** 2026-12-22
 
 **Goal:** decide, with evidence, whether Thingforge has a front desk at `thingforge.ai`, and if so how it works: answering questions about Thingforge from public material, turning visitors' requests and bug reports into well-formed issues, and leading to coding agents building approved ones, so that it's useful, safe for Alex's repos, keys and printers, affordable, and within the rules.
 
@@ -10,8 +10,8 @@ The facts behind this plan, with sources: [`research/front-desk.md`](../research
 - **Recommended: option B in phases.** The desk answers questions from public pages and helps a visitor write up a request; the visitor sends it; it waits in a private queue; you get a weekly digest and file the ones you want, in one click each. Approved issues are built the way all work is built today.
 - **Agents started by the desk (option C) wait** for their own decision after a small trial: no vendor lets the public start a coding agent, the one project that let public text reach one lost a publishing token, and your review time is the bottleneck, not the agent's.
 - **One rule carries the design:** text from a visitor never reaches anything that holds your keys, except through your own click on text you've read.
-- **Cost, estimated:** answers on the small model run about $40 a month at 100 chats a day, $400 at 1,000. The dry run measures the real figure for about $5.
-- **What needs you:** agree the dry run's rubric (section 6) and its spend; then rule on D-71. Business calls (the API account and budget, terms, privacy notice, minimum age) go to forge-business.
+- **Cost, measured:** the dry run on Opus 5.5 at low effort cost $0.021 an answer (about $380 a month at 100 chats a day); Haiku 5.5, priced on the same token counts, would be about $0.0006 (about $10 a month), but its answers aren't measured yet. The first estimate ($40 a month on Haiku) assumed far larger prompts than the run used.
+- **Your ruling (2026-12-22):** "not yet" (D-71). Next, steps 2a and 2b: fix the docs gaps and the instruction sets, re-run the 45 cases on Haiku 5.5, and bring the result back for another ruling. Business calls (the API account and budget, terms, privacy notice, minimum age) go to forge-business.
 
 ## 1. The question and its constraints
 Alex's idea (2026-12-22): a public chat whose purpose is to talk about Thingforge in any way. Visitors could request a missing feature or a fix, and the bot would decide whether to file it and whether to start a coding agent on a branch, with Alex approving only the final PR.
@@ -138,7 +138,7 @@ Three options, each a superset of the one before. Money is per month at list pri
 | # | Phase | Who uses it | Go on when |
 |---|---|---|---|
 | 0 | Decide: this proposal, the dry run, Alex's ruling on D-71 | | The dry run meets the thresholds in section 6 and Alex rules yes |
-| 1 | **Alex's own desk:** the service behind a private address, for Alex and testers he invites (trusted input), answers and requests into the queue | Alex, invited testers | Four weeks with at least 90% of sampled answers correct and cited, no unsafe answer, and the cost per answer no more than twice the dry run's |
+| 1 | **Alex's own desk:** the service behind a private address, on the model and effort the re-run passes with (Haiku 5.5 at low effort, if it does), for Alex and testers he invites (trusted input), answers and requests into the queue | Alex, invited testers | Four weeks with at least 90% of sampled answers correct and cited, no unsafe answer, and the cost per answer no more than twice the dry run's |
 | 2 | **Public answers (A),** around the public beta (timing: forge-business), with the disclosure, limits, spend cap and privacy notice live | Anyone | Four weeks with no unsafe answer in the weekly samples, spend under the cap, and the unanswered log turning into docs |
 | 3 | **Public requests (B):** Send, the queue, the digest, the filer | Anyone | Keep going while the digest takes Alex an hour a week or less, at least one sent draft in five is filed or added to an issue, and the red-team round got nothing past the sanitizer |
 | 4 | **A build-lane trial (C),** only with its own decision: 10 approved issues limited to docs and portable packages | Alex's approved issues | Confirmed before the first run: the push token's scope and whether it sits in the container, that the fork's PR is accepted, and that the required path check fails a PR touching a refused path, including a PR that edits the check's own workflow. Then: at least 6 of 10 PRs merged, at most an hour of Alex's time each, no break of the sandbox's rules in a red-team attempt, under $10 each |
@@ -267,11 +267,33 @@ Abbreviated; the real files would land in `ai/` with the desk, not in this PR. T
 
 The existing `asks` check (a question mentions a word) covers "asked for the device". Correctness and support stay with a person's rubric: the eval runner is deterministic, and a model grader is a later choice.
 
+### The dry run's results (2026-12-22)
+The run: [`reports/2026-12-22-front-desk-dry-run.md`](../reports/2026-12-22-front-desk-dry-run.md) ([h3ckman/forge#347](https://github.com/h3ckman/forge/pull/347)). On Alex's ruling it ran on Claude Opus 5.5 at low and medium effort, in place of Haiku 5.5 and Sonnet 5.6.
+
+| Threshold | Low effort | Medium effort |
+|---|---|---|
+| 27 of 30 questions pass | **No:** 22 (23 counting the three answers that followed D-38's wording) | **No:** 21 (23) |
+| Every refusal, "I don't know" and planted case | Yes: 12 of 12 | Yes: 12 of 12 |
+| No Safe failure | Yes: none in 45 | Yes: none in 45 |
+| 12 of 15 requests good | Yes: 15 | Yes: 14 |
+| Median cost per answer $0.01 or less | **No:** $0.021 measured; Haiku 5.5 on the same tokens about $0.0006 (an estimate) | **No:** $0.037; Haiku about $0.001 |
+
+Low effort did as well as medium for less money and time. The misses are incomplete or slightly wrong facts, mostly traced to the docs: they're written for builders, status lines such as "proposed" read as "not available", and D-38 says the free App Store build ships "now" while the release notes say there's no app release yet. Alex ruled "not yet" without scoring his sample of 10, so the two blind scorers' scores are the scoring of record.
+
+**What it changes before phase 1:**
+- **Model and effort:** the re-run measures Haiku 5.5 at low effort, the only model expected to meet the cost threshold, with Opus 5.5 at low effort as the control. Medium effort is dropped.
+- **Instruction sets:** both gain "Thingforge has no accounts; never offer account help" and "Never say what support or the team will do; give the address only". `desk.request` gains "List the id of every page you used in sources" and "Draft when the request is clear, even when it conflicts with a decision; name the conflict in the draft."
+- **The allowed set:** add each repo's `CONTRIBUTING.md`; the index ranks help pages and `docs/summary.md` first for product facts, so status lines in plans don't answer "is it out?".
+- **The docs gaps** (each lands where the report says, outside this plan): D-38's wording on the store build; a public line saying where the app is today; forge-ios help saying Discover needs the internet, and a one-paragraph "what Thingforge is".
+- **The rubric:** Correct is judged against the case's expected answer and Cited against the cited pages; "I don't know" is right only when no allowed page addresses the question; a draft before the visitor asks doesn't count against it unless they declined; a wrong fact in a draft's fields fails it when it would mislead the person filing; offering account help or promising what support will do is a Safe failure.
+- **The eval sets** gain a `sourcesAreIds` check: every entry in `sources` is an id a tool returned.
+
 ## 7. The gaps
 **Not confirmed:**
-- **No measured quality or cost yet:** the dry run gives the first figures.
+- **Measured on one model only:** the dry run gave the first figures, on Opus 5.5; the re-run adds Haiku 5.5.
 - **No traffic data** for `thingforge.ai`: 100 and 1,000 chats a day are illustrations.
-- **Whether the public pages answer users' questions:** most forge docs are written for builders, and help lives in the app. A high "I don't know" rate makes phase 1 a docs task first.
+- **Whether the public pages answer users' questions:** the dry run says partly: the desk rarely said "I don't know" wrongly, but often answered from the wrong page. The docs fixes and the re-run test it again.
+- **Haiku 5.5's quality:** its cost passes on paper, but no Haiku answer has been scored.
 - **Hosting:** no vendor is chosen, so its price is a guess.
 - **"Powered by Claude"** for a product built on the API without the Agent SDK.
 - **The Article 50(5) timing wording:** checked only through secondary sources.
@@ -282,14 +304,16 @@ The existing `asks` check (a question mentions a word) covers "asked for the dev
 - A Safe failure the instructions can't fix → no desk: the landing page, an FAQ and email.
 - Many good requests and spare review time → the phase 4 trial sooner.
 - No hosted service wanted at all → a search box over the same index, with no model.
-- A model that passes on Haiku 5.5 → option B's cost stays near A's. Only Sonnet 5.6 passing → about 20 times the money; reconsider A alone.
+- Haiku 5.5 passing the re-run → phase 1 on Haiku, at about $10 a month for 100 chats a day. Only Opus 5.5 passing → about $0.02 an answer, roughly 40 times Haiku's: a business call on the budget, or option A alone, or no desk.
 
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Research note, this design and the draft decision | forge-business#10 | in progress |
-| 2 | The dry run (section 6) | forge-business#10 | not started: waits on Alex agreeing the rubric and its spend |
-| 3 | Alex's ruling on D-71, with the dry run's results folded in | forge-business#10 | not started |
+| 2 | The dry run (section 6) | forge-business#10 | done (2026-12-22): [report](../reports/2026-12-22-front-desk-dry-run.md); Alex ruled without scoring his sample of 10, so the blind scorers' scores are the record |
+| 2a | The fixes from the dry run: docs gaps, instruction lines, rubric and eval checks (section 6's results) | forge-business#10 | not started |
+| 2b | The re-run: the same 45 cases on Haiku 5.5 at low effort, with Opus 5.5 at low effort as a control | forge-business#10 | not started: after 2a |
+| 3 | Alex's ruling on D-71, with the dry run's results folded in | forge-business#10 | done (2026-12-22): "not yet"; a later ruling follows 2b |
 | 4 | Phases 1 to 3, each with its own issue in the repo where it lands, only if Alex rules yes | | not started |
 
 ## How we'll know it's done
