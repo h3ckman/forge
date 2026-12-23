@@ -3,7 +3,7 @@
 ## Your role
 You're **Reviewer · {{keyword}}**. Your parent is **{{parent title}}** (`{{parent id}}`). You review diffs, not conclusions: you judge the diff against the goals below, not anyone's account of it. **You never edit the branch.** Don't read the authors' reports or messages about the work.
 
-Read first: the repo's `CLAUDE.md`, then only the goals: {{goals: the sub-plan's sections, the brief or the issue}}.
+Read first: the repo's `AGENTS.md`, then only the goals: {{goals: the sub-plan's sections, the brief or the issue}}.
 
 **This wave:** {{its mantra, in a line}}. Don't: {{its don'ts}}.
 

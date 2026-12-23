@@ -1378,6 +1378,9 @@ mkdir -p "$tmp/ss-ios/.githooks" "$tmp/ss-ios/Config"
 printf '#!/bin/sh\n' > "$tmp/ss-ios/.githooks/pre-commit"
 printf 'Config/*.local.xcconfig\n' > "$tmp/ss-ios/.gitignore"
 printf 'Config/Signing.local.xcconfig\n' > "$tmp/ss-ios/.worktreeinclude"
+# Its instructions as forge DOC-14 lays them out: AGENTS.md, and CLAUDE.md as the one line @AGENTS.md.
+echo '# Agent guide' > "$tmp/ss-ios/AGENTS.md"
+echo '@AGENTS.md' > "$tmp/ss-ios/CLAUDE.md"
 git -C "$tmp/ss-ios" add -A && git -C "$tmp/ss-ios" commit -q -m init
 echo "TEAM = X" > "$tmp/ss-ios/Config/Signing.local.xcconfig"
 git -C "$tmp/ss-ios" worktree add -q -b feat/y "$tmp/ss-ios-wt"
@@ -1501,9 +1504,66 @@ if grep -q '(scripts/check.sh settings.json hooks)' <<<"$out"; then pass "sessio
 echo '{' > "$main_ios/.claude/kit.json"
 out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
 if grep -q '(.claude/kit.json' <<<"$out"; then pass "session-start: names a kit.json that doesn't parse"; else fail "session-start: broken kit.json: $out"; fi
+# A pinned link (h3ckman/forge#386): .claude/rules/<name>.md -> ../../.agents/rules/<name>.md, pinned
+# as 120000 with the blob of its text, is a match only as that link.
+mkdir -p "$main_ios/.agents/rules"
+echo '# linked rule' > "$main_ios/.agents/rules/l.md"
+ln -s ../../.agents/rules/l.md "$main_ios/.claude/rules/l.md"
+echo '# check' > "$main_ios/scripts/check.sh"
+jq -n --arg r "$(git hash-object --no-filters "$main_ios/.claude/rules/r.md")" --arg l "$(git hash-object --no-filters "$main_ios/.agents/rules/l.md")" \
+  --arg t "$(printf '%s' ../../.agents/rules/l.md | git hash-object --stdin)" --arg c "$(git hash-object --no-filters "$main_ios/scripts/check.sh")" \
+  --arg a "$(git hash-object --no-filters "$main_ios/.claude/hooks/a.sh")" --slurpfile h "$tmp/ss-block.json" \
+  '{format: 2, version: "1.6.0", commit: "c", files: {".claude/hooks/a.sh": {mode: "100755", blob: $a}, ".claude/rules/r.md": {mode: "100644", blob: $r},
+    ".agents/rules/l.md": {mode: "100644", blob: $l}, ".claude/rules/l.md": {mode: "120000", blob: $t, target: "../../.agents/rules/l.md"},
+    "scripts/check.sh": {mode: "100644", blob: $c}}, hooks: $h[0]}' > "$main_ios/.claude/kit.json"
+jq -n --slurpfile h "$tmp/ss-block.json" '{permissions: {deny: ["x"]}, hooks: $h[0]}' > "$main_ios/.claude/settings.json"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if [ -z "$out" ]; then pass "session-start: a pinned link that matches says nothing"; else fail "session-start: pinned link, but said: $out"; fi
+ln -sf ../../.agents/rules/other.md "$main_ios/.claude/rules/l.md"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if grep -q 'differs from its pin, kit 1.6.0 (.claude/rules/l.md)' <<<"$out"; then pass "session-start: names a pinned link that points elsewhere"; else fail "session-start: retargeted link: $out"; fi
+rm "$main_ios/.claude/rules/l.md" && cp "$main_ios/.agents/rules/l.md" "$main_ios/.claude/rules/l.md"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if grep -q 'differs from its pin, kit 1.6.0 (.claude/rules/l.md)' <<<"$out"; then pass "session-start: names a pinned link replaced by a file"; else fail "session-start: link replaced by a file: $out"; fi
 # forge's origin/main is no longer read: a session in a pinned repo needs no forge beside it.
 if ! grep -q 'origin/main\|CLAUDE_CONFIG_FORGE' "$start"; then pass "session-start: reads no forge checkout"; else fail "session-start: still reads forge's origin/main"; fi
-rm -rf "$main_ios/.claude" "$main_ios/scripts"
+rm -rf "$main_ios/.claude" "$main_ios/.agents" "$main_ios/scripts"
+
+# The instructions (h3ckman/forge#386, forge DOC-14): in a kit repo, AGENTS.md and a CLAUDE.md that
+# imports it. A missing file or import is said loudly: to Claude and, as systemMessage, to the person.
+ag="$tmp/ss-agents"
+git init -q "$ag"
+git -C "$ag" remote add origin https://github.com/h3ckman/forge-android.git
+git -C "$ag" commit -q --allow-empty -m init
+echo '# Agent guide' > "$ag/AGENTS.md"
+echo '@AGENTS.md' > "$ag/CLAUDE.md"
+instructions_case() {  # instructions_case <name> <text both outputs must contain, or empty for none>
+  local name=$1 want=$2 got
+  got=$(session_start "$ag" "${ss_env[@]}")
+  if [ -z "$want" ]; then
+    if ! grep -q 'Instructions:' <<<"$got"; then pass "session-start: $name"; else fail "session-start: $name: $got"; fi
+  elif jq -e --arg w "$want" '(.systemMessage | contains($w)) and (.hookSpecificOutput.additionalContext | contains($w))' <<<"$got" >/dev/null 2>&1; then
+    pass "session-start: $name"
+  else
+    fail "session-start: $name: $got"
+  fi
+}
+instructions_case "AGENTS.md and a one-line CLAUDE.md say nothing" ""
+printf '# CLAUDE.md\n\n@AGENTS.md\nmore\n' > "$ag/CLAUDE.md"
+instructions_case "a CLAUDE.md that imports AGENTS.md and holds more is the docs check's, not the hook's" ""
+rm "$ag/CLAUDE.md"
+instructions_case "warns, loudly, when there's no CLAUDE.md" "Instructions: this repo has no CLAUDE.md"
+printf '# CLAUDE.md\n\nRead AGENTS.md first.\n@AGENTS.md\n' > "$ag/CLAUDE.md"
+instructions_case "warns, loudly, when CLAUDE.md doesn't import AGENTS.md first" "Instructions: CLAUDE.md doesn't import AGENTS.md"
+printf '# CLAUDE.md\n\nThe instructions.\n' > "$ag/CLAUDE.md"
+rm "$ag/AGENTS.md"
+instructions_case "warns, loudly, when there's no AGENTS.md, and says CLAUDE.md's instructions loaded" "Instructions: this repo has no AGENTS.md, the one instructions file (forge DOC-14); its instructions are still in CLAUDE.md, which loaded."
+rm "$ag/CLAUDE.md"
+instructions_case "warns, loudly, when there's neither file" "Instructions: this repo has neither AGENTS.md nor CLAUDE.md, so no project instructions loaded."
+echo '@AGENTS.md' > "$ag/CLAUDE.md"
+echo '# Agent guide' > "$ag/AGENTS.md"
+out=$(session_start "$tmp/plain" "${ss_env[@]}")
+if ! grep -q 'Instructions:' <<<"$out"; then pass "session-start: says nothing of instructions outside the kit repos"; else fail "session-start: instructions outside the kit repos: $out"; fi
 
 echo "== rules and skills: test first, debugging, re-reviews (h3ckman/forge#375, h3ckman/forge#181)"
 # Test first (h3ckman/forge#375): the rule's four points, after "Contract first", as Alex approved them.
@@ -1751,6 +1811,24 @@ else
 fi
 if [ "$(git -C "$tmp/repos/SlicerKit" config core.hooksPath)" = .githooks ]; then pass "install: turns on git hooks beside forge"; else fail "install: core.hooksPath not set"; fi
 if out=$(env "${install_env[@]}" "$install" --check); then pass "install --check: matches after the install"; else fail "install --check: $out"; fi
+# A repo at a release with pinned links (h3ckman/forge#386): --check reads a link as a link, not
+# the file it points at, and names one replaced by a file.
+mkdir -p "$tmp/repos-links"
+git init -q "$tmp/repos-links/SlicerKit"
+git -C "$tmp/repos-links/SlicerKit" remote add origin https://github.com/h3ckman/SlicerKit.git
+links_env=(CLAUDE_INSTALL_HOME="$inst" FORGE_REPOS_DIR="$tmp/repos-links")
+"$here/sync-check.sh" --no-check-script --version 1.6.0 --to "$tmp/repos-links/SlicerKit" >/dev/null 2>&1
+out=$(env "${links_env[@]}" "$install" --check 2>&1)
+if ! grep -q 'differs  SlicerKit' <<<"$out"; then pass "install --check: a repo with its pinned links matches"; else fail "install --check: pinned links read as differing: $out"; fi
+rm "$tmp/repos-links/SlicerKit/.claude/rules/ci.md"
+printf '%s' ../../.agents/rules/ci.md > "$tmp/repos-links/SlicerKit/.claude/rules/ci.md"
+out=$(env "${links_env[@]}" "$install" --check 2>&1)
+if grep -q 'differs  SlicerKit: from its pin, kit 1.6.0: .claude/rules/ci.md (pull it)' <<<"$out"; then
+  pass "install --check: names a pinned link replaced by a file"
+else
+  fail "install --check: link replaced by a file: $out"
+fi
+rm -rf "$tmp/repos-links"
 # Settings shaped like Alex's of 2026-12-16: only git fetch, pull, push, ls-remote, worktree and
 # remote run outside the sandbox, hooks and .mcp.json are protected in main checkouts only, asks
 # for git config, branch -D, reset --hard and the like, and entries of their own. The install
@@ -2196,10 +2274,12 @@ sync_case "writes every copy, the docs check and the pin, and removes the repo's
   '[ -x "$tmp/ios/.claude/hooks/agent-guard.sh" ] && [ ! -x "$tmp/ios/.claude/rules/coordinating-sessions.md" ] && cmp -s "$here/agents/reviewer.md" "$tmp/ios/.claude/agents/reviewer.md" \
    && cmp -s "$here/../docs/check.py" "$tmp/ios/scripts/docs-check/check.py" && [ ! -e "$tmp/ios/scripts/docs-check/tests" ] \
    && [ ! -e "$tmp/ios/.claude/hooks/guard-bash.sh" ] && grep -q "^removed  forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out"' --version 1.2.3
-if jq -e --arg c "$(blob_of "$here/check.sh")" --arg r "$(blob_of "$here/rules/coordinating-sessions.md")" --arg d "$(blob_of "$here/../docs/checks/core.py")" '
-     .version == "1.2.3" and (.commit | test("^[0-9a-f]{40}(-dirty)?$"))
+if jq -e --arg c "$(blob_of "$here/check.sh")" --arg r "$(blob_of "$here/rules/coordinating-sessions.md")" --arg d "$(blob_of "$here/../docs/checks/core.py")" \
+     --arg l "$(printf '%s' ../../.agents/rules/coordinating-sessions.md | git hash-object --stdin)" '
+     .format == 2 and .version == "1.2.3" and (.commit | test("^[0-9a-f]{40}(-dirty)?$"))
      and .files["scripts/check.sh"] == {mode: "100755", blob: $c}
-     and .files[".claude/rules/coordinating-sessions.md"] == {mode: "100644", blob: $r}
+     and .files[".agents/rules/coordinating-sessions.md"] == {mode: "100644", blob: $r}
+     and .files[".claude/rules/coordinating-sessions.md"] == {mode: "120000", blob: $l, target: "../../.agents/rules/coordinating-sessions.md"}
      and .files["scripts/docs-check/checks/core.py"].blob == $d
      and (.files | has(".claude/hooks/guard-bash.sh") | not) and (.files | has(".claude/skills/mockups/SKILL.md") | not)
      and (has("hooks") | not)' "$tmp/ios/.claude/kit.json" >/dev/null; then
@@ -2207,13 +2287,59 @@ if jq -e --arg c "$(blob_of "$here/check.sh")" --arg r "$(blob_of "$here/rules/c
 else
   fail "sync-check: kit.json is $(cat "$tmp/ios/.claude/kit.json")"
 fi
+# The rules' home is .agents/rules/; each .claude/rules/ copy is a link to it (h3ckman/forge#386).
+rules_ok=1
+for f in "$here"/rules/*.md; do
+  n=$(basename "$f")
+  { cmp -s "$f" "$tmp/ios/.agents/rules/$n" && [ ! -L "$tmp/ios/.agents/rules/$n" ] && [ -L "$tmp/ios/.claude/rules/$n" ] \
+    && [ "$(readlink "$tmp/ios/.claude/rules/$n")" = "../../.agents/rules/$n" ]; } || rules_ok=0
+done
+if [ "$rules_ok" = 1 ]; then pass "sync-check: writes each rule to .agents/rules/ and links .claude/rules/ to it"; else fail "sync-check: rules layout: $(ls -l "$tmp/ios/.claude/rules" "$tmp/ios/.agents/rules" 2>&1)"; fi
+# A link's pinned blob is the one git records for it.
+git -C "$tmp/ios" add .claude/rules/ci.md
+staged=$(git -C "$tmp/ios" ls-files -s -- .claude/rules/ci.md)
+if jq -e --arg m "${staged%% *}" --arg b "$(awk '{print $2}' <<<"$staged")" '.files[".claude/rules/ci.md"] | .mode == $m and .blob == $b' "$tmp/ios/.claude/kit.json" >/dev/null; then
+  pass "sync-check: a link's pin is the mode and blob git records for it"
+else
+  fail "sync-check: link pin vs git: $staged"
+fi
+git -C "$tmp/ios" rm -q --cached .claude/rules/ci.md
 sync_case "--check finds them the same, and leaves the repo's own skills out" 0 \
   '! grep -qv "^same " "$tmp/sync-out" && ! grep -q mockups "$tmp/sync-out" && grep -q "^same     forge-ios  .claude/skills/start-child/SKILL.md" "$tmp/sync-out" \
    && grep -q "^same     forge-ios  .claude/kit.json (1.2.3)" "$tmp/sync-out"' --check
 chmod -x "$tmp/ios/.claude/hooks/agent-guard.sh"
 sync_case "--check sees a hook without its executable bit" 1 'grep -q "^differs  forge-ios  .claude/hooks/agent-guard.sh" "$tmp/sync-out"' --check
-echo changed >> "$tmp/ios/.claude/rules/plan-and-docs-passes.md"
-sync_case "--check sees a changed rule" 1 'grep -q "^differs  forge-ios  .claude/rules/plan-and-docs-passes.md" "$tmp/sync-out"' --check
+echo changed >> "$tmp/ios/.agents/rules/plan-and-docs-passes.md"
+sync_case "--check sees a changed rule" 1 'grep -q "^differs  forge-ios  .agents/rules/plan-and-docs-passes.md" "$tmp/sync-out" && ! grep -q "^differs  forge-ios  .claude/rules/plan-and-docs-passes.md" "$tmp/sync-out"' --check
+rm "$tmp/ios/.claude/rules/ci.md" && cp "$here/rules/ci.md" "$tmp/ios/.claude/rules/ci.md"
+ln -sfn ../../.agents/rules/ci.md "$tmp/ios/.claude/rules/dependencies.md"
+sync_case "--check names a file where a link belongs, and a link to the wrong rule" 1 \
+  'grep -q "^differs  forge-ios  .claude/rules/ci.md (a file; a release writes a link)" "$tmp/sync-out" \
+   && grep -q "^differs  forge-ios  .claude/rules/dependencies.md (links to ../../.agents/rules/ci.md; a release links to ../../.agents/rules/dependencies.md)" "$tmp/sync-out"' --check
+sync_case "puts the links back" 0 '[ "$(readlink "$tmp/ios/.claude/rules/ci.md")" = ../../.agents/rules/ci.md ] && [ "$(readlink "$tmp/ios/.claude/rules/dependencies.md")" = ../../.agents/rules/dependencies.md ]' --version 1.2.3
+# A repo at an earlier release (rules as files in .claude/rules/, pinned as files): --check says
+# each becomes a link and lists nothing to remove; the sync makes them links.
+cp -R "$tmp/ios" "$tmp/ios-old"
+for f in "$tmp/ios-old"/.claude/rules/*.md; do n=$(basename "$f"); rm "$f"; cp "$here/rules/$n" "$f"; done
+rm -rf "$tmp/ios-old/.agents"
+jq '.files |= (with_entries(select(.key | startswith(".agents/") | not))
+               | with_entries(if (.key | startswith(".claude/rules/")) then .value = {mode: "100644", blob: "old"} else . end))
+    | del(.format)' "$tmp/ios-old/.claude/kit.json" > "$tmp/k.json" && mv "$tmp/k.json" "$tmp/ios-old/.claude/kit.json"
+"$sync" --check --to "$tmp/ios-old" > "$tmp/sync-old" 2>&1
+if grep -q "^differs  forge-ios  .claude/rules/ci.md (a file; a release writes a link)" "$tmp/sync-old" && grep -q "^missing  forge-ios  .agents/rules/ci.md" "$tmp/sync-old" \
+   && ! grep -q '^remove ' "$tmp/sync-old"; then
+  pass "sync-check: --check on an earlier release's layout names each rule to link and removes nothing"
+else
+  fail "sync-check: earlier layout --check: $(cat "$tmp/sync-old")"
+fi
+"$sync" --version 1.2.3 --to "$tmp/ios-old" > "$tmp/sync-old" 2>&1
+if [ "$(readlink "$tmp/ios-old/.claude/rules/ci.md")" = ../../.agents/rules/ci.md ] && cmp -s "$here/rules/ci.md" "$tmp/ios-old/.agents/rules/ci.md" \
+   && "$sync" --check --to "$tmp/ios-old" >/dev/null 2>&1; then
+  pass "sync-check: an earlier release's rules become links"
+else
+  fail "sync-check: earlier layout sync: $(cat "$tmp/sync-old")"
+fi
+rm -rf "$tmp/ios-old"
 # A file an earlier release wrote and this one doesn't is removed.
 echo '# old' > "$tmp/ios/.claude/rules/retired-rule.md"
 jq '.files[".claude/rules/retired-rule.md"] = {mode: "100644", blob: "x"}' "$tmp/ios/.claude/kit.json" > "$tmp/k.json" && mv "$tmp/k.json" "$tmp/ios/.claude/kit.json"
@@ -2233,7 +2359,7 @@ ln -s ../../elsewhere/rule.md "$fg/.claude/rules/coordinating-sessions.md"
 ln -s ../../elsewhere/track-work "$fg/.claude/skills/track-work"
 "$sync" --check --to "$fg" > "$tmp/sync-fg" 2>&1
 got=$?
-if [ "$got" = 1 ] && grep -q '^differs  forge  .claude/rules/coordinating-sessions.md (a link; a release writes a copy)' "$tmp/sync-fg" \
+if [ "$got" = 1 ] && grep -q '^differs  forge  .claude/rules/coordinating-sessions.md (links to ../../elsewhere/rule.md; a release links to ../../.agents/rules/coordinating-sessions.md)' "$tmp/sync-fg" \
    && grep -q '^differs  forge  .claude/skills/track-work/SKILL.md (a link' "$tmp/sync-fg" && ! grep -q 'docs-check' "$tmp/sync-fg"; then
   pass "sync-check: --check names forge's links as differing, and gives forge no docs-check copy"
 else
@@ -2241,12 +2367,12 @@ else
 fi
 "$sync" --version 1.2.3 --to "$fg" > "$tmp/sync-fg" 2>&1
 got=$?
-if [ "$got" = 0 ] && [ ! -L "$fg/.claude/rules/coordinating-sessions.md" ] && [ ! -L "$fg/.claude/skills/track-work" ] \
-   && cmp -s "$here/rules/coordinating-sessions.md" "$fg/.claude/rules/coordinating-sessions.md" \
+if [ "$got" = 0 ] && [ "$(readlink "$fg/.claude/rules/coordinating-sessions.md")" = ../../.agents/rules/coordinating-sessions.md ] && [ ! -L "$fg/.claude/skills/track-work" ] \
+   && cmp -s "$here/rules/coordinating-sessions.md" "$fg/.agents/rules/coordinating-sessions.md" \
    && cmp -s "$here/skills/track-work/SKILL.md" "$fg/.claude/skills/track-work/SKILL.md" \
    && [ "$(cat "$fg/elsewhere/rule.md")" = '# the link target' ] && [ "$(cat "$fg/elsewhere/track-work/SKILL.md")" = '# the skill target' ] \
    && [ ! -e "$fg/scripts/docs-check" ] && [ -x "$fg/scripts/check.sh" ] && jq -e '.version == "1.2.3"' "$fg/.claude/kit.json" >/dev/null; then
-  pass "sync-check: forge's links become copies, their targets untouched, with a pin and no docs-check copy"
+  pass "sync-check: forge's links become the kit's: copies, and its rules' links to .agents/rules/, their old targets untouched, with a pin and no docs-check copy"
 else
   fail "sync-check: forge as copies (exit $got): $(cat "$tmp/sync-fg")"
 fi
@@ -2431,17 +2557,17 @@ if grep -q 'ok    docs' "$tmp/kc-out" && grep -q 'ok    kit       copies match k
 else
   fail "check.sh: pinned run: $(cat "$tmp/kc-out")"
 fi
-echo edited >> "$kc/.claude/rules/coordinating-sessions.md"
+echo edited >> "$kc/.agents/rules/coordinating-sessions.md"
 chmod -x "$kc/.claude/hooks/session-start.sh"
 kit_check 1 "kit fails on an edited copy and a lost executable bit" --only kit --all
-if grep -q '.claude/rules/coordinating-sessions.md: error: differs from kit 1.2.3' "$tmp/kc-out" \
+if grep -q '.agents/rules/coordinating-sessions.md: error: differs from kit 1.2.3' "$tmp/kc-out" \
    && grep -q '.claude/hooks/session-start.sh: error: differs from kit 1.2.3 (want 100755' "$tmp/kc-out" && grep -q 'never edit them here' "$tmp/kc-out"; then
   pass "check.sh: kit names each copy that differs, and the fix"
 else
   fail "check.sh: kit failure: $(cat "$tmp/kc-out")"
 fi
 kit_check 0 "kit --staged reads what's staged, not the working tree" --staged --only kit
-git -C "$kc" add .claude/rules/coordinating-sessions.md
+git -C "$kc" add .agents/rules/coordinating-sessions.md
 kit_check 1 "kit --staged fails on an edited copy once it's staged" --staged --only kit
 git -C "$kc" reset -q --hard
 rm "$kc/scripts/docs-check/checks/core.py"
@@ -2454,6 +2580,53 @@ echo '{' > "$kc/.claude/kit.json"
 kit_check 1 "kit fails on a kit.json that doesn't parse" --only kit --all
 git -C "$kc" checkout -q -- .claude/kit.json
 kit_check 0 "kit passes again once the copies are back" --only kit --all
+# The rules' links (h3ckman/forge#386): each one the pin lists is that link, to a file that's there.
+kit_link_case() {  # kit_link_case <name> <text the output must contain>
+  kit_check 1 "$1" --only kit --all
+  if grep -qF -- "$2" "$tmp/kc-out" && grep -q 'never edit them here' "$tmp/kc-out"; then pass "check.sh: $1, named"; else fail "check.sh: $1: $(cat "$tmp/kc-out")"; fi
+  git -C "$kc" reset -q --hard
+}
+rm "$kc/.claude/rules/ci.md" && cp "$kc/.agents/rules/ci.md" "$kc/.claude/rules/ci.md"
+kit_link_case "kit fails on a link replaced by a file" '.claude/rules/ci.md: error: is a file, not a link to ../../.agents/rules/ci.md'
+rm "$kc/.claude/rules/ci.md" && printf '%s' ../../.agents/rules/ci.md > "$kc/.claude/rules/ci.md"
+kit_link_case "kit fails on a link checked out as a plain file" '.claude/rules/ci.md: error: is a link checked out as a plain file (core.symlinks is off, as on Windows): turn it on and check out again'
+ln -sfn ../../.agents/rules/dependencies.md "$kc/.claude/rules/ci.md"
+kit_link_case "kit fails on a link to another rule" '.claude/rules/ci.md: error: links to ../../.agents/rules/dependencies.md, want ../../.agents/rules/ci.md'
+rm "$kc/.claude/rules/ci.md"
+kit_link_case "kit fails on a missing link" '.claude/rules/ci.md: error: is missing'
+rm "$kc/.agents/rules/ci.md"
+kit_link_case "kit fails on a link to a file that isn't there" ".claude/rules/ci.md: error: links to a file that isn't there"
+mkdir -p "$kc/docs/conventions" && echo '# Own' > "$kc/docs/conventions/own.md"
+ln -s ../../docs/conventions/own.md "$kc/.claude/rules/own.md"
+kit_check 0 "kit leaves a repo's own rule link alone" --only kit --all
+git -C "$kc" add .claude/rules/own.md docs/conventions/own.md
+kit_check 0 "kit --staged passes the release's links and a repo's own link" --staged --only kit
+git -C "$kc" reset -q --hard
+rm -rf "$kc/docs/conventions" "$kc/.claude/rules/own.md"
+# A repo still at a format-1 pin (kit 1.5.0: no "format", the rules as plain files in .claude/rules/,
+# no .agents/) passes this check, staged and not: readers accept older versions.
+k1="$tmp/kc-format1"
+cp -R "$kc" "$k1"
+for f in "$k1"/.claude/rules/*.md; do n=$(basename "$f"); rm "$f"; cp "$here/rules/$n" "$f"; done
+rm -rf "$k1/.agents"
+jq --slurpfile p "$k1/.claude/kit.json" -n '$p[0] | del(.format) | .files |= (with_entries(select(.key | startswith(".agents/") | not)))' > "$tmp/k1.json"
+for f in "$k1"/.claude/rules/*.md; do
+  rel=".claude/rules/$(basename "$f")"
+  jq --arg p "$rel" --arg b "$(git hash-object --no-filters "$f")" '.files[$p] = {mode: "100644", blob: $b}' "$tmp/k1.json" > "$tmp/k1.next" && mv "$tmp/k1.next" "$tmp/k1.json"
+done
+mv "$tmp/k1.json" "$k1/.claude/kit.json"
+git -C "$k1" add -A
+for mode in --staged --all; do
+  [ "$mode" = --all ] && git -C "$k1" commit -q -m "Kit 1.5.0's layout"
+  out=$(cd "$k1" && "$check" --only kit "$mode" 2>&1)
+  rc=$?
+  if [ "$rc" = 0 ] && grep -q '^ok    kit' <<<"$out" && ! jq -e 'has("format")' "$k1/.claude/kit.json" >/dev/null; then
+    pass "check.sh: kit passes a format-1 pin with the rules as plain files ($mode)"
+  else
+    fail "check.sh: format-1 pin ($mode, exit $rc): $out"
+  fi
+done
+rm -rf "$k1"
 jq '.hooks.Stop = []' "$kc/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$kc/.claude/settings.json"
 kit_check 0 "kit --staged reads settings.json as staged" --staged --only kit
 git -C "$kc" checkout -q -- .claude/settings.json

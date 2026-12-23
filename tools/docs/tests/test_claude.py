@@ -94,5 +94,47 @@ class RuleSizeTests(ClaudeCase):
         self.assertEqual(self.found(), [("rule-size", ".claude/rules/r.md", 1), ("rule-size", "pkg/CLAUDE.md", 1)])
 
 
+
+class AgentsRulesTests(ClaudeCase):
+    """The kit's rules live in .agents/rules/, with .claude/rules/ linking to them (h3ckman/forge#386)."""
+
+    def found(self) -> list[tuple[str, str, int]]:
+        self.commit()
+        return sorted((k, rel, n) for k, rel, n, _ in self.findings(kinds=KINDS | {"rule-home"}))
+
+    def link(self, rel: str, target: str) -> None:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        os.symlink(target, path)
+
+    def test_agents_md_and_linked_rules_pass(self) -> None:
+        self.repo({"AGENTS.md": "# Guide\n", "CLAUDE.md": "@AGENTS.md\n", ".agents/rules/r.md": "# R\n"}, layout=None)
+        self.link(".claude/rules/r.md", "../../.agents/rules/r.md")
+        self.assertEqual(self.found(), [])
+
+    def test_an_oversized_agents_rule_warns(self) -> None:
+        self.repo({".agents/rules/r.md": "x" * 40_001}, layout=None)
+        self.assertEqual(self.found(), [("rule-size", ".agents/rules/r.md", 1)])
+
+    def test_an_oversized_rule_reached_by_a_link_warns_once(self) -> None:
+        self.repo({".agents/rules/r.md": "x" * 40_001}, layout=None)
+        self.link(".claude/rules/r.md", "../../.agents/rules/r.md")
+        self.assertEqual([k for k, _, _ in self.found()], ["rule-size"])
+
+    def test_a_plain_file_in_claude_rules_warns(self) -> None:
+        self.repo({".claude/rules/own.md": "# Own\n"}, layout=None)
+        self.assertEqual(self.found(), [("rule-home", ".claude/rules/own.md", 1)])
+
+    def test_a_repo_rulebook_link_passes(self) -> None:
+        self.repo({"docs/conventions/ui.md": "# UI\n"}, layout=None)
+        self.link(".claude/rules/ui.md", "../../docs/conventions/ui.md")
+        self.assertEqual(self.found(), [])
+
+    def test_a_file_the_kit_pins_is_the_kit_checks(self) -> None:
+        self.repo({".claude/rules/ci.md": "# CI\n",
+                   ".claude/kit.json": '{"version": "1.5.0", "commit": "c", "files": {".claude/rules/ci.md": {"mode": "100644", "blob": "b"}}}\n'},
+                  layout=None)
+        self.assertEqual(self.found(), [])
+
 if __name__ == "__main__":
     unittest.main()

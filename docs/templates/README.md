@@ -14,7 +14,7 @@ Copy one to start a doc of that kind (D-46). Every repo uses these; the docs che
 | Template | Copy to | What the check needs |
 |---|---|---|
 | [`agents-md.md`](agents-md.md) | `AGENTS.md` | At most 80 lines (`cap`) |
-| [`claude-md.md`](claude-md.md) | `CLAUDE.md` | `@AGENTS.md` after the title, at most 30 lines (`front-door`, `cap`) |
+| [`claude-md.md`](claude-md.md) | `CLAUDE.md` | Only the line `@AGENTS.md` (`front-door`, `claude-md`) |
 | [`conventions.md`](conventions.md) | `CONVENTIONS.md` | Every rulebook listed (`rules-index`), at most 150 lines |
 | [`rulebook.md`](rulebook.md) | `docs/conventions/<subject>.md` | `### N. Title` rules ending in `**Check:**` (`rule`), at most 400 lines |
 | [`docs-map.md`](docs-map.md) | `docs/README.md` | No status line (`readme`) |

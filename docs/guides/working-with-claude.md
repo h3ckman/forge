@@ -12,7 +12,7 @@ The plan was made in Claude chat: research, decisions, docs. The building happen
 4. **Chat** reads those (from the Project or the repo) when planning what's next, and updates the docs.
 
 ## Start ritual (every session, every repo)
-1. **Read** the repo's `CLAUDE.md` / `AGENTS.md`, the read-first docs it lists, and the open issues for the work.
+1. **Read** the repo's `AGENTS.md` (Claude Code loads it through the one-line `CLAUDE.md`), the read-first docs it lists, and the open issues for the work.
 2. **Check reality before trusting the docs:** `xcodebuild -version`, `swift --version`, `git status`, which repos exist in `~/Development`, the lock files, the versions of tools the scripts call. A doc can be out of date; the machine isn't.
 3. **Write an interpretation in plan mode** (`claude --permission-mode plan`, or Shift+Tab until the status bar shows plan mode): what the task is, the steps, the risks, everything in the docs that looks wrong, missing, or contradictory (with evidence), and questions only Alex can answer. Decide everything else yourself and say what you decided.
 4. **Build** in small steps, verifying each (it compiles, the test runs, the script got past the step).

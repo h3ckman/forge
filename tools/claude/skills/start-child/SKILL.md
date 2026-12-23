@@ -6,7 +6,7 @@ argument-hint: "[--dry-run] <role> <keyword> [keyword]"
 
 # Start a child
 
-Starts one child session the way the roles in `.claude/rules/coordinating-sessions.md` need: a role-first title, a brief from the role's template, the role's model and effort, and the limits checked first. Do the steps in order, and stop where a step says so. After the steps come the rules a parent keeps while its children work.
+Starts one child session the way the roles in `.agents/rules/coordinating-sessions.md` need: a role-first title, a brief from the role's template, the role's model and effort, and the limits checked first. Do the steps in order, and stop where a step says so. After the steps come the rules a parent keeps while its children work.
 
 **Roles:** `manager`, `engineer`, `architect`, `reviewer`, `verifier` and `researcher`, one template each in [`templates/`](templates/). There's no director template: the director has no brief, because Alex directs it (below, "The director and managers").
 
@@ -55,7 +55,7 @@ Every child has one, opened or found before it starts. In Forge repos, use the `
   - names the interfaces and invariants it must keep, and what it must not change;
   - gives the repo, worktree path, branch, PR and tracking issue;
   - says what's already written, and anything uncommitted or unpushed that the child inherits;
-  - says what to read first: the repo's CLAUDE.md, the plan, the decisions, the issue and the PR;
+  - says what to read first: the repo's AGENTS.md, the plan, the decisions, the issue and the PR;
   - **points at its sub-plan** in forge `docs/plans/` (Alex, 2026-12-15), where the steps, files and checks are written out, and restates the wave's mantra and its don'ts;
   - lists steps only where their order or safety matters (branches, pushes, kit files, the printer, anything shared); elsewhere the outcome and its checks are enough. It says how to run the tests here, test first (`engineering.md`, "Test first"; builds and tests by `sandbox-and-commands.md`): the snapshot pictures and the browser tools for UI, and for interactive UI work while Alex is present, Xcode's tools (`sandbox-and-commands.md`, "The Xcode lane");
   - names the folders the child owns, the CI budget, and what goes through its parent;
@@ -121,7 +121,7 @@ Then check the title with `get_session` and fix it with `set_session_title` if i
 - **Its job:** it plans with Alex and splits the work into efforts; hands an effort with more than about three children to a manager; briefs managers and engineers, and grants build slots across efforts; reviews and merges, keeps the tracking current, and reports to Alex.
 - **It takes the small cross-cutting pieces a child can't:** a branch or PR in another repo that the child needs; plan and decision updates; tracking; clean-up.
 - **It delegates tasks, not judgment.** Architecture, scope and the plan stay with the director and Alex. A child that finds the plan wrong stops and asks; it doesn't redesign on its own.
-- **It decides small things itself:** anything reversible and covered by the docs and decisions, noted where it's decided (a Ruling line). Real decisions go to Alex in one short list, each with a recommendation: design picks, and the Ask Alex items in each repo's CLAUDE.md.
+- **It decides small things itself:** anything reversible and covered by the docs and decisions, noted where it's decided (a Ruling line). Real decisions go to Alex in one short list, each with a recommendation: design picks, and the Ask Alex items in each repo's AGENTS.md.
 - **It never builds features or does a child's work.** It waits for children instead.
 - **It doesn't poll or hover.** It starts children with `wake_when_done`, does other coordination meanwhile, and acts when a child's turn ends or it sends a message.
 - **Its sessions start on Alex's turns only.** On any other turn it proposes a card.
@@ -131,7 +131,7 @@ Then check the title with `get_session` and fix it with `set_session_title` if i
 
 **A manager** does the same for one effort, below the director: it plans, briefs, starts and merges its children, keeps its effort's issue current and reports to the director.
 
-**Instructions are Alex's.** A child proposes changes to CLAUDE.md, AGENTS.md or the rules in its report (`coordinating-sessions.md`, "Permissions"); the director vets them, and Alex approves anything user-level.
+**Instructions are Alex's.** A child proposes changes to AGENTS.md or the rules in its report (never CLAUDE.md, which stays the one line `@AGENTS.md`, forge DOC-14) (`coordinating-sessions.md`, "Permissions"); the director vets them, and Alex approves anything user-level.
 
 ## Splitting the work
 Any role may split its work (`coordinating-sessions.md`, "Splitting the work"); a parent keeps these rules for its helpers:
@@ -149,7 +149,7 @@ Any role may split its work (`coordinating-sessions.md`, "Splitting the work"); 
 
 ## Refresh points: new settings and rules
 - **Settings reload by themselves.** Claude Code watches the settings files, so permission, sandbox and hook changes reach running sessions without a pause. Model and effort are the exception (step 7).
-- **CLAUDE.md and the rules load when a conversation starts.** A running child picks them up at a refresh point.
+- **AGENTS.md (through CLAUDE.md) and the rules load when a conversation starts.** A running child picks them up at a refresh point.
 - **A refresh point is the end of a step:** its work committed and pushed, nothing half-done. Every brief names them. A child checks for a refresh request at each one before it starts the next step.
 - **A light refresh is the usual one.** The parent names the files that changed. At its next refresh point, the child re-reads them, says in one line what changes for it, and carries on.
 - **A full refresh** is for a child whose context is large, or whose work keeps drifting from the rules:
