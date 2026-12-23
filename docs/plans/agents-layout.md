@@ -1,6 +1,6 @@
 # Plan: AGENTS.md only, rules in `.agents/rules/` ([h3ckman/forge#386](https://github.com/h3ckman/forge/issues/386))
 
-**Status:** proposed (spec, written 2026-12-23) · **Updated:** 2026-12-23
+**Status:** accepted (Alex, 2026-12-23) · **Updated:** 2026-12-23
 
 **Goal:** every Forge repo has one instructions file, `AGENTS.md`, for every agent; the kit's rules live in `.agents/rules/`, with `.claude/rules/` linking to them so Claude Code keeps loading them; and a session warns loudly when its Claude Code can't read `AGENTS.md`. Alex decided it on 2026-12-23 ("Go with your recommendation + the symlink"; "fold those into kit 1.6 please"). It ships in kit 1.6.0, part of the [kit 1.6 plan](kit-1-6-0.md) (row 13, tracked on [h3ckman/forge#378](https://github.com/h3ckman/forge/issues/378)).
 
@@ -268,7 +268,11 @@ Left alone: plans in `docs/plans/` other than this one, `docs/research/` and `do
 - **Alex's user-level files:** unchanged (section 9).
 
 ## Decisions for Alex
-1. **The version.** (a) 1.6.0: the release moves the files itself and no repo has to act; a Windows clone, if one exists, turns on `core.symlinks` (section 1). (b) 2.0.0, treating the Windows case as "a repo has to act". Recommendation: (a). If you don't answer: (a), as Manager · Forge ruled on [h3ckman/forge#378](https://github.com/h3ckman/forge/issues/378).
-2. **The backstop line** for what the hook can't see (`/plugin` turning the reader off, the first session after an upgrade): (a) one line in every session of a repo that relies on `AGENTS.md`, about 40 tokens, asking Claude to read `AGENTS.md` if its text isn't in context; (b) no line, the gap named in the guide. Recommendation: (a), since "a loud warning, never a silent gap" is the issue's ask. If you don't answer: (a).
-3. **The hook reads one key of `~/.claude/settings.json`** (and the managed settings): the Project instructions value, read-only with `jq`, to warn when it's `claude-md` or `managed-only`. It already reads `~/.claude/kit-install.json`. (a) yes; (b) no, and the guide names the setting as a gap. Recommendation: (a). If you don't answer: (b), since it's your file.
-4. **Your fresh-session check** (section 8b): sixteen commands and three short sessions once phase 2 is pushed, about 15 minutes. Recommendation: yes; without it, `paths:` rules through the links and `AGENTS.md` in a worktree stay proven only by forge-ios's rulebooks and the guide.
+Answered by Alex on 2026-12-23, relayed by Manager · Forge and recorded on [h3ckman/forge#386](https://github.com/h3ckman/forge/issues/386):
+
+1. **The version: 1.6.0** ("Do this one."). The release moves the files itself, and no repo has to act (section 1); a Windows clone, if one exists, turns on `core.symlinks`.
+2. **The backstop line: yes** ("Why would we need this? I'm ok with it."). Why: the hook can't see two of the cases where Claude Code skips `AGENTS.md`, the built-in reader turned off with `/plugin` and the first session after an upgrade, and in those a session would start with none of the repo's instructions and say nothing. One line in each session of a repo that relies on `AGENTS.md` (about 40 tokens) asks Claude to read it if its text isn't in context.
+3. **The hook reads one key of `~/.claude/settings.json` and the managed settings, read-only: yes** ("Why do we need this? I'm ok with it too."). Why: the Project instructions setting (`claude-md` or `managed-only`) turns `AGENTS.md` off for every repo, and Claude Code reads it only from user or managed settings, never a repo's, so that's the only place the hook can find it. It reads that one value with `jq` and writes nothing.
+4. **Alex's fresh-session check after phase 2: yes** ("Yes please."). Section 8b's sixteen commands and three short sessions.
+
+On the `PATH` finding (section "What Claude Code does"), Alex: "Yeah, CLI need to be updated."
