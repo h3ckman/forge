@@ -409,7 +409,7 @@ done
 for c in "env -S 'GIT_PAGER=./x git log'" "env -S 'X=1 GIT_PAGER=./x' git log" '>/dev/null GIT_PAGER=./x git log'; do
   expect_guard deny "$guard" "$tmp/repo" "$c" 'GIT_'
 done
-expect_guard deny "$guard" "$tmp/repo" 'timeout -s KILL 5 git push -uf origin main' 'guard-bash check 6'
+expect_guard deny "$guard" "$tmp/repo" 'timeout -s KILL 5 git push -uf origin main' 'so Alex can approve it'
 expect_guard deny "$guard" "$tmp/repo" "env -S 'git commit --no-verify -m x'" 'guard-bash check 11'
 expect_guard deny "$guard" "$tmp/repo" '/usr/bin/env git worktree remove ../x' 'guard-bash check 10'
 # gh behind the same wrappers isn't plain (check 12).
