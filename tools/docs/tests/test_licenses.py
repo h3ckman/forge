@@ -258,6 +258,11 @@ class RepoRules(RepoCase):
         self.put({"third_party/roboto-slab/a.ttf": "x"}, font_list())
         self.assertTrue(any("third_party/roboto-slab/LICENSE.txt" in e and "isn't there" in e for e in self.errors()), self.errors())
 
+    def test_rule_3_a_license_file_or_lock_that_is_a_folder(self) -> None:
+        self.put({"third_party/roboto-slab/LICENSE.txt": self.apache(), "third_party/roboto-slab/a.ttf": "x"},
+                 font_list(license="OFL-1.1", licenseFile="third_party/roboto-slab"))
+        self.assertTrue(any("third_party/roboto-slab" in e and "a folder" in e for e in self.errors()), self.errors())
+
     def test_rule_3_a_crate_not_in_its_lock(self) -> None:
         lock = (FIXTURES / "crates" / "cargo-lock.toml").read_text()
         row = {"id": "crate:itoa@1.0.18", "name": "itoa", "version": "1.0.18", "license": "MIT OR Apache-2.0", "kind": "crate",
@@ -416,6 +421,14 @@ class Crates(RepoCase):
         self.assertEqual(self.crates("--write"), 0)
         rows = {r["id"]: r for r in json.loads((self.root / "third-party.json").read_text())["components"]}
         self.assertEqual(rows["crate:itoa@1.0.19"]["in"], ["App"])
+
+    def test_write_keeps_a_rows_notes(self) -> None:
+        self.list_with([{"id": "crate:itoa@1.0.19", "name": "itoa", "version": "1.0.19", "license": "MIT OR Apache-2.0", "kind": "crate",
+                         "use": "shipped", "in": ["App"], "lock": "Cargo.lock", "source": "https://crates.io/crates/itoa/1.0.19",
+                         "notes": "Checked by hand"}])
+        self.assertEqual(self.crates("--write"), 0)
+        rows = {r["id"]: r for r in json.loads((self.root / "third-party.json").read_text())["components"]}
+        self.assertEqual(rows["crate:itoa@1.0.19"].get("notes"), "Checked by hand")
 
     def test_write_needs_a_product_for_a_new_shipped_crate(self) -> None:
         self.list_with([])
