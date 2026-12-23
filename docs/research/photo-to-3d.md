@@ -1,6 +1,6 @@
 # Photo to 3D on the device: TripoSR and the fast single-image models, for a printable mesh on an iPhone or iPad
 
-_Researched 2026-12-22 ([h3ckman/forge#330](https://github.com/h3ckman/forge/issues/330)), round 5 of the model research; round 6 (the Rust route, the cut-out, private downloads) added 2026-12-22 ([h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336)), in [its own part](#round-6-2026-12-22-the-rust-route-the-cut-out-private-downloads); rounds 1–4 are [`ai-models.md`](ai-models.md) (U4, and *U4, round 4*) and [`ai-models-catalog.md`](ai-models-catalog.md). Facts only, no picks. Versions, ports and licenses change; re-check before relying on them. Marks: [official] the maker's paper, card, repo, license or API; [maintainer] a project's own maintainers; [secondary] a third party's paper or benchmark (a paper's numbers for models other than its own are [secondary]); [community] a third-party upload, port or post; [inferred] our reasoning; [unverified] not opened or single-source. Every source was read on 2026-12-22 unless it says otherwise._
+_Researched 2026-12-22 ([h3ckman/forge#330](https://github.com/h3ckman/forge/issues/330)), round 5 of the model research; round 6 (the Rust route, the cut-out, private downloads) added 2026-12-22 ([h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336)), in [its own part](#round-6-2026-12-22-the-rust-route-the-cut-out-private-downloads); round 7 (the Rust spike's results, Android's hardware) added 2026-12-23, in [its own part](#round-7-2026-12-23-the-rust-spikes-results-and-androids-hardware); rounds 1–4 are [`ai-models.md`](ai-models.md) (U4, and *U4, round 4*) and [`ai-models-catalog.md`](ai-models-catalog.md). Facts only, no picks. Versions, ports and licenses change; re-check before relying on them. Marks: [official] the maker's paper, card, repo, license or API; [maintainer] a project's own maintainers; [secondary] a third party's paper or benchmark (a paper's numbers for models other than its own are [secondary]); [community] a third-party upload, port or post; [inferred] our reasoning; [unverified] not opened or single-source. Every source was read on 2026-12-22 unless it says otherwise._
 
 ## TL;DR
 - **TripoSR is still the one permissive single-image model small enough for a phone, and nobody has published a phone run of it.** It is a 2024 feed-forward model (DINO ViT-B/16 encoder → 16-layer triplane transformer → NeRF MLP → marching cubes on a 256³ grid), about 0.42B parameters, MIT code and weights. Ports exist for Core ML (int8 411 MB, int4 240 MB), ONNX (desktop, web, one Android app), MLX Swift and Candle; marching cubes always runs outside the model, in app code. No iPhone, iPad or Android time or memory is published for any of them.
@@ -483,3 +483,56 @@ Costs for 1,000 downloads of 500 MB a month and about 5 GB stored [inferred arit
 ### Corrections and differences from round 5
 - Round 6 (A, B): section 3's [TripoSR-GGUF](https://huggingface.co/oxide-lab/TripoSR-GGUF) row lists only GGUF quantizations and says everything runs in Lux3D; Lux3D also ships an F16 package (0.78 GiB), runs marching cubes and vertex colors on the CPU, dequantizes Q8_0 to dense F32 at load on wgpu, and fails with K-quants at TripoSR's size on wgpu (B).
 - Round 6 (D): MediaPipe's interactive segmenter (MagicTouch) is Apache-2.0 and 30.5 MB in round 5's *What it means for us*; round 6's reader found no license or size on the page read. Re-check before relying on either.
+
+## Round 7 (2026-12-23): the Rust spike's results, and Android's hardware
+_Read 2026-12-23 for [h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336): the Rust spike's reports on [h3ckman/sampo-3d#73](https://github.com/h3ckman/sampo-3d/issues/73) (merged in [h3ckman/Lux3D#3](https://github.com/h3ckman/Lux3D/pull/3)) and a researcher's report on Android GPUs and NPUs, for the route decision (D-09's update of 2026-12-23). This part is the one home for these numbers; the plan, the explainer and D-09 link here. Same marks as above; [ours] marks a measurement by our own sessions._
+
+### Summary
+- **The Rust route works and is accurate, but slow on Apple's GPU today.** TripoSR runs end to end in Rust on wgpu through Lux3D and our Candle fork, and at 32-bit matches PyTorch (triplane max difference 0.013). Its image stages reach 1–18% of the M3 Max GPU's peak, against about 29% for Core ML on the same GPU, because Candle's matrix kernels don't use Apple's matrix units.
+- **Reaching Core ML's GPU speed would take hand-written kernels,** about 10–13 working days, for 0.8–1.2 s against Core ML's 0.95 s on the GPU; it can't reach the Neural Engine's 0.55 s, and it adds 9.5 MB to the app.
+- **Android is many vendors, GPUs and drivers.** GPU matrix units through Vulkan exist only on the newest Adreno GPUs, misbehave on Mali, and are limited in wgpu 31, which also turns off 16-bit math on every Adreno. Fast Android GPU engines are tuned per vendor, and LiteRT on Qualcomm's NPU ran the image reader's model family about 6.6× faster than LiteRT's GPU path.
+- **The web:** WebGPU subgroups shipped; subgroup matrices are still a proposal.
+- **Provisional:** the spike's wall times and throughput figures ran on a loaded Mac and wait for a re-run; the ratios (3× or more) and the code findings stand (below).
+
+### The Rust spike on the Mac [ours]
+**What runs** ([stops 1, 2 and 4](https://github.com/h3ckman/sampo-3d/issues/73#issuecomment-7980929769), on an M3 Max):
+- TripoSR end to end in Rust on wgpu through Lux3D and our Candle fork, with per-stage residency (load, run and drop each stage) and a C API.
+- **Accuracy:** a parity fix (TripoSR's pinned `transformers` 4.35.0 resizes position embeddings by a scale factor of (32 + 0.1)/14, not a size) brought the 32-bit triplane to a max difference of 0.013 from PyTorch (values reach ±3,500); the density grids' inside-IoU is 0.9961 / 0.9988 at 256³. The golden test passed on all 13 photos at 32-bit and 16-bit.
+- **Size:** linked for a device with dead-stripping and stripped, the library adds 9.5 MB.
+- **Time and memory** (provisional; [the summary](https://github.com/h3ckman/sampo-3d/issues/73#issuecomment-7980966267)): the image stages take 5.6–7.1 s against 0.55 s for Core ML's 8-bit model on all compute units (the median in our comparison files; an earlier run gave 0.43 s), with a peak of 3.3 GB or more held inside Candle's wgpu backend on Metal. Sampo3D's own GPU decoder fills a 256³ grid in 0.95 s.
+
+**The profiling** ([report](https://github.com/h3ckman/sampo-3d/issues/73#issuecomment-7982219338)):
+- **It isn't overhead:** the GPU is busy 88–94% of the time, across about 930 GPU jobs per photo.
+- **It's matrix multiplication, done slowly:** 91–92% of the GPU's time is matrix multiplication, and Candle's matrix kernels reach 1–18% of the GPU's peak. Core ML reaches about 29% on the same GPU (0.95 s at 16-bit or 8-bit on the GPU only); Core ML on all compute units (0.55 s) also uses the Neural Engine, so it isn't comparable with a GPU peak.
+- **Apple's matrix units are reachable, but unused:** Apple GPUs have matrix units (`simdgroup_matrix`, 8×8 tiles), and wgpu exposes them as cooperative matrices. Candle's matrix-unit kernel is written for NVIDIA's 16×16 tiles, so on a Mac it fails to compile and never runs.
+- **The proof:** a small hand-written kernel using Apple's 8×8 units through wgpu reached 5.0–6.2 trillion operations a second on TripoSR's big matrix multiplications, 47–59% of peak, 3–6× faster than Candle's best kernel on the same shapes. wgpu 29 loads those tiles transposed and can't compile 16-bit inputs with 32-bit sums on Metal; both are fixed in wgpu 31.
+- **What it would take:** a hand-written kernel set (matrix multiplication with fused epilogues, flash attention on the matrix units, the up-sampler as a matrix multiplication), estimated at 10–13 working days, for **0.8–1.2 s** for stages 1–2 against 5.36 s today. That is about Core ML's 0.95 s on the GPU, never the Neural Engine's 0.55 s.
+- **Why 16-bit looked slower:** not the 16-bit math, which is faster (4.55 s against 5.36 s), but the memory settings used to cut the peak: freeing Candle's buffer pools (+1.0 s), chunked attention (+1.2 s) and reloading each stage (+0.2 s).
+
+**Provisional** ([the engineer's correction](https://github.com/h3ckman/sampo-3d/issues/73#issuecomment-7982266347)): the profiling ran while the Mac was under heavy load from other builds (a 15-minute load average of 33 on 14 cores). Every wall time, the profiler's busy and idle shares, and the throughput figures are provisional until a re-run under a 15-minute load average below 6. Not affected: the per-kernel proportions (with less confidence), the operation counts, the code findings (Candle's 16×16 shader failing on Metal; wgpu 29's transposed loads and missing 16-bit-in, 32-bit-sum mode), and the accuracy numbers. The conclusions rest on ratios of 3× or more and probably hold; the absolute numbers may be too slow. The earlier stops' timings were also taken without a load check; their memory and accuracy numbers don't depend on load.
+
+### Android: many vendors, GPUs and drivers
+**GPU matrix units through Vulkan** (`VK_KHR_cooperative_matrix`):
+- Only the newest Adreno GPUs (840 and 850) have them, mostly with 64×64×16 tiles ([clpeak issue 219](https://github.com/krrishnarraj/clpeak/issues/219), [llama.cpp PR 29328](https://github.com/ggml-org/llama.cpp/pull/29328), [`VK_QCOM_cooperative_matrix_conversion`](https://docs.vulkan.org/features/latest/features/proposals/VK_QCOM_cooperative_matrix_conversion.html), [qualcomm/llama.cpp PR 20](https://github.com/qualcomm/llama.cpp/pull/20)) [community / official].
+- Mali reports them, but llama.cpp ran 2.4–8× slower with them on ([llama.cpp issue 30006](https://github.com/ggml-org/llama.cpp/issues/30006)) [community].
+- Samsung's Xclipse has them only in a third-party driver; nothing was found for PowerVR [unverified].
+
+**wgpu 31** (wgpu-hal 31.0.1, `src/vulkan/adapter.rs`) [official, read in source]: keeps only 8- or 16-wide cooperative-matrix tiles with matching types, and turns off 16-bit math on every Adreno, because it requires `uniformAndStorageBuffer16BitAccess`, which no Adreno reports. WebGPU has the same requirement ([gpuweb issue 5006](https://github.com/gpuweb/gpuweb/issues/5006); round 6, A).
+
+**Fast Android GPU engines are tuned per vendor:** Google's ML Drift ([arXiv 2505.00232](https://arxiv.org/abs/2505.00232)); llama.cpp's Qualcomm OpenCL backend ([llama.cpp PR 10693](https://github.com/ggml-org/llama.cpp/pull/10693)); ncnn's Adreno paths ([ncnn PR 6972](https://github.com/Tencent/ncnn/pull/6972)).
+
+**NPUs through LiteRT:**
+- LiteRT on Qualcomm's NPU ran a ViT-B/16 (the model family of TripoSR's image reader) in **14.9 ms at int8, against 98.9 ms on LiteRT's GPU path**, on a Snapdragon 8 Elite ([arXiv 2606.27906](https://arxiv.org/html/2606.27906v1)) [secondary]. The 6.6× ratio is our division, not the paper's [inferred].
+- LiteRT's NPU path covers Qualcomm and MediaTek, with Google Tensor compiled ahead of time, and falls back to the GPU or CPU ([LiteRT NPU](https://developers.google.com/edge/litert/next/npu), [Google's post on Qualcomm](https://developers.googleblog.com/unlocking-peak-performance-on-qualcomm-npu-with-litert/)) [official].
+- Android's older NNAPI is deprecated ([NNAPI](https://developer.android.com/ndk/guides/neuralnetworks)) [official].
+- The alternative is ExecuTorch's Qualcomm backend ([arXiv 2605.08195](https://arxiv.org/html/2605.08195v1)) [secondary].
+
+### The web
+- WebGPU subgroups shipped in Chrome 134 ([what's new in WebGPU, Chrome 134](https://developer.chrome.com/blog/new-in-webgpu-134)) [official].
+- Subgroup matrices are still a proposal ([subgroup-matrix proposal](https://github.com/gpuweb/gpuweb/blob/main/proposals/subgroup-matrix.md)) [official], and Qualcomm GPUs have no 16-bit math in WebGPU (above).
+
+### Not confirmed (round 7)
+- The spike's wall times, busy shares and throughput, until the load-gated re-run.
+- The hand-written kernels' 10–13 days and 0.8–1.2 s are estimates, not measured.
+- No LiteRT or ExecuTorch run of TripoSR itself on an Android phone; the 14.9 ms is a ViT-B/16 from one paper.
+- Xclipse's and PowerVR's matrix units.

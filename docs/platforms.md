@@ -62,6 +62,9 @@ The app's own plan lives in `forge-android` (`docs/app-structure.md`, `docs/arch
 - What to expect: Apple devices at or above the floor are the best case. Android flagships are close on CPU but vary more and throttle sooner. Browsers are slower and memory-capped.
 - Engines are built with release optimizations and SIMD where each platform has it; thread caps follow thermal state everywhere.
 
+## Model runtimes: native per platform, geometry shared
+Machine-learning models run on each platform's own runtime and accelerator: Core ML on iOS (the Neural Engine, else the GPU), LiteRT on Android (the NPU, else the GPU or CPU). The geometry around them is shared in Sampo3D, in Rust. Photo to 3D is the first case: the image model runs natively, and Sampo3D does everything after its triplane ([D-09](decisions/D-09-model-creation.md), update of 2026-12-23; [`design-pipeline.md`](design-pipeline.md#the-seam); the evidence in [`research/photo-to-3d.md`](research/photo-to-3d.md#round-7-2026-12-23-the-rust-spikes-results-and-androids-hardware), round 7).
+
 ## Hardware references
 Check a GPU feature here before relying on it, in code, plans or decisions:
 - [gpuinfo.org](https://vulkan.gpuinfo.org), the public Vulkan device database: which Android and desktop GPUs report a feature, filterable by platform;
