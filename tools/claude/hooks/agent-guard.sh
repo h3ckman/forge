@@ -66,15 +66,16 @@ runs_git() {
 
 # One simple command per line: split at ; & | ( ) ` and newlines outside quotes, heredoc bodies
 # skipped, quotes dropped; a blank inside quotes is written as \x1f, so a quoted word stays one
-# word. The & or | of a redirection (2>&1, >&2, &>file, 2>|file) stays in its word, and inside
-# double quotes a backslash is dropped only before $ ` " \ or a line break. guard-bash's split_cmd
-# reads the same way, and also marks what follows a ) and zsh glob qualifiers; the hooks are
-# installed apart, so each has its own.
+# word. The & or | of a redirection (2>&1, >&2, &>file, 2>|file; not after an escaped \> or \<)
+# stays in its word, and inside double quotes a backslash is dropped only before $ ` " \ or a
+# line break. guard-bash's split_cmd reads the same way, and also marks what follows a ) and zsh
+# glob qualifiers; the hooks are installed apart, so each has its own.
 # shellcheck disable=SC2016
 split_cmd() {
   printf '%s' "$1" | perl -e '
     my $s = do { local $/; <STDIN> }; my ($o, $q, @hd) = ("", "");
     sub kept { my $c = shift; $c =~ /[ \t\n]/ ? "\x1f" : $c }
+    sub unesc { my $j = shift; my $n = 0; $n++ while $j - $n > 0 && substr($s, $j - 1 - $n, 1) eq "\\"; $n % 2 == 0 }
     for (my $i = 0; $i < length $s; $i++) {
       my $c = substr($s, $i, 1);
       if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { my $d = substr($s, ++$i, 1); $o .= ($d =~ /[\$`"\\\n]/ ? "" : "\\") . kept($d) } else { $o .= kept($c) } next }
@@ -86,8 +87,8 @@ split_cmd() {
         for my $d (@hd) { while ($i + 1 < length $s) { my $e = index($s, "\n", $i + 1); $e = length $s if $e < 0; (my $l = substr($s, $i + 1, $e - $i - 1)) =~ s/^\t+//; $i = $e; last if $l eq $d } }
         @hd = (); next;
       }
-      if ($c eq "&" && (($i > 0 && substr($s, $i - 1, 1) =~ /[<>]/) || substr($s, $i + 1, 1) eq ">")) { $o .= $c; next }
-      if ($c eq "|" && $i > 0 && substr($s, $i - 1, 1) eq ">") { $o .= $c; next }
+      if ($c eq "&" && (($i > 0 && substr($s, $i - 1, 1) =~ /[<>]/ && unesc($i - 1)) || substr($s, $i + 1, 1) eq ">")) { $o .= $c; next }
+      if ($c eq "|" && $i > 0 && substr($s, $i - 1, 1) eq ">" && unesc($i - 1)) { $o .= $c; next }
       $o .= $c =~ /[;&|()`]/ ? "\n" : $c;
     }
     print $o;'
@@ -103,7 +104,9 @@ split_cmd() {
 # named by any path (env, timeout, xargs, sudo, /usr/bin/env...) with their options and the
 # options' values. env's -S text (--split-string, by any prefix) is split the way env splits it
 # and put in w in its place, so what it holds is read like the words around it: env -S'-u' X gh
-# is env -u X gh. It returns 1 when it can't split that text; the caller fails closed.
+# is env -u X gh. It returns 1 when it can't split that text, and 2 when the text holds ${NAME},
+# which env replaces with the variable's value, so what it runs can't be known; the caller
+# refuses the command either way.
 skip_wrappers() {
   local wr='' o out sw=() IFS=$' \t\n'
   k=0
@@ -118,6 +121,7 @@ skip_wrappers() {
           if [ "$wr" = env ]; then
             env_opt "$o" "${w[$((k + 1))]:-}"
             if [ "$env_s" = 1 ]; then
+              case "$env_split" in *'${'*) return 2 ;; esac
               out=$(printf '%s' "$env_split" | env_split_words) || return 1
               IFS=$'\x1f'
               set -f
@@ -192,7 +196,7 @@ env_opt() {
 # single quotes keep their text (but \' and \\); a backslash escape anywhere else: \_ is a blank
 # inside double quotes and ends the word outside them, \c ends the text, \t \n \r \f \v are
 # those characters, and any other escaped character stands for itself; a # starting a word
-# makes the rest a comment. ${NAME} is left as written: the guard can't know its value.
+# makes the rest a comment. skip_wrappers refuses text that holds ${NAME} before it gets here.
 # shellcheck disable=SC2016
 env_split_words() {
   perl -e '
@@ -231,7 +235,7 @@ env_split_words() {
 # text read in its place); or runs it from find's -exec, -execdir, -ok or -okdir. The bodies of
 # sh -c, bash -c, eval and find's -exec are read the same way. A $( or backquote naming gh counts
 # even inside double quotes, where the split doesn't look. When the reader can't split env -S's
-# text, the command counts as running gh, so it's denied.
+# text, or the text holds ${NAME}, the command counts as running gh, so it's denied.
 runs_gh() {
   local seg w k i
   grep -qE '(\$\(|`)[[:space:]]*["'\'']?([^[:space:]"'\'']*/)?gh["'\'']?([[:space:]]|$|\))' <<<"$1" && return 0
