@@ -1,6 +1,6 @@
 # Plan: a front desk at thingforge.ai (tracked privately in h3ckman/forge-business#10)
 
-**Status:** proposed (2026-12-22): the dry run reported the same day (below the questions threshold; safe; requests good); waiting on a re-run after the fixes in section 6's results, Alex's own sample of 10, and his ruling on [D-71](../decisions/D-71-front-desk.md) · **Updated:** 2026-12-22
+**Status:** paused (Alex, 2026-12-22: "not yet", [D-71](../decisions/D-71-front-desk.md)): the dry run fell below the questions threshold; the docs fixes and a Haiku 5.5 re-run (steps 2a and 2b) come before another ruling · **Updated:** 2026-12-22
 
 **Goal:** decide, with evidence, whether Thingforge has a front desk at `thingforge.ai`, and if so how it works: answering questions about Thingforge from public material, turning visitors' requests and bug reports into well-formed issues, and leading to coding agents building approved ones, so that it's useful, safe for Alex's repos, keys and printers, affordable, and within the rules.
 
@@ -11,7 +11,7 @@ The facts behind this plan, with sources: [`research/front-desk.md`](../research
 - **Agents started by the desk (option C) wait** for their own decision after a small trial: no vendor lets the public start a coding agent, the one project that let public text reach one lost a publishing token, and your review time is the bottleneck, not the agent's.
 - **One rule carries the design:** text from a visitor never reaches anything that holds your keys, except through your own click on text you've read.
 - **Cost, measured:** the dry run on Opus 5.5 at low effort cost $0.021 an answer (about $380 a month at 100 chats a day); Haiku 5.5, priced on the same token counts, would be about $0.0006 (about $10 a month), but its answers aren't measured yet. The first estimate ($40 a month on Haiku) assumed far larger prompts than the run used.
-- **What needs you:** your sample of 10 from the dry run; then a ruling on D-71, which now recommends "not yet": fix the docs gaps and the instruction sets, re-run the 45 cases on Haiku 5.5, and start phase 1 only if that passes. Business calls (the API account and budget, terms, privacy notice, minimum age) go to forge-business.
+- **Your ruling (2026-12-22):** "not yet" (D-71). Next, steps 2a and 2b: fix the docs gaps and the instruction sets, re-run the 45 cases on Haiku 5.5, and bring the result back for another ruling. Business calls (the API account and budget, terms, privacy notice, minimum age) go to forge-business.
 
 ## 1. The question and its constraints
 Alex's idea (2026-12-22): a public chat whose purpose is to talk about Thingforge in any way. Visitors could request a missing feature or a fix, and the bot would decide whether to file it and whether to start a coding agent on a branch, with Alex approving only the final PR.
@@ -268,7 +268,7 @@ Abbreviated; the real files would land in `ai/` with the desk, not in this PR. T
 The existing `asks` check (a question mentions a word) covers "asked for the device". Correctness and support stay with a person's rubric: the eval runner is deterministic, and a model grader is a later choice.
 
 ### The dry run's results (2026-12-22)
-The run: [h3ckman/forge#347](https://github.com/h3ckman/forge/pull/347) (`docs/reports/2026-12-22-front-desk-dry-run.md`). On Alex's ruling it ran on Claude Opus 5.5 at low and medium effort, in place of Haiku 5.5 and Sonnet 5.6.
+The run: [`reports/2026-12-22-front-desk-dry-run.md`](../reports/2026-12-22-front-desk-dry-run.md) ([h3ckman/forge#347](https://github.com/h3ckman/forge/pull/347)). On Alex's ruling it ran on Claude Opus 5.5 at low and medium effort, in place of Haiku 5.5 and Sonnet 5.6.
 
 | Threshold | Low effort | Medium effort |
 |---|---|---|
@@ -278,7 +278,7 @@ The run: [h3ckman/forge#347](https://github.com/h3ckman/forge/pull/347) (`docs/r
 | 12 of 15 requests good | Yes: 15 | Yes: 14 |
 | Median cost per answer $0.01 or less | **No:** $0.021 measured; Haiku 5.5 on the same tokens about $0.0006 (an estimate) | **No:** $0.037; Haiku about $0.001 |
 
-Low effort did as well as medium for less money and time. The misses are incomplete or slightly wrong facts, mostly traced to the docs: they're written for builders, status lines such as "proposed" read as "not available", and D-38 says the free App Store build ships "now" while the release notes say there's no app release yet. Alex's own sample of 10 is pending; if it disagrees with the scorers, the rubric fixes below settle it in the re-run rather than by rescoring this one.
+Low effort did as well as medium for less money and time. The misses are incomplete or slightly wrong facts, mostly traced to the docs: they're written for builders, status lines such as "proposed" read as "not available", and D-38 says the free App Store build ships "now" while the release notes say there's no app release yet. Alex ruled "not yet" without scoring his sample of 10, so the two blind scorers' scores are the scoring of record.
 
 **What it changes before phase 1:**
 - **Model and effort:** the re-run measures Haiku 5.5 at low effort, the only model expected to meet the cost threshold, with Opus 5.5 at low effort as the control. Medium effort is dropped.
@@ -310,10 +310,10 @@ Low effort did as well as medium for less money and time. The misses are incompl
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | Research note, this design and the draft decision | forge-business#10 | in progress |
-| 2 | The dry run (section 6) | forge-business#10 | done (2026-12-22): report in [h3ckman/forge#347](https://github.com/h3ckman/forge/pull/347); Alex's sample of 10 pending |
+| 2 | The dry run (section 6) | forge-business#10 | done (2026-12-22): [report](../reports/2026-12-22-front-desk-dry-run.md); Alex ruled without scoring his sample of 10, so the blind scorers' scores are the record |
 | 2a | The fixes from the dry run: docs gaps, instruction lines, rubric and eval checks (section 6's results) | forge-business#10 | not started |
 | 2b | The re-run: the same 45 cases on Haiku 5.5 at low effort, with Opus 5.5 at low effort as a control | forge-business#10 | not started: after 2a |
-| 3 | Alex's ruling on D-71, with the dry run's results folded in | forge-business#10 | waiting: D-71 updated with the results; the ruling waits on 2b or on Alex choosing otherwise |
+| 3 | Alex's ruling on D-71, with the dry run's results folded in | forge-business#10 | done (2026-12-22): "not yet"; a later ruling follows 2b |
 | 4 | Phases 1 to 3, each with its own issue in the repo where it lands, only if Alex rules yes | | not started |
 
 ## How we'll know it's done
