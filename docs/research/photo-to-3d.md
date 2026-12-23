@@ -1,6 +1,6 @@
 # Photo to 3D on the device: TripoSR and the fast single-image models, for a printable mesh on an iPhone or iPad
 
-_Researched 2026-12-22 ([h3ckman/forge#330](https://github.com/h3ckman/forge/issues/330)), round 5 of the model research; rounds 1–4 are [`ai-models.md`](ai-models.md) (U4, and *U4, round 4*) and [`ai-models-catalog.md`](ai-models-catalog.md). Facts only, no picks. Versions, ports and licenses change; re-check before relying on them. Marks: [official] the maker's paper, card, repo, license or API; [maintainer] a project's own maintainers; [secondary] a third party's paper or benchmark (a paper's numbers for models other than its own are [secondary]); [community] a third-party upload, port or post; [inferred] our reasoning; [unverified] not opened or single-source. Every source was read on 2026-12-22 unless it says otherwise._
+_Researched 2026-12-22 ([h3ckman/forge#330](https://github.com/h3ckman/forge/issues/330)), round 5 of the model research; round 6 (the Rust route, the cut-out, private downloads) added 2026-12-22 ([h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336)), in [its own part](#round-6-2026-12-22-the-rust-route-the-cut-out-private-downloads); rounds 1–4 are [`ai-models.md`](ai-models.md) (U4, and *U4, round 4*) and [`ai-models-catalog.md`](ai-models-catalog.md). Facts only, no picks. Versions, ports and licenses change; re-check before relying on them. Marks: [official] the maker's paper, card, repo, license or API; [maintainer] a project's own maintainers; [secondary] a third party's paper or benchmark (a paper's numbers for models other than its own are [secondary]); [community] a third-party upload, port or post; [inferred] our reasoning; [unverified] not opened or single-source. Every source was read on 2026-12-22 unless it says otherwise._
 
 ## TL;DR
 - **TripoSR is still the one permissive single-image model small enough for a phone, and nobody has published a phone run of it.** It is a 2024 feed-forward model (DINO ViT-B/16 encoder → 16-layer triplane transformer → NeRF MLP → marching cubes on a 256³ grid), about 0.42B parameters, MIT code and weights. Ports exist for Core ML (int8 411 MB, int4 240 MB), ONNX (desktop, web, one Android app), MLX Swift and Candle; marching cubes always runs outside the model, in app code. No iPhone, iPad or Android time or memory is published for any of them.
@@ -182,3 +182,304 @@ Fit facts only, no picks; context: on device and private by default (D-24), clou
 | Idol (LiteRT, Android) | ~3.7–4.4 GB of weights | over it: 5.42 GiB peak on a Galaxy S26 (Android), under the ~6 GiB the entitlement gives an 8 GB iPhone [inferred] |
 | trellis.cpp geometry-only Q4 | ~2.63 GB | no iOS build |
 | Stable Fast 3D Core ML | ~3.8 GB | unmeasured; license capped at US$1M revenue |
+
+## Round 6 (2026-12-22): the Rust route, the cut-out, private downloads
+_Five researchers' reports, read 2026-12-22 for [h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336): (A) can TripoSR run end to end in Rust on wgpu; (B) Lux3D and its Candle fork in depth; (C) Lux3D's models and dependency tree; (D) background removal for the cut-out; (E) downloading big models privately with no secret in the app. Each came back DONE_WITH_CONCERNS; what each couldn't confirm is listed in its section. Same marks as above._
+
+### Summary
+- **Nobody has run TripoSR, or any ViT, through wgpu on a phone.** The only engine that runs TripoSR in Rust, Lux3D, uses a one-author fork of Candle whose wgpu backend has a kernel for every op TripoSR needs but was built and tested only on a Windows desktop GPU; its Metal path is only build-checked, and it has no iOS, Android or web build. Upstream Candle has no wgpu backend; burn's wgpu backend gave wrong output for a small LLM on both an Android and an iOS GPU.
+- **16-bit math on Android GPUs is patchy.** WebGPU's 16-bit-float feature needs three Vulkan features; the rarest of them is in 42% of Android reports and in no Adreno GPU (section A).
+- **Lux3D's TripoSR path loads F32, keeps every stage resident and dequantizes Q8_0 to dense F32 on wgpu,** so its smaller packages save download size, not GPU memory [inferred]. Its F16 package (0.78 GiB) is within 0.0014% Chamfer distance of F32.
+- **The cut-out:** BiRefNet_lite (MIT code and weights, 44M parameters) and Apple's Vision foreground mask are the permissive choices; BiRefNet_lite has no published phone timing. RMBG-1.4, RMBG-2.0 and rembg's default model are non-commercial.
+- **Private downloads:** Apple-hosted Background Assets packs cost nothing, need no server and no secret in the app, and download only in TestFlight and App Store installs (development builds use a local mock server); Apple doesn't document how the downloads are authenticated. Every other way needs a server; Play Asset Delivery is Android's equivalent.
+
+### A. TripoSR in Rust on wgpu
+**Lux3D and its engine** [maintainer unless marked]
+- Code: [oxide-lab/Lux3d](https://github.com/oxide-lab/Lux3d), the same project as [FerrisMind/Lux3D](https://github.com/FerrisMind/Lux3D); Apache-2.0 (API SPDX `Apache-2.0`). Weights keep their upstream licenses; the [TripoSR-GGUF card](https://huggingface.co/oxide-lab/TripoSR-GGUF) says MIT [community].
+- Crates: `candle-core`, `candle-nn` and `candle-transformers` from the fork [FerrisMind/candle](https://github.com/FerrisMind/candle), pinned at rev `3cc6736812fe39332eeb07bd5339a562a786ed79`; meshing uses `mcubes` 0.1.7 and `meshopt`; Rust edition 2024, MSRV 1.85 ([Cargo.toml](https://raw.githubusercontent.com/oxide-lab/Lux3d/main/Cargo.toml)).
+- wgpu is not a direct dependency of Lux3D's runtime. The fork pins `wgpu = "29"` (features vulkan, dx12, metal, gles, wgsl) and `ash` 0.38, with its own WGSL kernels (`candle-wgpu-kernels`) and SPIR-V kernels (`candle-vulkan-kernels`). The newest wgpu is 31.0.1 [official] ([fork Cargo.toml](https://raw.githubusercontent.com/FerrisMind/candle/3cc6736812fe39332eeb07bd5339a562a786ed79/Cargo.toml), [crates.io](https://crates.io/api/v1/crates/wgpu)).
+- Where TripoSR's stages run ([runtime/triposr.rs](https://raw.githubusercontent.com/oxide-lab/Lux3d/main/crates/lux3d-core/src/runtime/triposr.rs), [geometry/triposr.rs](https://raw.githubusercontent.com/oxide-lab/Lux3d/main/crates/lux3d-core/src/geometry/triposr.rs)):
+  - preprocessing on the CPU;
+  - on the chosen device: the ViT encoder (768 channels, 12 layers, 16×16 patches; position embeddings resized to 32×32 on the CPU), the triplane tokenizer, the 16-block transformer (self- and cross-attention), the triplane upsampler (ConvTranspose, 32 → 64) and the NeRF MLP queries;
+  - marching cubes on the CPU: the density grid is built in 128 MB slabs and meshed with `mcubes` or Lux3D's own tables (a test checks they match bit for bit); vertex colors sampled on the CPU.
+- Backends: CPU by default; `cuda`, `vulkan`, `wgpu` and `metal` are Cargo features. Vulkan and WGPU are "supported but experimental"; "Metal is build-checked in CI; no model inference parity is validated".
+- Published numbers: TripoSR on an RTX 3060 12 GiB under Windows: CUDA 1.23 s, Vulkan 3.36 s, WGPU 4.89 s, "preprocessing + neural pass, weights excluded"; whether meshing is included is unclear [inferred]; no memory figure. The GGUF card gives no timings, only drift against F32: voxel IoU 0.920 at Q8_0, 0.682 at Q4_K; "Q8_0 cross-backend F@1%" 0.9999 to 1.000 [community].
+- iOS, Android, web: no iOS, Android, wasm or mobile paths. The fork's own matrix marks Android supported for WGPU and Vulkan, with no device run; iOS isn't mentioned.
+- Activity: Lux3D 256 commits, one contributor (FerrisMind), no releases, 5 stars, 0 forks, created 2026-04-10, last push 2026-12-22; the fork created 2026-04-29, last push 2026-12-20, 1 star; the GGUF repo created and last changed 2026-11-13, 2,825 downloads ([contributors](https://api.github.com/repos/oxide-lab/Lux3d/contributors), [fork API](https://api.github.com/repos/FerrisMind/candle), [GGUF API](https://huggingface.co/api/models/oxide-lab/TripoSR-GGUF)).
+
+**Upstream Candle** [maintainer]
+- candle-core 0.11.1 (2026-10-31, MIT OR Apache-2.0): features accelerate, cuda, cudnn, cutile, metal, mkl; no wgpu or vulkan feature; the README lists CPU, CUDA and WASM (CPU in the browser) ([crates.io](https://crates.io/api/v1/crates/candle-core), [candle](https://github.com/huggingface/candle)).
+- [PR 3379](https://github.com/huggingface/candle/pull/3379), "Add experimental wgpu backend for Candle" (KimHenrikOtte): open, unmerged, 222 commits, 53,881 additions, updated 2026-12-03. [Issue 344](https://github.com/huggingface/candle/issues/344) is still open; on 2025-11-13 a maintainer said "candle is not designed with many backends in mind" and pointed to a `Tensor<B: Backend>` refactor. A Vulkan PR also exists ([PR 4110](https://github.com/huggingface/candle/pull/4110)) [unverified, search only].
+- Metal on iOS: the "Illegal MTLStorageMode" crash ([issue 2322](https://github.com/huggingface/candle/issues/2322)) was closed "Fixed in #3093" on 2025-11-22; which release carries it is unconfirmed. Android: no official docs; only the FerrisMind fork claims support.
+
+**burn** [maintainer unless marked]
+- MIT OR Apache-2.0; stable 0.22.1, 0.23.0-pre.4 on 2026-12-21; GPU through CubeCL: "CUDA, ROCm, Metal, Vulkan and WebGPU" ([crates.io](https://crates.io/api/v1/crates/burn), [burn](https://github.com/tracel-ai/burn)). [burn-wgpu's README](https://raw.githubusercontent.com/tracel-ai/burn/main/crates/burn-wgpu/README.md): Metal for macOS and iOS, Vulkan and OpenGL for Android and iOS, WebGpu for WASM only.
+- Phones: [issue 4541](https://github.com/tracel-ai/burn/issues/4541) reported garbage output from a small LLM (Qwen 2.5 0.5B) on wgpu on Android Vulkan (Snapdragon) and iOS Metal, while the CPU was correct; a maintainer suspected matmul or reduction kernels and said the team lacks an Android setup; closed "not planned" on 2026-11-03, unfixed. No working phone run is documented.
+- f16 isn't documented. Community reports: burn reports f16 on devices created without `SHADER_F16` ([tynx PR 109](https://github.com/blaind/tynx/pull/109)); f16 transcendentals are inaccurate on some drivers ([cubecl issue 2113](https://github.com/tracel-ai/cubecl/issues/2113)) [community].
+- Imports: `burn-store` loads PyTorch or safetensors into a model written in burn; `burn-onnx` 0.22 turns ONNX into burn code with "a limited set of ONNX operators" (its notes list ConvTranspose, Attention fusion, LayerNorm) ([release](https://github.com/tracel-ai/burn-onnx/releases/tag/v0.22.0)). Whether TripoSR's graph imports is untested.
+
+**Other Rust runtimes on wgpu, and other ports** [maintainer]
+- [wonnx](https://github.com/webonnx/wonnx): archived 2025-05-07, MIT OR Apache-2.0; lists Vulkan on Android and Metal on iOS; tested on Squeezenet, MNIST, BERT; MatMul dimensions must be divisible by 2, no 64-bit integers.
+- [ratchet](https://github.com/huggingface/ratchet) (Hugging Face): MIT, last push 2026-09-24, "WebGPU/CPU only", "Rust crate & CLI coming soon"; Whisper, Phi, Moondream; no phone.
+- [web-rwkv](https://github.com/cryscan/web-rwkv): RWKV only; int8 and NF4; wasm; no phone; last push 2026-06-01; API license "Other", file not opened.
+- No other Rust port of TripoSR, LRM or a triplane model beyond FerrisMind's earlier [candle-3d](https://github.com/FerrisMind/candle-3d) (Apache-2.0). [OpenLRM](https://github.com/3DTopia/OpenLRM) is Python only, weights CC BY-NC 4.0. Medium confidence (two searches).
+
+**Neural Engine or GPU on an iPhone for a ViT-B:** nothing published compares them side by side at 512×512.
+- Apple's [vision-transformer article](https://machinelearning.apple.com/research/vision-transformers) (2024-01-05) compares models on the Neural Engine only, including 512×512; the chart values aren't in the text [official].
+- Apple's [Stable Diffusion repo](https://github.com/apple/ml-stable-diffusion): the Neural Engine (CPU_AND_NE) is best on every iPhone; the best unit is "model version and hardware-specific" [official].
+- The [FastViT card](https://huggingface.co/apple/coreml-FastViT-T8): Neural Engine only, 0.79 ms on an iPhone 12 Pro Max at 256×256 [official].
+- Not opened: a ViT-B/16 energy figure on an M2 Mac (Neural Engine 10.5× more efficient than the GPU) from [arXiv 2606.22283](https://arxiv.org/abs/2606.22283), per a search snippet [unverified]; a ViT-B/16 tracker on an iPhone 16 at about 18 ms, 384×384, compute units "all" ([mvpfactory](https://mvpfactory.io/blog/wiring-core-ml-to-an-on-device-vision-transformer-for-real-time-object-tracking)) [community, unverified].
+
+**Android GPUs, wgpu and 16-bit floats**
+- WebGPU's `shader-f16` needs `uniformAndStorageBuffer16BitAccess`, which "excludes all Adreno GPUs". Shares of Android reports in the public Vulkan device database, [gpuinfo.org](https://vulkan.gpuinfo.org): `shaderFloat16` 76.5%, `storageBuffer16BitAccess` 64%, `uniformAndStorageBuffer16BitAccess` 42%. The working group kept the requirement and allows a polyfill (closed 2025-10-09) ([gpuweb issue 5006](https://github.com/gpuweb/gpuweb/issues/5006)) [official].
+- wgpu-hal's Vulkan backend reportedly needs the same three features before offering `SHADER_F16` ([a Go port's PR](https://github.com/gogpu/wgpu/pull/378)) [unverified]. wgpu 31.0.1's docs list SHADER_F16 for Vulkan, Metal, DX12 and WebGPU ([Features](https://docs.rs/wgpu/latest/wgpu/struct.Features.html)) [official].
+- Driver failures seen in Dawn (Chrome's WebGPU, which also compiles WGSL to SPIR-V for Vulkan): Mali loses the device on ONNX Runtime's WebGPU MatMul and Conv ([onnxruntime issue 34104](https://github.com/microsoft/onnxruntime/issues/34104)); an Adreno driver can't link a Q4_K matvec shader ([unkernel issue 144](https://github.com/pithings/unkernel/issues/144)) [community]. Whether wgpu hits them is [inferred]. A Snapdragon-only Vulkan driver bug in wgpu rendering: [wgpu issue 6340](https://github.com/gfx-rs/wgpu/issues/6340) [maintainer].
+- The only transformer-on-Android-through-wgpu report found is burn issue 4541, which failed.
+
+| Name | License | wgpu / backend | Last activity | iOS | Android | Web | TripoSR / ViT shown |
+|---|---|---|---|---|---|---|---|
+| Lux3D | Apache-2.0 | FerrisMind Candle fork, wgpu 29 | 2026-12-22 | no build; Metal untested | no build | no | TripoSR on desktop CUDA, Vulkan, WGPU, CPU |
+| FerrisMind/candle | MIT OR Apache-2.0 | wgpu 29 + ash 0.38 | 2026-12-20 | not mentioned | claimed, no run | WebGPU claimed | via Lux3D |
+| Candle (upstream) | MIT OR Apache-2.0 | CPU, CUDA, Metal; wgpu PR open | 0.11.1, 2026-10-31 | Metal crash fixed 2025-11 | not documented | wasm on CPU | not TripoSR |
+| burn | MIT OR Apache-2.0 | CubeCL wgpu | 2026-12-21 | listed; LLM output wrong | listed; LLM output wrong | WebGPU | no ViT on a phone |
+| wonnx | MIT OR Apache-2.0 | old wgpu | archived 2025-05 | listed | listed | yes | Squeezenet only |
+| ratchet | MIT | WebGPU and CPU | 2026-09-24 | no | no | yes | Moondream |
+| web-rwkv | not confirmed | wgpu | 2026-06-01 | no | no | wasm | RWKV only |
+
+**Not confirmed (A):** Lux3D's memory use and whether its timings include meshing; whether its Metal or wgpu path runs on any Apple device; which Candle release has the iOS Metal fix; wgpu-hal's exact `SHADER_F16` condition in the Rust source; any Neural Engine against GPU figure for a ViT-B on an iPhone; any working Rust ViT through wgpu on a phone; web-rwkv's license.
+
+### B. Lux3D and the Candle fork in depth
+Code read at Lux3D `main` b730ee5 and the fork's pinned commit 3cc6736 (still the tip of its `wgpu/vulkan` branch) [maintainer unless marked]. **Correction to A:** TripoSR's weights don't only load as F32; Lux3D ships F16, Q8_0 and K-quant packages, though its TripoSR path asks for F32 (below).
+
+**Lux3D's shape**
+- Crates: `lux3d-core`, `lux3d-cli`, `lux3d-server-core` (an embeddable web router), `lux3d-server`. The README documents the CLI and web API, no library API for `lux3d-core`.
+- Models: Pi3, Pi3X, TripoSR, VGGT, TripoSG, TRELLIS.2. Background removal (`runtime/rmbg.rs`, `rmbg2.rs`, RMBG-2.0) is used through TRELLIS.2 and TripoSG.
+- Tests: `tests/runtime_triposr.rs` compares each stage with a PyTorch dump by maximum absolute difference: preprocessed image 1e-5; image tokens 1e-3; scene codes 0.743 ("the only intentionally relaxed" gate); backbone and detokenizer 0.0062; triplane queries 0.002 (features), 0.005 (density), 0.002 (color); mesh vertex count within 100, faces within 10, bounding box within 1e-3. The tests demand CUDA (`Device::new_cuda(0)`) and read reference files not in the repo.
+- CI (manual dispatch only): `ci.yml` runs `cargo check` and library unit tests on Ubuntu 24.04 and Windows 2022, CPU only; `metal.yml` builds, runs unit tests and a quantization probe on macos-15, with no model run.
+- Docs: 11 files in `docs/`, no roadmap. One issue ever ([Lux3D issue 3](https://github.com/FerrisMind/Lux3D/issues/3)); 6 stars, 1 fork.
+
+**The fork's wgpu backend**
+- Origin: not PR 3379 rebased [inferred from structure]. PR 3379 uses a `wgpu_backend/` folder, a `wgpu-compute-layer` crate and a 15 KB `build.rs`; the fork has one `candle-core/src/wgpu_backend.rs` and no compute-layer crate. The fork's shader folder holds ggml's MIT license ("Copyright (c) 2023-2026 The ggml authors", `candle-wgpu-kernels/src/shaders/LICENSE`); its shader names (`mul_mat_decls.tmpl`, `embed_wgsl.py`, `get_rows`, `set_rows`) match llama.cpp's WebGPU backend [inferred]. Every visible commit in the comparison with upstream is FerrisMind's.
+- Size: `wgpu_backend.rs` 979,081 bytes; `vulkan_backend.rs` 830,440 bytes; 71 WGSL files (452 KB); a 119 KB `lib.rs`. 586 commits ahead of huggingface `main`, 12 behind; common ancestor c68b249, 2026-10-02 (GitHub compare API).
+- Ops (the fork's parity manifest, baseline 943192e): matmul "Optimized"; conv2d "Verified"; conv_transpose2d "Native"; upsample_bilinear2d "Native"; index_select and gather "Verified"; gelu, gelu_erf and silu "Verified". The fork's wgpu CI (`ci_wgpu.yaml`) runs `layer_norm`, `softmax` and `sdpa` tests on wgpu.
+- f16 and bf16: native f16 needs the adapter's `SHADER_F16`, otherwise it's emulated in f32; bf16 is always emulated (the fork's [`backend-parity.md`](https://github.com/FerrisMind/candle/blob/3cc6736812fe39332eeb07bd5339a562a786ed79/docs/backend-parity.md)).
+- Quantized matmul on wgpu runs packed (Q4_0 to Q6K listed; Q4K, Q5K, Q6K not verified). Lux3D turns it off and dequantizes Q8_0 at load because the packed shader is "~10x slower than the dense GEMM": the result is dense F32 (F16 only for TRELLIS.2's F16 stages). K-quants fail at TripoSR's size on wgpu: a dispatch "exceeds the 65,535-workgroup limit" (Lux3D's [`weights.md`](https://github.com/FerrisMind/Lux3D/blob/main/docs/weights.md)).
+- Memory: buffers pooled by size, the pending list capped at 512 buffers ("= 2GB … held pending" worst case); byte caps through `CANDLE_WGPU_POOL_MAX_BYTES` and `CANDLE_WGPU_INFLIGHT_MAX_BYTES` (the fork's [`perf-memory-audit-2026-08-19.md`](https://github.com/FerrisMind/candle/blob/3cc6736812fe39332eeb07bd5339a562a786ed79/docs/perf-memory-audit-2026-08-19.md); Lux3D's [`performance.md`](https://github.com/FerrisMind/Lux3D/blob/main/docs/performance.md)).
+- Shaders: WGSL embedded with `include_str!`, compiled when wgpu creates the pipeline, cached by a hash of the WGSL; CI checks every shader with `naga-cli`.
+- Testing: all on an RTX 3060 under Windows, wgpu 29.0.4 over Vulkan. No macOS, Metal, iOS, Android or browser CI job.
+
+| TripoSR op | wgpu kernel | Status |
+|---|---|---|
+| matmul (ViT attention, linears) | `mul_mat*.wgsl` | Optimized; cooperative matrix optional |
+| softmax | `soft_max*.wgsl`, fused | tested in CI |
+| attention (`exact_sdpa_heads`) | matmul + softmax; `flash_attn_*.wgsl` exist | tested in CI (`sdpa`) |
+| layer norm | `layernorm.wgsl` | tested in CI |
+| group norm | made from reductions [inferred] | reductions Verified |
+| conv2d | `conv2d.wgsl` | Verified |
+| conv_transpose2d | `conv_transpose2d.wgsl` | Native |
+| gelu_erf, silu, exp | `unary.wgsl` | Verified |
+| embedding / index_select (triplane sampling) | `get_rows.wgsl`, `index_select_map.wgsl` | Verified |
+| interpolate | resizing on the CPU; `upsample.wgsl` exists | Native |
+| Q8_0 quantized matmul | `mul_mat_vec.wgsl` | Optimized, but Lux3D dequantizes |
+
+**wgpu 29 → 31** ([wgpu CHANGELOG.md](https://raw.githubusercontent.com/gfx-rs/wgpu/trunk/CHANGELOG.md)) [official]
+- 30.0 (2026-07-01): `BufferBinding` converts from a buffer slice with `TryFrom` (#8505); `get_mapped_range` returns a `Result` (#9281); immediates follow the WebGPU spec (#9280); a zero-size `write_buffer` errors on a bad offset or missing `COPY_DST` (#9374); Metal capped at 29 buffers per type (#9709).
+- 31.0 (2026-12-04): `DeviceDescriptor` gains `default_queue` (#10109); `Queue::submit` returns `Option<SubmissionIndex>` (#10218); `get_mapped_range` errors on the wrong mapping mode, and buffer views must not live across `poll` or `submit` (#10307); pipeline layouts declare a large enough `immediate_size` (#9711); WGSL needs `enable wgpu_f64;` for `f64` (#10982), which touches `mul_mat_f64.wgsl` and `set_rows_f64.wgsl`; shader-module errors no longer carry compiler messages (#10173).
+- Call sites in `wgpu_backend.rs` (read in 10 slices, approximate): 3 `get_mapped_range`, ~3 `map_async`, ~11 `.poll(`, ~6 `.submit(`, 2 `DeviceDescriptor`, 2 `request_device`, 1 `create_shader_module`, 1 `create_compute_pipeline`, 6 `BindingResource::Buffer`, 2 `BufferBinding`, 40+ mentions of immediates; other files uncounted. `lux3d-core` also depends on wgpu "29" directly, to check for `SHADER_F16`.
+- No wgpu 30 or 31 branch in either fork. h3ckman/candle's five branches match FerrisMind's commit for commit; h3ckman/Lux3D's `main` is identical to upstream.
+
+**Memory options for TripoSR's weights** (Lux3D's [`weights.md`](https://github.com/FerrisMind/Lux3D/blob/main/docs/weights.md))
+- Packages: F32 1.56 GiB, F16 0.78 GiB, Q8_0 0.42 GiB, Q4_K 0.23 GiB. F16 is within 0.0014% Chamfer distance on every backend; Q4_K "still loses surface topology" (voxel IoU 0.68).
+- Q8_0 on wgpu is dequantized at load to dense F32, so it probably saves no resident GPU memory [inferred].
+- Safetensors are memory-mapped as a fallback; a GGUF file is preferred when present (`weights/mod.rs`).
+- No per-stage freeing: all five sub-models sit in one bundle cached per device (`runtime/triposr.rs`). F16 math on wgpu is used only in TRELLIS.2's dense stages; `triposr.rs` asks for `DType::F32`.
+
+**iOS and Android builds**
+- C/C++: `meshopt` (meshoptimizer) and `xatlas-rs-v2` (xatlas) build C++ through `cc`. `ash` and `cudarc` only with the `vulkan` and `cuda` features. `gemm` is pure Rust. `.cargo/config.toml` sets only Windows MSVC static-runtime flags.
+- The TripoSR path has no mobile `cfg` blocks; its only `cfg` is `vision-preproc`. The fused triplane kernel is Vulkan-only; wgpu uses the general path.
+- The fork's `candle-core` pulls in `tokenizers` on every target except wasm; on wasm it uses wgpu 29 with WebGPU features only. Lux3D's `fs2`, `hf-hub` (ureq) and `rayon` probably need gating on the web [inferred].
+- Upstream Candle's Metal backend on iOS: older bugs ([issue 1841](https://github.com/huggingface/candle/issues/1841): managed storage mode panics on iOS, a 256 MB buffer limit) and [issue 2322](https://github.com/huggingface/candle/issues/2322) (closed as completed 2025-11-22). Today's `candle-metal-kernels/src/metal/device.rs` has an iOS-simulator workaround. No iOS build in CI found.
+
+**Licenses:** Lux3D Apache-2.0; the fork's crates MIT OR Apache-2.0; its shaders carry ggml's MIT license (needs a notice). [`mcubes`](https://crates.io/crates/mcubes) MIT, [`lin_alg`](https://crates.io/crates/lin_alg) MIT, [`xatlas-rs-v2`](https://crates.io/crates/xatlas-rs-v2) MIT, [`isomesh`](https://crates.io/crates/isomesh) MIT OR Apache-2.0. No GPL, AGPL, LGPL or non-commercial license found; other dependencies not opened [unverified].
+
+**Readiness**
+- [Lux3D issue 3](https://github.com/FerrisMind/Lux3D/issues/3): on AMD with Vulkan, the Q8_0 matmul assumed a fixed block size, left tile columns 32–64 unwritten and produced NaN meshes; fixed in release b240 with a `vulkan_q8_matmul_parity` test. Hardware-specific GPU bugs are real here.
+- wgpu runs 3.0 to 5.9 times slower than CUDA on warm runs, blamed on "WGSL GEMM quality" (Lux3D's [`performance.md`](https://github.com/FerrisMind/Lux3D/blob/main/docs/performance.md)). No Apple GPU numbers anywhere.
+- Effort signals: one 979 KB backend file plus 452 KB of WGSL, one author, 586 commits; the wgpu calls sit in roughly the first 300 KB (about 35 sites plus about 40 immediates mentions) and `lux3d-core`'s direct wgpu 29 dependency; two f64 shaders need `enable wgpu_f64;` under wgpu 31; no Apple or mobile CI in either repo, and the TripoSR tests demand CUDA; no per-stage freeing; quantized weights don't shrink resident memory on wgpu; two C++ build dependencies (meshoptimizer, xatlas).
+
+**Not confirmed (B):** exact call-site counts (read in slices); the manifest's layer-norm and softmax entries; the licenses of unopened dependencies; whether the backend builds for `aarch64-apple-ios`; what wgpu 30's rename "to `dispatch_workgroups`" (#9362) covers; Lux3D commit 50c3fc54.
+
+Sources for B: [FerrisMind/Lux3D](https://github.com/FerrisMind/Lux3D), [FerrisMind/candle at 3cc6736](https://github.com/FerrisMind/candle/tree/3cc6736812fe39332eeb07bd5339a562a786ed79), [Candle PR 3379](https://github.com/huggingface/candle/pull/3379), and the links above.
+
+### C. Lux3D's models and dependency tree
+Read from Lux3D `main` at b730ee5723d6a6e262990d62fbdb9bcc74a72bdd; raw files under `https://raw.githubusercontent.com/FerrisMind/Lux3D/main/`, cited by path (`README.md`, `models.md` and `weights.md` in its docs folder, `crates/lux3d-core/src/contracts/family.rs`) and the Hugging Face API at `https://huggingface.co/api/models/<id>` [maintainer unless marked].
+
+**The models**
+- Each model auto-downloads its canonical package from `oxide-lab/<name>` on Hugging Face (`family.rs`).
+- Inference-only times on an RTX 3060 (`README.md`): TripoSR 1.23 s CUDA, 3.36 s Vulkan, 4.89 s WGPU; Pi3 (5 frames) 4.82 s CUDA; Pi3X (6 frames) 7.00 s; VGGT (3 frames) 6.76 s; TripoSG preview 6.84 s at about 8.5 GiB; TRELLIS.2 1024 cascade with texture 438 s at about 7.8 GiB. Metal is "only build-checked in CI; inference parity isn't validated."
+- Pi3's license, where sources disagree: Lux3D's [`models.md`](https://github.com/FerrisMind/Lux3D/blob/main/docs/models.md) says code BSD-2-Clause for academic use, commercial by contacting the authors; Pi3's GitHub LICENSE is BSD-3-Clause ([API](https://api.github.com/repos/yyfz/Pi3/license)); Hugging Face `yyfz233/Pi3` says bsd-2-clause; the [Pi3 README](https://raw.githubusercontent.com/yyfz/Pi3/main/README.md) says the weights of Pi3 and Pi3X are CC BY-NC 4.0, "strictly non-commercial" [official].
+- VGGT: the code's own license is a custom "VGGT License" v1 (2025-07-29) with no non-commercial clause, plus an acceptable-use policy ([API](https://api.github.com/repos/facebookresearch/vggt/license)); `facebook/VGGT-1B` is cc-by-nc-4.0; `facebook/VGGT-1B-Commercial` is "other" / vggt-aup-license, gated "manual" (each request reviewed by hand) [official].
+- TRELLIS.2: arXiv 2512.14692; upstream needs a 24 GB NVIDIA GPU; it also uses nvdiffrast and nvdiffrec, each under its own license [official].
+- TripoSR in Lux3D: no background removal; RGBA alpha is composited over 0.5 gray, RGB passes through; DINO normalization at 512² (`preprocess/triposr.rs`); no helper model.
+
+| Model | Does what | License (code / weights) | Size | Relevance [inferred] |
+|---|---|---|---|---|
+| TripoSR (Tripo AI, Stability AI) | one photo → colored mesh | MIT / MIT (`stabilityai/TripoSR`, `oxide-lab/TripoSR`) | 1.68 GB; F16 0.78 GiB, Q8_0 0.42 GiB, Q4_K 0.23 GiB | direct |
+| Pi3 (Shanghai AI Lab and others, arXiv 2507.13347) | several photos → camera poses, point maps, confidence | disputed BSD-3 or BSD-2 / CC BY-NC 4.0 | 3.84 GB; Q8_0 0.95 GiB | scan-style; weights non-commercial |
+| Pi3X | Pi3 plus optional pose, intrinsics and depth inputs; near-metric scale | BSD-3 / CC BY-NC 4.0 | 5.44 GB; Q8_0 1.37 GiB | non-commercial |
+| VGGT-1B (Meta) | several photos → poses, depth, points, tracks; exports COLMAP | VGGT License / CC BY-NC 4.0; the Commercial checkpoint under the gated AUP license | ~5.03 GB; Q8_0 1.33 GiB | scans; commercial use needs the gated checkpoint |
+| TripoSG (VAST) | one photo (or a scribble) → mesh via an SDF | MIT / MIT | ~5.76 GB; Q8_0 1.97 GiB | photo to mesh; uses RMBG-1.4 |
+| TRELLIS.2-4B (Microsoft) | one photo → mesh with PBR textures; textures an existing mesh | MIT / MIT | 16.25 GB; Q8_0 9.53 GiB | heavy; needs DINOv3 and RMBG-2.0 helpers |
+| RMBG-1.4 (BRIA), TripoSG's helper | background mask | bria-rmbg-1.4, non-commercial | F16 0.08 GiB | non-commercial |
+| RMBG-2.0 (BRIA), TRELLIS.2's helper | background mask | "other", linked to CC BY-NC 4.0; gated "auto" | F16 0.82 GiB | non-commercial |
+| DINOv3 ViT-L/16 (Meta), TRELLIS.2's helper | image encoder | gated Meta license per Lux3D's docs [unverified] | not checked | gated |
+| DINOv2 (Pi3, VGGT, TripoSG), ALIKED and SuperPoint (VGGT tracking) | encoders, keypoints | "retain upstream licenses" [unverified] | not checked | VGGT only |
+
+**Lux3D's direct dependencies**
+- Workspace license Apache-2.0, Rust 1.85. In `lux3d-core` only `mistralrs-vision`, `wgpu` and `pollster` are optional; everything else always compiles. The only features are the backends (`cuda`, `metal`, `wgpu`, `vulkan`) and `vision-preproc` (`crates/lux3d-core/Cargo.toml`). No GPL-family license among those checked.
+- Runtime downloads: `hf-hub` 0.5 (Apache-2.0, sync, `ureq`). With no model path, `load_canonical_weights` tries the cache and, on any failure (a bad checksum included), downloads from `oxide-lab/<family>`; with a path given, it never touches the network (`weights/mod.rs`). Cache: `LUX3D_MODEL_CACHE` or `dirs::cache_dir()/LuxRT/models`. User agent "ferrismind/LuxRT"; reads `HF_TOKEN`.
+- `reqwest` in server-core fetches media by URL, with an SSRF policy (`url_policy.rs`); whether `utoipa-swagger-ui` downloads assets at build time is [unverified].
+
+| Crate | Purpose | License | Needed for TripoSR only? |
+|---|---|---|---|
+| candle-core, candle-nn, candle-transformers (fork) | tensor runtime | MIT OR Apache-2.0 | yes |
+| mcubes 0.1.7 | marching cubes | MIT | yes (the streaming path has its own tables) |
+| lin_alg 1.3.5 | vector math (`geometry/triposg.rs`) | MIT | likely, through mcubes [inferred] |
+| isomesh 0.0.15 | isosurface extraction | MIT OR Apache-2.0 | no (not imported in the files read) |
+| meshopt 0.7.0 | meshoptimizer bindings (C++) | MIT OR Apache-2.0 | no; the QEM simplifier is hand-written |
+| xatlas-rs-v2 0.1.4 | UV unwrapping, vendored C++ xatlas (a republished fork) | MIT | no; TRELLIS.2 only |
+| hf-hub 0.5.0 | downloads weights | Apache-2.0 | only for auto-download |
+| fs2 0.4.3 | file locks; last release 2018 | MIT/Apache-2.0 | no |
+| mistralrs-vision 0.8.1 (optional) | image preprocessing | MIT | no |
+| nalgebra 0.34.2 | linear algebra | Apache-2.0 | unknown |
+| wgpu 29, pollster (optional) | adapter probe | MIT OR Apache-2.0 [unverified] | only with wgpu |
+| image, safetensors, serde, serde_json, sha2, rayon, flate2, dirs, rustc-hash, thiserror, anyhow, ndarray, ndarray-npy | images, weights, checksums, parallelism, compression, NumPy files | not fetched; usually MIT and/or Apache-2.0 [unverified] | most yes; ndarray-npy unclear |
+| tokenizers (through candle-core, not on wasm) | text tokenizers | Apache-2.0 [unverified] | transitive |
+| clap (CLI); axum, tokio, reqwest, utoipa, utoipa-swagger-ui 9.0.2, zip, metrics, metrics-exporter-prometheus, uuid, base64, tower-http (server) | CLI; web serving | utoipa-swagger-ui MIT OR Apache-2.0; the rest unverified | no |
+
+**What the Candle fork adds** (against upstream's root `Cargo.toml` and `candle-core/Cargo.toml`): two crates, `candle-wgpu-kernels` and `candle-vulkan-kernels` (MIT OR Apache-2.0, no dependencies); new dependencies `ash` 0.38 (Vulkan), `gpu-allocator` 0.28, `wgpu` 29, `pollster`, `futures-channel` and `smallvec`, all optional behind `vulkan` or `wgpu` except `smallvec` (licenses not fetched; usually MIT OR Apache-2.0 [unverified]). The fork's crates are versioned 0.1.0, apart from upstream's 0.11.x.
+
+**Running only TripoSR**
+- It needs `lux3d-core` with one backend; with Metal only build-checked, CPU or Metal would be the iPhone route [inferred]. `lux3d-cli`, `lux3d-server` and `lux3d-server-core` are separate crates and can be left out.
+- There are no per-model features: the other models' code, `hf-hub`, `xatlas-rs-v2`, `meshopt`, `isomesh` and `fs2` always compile into `lux3d-core`; removing them needs code changes [inferred]. The downloader can be skipped at run time with a local path, but still compiles in.
+
+**Mesh post-processing**
+- TripoSR: marching cubes at 256³, then welding identical vertices; no smoothing, simplification or repair; per-vertex colors; written as produced, with no scaling or unit conversion. Not guaranteed closed: the surface is never capped at the grid's edge (`geometry/triposr.rs`).
+- Mesh writers: GLB, OBJ, PLY and STL, hand-written; STL drops color (`export/mesh.rs`). TripoSG: marching cubes plus vertex welding (`geometry/triposg.rs`).
+- TRELLIS.2: hole filling; remeshing (a port of CuMesh's dual contouring); a hand-written QEM simplifier; non-manifold repair, small-part removal and orientation fixing; xatlas UV unwrapping and CPU PBR texture baking; no smoothing; nothing claims watertight output ([`trellis2.md`](https://github.com/FerrisMind/Lux3D/blob/main/docs/trellis2.md), `geometry/mesh_ops.rs`, `qem.rs`, `uv_atlas.rs`). The docs say TRELLIS.2's simplification uses meshopt; the code uses its own QEM.
+
+**Not confirmed (C):** where `meshopt`, `isomesh`, `fs2` and `ndarray-npy` are used; the licenses of `image`, `safetensors`, `tokenizers`, `ash`, `gpu-allocator`, `wgpu` and the server crates; the DINOv2, DINOv3, ALIKED and SuperPoint licenses; the paper IDs for TripoSR (2403.02151), VGGT (2503.11651) and TripoSG (2502.06608) came from memory; whether TripoSR's checkpoint bundles a DINO encoder; which Pi3 code license is right.
+
+### D. Background removal for the cut-out
+Each phone timing comes from one device, and the asset list on BiRefNet v1's GitHub release couldn't be opened.
+
+**BiRefNet** [official unless marked]
+- Code MIT. The [author's README](https://github.com/ZhengPeng7/BiRefNet) says the released weights "may be used commercially" under MIT, labeled "not legal advice".
+- From the Hugging Face API: [BiRefNet_lite](https://huggingface.co/api/models/ZhengPeng7/BiRefNet_lite) MIT (`license: mit` in cardData and tags; [card](https://huggingface.co/ZhengPeng7/BiRefNet_lite)), 44.36M parameters, 177.6 MB (F32); [BiRefNet_lite-2K](https://huggingface.co/api/models/ZhengPeng7/BiRefNet_lite-2K) MIT, 44.36M, 177.6 MB; [BiRefNet](https://huggingface.co/api/models/ZhengPeng7/BiRefNet) MIT, 220.7M, 444.5 MB (F16); [BiRefNet_dynamic](https://huggingface.co/api/models/ZhengPeng7/BiRefNet_dynamic) MIT, 220.7M, 444.5 MB; [BiRefNet-matting](https://huggingface.co/api/models/ZhengPeng7/BiRefNet-matting) MIT, 220.7M, 885 MB (F32).
+- Backbone: Swin-T for lite (`swin_v1_t`), Swin-L for the full model. Input: default 1024²; lite-2K 2560×1440; HR trained at 2048²; dynamic trained on 256² to 2304².
+- The full model per image, FP32 / FP16: A100 86.8 / 69.4 ms, RTX 4090 95.8 / 57.7 ms; inference memory 4.8 GB FP32, 3.5 GB FP16.
+- Quality on DIS-VD (S, wF, HCE): Swin-L .911 / .875 / 1069; Swin-T (lite) .882 / .830 / 1175. No HRSOD lite-against-full figures found.
+- The general weights' training data: DIS5K-TR plus DIS-TEs, DUTS, HRSOD, UHRSD, HRS10K, P3M, TR-humans; no dataset terms given. With DIS-TEs in training, the general weights' DIS-TE scores aren't held out [inferred].
+- [BiRefNet-V2](https://github.com/ZhengPeng7/BiRefNet-V2) (2026): code MIT; weights also under Meta's DINOv3 License (commercial use allowed with restrictions such as no military use). V2 lite: a DINOv3-S+ backbone, 35.4M parameters; ONNX 144 / 72 / 42 MB (fp32 / fp16 / 8-bit), fixed 1024²; DIS-TE1~4 maxF .911 (V2 .936, v1 .896); RTX 5090 54.3 FPS, 1.2 GiB; trained on DIS5K-TR only; general V2 weights "not trained yet". The author argues datasets' non-commercial terms don't pass to users of the weights (his view, not legal advice).
+
+**Ports** [community unless marked]
+- ONNX: official files on the [v1 release](https://github.com/ZhengPeng7/BiRefNet/releases/tag/v1) (asset list unreadable); [onnx-community/BiRefNet_lite-ONNX](https://huggingface.co/api/models/onnx-community/BiRefNet_lite-ONNX?blobs=true) 224 MB fp32, 114.5 MB fp16, MIT; [alspinu/clearcut-birefnet-lite-mobile](https://huggingface.co/alspinu/clearcut-birefnet-lite-mobile), an 80 MB ONNX from the upstream lite weights, MIT, peaking at about 1 GB on the CPU at 1024² against about 9 GB for the published export.
+- Core ML: [miracle2k/birefnet-lite-coreml](https://github.com/miracle2k/birefnet-lite-coreml) (MIT tooling), a 95 MB fp16 package, CPU_ONLY recommended; DIS-TE1 maxF .9657 at fp16 against .9659 at fp32 ([RESULTS.json](https://raw.githubusercontent.com/miracle2k/birefnet-lite-coreml/main/RESULTS.json)); [twn39/BiRefNet-V2_lite-DIS5K-CoreML](https://huggingface.co/twn39/BiRefNet-V2_lite-DIS5K-CoreML) 43–69 MB.
+- Rust: [nusu-github/BiRefNet-Burn](https://github.com/nusu-github/BiRefNet-Burn), MIT/Apache-2.0, all 15 official presets including Swin-T, a `wgpu` backend plus Metal and Vulkan, marked "[Alpha]" and "noticeably slower" than PyTorch and ONNX, not on crates.io, needs Burn 0.22.1.
+- GGUF: Acly/BiRefNet-GGUF, listed in the BiRefNet README [unverified].
+- Upstream Candle has no BiRefNet; it has `segment_anything` and `segformer` (the listing cut off after `siglip`) ([models](https://github.com/huggingface/candle/tree/main/candle-transformers/src/models)) [maintainer]. FerrisMind/candle's README mentions no background remover. Lux3D takes RMBG-2.0 as a separate supplied model, only for TRELLIS.2.
+
+**Phone runs** [community]
+- BiRefNet-V2 lite, Core ML, iPhone 17 Pro (iOS 26.2), warm ([twn39](https://huggingface.co/twn39/BiRefNet-V2_lite-DIS5K-CoreML)): at 512², GPU 57 ms, about 409 MB peak; Neural Engine 100 ms, 58 MB. At 1024², GPU 287 ms, 235 MB; Neural Engine 872 ms, 79 MB. A cold Neural Engine load takes 10–20 s.
+- BiRefNet-V2 lite, LiteRT, Galaxy S26+ GPU: 2.28 s per image at 1024², a 144 MB file, about 700 MB free memory ([nnopt-dev](https://huggingface.co/nnopt-dev/BiRefNet-V2_lite-DIS5K-LiteRT)) [unverified, search snippet].
+- BiRefNet_lite v1: no published phone timing.
+
+**Alternatives** [official unless marked]
+- [RMBG-2.0](https://huggingface.co/briaai/RMBG-2.0): "CC BY-NC 4.0 license for non-commercial use. Commercial use is subject to a commercial agreement with BRIA." BiRefNet architecture, 220.7M parameters, 885 MB, 1024², gated. A [Core ML port](https://huggingface.co/VincentGOURBIN/RMBG-2-CoreML) exists, still CC BY-NC [community].
+- [RMBG-1.4](https://huggingface.co/briaai/RMBG-1.4): "source-available model for non-commercial use … Commercial use is subject to a commercial agreement with BRIA." IS-Net base, 44.1M parameters, 176 MB, 1024².
+- [U2-Net / U2-Netp](https://github.com/xuebinqin/U-2-Net): code Apache-2.0, the weights' license not stated; 176.3 MB and 4.7 MB, 320². [IS-Net](https://github.com/xuebinqin/DIS): code Apache-2.0, weights not stated. [InSPyReNet](https://github.com/plemeri/InSPyReNet): MIT repo, weights not stated.
+- [MODNet](https://github.com/ZHKKKe/MODNet): Apache-2.0, said to cover its models; portraits only.
+- [BEN2](https://huggingface.co/PramaLLC/BEN2): MIT, 94.6M parameters, 380 MB, an ONNX file; trained on DIS5K plus about 22K proprietary images.
+- [MobileSAM](https://github.com/ChaoningZhang/MobileSAM): Apache-2.0, 9.66M parameters, about 12 ms per image on a GPU, ONNX export.
+- [MediaPipe MagicTouch](https://developers.google.com/edge/mediapipe/solutions/vision/interactive_segmenter): points or strokes mark the object; 768² input, int8; Android, iOS, macOS, web, Python; 208 ms on a Pixel 10 CPU; a soft mask; no license stated on the page read.
+- [rembg](https://github.com/danielgatis/rembg): MIT; its default model is now `bria-rmbg`, which is RMBG-2.0 [maintainer].
+- Newer, from search snippets only [unverified]: withoutBG Open (Apache-2.0), nobg/FeyNobg (Apache-2.0), MVANet (MIT). Not checked: EfficientSAM, SAM 2 tiny.
+
+**Apple Vision**
+- [`VNGenerateForegroundInstanceMaskRequest`](https://developer.apple.com/tutorials/data/documentation/vision/vngenerateforegroundinstancemaskrequest.json): iOS and iPadOS 17.0, macOS 14.0, visionOS 1.0; "generates an instance mask of noticable objects to separate from the background" [official]. On-device, soft scaled masks, and the Swift `GenerateForegroundInstanceMaskRequest` on iOS 18 [unverified this round; round 5's *What it means for us* has its sources].
+- A 30-photo comparison: BiRefNet_lite 28 good / 0 wrong, Vision 26 / 2, IS-Net 21 / 3; on an M4 Pro, Vision 0.16 s, BiRefNet_lite on WebGPU in a browser 1.2 s ([polotno PR 10](https://github.com/polotno-project/polotno-studio-app/pull/10)) [community]. A one-photo edge test: BiRefNet-lite's edge band 2.33 px against Vision's 4.05 px ([dev.to](https://dev.to/wisly/seven-rembg-models-on-one-photo-same-mask-edges-36x-apart-premultiplied-output-389j)) [community]. No formal benchmark found.
+
+**TripoSR's preprocessing** [official]
+- [`run.py`](https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/main/run.py): `rembg.new_session()`, `remove_background`, then `resize_foreground(image, foreground_ratio)` with default 0.85; composites onto 0.5 gray as `image[:,:,:3]*alpha + (1-alpha)*0.5`; with `--no-remove-bg` it expects "an RGB image with gray background and properly-sized foreground."
+- [`tsr/utils.py`](https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/main/tsr/utils.py): skips removal when the image has transparency; crops to alpha > 0, pads to a square, pads again by 1/ratio. Alpha is a weight, so soft edges blend into the gray [inferred].
+- No primary source says how much mask quality matters. One community issue reports u2net filling the gaps between wheel spokes ([Erlenfall issue 492](https://github.com/Gamperle/Erlenfall/issues/492)) [unverified].
+
+| Name | License (code / weights) | Size | Input | Quality | Rust / ONNX | Phone runs |
+|---|---|---|---|---|---|---|
+| BiRefNet_lite (v1) | MIT / MIT | 44M, 178 MB | 1024² | DIS-VD S .882 | Burn (wgpu, alpha); ONNX 224/115/80 MB | Core ML exists; no timing |
+| BiRefNet_lite-2K | MIT / MIT | 44M, 178 MB | 2560×1440 | not stated | Burn | none |
+| BiRefNet (full) | MIT / MIT | 221M, 444 MB | 1024² | DIS-VD S .911 | Burn; ONNX | none |
+| BiRefNet-V2 lite | MIT / MIT + DINOv3 | 35M, 72 MB fp16 | 1024² | maxF .911 | ONNX | iPhone 17 Pro GPU 57–287 ms; S26+ 2.28 s |
+| RMBG-2.0 | MIT / CC BY-NC | 221M, 885 MB | 1024² | none published | ONNX, Core ML | non-commercial |
+| RMBG-1.4 | not checked / BRIA non-commercial | 44M, 176 MB | 1024² | none published | ONNX | none |
+| BEN2 | MIT / MIT | 95M, 381 MB | not stated | chart only | ONNX | none |
+| U2-Net / U2-Netp | Apache / not stated | 176 / 4.7 MB | 320² | weaker edges (community) | ONNX through rembg | apps, no timings |
+| IS-Net general | Apache / not stated | not stated | not stated | 21/30 in one test | ONNX (88 MB fp16) | none |
+| MobileSAM | Apache / Apache | 9.7M | not stated | not stated | ONNX; Candle has SAM | none |
+| MagicTouch | not stated | not stated | 768² | not stated | .task (LiteRT) | Pixel 10, 208 ms CPU |
+| Apple Vision | system | built in | not stated | 26/30 in one test | — | iOS 17+ |
+
+**Not confirmed (D):** the ONNX sizes on BiRefNet's v1 release; the weight licenses of U2-Net, IS-Net and InSPyReNet, and DIS5K's terms; input sizes for MobileSAM, BEN2 and IS-Net; MagicTouch's license and size; EfficientSAM and SAM 2 terms; any formal benchmark for Vision; any iPhone or iPad timing for BiRefNet_lite v1; Candle's model files after `siglip`.
+
+### E. Downloading big models privately, with no secret in the app
+The main gap: Apple doesn't document how its hosted-pack downloads are authenticated.
+
+**Apple-hosted Background Assets packs** [official unless marked]
+- Who can download: TestFlight and App Store apps, iOS 26 and later. Development builds run from Xcode download from a local mock server, `xcrun ba-serve`: HTTPS with your own trusted root certificate, Developer Mode, and a URL override in Settings > Developer. Nothing says a development build can reach Apple's copy ([overview](https://developer.apple.com/help/app-store-connect/manage-asset-packs/overview-of-apple-hosted-asset-packs/), [testing locally](https://developer.apple.com/tutorials/data/documentation/backgroundassets/testing-asset-packs-locally.json), [downloading](https://developer.apple.com/tutorials/data/documentation/backgroundassets/downloading-apple-hosted-asset-packs.json)).
+- Public or tied to the app: no page says how downloads are authenticated. Apple-hosted packs need StoreKit's `StoreDownloaderExtension` ([AssetPackManager](https://developer.apple.com/tutorials/data/documentation/backgroundassets/assetpackmanager.json)), which suggests the App Store brokers delivery [inferred]; that the URLs aren't public is [unverified].
+- Limits and cost: 200 GB of compressed packs and 200 packs per app record, shared across platforms; each pack counts at its largest live version; no per-pack limit stated; hosting is "included in your Apple Developer Program membership" ([size limits](https://developer.apple.com/help/app-store-connect/reference/app-uploads/apple-hosted-asset-pack-size-limits/), [WWDC25 session 325](https://developer.apple.com/videos/play/wwdc2025/325/)).
+- Upload: package with `xcrun ba-package` (or Apple's Linux tools) into `.aar`; upload with Transporter, `altool`, iTMSTransporter or the App Store Connect API, separately from builds ([creating packs](https://developer.apple.com/tutorials/data/documentation/backgroundassets/creating-managed-asset-packs.json)).
+- Versions: each upload is a new version, not tied to a build; one live version per context (App Store, external TestFlight, internal TestFlight), reaching every build in that context (WWDC25 session 325).
+- Review: internal testing as soon as processing ends; external TestFlight and the App Store need review ([statuses](https://developer.apple.com/help/app-store-connect/reference/app-uploads/apple-hosted-asset-pack-statuses/)).
+- On demand: an `onDemand` pack downloads only when the app asks; the other policies are `essential` and `prefetch`.
+
+**Signed short-lived links from object storage, and app checks**
+- Amazon S3: links last up to 7 days with an IAM user's keys, never longer than temporary credentials; expiry is checked when a request starts, so a started download finishes and a resume after expiry fails ([presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)) [official]. $0.023 per GB-month, $0.09 per GB egress after 100 GB free, from third-party pages ([AWS pricing](https://aws.amazon.com/s3/pricing/), [Upstash](https://upstash.com/blog/aws-s3-pricing-explained-2026)) [unverified].
+- Cloudflare R2: 1 second to 7 days; signed links work only on the account's R2 API domain, not a custom domain; a Worker's R2 binding can't create them (sign with an S3 client); egress free; storage $0.0185 per GB-month for new subscriptions from 2027-01-01 ($0.015 before); free tier 10 GB and 10 million reads ([presigned URLs](https://developers.cloudflare.com/r2/api/s3/presigned-urls/), [pricing](https://developers.cloudflare.com/r2/pricing/)) [official].
+- Google Cloud Storage: up to 7 days; a link stops early if its key rotates ([signed URLs](https://docs.cloud.google.com/storage/docs/access-control/signed-urls)) [official]; about $0.020 per GB-month and $0.12 per GiB egress ([LeanOps](https://leanopstech.com/blog/google-cloud-storage-pricing-2026/)) [unverified, third-party].
+- Backblaze B2: download tokens 1 second to 7 days ([b2_get_download_authorization](https://www.backblaze.com/apidocs/b2-get-download-authorization)); $6.95 per TB-month, first 10 GB free; egress free up to 3× storage, then $0.01 per GB, free without limit through partners such as Cloudflare ([pricing](https://www.backblaze.com/cloud-storage/pricing)) [official].
+- Apple App Attest: development builds use a sandbox environment unless an entitlement selects production; TestFlight and the App Store always use production. Keep key attestations under about 100 per second across installs; roll out to at most 10 million users a day; assertions afterwards are unlimited ([preparing](https://developer.apple.com/tutorials/data/documentation/devicecheck/preparing-to-use-the-app-attest-service.json), [establishing integrity](https://developer.apple.com/tutorials/data/documentation/devicecheck/establishing-your-app-s-integrity.json)). Not available on a Mac, including iPhone apps on Apple silicon ([isSupported](https://developer.apple.com/tutorials/data/documentation/devicecheck/dcappattestservice/issupported.json)). Apple's pages disagree about app extensions; Simulator behavior not found [official].
+- Google Play Integrity: 10,000 requests a day by default, more on request; verdicts cover app recognition, Play install and device trust ([overview](https://developer.android.com/google/play/integrity/overview)) [official].
+- The smallest server: a Cloudflare Worker; free plan 100,000 requests a day at 10 ms of CPU each; paid $5 a month with 10 million requests ([limits](https://developers.cloudflare.com/workers/platform/limits/), [pricing](https://developers.cloudflare.com/workers/platform/pricing/)) [official]. Whether an App Attest check fits in 10 ms is [unverified].
+
+**GitHub private releases**
+- The assets API returns the file (with `Accept: application/octet-stream`) directly or by a 302 redirect ([release assets](https://docs.github.com/en/rest/releases/assets)) [official]. The page doesn't say a token is required or how long the redirect lasts; users report about 5 minutes, checked at the start ([discussion 169381](https://github.com/orgs/community/discussions/169381)) [community, unverified].
+- Files under 2 GiB, up to 1,000 per release, no total or bandwidth limit ([about releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)); a 4 GB model would need splitting. GitHub may "throttle your file hosting" when use is "significantly excessive" ([acceptable use, section 9](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies)) [official]. A server holding a token and handing out redirect links is technically possible [inferred]; GitHub doesn't address it.
+
+**Android** [official unless marked]
+- [Play Asset Delivery](https://developer.android.com/guide/playcore/asset-delivery): install-time, fast-follow and on-demand; free hosting; 1.5 GB compressed per pack; install-time 4 GB total, fast-follow plus on-demand 30 GB, the whole app 34 GB, up to 100 packs ([size limits](https://support.google.com/googleplay/android-developer/answer/9859372)).
+- [Play for On-device AI](https://developer.android.com/google/play/on-device-ai) (AI packs): beta, delivery library `0.1.1-alpha01`; the same three modes; free; 1.5 GB per pack; this page says a 4 GB cumulative app size, which conflicts with the 34 GB above; models only; target by chip, model or RAM; update with the app; a sideloaded app gets `REQUIRES_USER_CONFIRMATION`; local testing with `bundletool --local-testing` or Internal App Sharing.
+- Whether pack files can be fetched without the Play client is [unverified].
+
+**What "private" can mean on the device**
+- iOS: files are encrypted per file under Data Protection classes; a jailbreak exploit can get past even the strongest class; encrypted backups can be brute-forced, so only a strong password protects them ([data protection classes](https://support.apple.com/guide/security/data-protection-classes-secb010e978a/web) [official], [HackTricks](https://hacktricks.wiki/en/mobile-pentesting/ios-pentesting/ios-basics.html) [community]). Packs live in the app group container shared with the downloader extension [inferred]; whether they're backed up, and their protection class, weren't found.
+- Android: fast-follow and on-demand packs unpack into app-internal storage, unreadable by other apps and encrypted on Android 10 and later ([app-specific storage](https://developer.android.com/training/data-storage/app-specific)) [official]. Rooted devices can read it [inferred].
+- Overall: once a model is on a device, its owner can extract it with a jailbreak or root [inferred]. These ways stop casual downloads from outside the app.
+
+Costs for 1,000 downloads of 500 MB a month and about 5 GB stored [inferred arithmetic]:
+
+| Way | Who can download | Secret in the app | Server | Cost a month | Limits | TestFlight / development |
+|---|---|---|---|---|---|---|
+| Apple-hosted packs | TestFlight and App Store installs | No | No | $0 | 200 GB, 200 packs per app; review for external TestFlight and the App Store | TestFlight yes; development only through the `ba-serve` mock |
+| S3 signed + App Attest | installs the server accepts | No | Yes | ~$36 | 7 days at most | App Attest sandbox in development, production in TestFlight |
+| R2 signed + Worker | the same | No | Yes | ~$0 | 7 days at most; no custom domain | the same |
+| GCS signed | the same | No | Yes | ~$60 | 7 days at most | the same |
+| B2 token | the same | No | Yes | ~$5 (≈$0 through Cloudflare) | 7 days at most | the same |
+| GitHub private release | a server holding the token | No (the token is on the server) | Yes | $0 | files under 2 GiB; may be throttled | yes |
+| Play PAD / AI packs | Play installs; sideloaded must confirm | No | No | $0 | 1.5 GB per pack; 30 GB (PAD); AI packs in beta | internal test track, Internal App Sharing, bundletool |
+
+**Not confirmed (E):** how Apple authenticates hosted-pack downloads, whether packs are backed up and their protection class; how long GitHub's redirect links last; AWS and Google prices (third-party pages); App Attest in the Simulator; whether App Attest checks fit a Worker's 10 ms; which AI-pack size total applies; how Play Integrity treats debug builds.
+
+### Corrections and differences from round 5
+- Round 6 (A, B): section 3's [TripoSR-GGUF](https://huggingface.co/oxide-lab/TripoSR-GGUF) row lists only GGUF quantizations and says everything runs in Lux3D; Lux3D also ships an F16 package (0.78 GiB), runs marching cubes and vertex colors on the CPU, dequantizes Q8_0 to dense F32 at load on wgpu, and fails with K-quants at TripoSR's size on wgpu (B).
+- Round 6 (D): MediaPipe's interactive segmenter (MagicTouch) is Apache-2.0 and 30.5 MB in round 5's *What it means for us*; round 6's reader found no license or size on the page read. Re-check before relying on either.
