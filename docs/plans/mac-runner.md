@@ -1,17 +1,17 @@
 # Plan: trusted Mac CI on a managed runner ([h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376))
 
-**Status:** proposed (started 2026-12-23), waiting for Alex's choice · **Updated:** 2026-12-23
+**Status:** in progress (started 2026-12-23): Alex chose Blacksmith (option A) on 2026-12-23; the trial is next · **Updated:** 2026-12-23
 
-**Goal:** the Forge repos' trusted Mac jobs run on a faster managed macOS runner that's affordable, capped and safe for secrets, while pull requests from forks stay on GitHub's free runner. Switching vendor or going back to GitHub is one variable. The proposal is the decision on the Mac runner ([D-72](../decisions/D-72-managed-mac-runner.md)); this plan holds the evidence, the interfaces, the trial and the move.
+**Goal:** the Forge repos' trusted Mac jobs run on a faster managed macOS runner that's affordable, capped and safe for secrets, while pull requests from forks stay on GitHub's free runner. Switching vendor or going back to GitHub is one variable. The decision on the Mac runner ([D-72](../decisions/D-72-managed-mac-runner.md)) holds what Alex chose; this plan holds the evidence, the interfaces, the trial and the move.
 
 Every vendor fact below was read on its vendor's own page on 2026-12-23, unless a date says otherwise; few of those pages carry a date of their own.
 
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | This proposal: options, costs, one recommendation | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | in review |
-| 2 | Alex chooses (decision on the Mac runner, D-72) | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | not started |
-| 3 | The trial on `thingforge/forge-ios` (section 4) | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | not started |
+| 1 | This proposal: options, costs, one recommendation | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | done |
+| 2 | Alex chooses (decision on the Mac runner, D-72) | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | done (2026-12-23): Blacksmith, "This one" |
+| 3 | The trial on `thingforge/forge-ios` (section 4) | [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376) | next |
 | 4 | Alex decides the move to `thingforge` (section 5) | to open | not started |
 | 5 | The CI-budget cut to forge-ios's pull-request run, before that run moves (section 6) | [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377) | not started |
 | 6 | Kit 1.6: the seam, the guard, the Xcode step, the weekly report's watch | [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)'s release | not started |

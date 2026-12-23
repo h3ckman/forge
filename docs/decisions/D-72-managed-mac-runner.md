@@ -1,6 +1,8 @@
 # D-72 · Trusted Mac CI on a managed runner: Blacksmith, after a trial and a move to `thingforge`
 
-**Status:** Proposed · **Updated:** 2026-12-23
+**Status:** Decided (Alex, 2026-12-23): Blacksmith on `thingforge`, after the trial; the move to `thingforge` is its own decision · **Updated:** 2026-12-23
+
+**Alex's ruling (2026-12-23),** on the Blacksmith summary ($0.08 a minute, about $70 to $365 a month, the $200 limit that blocks new jobs, alerts at 50% and 80%, the repos moving to `thingforge` later): "This one". OrcaCore on GitHub's free runner, and signing and release builds there until Blacksmith answers in writing, stand as proposed unless he rules otherwise.
 
 **Amends:** [D-70](D-70-mac-ci-for-releases-weekly-and-dispatch.md), the decision on Mac CI: its line "CI uses GitHub's `xcode-27` image" becomes "CI uses the runner `MAC_RUNNER` names, GitHub's `xcode-27` when it's unset, with Xcode chosen by version". Its triggers, its four workflow files and Mac jobs only in `apple.yml` stay. After Alex decides, these lines change too: SlicerKit's [`docs/ci.md`](https://github.com/h3ckman/SlicerKit/blob/main/docs/ci.md) lines 48, 110, 117, 118, 120, 125, 128 and 130; forge's [`operations.md`](../operations.md) › *Security model*, one new line after line 16; the front-desk plan's line 86 ([`plans/front-desk.md`](../plans/front-desk.md)); and, if the move goes ahead, [D-28](D-28-repos-and-forks.md) (OrcaCore moves; the wgpu and manifold-rust forks stay under `h3ckman`). The plan has the exact changes: [`plans/mac-runner.md`](../plans/mac-runner.md).
 
@@ -8,7 +10,7 @@
 
 **Why:** GitHub's free macOS runner for public repos is 3 cores, 7 GB of RAM and scarce ([GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), fetched 2026-12-23). One forge-ios test job waited 603 s for a runner and then ran 2,224 s ([run 51282126164](https://github.com/h3ckman/forge-ios/actions/runs/51282126164)). The weekly full run's test job took 52.9 minutes, about two short of its 55-minute timeout ([run 50869965303](https://github.com/h3ckman/forge-ios/actions/runs/50869965303)). Alex (2026-12-23) wants a faster managed runner, no Macs we'd run ourselves, and fork pull requests kept off it.
 
-**Decision (proposed):**
+**Decision:**
 1. **One seam:** every Apple repo's Mac jobs run on `${{ vars.MAC_RUNNER || 'xcode-27' }}`, behind a fork guard, with Xcode chosen by version and a loud failure when it's missing. `MAC_RUNNER` replaces `APP_RUNNER`, `CORE_RUNNER` and `MACOS_RUNNER`. Unset, everything runs on GitHub's free runner, as today.
 2. **The vendor:** Blacksmith, label `blacksmith-6vcpu-macos-27`, set once as an organization variable on `thingforge`, its App installed for selected repositories only, with a $200 monthly spend limit in block mode and alerts at 50% and 80%. The measured volume and what it costs are in the plan's section 6.
 3. **What moves:** forge-ios, SlicerKit and sampo-3d's trusted Mac jobs; forge-ios's run on each pull request last, after the CI-budget work ([h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)) cuts it. OrcaCore pins `MAC_RUNNER` to GitHub's free `macos-26` in its own repository variables. forge-ios's `testflight` job runs on GitHub's runner, in a `testflight` environment that needs Alex's approval, and so do the release builds (SlicerKit's engine and DocC, sampo-3d's `binaries`) when `release.yml` calls them, until Blacksmith confirms in writing a fresh VM per macOS job and how long it keeps job data and logs.
