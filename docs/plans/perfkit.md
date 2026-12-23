@@ -1,6 +1,6 @@
 # Plan: PerfKit, tracing and benchmarks for any app ([h3ckman/forge#31](https://github.com/h3ckman/forge/issues/31))
 
-**Status:** proposed (not started) · **Updated:** 2026-12-11 · Decision: [D-54](../decisions/D-54-benchmarks-on-existing-tools.md) · Replaces: [benchmarks.md](done/benchmarks.md)
+**Status:** proposed (not started) · **Updated:** 2026-12-23 · Decision: [D-54](../decisions/D-54-benchmarks-on-existing-tools.md) · Replaces: [benchmarks.md](done/benchmarks.md)
 
 **Goal:** any of Alex's apps can do three things with one small library:
 - name its work once and see it in Instruments, in Perfetto and on its own screens;
@@ -104,6 +104,7 @@ BenchmarkSuite("viewport.load", tags: [.load]) {
 **Metrics:** each is a `Metric` with a unit and a direction (lower is better, or higher).
 - `wallClock`, and `cpuTime` for the thread and the process (`thread_info`, `getrusage`).
 - `memoryPeak`: `phys_footprint` from `task_vm_info`, sampled every 10 ms; PSS on Android.
+- `gpuMemoryPeak`: the GPU's allocated bytes, in bytes, lower is better. A host hook samples it on the same clock as `memoryPeak`; in Forge's apps the hook is Sampo3D's reading of wgpu's counters (buffers, textures, acceleration structures). Added 2026-12-23 with the GPU memory feature ([h3ckman/forge#388](https://github.com/h3ckman/forge/issues/388)); until PerfKit exists, sampo-3d's renderer bench writes it in its own run files.
 - `allocations`: malloc counts, on hosts only.
 - `mainThreadStall`: a probe that asks the main actor every 5 ms, generalized from sampo-3d's `LoadBudgetTests`.
 - `frameTimes` and `gpuTime`.
