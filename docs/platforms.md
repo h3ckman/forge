@@ -62,6 +62,14 @@ The app's own plan lives in `forge-android` (`docs/app-structure.md`, `docs/arch
 - What to expect: Apple devices at or above the floor are the best case. Android flagships are close on CPU but vary more and throttle sooner. Browsers are slower and memory-capped.
 - Engines are built with release optimizations and SIMD where each platform has it; thread caps follow thermal state everywhere.
 
+## Hardware references
+Check a GPU feature here before relying on it, in code, plans or decisions:
+- [gpuinfo.org](https://vulkan.gpuinfo.org), the public Vulkan device database: which Android and desktop GPUs report a feature, filterable by platform;
+- Apple's [Metal feature set tables](https://developer.apple.com/metal/capabilities/): what each Apple GPU family supports;
+- wgpu's [`Features`](https://docs.rs/wgpu/latest/wgpu/struct.Features.html) and [`Limits`](https://docs.rs/wgpu/latest/wgpu/struct.Limits.html) docs: what wgpu offers on each backend.
+
+For example, only 42% of Android devices report the rarest of the three features WebGPU's 16-bit-float support needs, and no Adreno GPU has it, so a model that counts on 16-bit math runs at 32-bit there: twice the memory ([`research/photo-to-3d.md`](research/photo-to-3d.md#a-triposr-in-rust-on-wgpu), round 6).
+
 ## Spikes before any Android or web work
 | ID | Question | When |
 |---|---|---|

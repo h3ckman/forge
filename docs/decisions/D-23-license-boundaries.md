@@ -1,6 +1,6 @@
 # D-23 · Licenses
 
-**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-18
+**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-22
 
 A middle ground between open source and protecting the work: code that includes the slicing engines must be AGPL (OrcaSlicer and PrusaSlicer are), and that also stops closed copies of the apps. The libraries others would build on use **MPL-2.0**: anyone may use them, even in closed apps, but changes to our files come back. Non-code uses Creative Commons. The brand isn't licensed.
 
@@ -55,3 +55,18 @@ Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), sw
 **Update (2026-12-12): problem reports** (D-60, forge-ios#115). `Diagnostics` is MPL-2.0, written from scratch. Its tests use four MetricKit payloads from ChimeHQ/Meter (BSD-3-Clause) as test data, kept with Meter's licence under `Packages/Diagnostics/Tests/DiagnosticsTests/Fixtures/third_party/meter/` and named on the Licenses screen; none of Meter's code is used.
 
 **Update (2026-12-18): the geometry core** (D-61, D-55; [h3ckman/forge#262](https://github.com/h3ckman/forge/issues/262)). The geometry crates and generators in sampo-3d are MPL-2.0 like the rest of it, and the planned `DesignKit` is dropped. Checked before they land, from manifold-rust's `Cargo.lock` and crates.io: manifold-rust 0.19.9 (our fork, `h3ckman/manifold-rust`) Apache-2.0; clipper2-rust 2.0.4 **BSL-1.0** (permissive, no notice needed in binaries; accepted with Alex's approval of the plan that names it); manifold-rust's other dependencies (dashu-int, dashu-ratio, dashu-base, num-traits, num-modular, rustc-hash, rayon, crossbeam, static_assertions, rustversion, either, cfg-if, autocfg) MIT or Apache-2.0; rustybuzz MIT and ttf-parser MIT or Apache-2.0, with bytemuck (Zlib, Apache-2.0 or MIT), core_maths and libm (MIT) and the unicode-* crates (MIT or Apache-2.0, Unicode-3.0 data); schemars MIT; lyon MIT or Apache-2.0; UniFFI MPL-2.0, its dependencies MIT or Apache-2.0 (rustix and linux-raw-sys also offer Apache-2.0 with the LLVM exception). The full list goes in sampo-3d `rust/NOTICE.md` as they land.
+
+**Update (2026-12-22): photo to 3D** ([h3ckman/forge#336](https://github.com/h3ckman/forge/issues/336); plan: [`photo-to-3d.md`](../plans/photo-to-3d.md)). Checked against their sources in research rounds 5 and 6 ([`research/photo-to-3d.md`](../research/photo-to-3d.md)):
+| What | License | Notes |
+|---|---|---|
+| TripoSR, code and weights | MIT | Converted by us from the official weights; the notice travels with every pack |
+| DINO ViT-B/16 weights (TripoSR's image reader) | Apache-2.0 | Notice travels with every pack |
+| Apple's Vision foreground mask | Part of the system | The cut-out on iOS |
+| Lux3D | Apache-2.0 | The Rust route's engine, through Alex's fork h3ckman/Lux3D |
+| The Candle fork (FerrisMind, through h3ckman/candle) | MIT OR Apache-2.0 | Its WGSL shaders carry ggml's MIT license, which needs a notice |
+| BiRefNet_lite, code and weights | MIT / MIT | The cut-out in the benchmark, and for the Rust route |
+| `mcubes` | MIT | Marching cubes in Lux3D |
+| `isomesh` | MIT OR Apache-2.0 | Isosurface extraction, if used |
+| `forge-models` | Private and proprietary (all rights reserved, no license file) | Our conversion pipelines; public repos may name it, never quote it |
+
+**Excluded:** RMBG-1.4 and RMBG-2.0 (BRIA, non-commercial without an agreement), and so rembg's default model, which is RMBG-2.0; Pi3's and Pi3X's weights (CC BY-NC 4.0); VGGT-1B's weights (CC BY-NC 4.0; its separate gated Commercial checkpoint isn't checked). **Still to check before they ship,** at their sources: `image`, `safetensors`, `tokenizers`, `ash`, `gpu-allocator`, `pollster`, `futures-channel`, `smallvec`, and wgpu 29 as the Candle fork pins it; build-time tools that never ship (coremltools, PyTorch) are checked before the pipeline uses them.
