@@ -60,9 +60,9 @@ A repo may group its kept-current docs in `docs/<area>/` once a folder would hol
 Each rule is `### N. Title`, at most three lines, and ends with a `**Check:**` line. Numbers are unique and never reused.
 **Check:** The docs check (`rule`).
 
-### 14. `AGENTS.md` is the agent front door
-It says what the repo is and where the rules are; `CLAUDE.md` imports it with `@AGENTS.md` and adds only what's Claude's.
-**Check:** The docs check (`cap`, `front-door`).
+### 14. `AGENTS.md` is the one instructions file
+It says what the repo is, how agents work here, and where the rules are (`.agents/rules/`, which `.claude/rules/` links to); instructions change only here. `CLAUDE.md` is the one line `@AGENTS.md`; a repo without an `AGENTS.md` creates one, moves `CLAUDE.md`'s content there, and leaves that line.
+**Check:** The docs check (`cap`, `front-door`, `claude-md`, `rule-home`); `session-start` warns when either file or the import is missing.
 
 ### 15. `CONVENTIONS.md` indexes the rulebooks
 It lists every rulebook in `docs/conventions/` with its prefix, and holds the repo-wide rules no rulebook owns.
@@ -78,7 +78,7 @@ Each repo's `docs/README.md` maps its own docs and links here for the rules. A r
 | Path | Holds |
 |---|---|
 | `README.md`, `CONTRIBUTING.md` | What it is, how to help |
-| `AGENTS.md`, `CLAUDE.md` | How agents work here: the front door, and what's Claude's |
+| `AGENTS.md`, `CLAUDE.md` | How agents work here: the one instructions file, and the line that loads it in Claude Code |
 | `CONVENTIONS.md` | The index of rulebooks, when the repo has them |
 | `docs/README.md` | The repo's doc map |
 | `docs/roadmap.md` | The repo's next work (forge's holds the cross-repo gates) |
@@ -94,7 +94,7 @@ Each repo's `docs/README.md` maps its own docs and links here for the rules. A r
 In every repo:
 - **Fail:** a relative link to a missing file (`link`); merge markers (`conflict`).
 - **Warn:** a plan or decision with no status line (`status`); a finished plan outside `plans/done/` (`plan-done`) or without an outcome line (`outcome`); an index that misses a plan or decision or disagrees on its status (`index`); a doc calling a settled decision proposed (`drift`); a status line in the README (`readme`); a doc that mentions a changed file but wasn't changed (`related`); a doc over 700 lines (`length`).
-- **Warn, for Claude Code** (its [memory docs](https://code.claude.com/docs/en/memory)): a tracked file or folder with a space in its name (`path-space`); an `@` import in `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` or a file they import that reads as a path with an unescaped space (`import-space`) or sits in quotes (`import-quoted`); such a file over 40,000 characters (`rule-size`).
+- **Warn, for Claude Code** (its [memory docs](https://code.claude.com/docs/en/memory)): a tracked file or folder with a space in its name (`path-space`); an `@` import in `CLAUDE.md`, `AGENTS.md`, `.claude/rules/`, `.agents/rules/` or a file they import that reads as a path with an unescaped space (`import-space`) or sits in quotes (`import-quoted`); such a file over 40,000 characters, counted once however it's reached (`rule-size`); a plain file in `.claude/rules/` that the kit's pin doesn't list, since a rule's home is `.agents/rules/` or `docs/conventions/` (`rule-home`).
 
 In a repo with `docs/layout.toml` (format: `tools/docs/checks/config.py`; forge's own `docs/layout.toml` is the example), also these, each a warning unless the file's `fail` list names it:
 - `loose`: only the listed docs, by default `README.md` and `roadmap.md`, sit directly in `docs/`.
@@ -107,5 +107,6 @@ In a repo with `docs/layout.toml` (format: `tools/docs/checks/config.py`; forge'
 - `sibling`: a link into a sibling repo resolves when that repo is cloned beside this one.
 - `rule`: every rule in a rulebook is `### N. Title`, numbered uniquely under a `## ` topic, and ends with a `**Check:**` line.
 - `rules-index`: `CONVENTIONS.md` lists every rulebook in `docs/conventions/`, and nothing else.
+- `claude-md`: `CLAUDE.md` is only the line `@AGENTS.md`, and an `AGENTS.md` has one beside it (a warning until every repo has moved its lines; a repo makes it fail by naming it in `fail`).
 - `cap`, `front-door`: `AGENTS.md` ≤ 80 lines; `CLAUDE.md` ≤ 30, starting with `@AGENTS.md`; `CONVENTIONS.md` ≤ 150; rulebooks ≤ 400. A doc whose first line says it's generated is exempt from `length`.
 - `frozen`: with `--staged` or `--since`, a change to `reports/` or `plans/done/` beyond link targets.

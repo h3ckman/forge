@@ -6,7 +6,7 @@ _How a Forge-family repo (forge-android, SlicerKit, sampo-3d, forge-business, or
 - **One repo, one session, one PR** (D-02, D-46). The session works in its own worktree of the repo it changes. Links that sibling repos hold into this one are fixed by a session in each sibling, with a linked PR.
 - **Read first:** [`conventions/docs.md`](../conventions/docs.md) (DOC-1 to DOC-16 and "Checked automatically"), the templates in [`templates/`](../templates/README.md), and the repo's own `README.md`, `CLAUDE.md` and `docs/`.
 - **Run the check from the repo's root:** `python3 ~/Development/forge/tools/docs/check.py . --strict`. Each finding names its check in brackets; this page cites those names.
-- **Instruction files are Alex's.** He approves what `AGENTS.md`, `CLAUDE.md` and `CONVENTIONS.md` say before the PR merges. Propose; don't decide.
+- **Instruction files are Alex's.** He approves what `AGENTS.md`, `CLAUDE.md` (one line) and `CONVENTIONS.md` say before the PR merges. Propose; don't decide.
 
 ## The steps
 
@@ -46,13 +46,13 @@ One rule, one owner: where a rule also appears elsewhere, the other place links 
 Write `CONVENTIONS.md` at the root from forge's `conventions.md` template (DOC-15): a table of every rulebook with its prefix and when to read it, then the repo-wide rules no rulebook owns (repos and architecture, licenses, secrets, what needs Alex), numbered as `CONV-n`.
 **Done when:** `rules-index` and `cap` report nothing.
 
-### 7. Write the front door: `AGENTS.md` and `CLAUDE.md`
-`AGENTS.md`, from forge's `agents-md.md` template (DOC-14): what the repo is, where the plan lives (forge), "Start here" in order, the hard rules as one line each that cites its owner, a "Where things live" table, and how to build and test. It's for any agent and for people too, so nothing in it is Claude's alone.
+### 7. Write the front door: `AGENTS.md`, and `CLAUDE.md` as one line
+`AGENTS.md`, from forge's `agents-md.md` template (DOC-14): what the repo is, where the plan lives (forge), "Start here" in order, the hard rules as one line each that cites its owner, a "Where things live" table, and how to build and test. It's for any agent and for people too: the kickoff steps, where the session rules are (`.agents/rules/`, written by a kit release), the hooks, sandbox notes and skills go here, worded for any agent.
 
-`CLAUDE.md`, from forge's `claude-md.md` template: starts with `@AGENTS.md`, then only what's Claude Code's: `/kickoff`, where the session rules come from (copies in `.claude/rules/`, synced from forge's `tools/claude/rules/` by `sync-check.sh`), sandbox notes, skills.
+`CLAUDE.md`, from forge's `claude-md.md` template: the one line `@AGENTS.md`, which loads `AGENTS.md` in every Claude Code version and session. Instructions change only in `AGENTS.md` from then on.
 
 Move everything else the old `CLAUDE.md` held into `AGENTS.md`, a rulebook or a doc. Alex approves the content of both before merge.
-**Done when:** `front-door` and `cap` report nothing (`AGENTS.md` at most 80 lines, `CLAUDE.md` at most 30), and Alex has approved them in the PR.
+**Done when:** `front-door`, `claude-md` and `cap` report nothing (`AGENTS.md` at most 80 lines), and Alex has approved them in the PR.
 
 ### 8. Make `docs/README.md` the map
 Rewrite `docs/README.md` from forge's `docs-map.md` template: one row per area folder and per top-level doc, each linked, and a link to forge's doc rules. The root `README.md` says what the repo is and links the map and `AGENTS.md`; `CONTRIBUTING.md` links `CONVENTIONS.md` instead of restating rules. Neither keeps a status line (`readme`).
@@ -77,7 +77,7 @@ Then finish as every session does:
 The worked example, on its `docs/agent-docs` branch until h3ckman/forge-ios#303 merges. Read these by path from a clone beside forge:
 - forge-ios `docs/layout.toml`: five areas, asset trees, and every layout check in `fail`;
 - forge-ios `AGENTS.md`: the front door, about 60 lines;
-- forge-ios `CLAUDE.md`: `@AGENTS.md` and a handful of Claude-only lines;
+- forge-ios `CLAUDE.md`: the one line `@AGENTS.md`, once its `AGENTS.md` PR merges (h3ckman/forge-ios#439);
 - forge-ios `CONVENTIONS.md`: the rulebook index and the `CONV-n` rules;
 - forge-ios `docs/conventions/`: `ui.md`, `swiftui.md`, `swift.md`, `testing.md`, and a `docs.md` that holds only the repo's own doc rules;
 - forge-ios `docs/README.md`: the map;

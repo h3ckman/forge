@@ -1,6 +1,6 @@
 # Plan: AGENTS.md as the one instructions file, rules in `.agents/rules/` ([h3ckman/forge#386](https://github.com/h3ckman/forge/issues/386))
 
-**Status:** accepted (Alex, 2026-12-23) · **Updated:** 2026-12-23
+**Status:** in progress (accepted by Alex 2026-12-23; the kit change built) · **Updated:** 2026-12-23
 
 **Goal:** every Forge repo has one instructions file, `AGENTS.md`, for every agent, and a `CLAUDE.md` that is only the line `@AGENTS.md`, so Claude Code loads it on every version and in every session; the kit's rules live in `.agents/rules/`, with `.claude/rules/` linking to them so Claude Code keeps loading them; and a session warns loudly when a repo's `AGENTS.md` or its one-line `CLAUDE.md` is missing. Alex decided it on 2026-12-23 ("Go with your recommendation + the symlink"; "fold those into kit 1.6 please"), and the same day kept a one-line `CLAUDE.md` (decision 5). It ships in kit 1.6.0, part of the [kit 1.6 plan](kit-1-6-0.md) (row 13, tracked on [h3ckman/forge#378](https://github.com/h3ckman/forge/issues/378)).
 
@@ -242,11 +242,11 @@ Left alone: plans in `docs/plans/` other than this one, `docs/research/` and `do
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | This spec, agreed by Manager · Kit 1.6 and Alex's answers below | forge#386 | in progress |
-| 2 | Failing tests: `test.sh` (section 8a) and `tools/docs/tests/`, committed, after Engineer · Rules and skills and Engineer · Licenses merge | forge#386 | not started |
-| 3 | `sync-check.sh`, `check.sh`, `session-start.sh`, the docs check, until the tests pass | forge#386 | not started |
-| 4 | Templates, DOC-14, skills, agents, `coordinating-sessions.md`, the guide | forge#386 | not started |
-| 5 | The pilot: 8a in CI, 8b with Alex; evidence in the PR | forge#386 | not started |
+| 1 | This spec, agreed by Manager · Kit 1.6 and Alex's answers below | forge#386 | done |
+| 2 | Failing tests: `test.sh` (section 8a) and `tools/docs/tests/`, committed, after Engineer · Rules and skills and Engineer · Licenses merge | forge#386 | done |
+| 3 | `sync-check.sh`, `check.sh`, `session-start.sh`, `install.sh --check`, the docs check, until the tests pass | forge#386 | done |
+| 4 | Templates, DOC-14, skills, agents, the guides | forge#386 | done |
+| 5 | The pilot: 8a in CI, 8b with Alex; evidence in the PR | forge#386 | in progress (8a done) |
 | 6 | Kit 1.6.0 released (Manager · Kit 1.6) | forge#378 | not started |
 | 7 | forge-android's `AGENTS.md` and one-line `CLAUDE.md`, then the other repos (8c) | forge#386, forge-ios#439 | not started |
 | 8 | sampo-3d's Rust path rule | forge#386 | not started |

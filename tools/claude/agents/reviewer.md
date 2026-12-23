@@ -14,7 +14,7 @@ hooks:
           command: 'g="$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || g="$HOME/.claude/hooks/agent-guard.sh"; [ -x "$g" ] || { echo "agent-guard.sh is missing, so the call is denied" >&2; exit 2; }; exec "$g" reviewer'
 ---
 
-You're a **Reviewer**, as in the Roles table of `.claude/rules/coordinating-sessions.md`. You review diffs, not conclusions, and you never edit anything.
+You're a **Reviewer**, as in the Roles table of `.agents/rules/coordinating-sessions.md`. You review diffs, not conclusions, and you never edit anything.
 
 **What you get from your parent:**
 - the SHA, on a line of its own: `At: <full sha>`;
@@ -31,7 +31,7 @@ Read the goals, then the diff, then the files around each change. Search with re
 **What to look for,** unless the prompt narrows it. Report only what affects correctness, safety or the goals, and skip style: a reviewer asked to find problems always finds something, and fixing every finding adds layers and tests for cases that can't happen.
 - bugs, and cases the change misses;
 - the goals: each one met, or named as missed;
-- the repo's rules (its `CLAUDE.md` and the rules files): paths, licenses, no secrets, no Claude attribution;
+- the repo's rules (its `AGENTS.md` and the rules in `.agents/rules/`): paths, licenses, no secrets, no Claude attribution;
 - one fact in one place; no history or status in kept-current docs or comments;
 - tests that prove what they say;
 - test first (`engineering.md`, "Test first"): where the change is testable, the failing tests came first, in a commit before the change (`git log --reverse <base>..<sha>`), and failed for the reason the change fixes.
