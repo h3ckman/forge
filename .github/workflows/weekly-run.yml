@@ -230,8 +230,9 @@ jobs:
           key: lychee-${{ github.run_id }}
           restore-keys: lychee-
 
-      # forge-business is private and the Forge Project is a user's private one: this token can't
-      # see either, so links to them would always read as broken.
+      # forge-business, forge-private and the Forge Project are private: this token can't see them,
+      # so links to them would always read as broken. Templates' placeholders (<repo>) aren't links.
+      # Model sites refuse robots (403) or rate-limit them (429); those count as reachable.
       - name: Check web links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
@@ -240,7 +241,9 @@ jobs:
           args: >-
             --cache --max-cache-age 1d --no-progress
             --exclude-all-private
-            --exclude '^https://github\.com/h3ckman/forge-business'
+            --accept '100..=103,200..=299,403,429'
+            --exclude '^https://github\.com/h3ckman/forge-(business|private)([/#?]|$)'
+            --exclude '%3C|%3E'
             --exclude '^https://github\.com/users/h3ckman/projects/'
             --exclude-path third_party --exclude-path node_modules
             './**/*.md'

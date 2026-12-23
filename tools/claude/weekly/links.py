@@ -25,7 +25,7 @@ def lines(result, root):
     for kind in MAPS:
         for source, entries in sorted((result.get(kind) or {}).items()):
             where = os.path.relpath(source, root) if root and os.path.isabs(source) else source
-            for e in entries:
+            for e in sorted(entries, key=lambda e: ((e.get("span") or {}).get("line") or 0, e["url"])):
                 status = e.get("status") or {}
                 reason = status.get("text") or "no reason given"
                 if status.get("details"):
