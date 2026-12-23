@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
-# Kit release (D-66, docs/plans/done/kit-releases.md): publishes kit-vX.Y.Z, forge's tools/claude/ and
-# tools/docs/, and writes it into the main branch of each of the five public kit repos, one PR
+# Kit release (D-66, docs/plans/done/kit-releases.md): publishes kit-vX.Y.Z, forge's tools/claude/,
+# tools/docs/ and tools/github/templates/ (the issue forms and PR template, which every kit repo but
+# OrcaCore takes), and writes it into the main branch of each of the five public kit repos, one PR
 # each (main only since forge#273; other branches take a release when they merge main). Run by hand from main; a dry run is the default.
 # - check: no secrets. Tests the kit, checks the version and its CHANGELOG.md entry, lists the
 #   targets, and syncs and checks each one in the runner. A dry run ends here, with what a real
