@@ -11,7 +11,31 @@ What each kit release changes: forge's `tools/claude/` (rules, agents, hooks, ki
 - **The `release-note` block always opens with three backticks** (patch; [forge#326](https://github.com/h3ckman/forge/issues/326)): `files-and-output.md` says only a fence wrapped around it uses four backticks or `~~~`, since `tools/release/notes.py` reads only a backtick fence. Nothing to do.
 - **`test.sh` fails when a kit file names a fixed user id** (patch; [forge#191](https://github.com/h3ckman/forge/issues/191)): a `/tmp/claude-` path followed by digits in `tools/claude/` or `docs/guides/` fails the run; write `/tmp/claude-<uid>`, or read the id at run time. The changelog is left out. Nothing to do.
 - **The kit-releases plan is done** (patch; [forge#220](https://github.com/h3ckman/forge/issues/220)): it moved to `docs/plans/done/kit-releases.md` with its Outcome line, and the `kit-release` skill points there. Nothing to do.
+- **`guard-bash` closes its last command-spelling gaps** (minor; [forge#199](https://github.com/h3ckman/forge/issues/199)):
+  - check 14 refuses `--template` on `git clone`/`init`, and `clone -c`/`--config` keys outside the allowed list, by any prefix;
+  - check 15 refuses git called by a variable or substitution (`$G config`, `$(which git) config`);
+  - check 16 refuses zsh glob qualifiers that run code (`*(e:…:)`);
+  - check 6 refuses `--mirror` prefixes, and `git-config` is checked as `git config`.
+
+  Write `git` by name, and quote a substitution among its arguments (`git -C "$(pwd)" …`). The user part changes: run `install.sh --release kit-v1.5.0`.
+- **`finish-worktree.sh` removes only its own branch** (minor; [forge#339](https://github.com/h3ckman/forge/issues/339)): it no longer runs `prune-branches.sh --apply`. Prune by hand after reading the weekly report's branch list: `~/Development/forge/tools/claude/prune-branches.sh`, then `--apply`.
+- **Issues use GitHub issue types** (minor; [forge#350](https://github.com/h3ckman/forge/issues/350)): Task, Bug, Feature, Research, Docs and Idea replace the `type:` labels. The forms set `type:`, `track.py open --type` sets the type, and the release notes' fallback reads it. OrcaCore's own `core_build.yml` moves to `type: Bug` in its hand sync.
+- **`track.py lint` and `track.py block`** (minor; [forge#350](https://github.com/h3ckman/forge/issues/350)):
+  - `lint` lists open issues with no type, a leftover `type:` label, no parent, no Project item, Next or In progress with no milestone, or an unknown label;
+  - `lint --apply`, run by hand, sets types and removes their labels, the label only once its type is set;
+  - `block` sets "blocked by";
+  - `labels.tsv` is the one label table, with a repos column.
+
+  `docs/guides/github.md` gains the relationships table, the milestone rules and the closing-keyword rule. Nothing to do.
+- **The issue forms and the PR template travel with the kit** (minor; [forge#350](https://github.com/h3ckman/forge/issues/350)): each release writes them into every kit repo's `.github/` and pins them in `kit.json`, so the `kit` check flags drift. OrcaCore keeps its own `ISSUE_TEMPLATE/config.yml`. Nothing to do; forge-business gains its `.github/` at its hand sync.
+- **The docs check reports a broken section anchor** (minor; [forge#353](https://github.com/h3ckman/forge/issues/353)): the new `anchor` check warns. Add `anchor` to `fail` in `docs/layout.toml` to make it block; forge does.
+- **The weekly run reports issues and web links** (minor; [forge#350](https://github.com/h3ckman/forge/issues/350), [forge#353](https://github.com/h3ckman/forge/issues/353)):
+  - an `issues` job runs a report-only `track.py lint` for the repo;
+  - a `links` job checks web links with lychee 0.24.2.
+
+  Both comment on the weekly-maintenance issue, and either one reports "Not checked" rather than failing. Callers need no new permission.
 - **Under the hood:** `weekly/dependencies.py`'s docstring points at kit 1.4's plan in its new place, `docs/plans/done/kit-1-4-0.md`.
+- **Under the hood:** forge's CI runs the kit's `test.sh` on Linux on every pull request and push to `main` ([forge#324](https://github.com/h3ckman/forge/issues/324)).
 
 ## 1.4.1
 - **Breaking for weekly callers: grant `vulnerability-alerts: read`** (patch, since forge is the only caller so far; [forge#312](https://github.com/h3ckman/forge/issues/312)): the weekly run's `dependencies` job now reads Dependabot alerts, so every caller of `weekly-run.yml@kit-v1` must grant `vulnerability-alerts: read` in its caller job, or the run fails to start. forge's own caller does; kit 1.4's wave B callers add it with their `.github/actionlint.yaml` exception ([`docs/guides/weekly-run.md`](../../docs/guides/weekly-run.md)).
