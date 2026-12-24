@@ -2,7 +2,7 @@
 
 **Status:** accepted in part (Alex, 2026-12-23): the cuts go ahead, question 1 answered without a fifth file; the budgets, thresholds and weekly minutes report are parked · **Updated:** 2026-12-23
 
-**Goal:** every Forge repo's Actions minutes are measured the same way each week, each repo has a weekly budget and a warning threshold for Mac and Linux apart, and the cuts below bring CI down without weakening any check. It answers the two questions the Kit 1.6 plan ([`kit-1-6-0.md`](kit-1-6-0.md), *Two design questions*) left open: the pull request `edited` event, and where the thresholds live.
+**Goal:** every Forge repo's Actions minutes are measured the same way each week, each repo has a weekly budget and a warning threshold for Mac and Linux apart, and the cuts below bring CI down without weakening any check. It answers the two questions the Kit 1.6 plan ([`kit-1-6-0.md`](done/kit-1-6-0.md), *Two design questions*) left open: the pull request `edited` event, and where the thresholds live.
 
 Part of Kit 1.6 ([h3ckman/forge#378](https://github.com/h3ckman/forge/issues/378)), with the CI-noise items of [h3ckman/forge#364](https://github.com/h3ckman/forge/issues/364). The managed Mac runner, its price and spend cap are out of scope: they're the decision on the managed Mac runner (D-72), which Alex parked on 2026-12-23 ([h3ckman/forge#398](https://github.com/h3ckman/forge/pull/398); [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376)), so every Mac job stays on GitHub's free runner.
 
