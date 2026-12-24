@@ -10,7 +10,8 @@
 # The other jobs' earlier results show as skipped after an edit; none of them gates a merge (Alex,
 # 2026-12-23, h3ckman/forge#377). Changing the base branch is also an edited event, with changes.base
 # set: everything runs, since the merge commit under test changed. Edits get their own concurrency
-# group, so an edit never cancels a run that's testing code.
+# group, so an edit never cancels a run that's testing code; the release-note job has a group of its
+# own across runs, so the newest event's check replaces an older one still pending.
 # - docs: the docs check and the kit check, from the reusable docs-check.yml (other repos' branches
 #   still call it).
 # - tests: the docs check's tests, tools/github's, and the weekly run's offline tests.
@@ -45,6 +46,11 @@ defaults:
 jobs:
   release-note:
     if: github.event_name == 'pull_request'
+    # Across runs: the newest event's check replaces one still pending from an older event, whose
+    # payload holds an older title and description.
+    concurrency:
+      group: ci-release-note-${{ github.ref }}
+      cancel-in-progress: true
     permissions:
       contents: read
       pull-requests: write   # the note: label

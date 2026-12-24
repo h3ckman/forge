@@ -50,7 +50,7 @@ jobs:
 
 Apple repos add their weekly `apple.yml` call to the same file (D-70). forge's own `weekly.yml` calls `./.github/workflows/weekly-run.yml` with `tools-ref` set to its own commit, so a PR tests its own scripts.
 
-**Deleting old runs needs `actions: write`,** in `weekly-run.yml`'s `runs` job and in each caller, from kit 1.6.0. A caller that doesn't grant it fails to start, so each repo's `weekly.yml` adds the grant before its kit pin moves to 1.6.0.
+**Deleting old runs needs `actions: write`,** in `weekly-run.yml`'s `runs` job and in each caller, from kit 1.6.0. A caller that doesn't grant it fails to start, and callers use the `kit-v1` tag, not their own pin, so every repo's `weekly.yml` has the grant before Kit 1.6.0 moves `kit-v1`.
 
 **Dependabot alerts need `vulnerability-alerts: read`,** in `weekly-run.yml`'s `dependencies` job and in each caller, from kit 1.4.1. A caller that doesn't grant it fails to start, since a called workflow can't have more than its caller gives. A token without it (a personal `gh` token, say) gets a "Not checked" line naming the permission. actionlint (1.7.12) doesn't know that scope yet ([rhysd/actionlint#713](https://github.com/rhysd/actionlint/issues/713)), so each repo carries a narrow exception in `.github/actionlint.yaml` (that one message, in the weekly files only, as forge's does), and the repo check reads that file from kit 1.4.0. Remove the exception once actionlint knows the scope.
 
