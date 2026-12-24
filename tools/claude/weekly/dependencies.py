@@ -12,8 +12,8 @@ Reports, and changes nothing in the repo:
 - direct dependencies a major version behind crates.io;
 - .claude/kit.json against the latest kit-v* release;
 - workflow jobs on a macOS or xcode-* runner that still run on pull_request or push (D-70; but
-  forge-ios's test job on opened/ready_for_review), or on an image older than GitHub's newest
-  xcode-* image.
+  forge-ios's test job on every push to a pull request into main), or on an image older than
+  GitHub's newest xcode-* image.
 
 Prints the report and appends it to --summary; with --issue, also writes it into that
 weekly-maintenance issue (issue.py finds or opens it). Exits 1 only for a critical or high alert open more than 7
@@ -288,12 +288,12 @@ def triggers(workflow):
 
 
 def allowed_pr_job(slug, job_id, on):
-    """D-70's one exception: forge-ios's test job, once per PR into main when it's opened or marked ready."""
+    """D-70's one exception: forge-ios's test job, on every push to a pull request into main (opened,
+    synchronize and reopened, drafts included), as its required check."""
     if not slug.endswith("/forge-ios") or job_id != "test" or "push" in on or "pull_request_target" in on:
         return False
     pr = on.get("pull_request") or {}
-    types = pr.get("types") or []
-    return pr.get("branches") == ["main"] and bool(types) and set(types) <= {"opened", "ready_for_review"}
+    return pr.get("branches") == ["main"] and set(pr.get("types") or []) == {"opened", "synchronize", "reopened"}
 
 
 def mac_jobs(repo, slug, newest, findings):
