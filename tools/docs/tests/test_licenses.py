@@ -78,6 +78,10 @@ class ListRules(unittest.TestCase):
                 errors = self._with(lambda d: d["components"][0].update(license=expression))
                 self.assertNotEqual(errors, [])
 
+    def test_0bsd_inside_an_or(self) -> None:
+        # adler2@2.0.1's license as cargo writes it (miniz_oxide pulls adler2 in).
+        self.assertEqual(self._with(lambda d: d["components"][0].update(license="0BSD OR MIT OR Apache-2.0")), [])
+
     def test_exception_only_after_with(self) -> None:
         self.assertNotEqual(self._with(lambda d: d["components"][0].update(license="LLVM-exception")), [])
         self.assertNotEqual(self._with(lambda d: d["components"][0].update(license="Apache-2.0 WITH MIT")), [])
@@ -143,6 +147,8 @@ EXPECTED = {
     "forge-ios--llama.cpp--LICENSE": {"MIT"},
     "derived--mit-0-from-llama.cpp.txt": {"MIT-0"},
     "derived--bsd-2-clause-from-meter.txt": {"BSD-2-Clause"},
+    "crate--adler2-2.0.1--LICENSE-0BSD": {"0BSD"},
+    "crate--libloading-0.8.9--LICENSE": {"ISC"},
 }
 
 
@@ -164,6 +170,9 @@ class Matcher(unittest.TestCase):
         bsd3 = licenses.recognize((TEXTS / "forge-ios--Packages--Diagnostics--Tests--DiagnosticsTests--Fixtures--meter--LICENSE").read_text())
         bsd2 = licenses.recognize((TEXTS / "derived--bsd-2-clause-from-meter.txt").read_text())
         self.assertEqual((bsd3, bsd2), ({"BSD-3-Clause"}, {"BSD-2-Clause"}))
+        zero_bsd = licenses.recognize((TEXTS / "crate--adler2-2.0.1--LICENSE-0BSD").read_text())
+        isc = licenses.recognize((TEXTS / "crate--libloading-0.8.9--LICENSE").read_text())
+        self.assertEqual((zero_bsd, isc), ({"0BSD"}, {"ISC"}))
         apache = (TEXTS / "sampo-3d--fonts--roboto-slab--LICENSE.txt").read_text()
         self.assertEqual(licenses.recognize(apache + "\n---- LLVM Exceptions to the Apache 2.0 License ----\n"),
                          {"Apache-2.0", "LLVM-exception"})
