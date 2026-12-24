@@ -3,9 +3,10 @@
 **Thingforge** ("Thingforge: Make It Real", thingforge.app, IDs `app.thingforge`; D-58) is an independent 3D-printing studio for iPhone and iPad, on device and private by default (D-24): scan or describe an object → printable model → slice on the device → print, at home or away → a versioned record of every iteration. This repo holds the plan and decisions for every Forge repo, the Pi setup (`infra/pi`), the shared contracts and design tokens, Claude Code's kit (`tools/claude/`), and later the hub. Repo, folder and module names keep "forge"; everything people read says Thingforge. This file is the start for every agent, and for people too.
 
 ## Start here
-1. [`docs/README.md`](docs/README.md), the map, then [`docs/overview.md`](docs/overview.md), [`docs/decisions/`](docs/decisions/README.md), [`docs/roadmap.md`](docs/roadmap.md) and [`docs/guides/working-with-claude.md`](docs/guides/working-with-claude.md).
-2. The doc rules, for every repo: [`docs/conventions/docs.md`](docs/conventions/docs.md) (`DOC-n`).
-3. Your task's issue and its plan in [`docs/plans/`](docs/plans/README.md).
+1. **The kickoff steps** in [`.claude/skills/kickoff/SKILL.md`](.claude/skills/kickoff/SKILL.md) (in Claude Code, `/kickoff`, in plan mode): read the docs, check them against this machine, and write your reading, plan and doubts before changing anything. The order of work across repos and the kickoff prompts: [`docs/guides/working-with-claude.md`](docs/guides/working-with-claude.md).
+2. [`docs/README.md`](docs/README.md), the map, then [`docs/overview.md`](docs/overview.md), [`docs/decisions/`](docs/decisions/README.md), [`docs/roadmap.md`](docs/roadmap.md) and [`docs/guides/working-with-claude.md`](docs/guides/working-with-claude.md).
+3. The doc rules, for every repo: [`docs/conventions/docs.md`](docs/conventions/docs.md) (`DOC-n`).
+4. Your task's issue and its plan in [`docs/plans/`](docs/plans/README.md).
 
 ## Where things live
 | What | Where |
@@ -19,7 +20,7 @@
 | The printer and the Pi | [`infra/pi`](infra/pi/README.md), [`docs/guides/print-server.md`](docs/guides/print-server.md) (D-03, D-34) |
 | The hub, the Mac helper | `services/hub`, `apps/mac-helper`, later ([`docs/architecture.md`](docs/architecture.md), *Components*) |
 | Schemas, tokens, icons, component specs | `spec/`, `design/tokens/`, `design/icons/`, `design/components/` (D-29) |
-| Claude Code's hooks, rules, settings and the repo check | `tools/claude/` ([`docs/guides/claude-config.md`](docs/guides/claude-config.md), D-64) |
+| The kit: Claude Code's hooks, settings and the repo check, and the session rules (each repo's `.agents/rules/`) | `tools/claude/` ([`docs/guides/claude-config.md`](docs/guides/claude-config.md), D-64) |
 | Issue tracking | `tools/github/track.py` ([`docs/guides/github.md`](docs/guides/github.md), D-37) |
 
 Repos sit side by side in `~/Development` (D-02). One session per repo: read a sibling by path, write only in your own; a change across repos is one linked PR per repo, every repo it touches is updated in the same session, and the issue's closing comment says so. Print projects are Alex's files in iCloud Drive, never in a repo.
@@ -31,8 +32,11 @@ Repos sit side by side in `~/Development` (D-02). One session per repo: read a s
 - **Boundaries ([`docs/architecture.md`](docs/architecture.md)):** dependencies point down; `PrinterKit` and `ProjectFormat` stay Foundation-only; only the app imports engines; no slicer setting names in Thingforge code.
 - **Reuse, don't rebuild:** printers through their own APIs, slicing through SlicerKit, capture through Object Capture, models from templates on Manifold; we write glue and UX. Klipper config, updates and logs open Fluidd in an in-app browser.
 - **Contracts first (D-29):** file formats have schemas in `spec/`; hub API changes start in `api/openapi.yaml`, then the client, then the code.
-- **Slicer changes happen in SlicerKit:** read SlicerKit's `CLAUDE.md` first, build them together in forge-ios's `Forge-dev.xcworkspace`, tag a release, then move forge-ios's pin. Thingforge-specific logic (profiles, provenance, printer upload) stays in the app repos.
+- **Slicer changes happen in SlicerKit:** read SlicerKit's `AGENTS.md` first, build them together in forge-ios's `Forge-dev.xcworkspace`, tag a release, then move forge-ios's pin. Thingforge-specific logic (profiles, provenance, printer upload) stays in the app repos.
 - **Track the work (D-37):** an issue before the work, `Refs`/`Fixes h3ckman/<repo>#N` in commits, a closing comment with what was learned; no session log (D-46). Steps: [`docs/guides/github.md`](docs/guides/github.md).
+- **Session rules are the kit's** (D-66): `.agents/rules/`, written here and in every repo from `tools/claude/rules/` by a kit release: worktrees, branches and pull requests; commands in the sandbox; plan and docs passes; coordinating sessions; CI; dependencies; and `engineering.md` when you read code ([`docs/guides/claude-config.md`](docs/guides/claude-config.md)). Read the ones that apply before you act; Claude Code loads them through `.claude/rules/` links.
+- **Hooks** (Claude Code): `guard-bash` and the settings' deny rules refuse a mistake with its fix, and `check-before-stop` runs `scripts/check.sh` before a session finishes. Follow a denial's reason; never reword a command to get past it. Without them, run `./scripts/check.sh` yourself before you say you're done.
+- **Skills** (`.claude/skills/<name>/SKILL.md`, step lists any agent can follow): `kickoff` (forge's own), and the kit's `track-work` (with `tools/github/track.py`), `start-child`, `child-handback`, `merge-slice`, `docs-lookup`, `kit-release` and `debugging`.
 - **Branches and merges:** `feat/`, `fix/`, `docs/`, `chore/`; squash merges titled with the PR title ([`docs/guides/github.md`](docs/guides/github.md)).
 - **A release note in every PR (D-57):** [`docs/guides/releases.md`](docs/guides/releases.md).
 - **Decisions:** check [`docs/decisions/`](docs/decisions/README.md) first; a change updates the file and its index row together.
@@ -59,7 +63,7 @@ Repos sit side by side in `~/Development` (D-02). One session per repo: read a s
 python3 tools/docs/check.py . --strict
 python3 -m unittest discover tools/docs/tests
 ```
-- `scripts/check.sh` checks the branch (`--staged` before a commit, `--all` for every file); its source is `tools/claude/check.sh`, forge's layer `scripts/check.repo.sh`. `tools/claude/install.sh --check` says whether `~/.claude` matches; Alex installs.
+- `scripts/check.sh` checks the branch (`--staged` before a commit, `--all` for every file); its source is `tools/claude/check.sh`, forge's layer `scripts/check.repo.sh`. Changes to `tools/claude/` reach sessions only in a kit release; test them with `./tools/claude/test.sh`. `tools/claude/install.sh --check` says whether `~/.claude` matches; Alex installs.
 - The Pi: `infra/pi/flash-sd.sh` for a new card, `infra/pi/deploy.sh` to install or re-run a step ([`infra/pi/README.md`](infra/pi/README.md)); `deploy.sh mcu-flash` needs Alex.
 - The hub, once it exists: `uv run pytest` and `uv run fastapi dev forge_hub/main.py` in `services/hub`.
 - The iOS app, SlicerKit and the engines build and test in their own repos.
