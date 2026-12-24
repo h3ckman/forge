@@ -1,6 +1,6 @@
 # Plan: a CI-minutes budget for every Forge repo ([h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377))
 
-**Status:** accepted in part (Alex, 2026-12-23): the cuts go ahead; the budgets, thresholds and weekly minutes report are parked; question 1 is open · **Updated:** 2026-12-23
+**Status:** accepted in part (Alex, 2026-12-23): the cuts go ahead, question 1 answered without a fifth file; the budgets, thresholds and weekly minutes report are parked · **Updated:** 2026-12-23
 
 **Goal:** every Forge repo's Actions minutes are measured the same way each week, each repo has a weekly budget and a warning threshold for Mac and Linux apart, and the cuts below bring CI down without weakening any check. It answers the two questions the Kit 1.6 plan ([`kit-1-6-0.md`](kit-1-6-0.md), *Two design questions*) left open: the pull request `edited` event, and where the thresholds live.
 
@@ -9,7 +9,7 @@ Part of Kit 1.6 ([h3ckman/forge#378](https://github.com/h3ckman/forge/issues/378
 ## Alex's answers (2026-12-23)
 Relayed by Manager · Forge, in his words; they replace the five questions this section asked.
 1. **Budgets, thresholds and the weekly minutes report: parked.** "Don't worry about any of this budget, warning stuff while we're on github free runners. Park with the Blacksmith stuff." So *Weekly budgets and warning thresholds*, *Question 2* and *The weekly minutes report* below are parked with the managed Mac runner ([h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376), Backlog); Kit 1.6 carries none of them. **The cuts go ahead:** on sampo-3d's Rust cache (cut 3) and forge-ios's empty draft runs (cut 6), "I like these"; both change existing workflow files, so neither needs a new one.
-2. **Question 1, the `edited` event: open.** Alex asked for a GitHub-native way without a fifth workflow file; the options go back to him. Until he picks, no repo's `ci.yml` changes its `edited` handling (cut 2 waits).
+2. **Question 1, the `edited` event: answered, without a fifth file.** Alex, asked for a GitHub-native way: "Yes, exactly. Do this but keep it clean please, follow Github Action official documentation thoroughly." Each repo's `ci.yml` keeps `edited`; a title or description edit runs only the release-note check and skips every job no ruleset requires; a change of target branch runs everything; edits get their own concurrency group, so they never cancel a code run; and a kit rule says a required job is never skipped on an edit. No D-70 change. This replaces cut 2's `pr-text.yml` and the options table below, which stay as the record of what was weighed.
 3. **forge-ios's Mac tests on every push, on GitHub's free `xcode-27` runner: "Agreed."** The amendment to the decision on Mac CI (D-70) for forge-ios goes with cut 1, in forge-ios's own change (Engineer · forge-ios CI, Manager · Forge's lane).
 4. **SlicerKit's Orca core watch daily: "Agreed."** (cut 5)
 5. **An OrcaCore session checks `xcode-27`: "Agreed."** It moves `core.yml` off `macos-26` or records why not.
