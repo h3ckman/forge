@@ -1,6 +1,8 @@
 # The Gallery: Thingforge's kit, in an app
 
-**Status:** Current for Phase 0: built in Baseline: Gallery and Baseline: themes and patterns; its quick checks are in Baseline: checks, the rest wait for Ship · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../00-phase-0.md) and [D-63](../../../decisions/D-63-design-systems-live-in-the-repos.md)
+**Status:** Current for Phase 0: built in Baseline: Gallery and Baseline: themes and patterns; its quick checks are in Baseline: checks, the rest wait for Ship · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../00-phase-0.md) and [D-63](../../../../decisions/D-63-design-systems-live-in-the-repos.md)
+
+**Outcome:** closed with the UI overhaul on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). What this section planned and the overhaul didn't build is tracked in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393).
 
 The Gallery is a small app in forge-ios that shows everything Thingforge's screens are built from:
 - iOS's own controls, as Apple ships them;
@@ -153,7 +155,7 @@ Tapping a card or a result opens its workbench.
   - our custom symbols.
 - **Motion:**
   - each motion token with a Play button, and its Reduce Motion version;
-  - **the printed reveal** ([research](../../../research/printed-icon.md)): any view drawn bead by bead behind a moving hot end. For the Thingforge icon it uses the icon's own layers: the anvil is printed, the glow follows the nozzle, and the reflection and spark arrive with the strike, ending on the real icon.
+  - **the printed reveal** ([research](../../../../research/printed-icon.md)): any view drawn bead by bead behind a moving hot end. For the Thingforge icon it uses the icon's own layers: the anvil is printed, the glow follows the nozzle, and the reflection and spark arrive with the strike, ending on the real icon.
     - It's a Pattern entry, with variants Icon · Wordmark · Symbol · Shape · Your Text, and states Playing · Done · Reduced.
     - Its controls are technique, order, progress, duration, layer height, line width, nozzle, perspective, easing, cooling, colours and finale.
 - **Haptics:** a button for each haptic we use (on a device).
@@ -178,7 +180,7 @@ It opens from the environment bar. Everything in it applies live, to every page 
 | Direction | Left to right, Right to left |
 | Language (sample text only) | English; Long (German-length); Pseudo (accented and padded); Arabic (right to left) |
 | Width (iPad) | Full, Compact, Regular: narrows the stage to test layouts |
-| Motion (our animations) | A speed slider, from a quarter speed to twice, with Slow (five times slower, to study a transition) as a preset; and Reduced. It's one `MotionPolicy` in ForgeUI's environment. Our patterns read it, native motion follows the device, and Reduce Motion always wins ([design](../../../research/printed-icon.md)) |
+| Motion (our animations) | A speed slider, from a quarter speed to twice, with Slow (five times slower, to study a transition) as a preset; and Reduced. It's one `MotionPolicy` in ForgeUI's environment. Our patterns read it, native motion follows the device, and Reduce Motion always wins ([design](../../../../research/printed-icon.md)) |
 
 Reset to Device puts everything back. Reduce Transparency and Bold Text come from the device's Settings, because SwiftUI can't override them inside an app.
 
@@ -323,7 +325,7 @@ Twenty-two families with about 100 variants. Each was chosen because a Thingforg
     - **Used by:** capture, the plate, model pages.
 16. **The bottom accessory and live view:** a status capsule in the tab bar's accessory that zooms open into a live page (print status into the live printer).
     - **Used by:** Thingforge's whole shell.
-17. **Live camera** (for [cameras from anywhere](../../camera-monitoring.md)):
+17. **Live camera** (for [cameras from anywhere](../../../camera-monitoring.md)):
     - **a camera tile:** a live view or a refreshing snapshot, the camera's name and source, and a Live mark. It zooms open into the live view.
     - **the live view:** full screen, with the print status on top using the overlay study's treatment (progress, layer, temperatures, time left). It has pinch to zoom, rotation and flip, Snapshot and Share, a camera switcher, and the print controls with their safety rules.
     - **states:** connecting, live, snapshots only, offline, no permission, not available away from home.
@@ -331,7 +333,7 @@ Twenty-two families with about 100 variants. Each was chosen because a Thingforg
     - **a grid** of cameras, for several printers.
     - **sample source:** a looping clip of a print, and still frames, all ours.
     - **Used by:** Printer, the remote-start preflight, and monitor mode later.
-18. **Siri cards and the places around Siri** (for the [Siri AI plan](../../siri-ai.md)), every one in Light and Dark and at every text size:
+18. **Siri cards and the places around Siri** (for the [Siri AI plan](../../../siri-ai.md)), every one in Light and Dark and at every text size:
     - **print status:** printing (progress ring, layer, time left, temperatures), heating, paused, finished (with a done mark), failed (with the reason), idle and offline. Each comes with or without a camera still, for one printer or several;
     - **confirmations:** pause; resume (it moves the printer); cancel (destructive); preheat (heats, at home only); and each one asking for Face ID away from home;
     - **search results:** one result, three, none. Results are marked for fitting your printer and for their licence;

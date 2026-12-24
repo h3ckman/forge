@@ -2,6 +2,8 @@
 
 **Status:** in progress: wrap-up (2026-12-17), agreed with Alex 2026-12-17 · **Updated:** 2026-12-17 · **Part of:** [Phase 0](../00-phase-0.md) of [the UI overhaul](../README.md)
 
+**Outcome:** closed with the UI overhaul on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). What this section planned and the overhaul didn't build is tracked in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393).
+
 **Goal:** before Thingforge is built on the baseline, every area of the Gallery has been seen live and judged against our conventions (Apple's, or extended properly, with native feel), what's wrong is fixed, the rulebooks are a solid base, and Alex has called the baseline done.
 
 ## Why
@@ -113,7 +115,7 @@ VoiceOver and the keyboard get the lead's spot check on the scenes and the float
 4. Alex's tour and sign-off.
 5. The annotated tag `design/baseline` on the signed-off commit. An earlier tag of that name was deleted: it claimed a sign-off that hadn't happened.
 6. A showcase: contact sheets as a pre-release on that tag, and a short page in forge-ios `docs/reports/`.
-7. `feat/baseline-finish` into `feat/ui-overhaul`, then to `main` at [D-67](../../../decisions/D-67-one-layer-into-main.md)'s checkpoint.
+7. `feat/baseline-finish` into `feat/ui-overhaul`, then to `main` at [D-67](../../../../decisions/D-67-one-layer-into-main.md)'s checkpoint.
 
 ## The conventions pass (Engineer · Rules)
 - **h3ckman/forge-ios#310:** the four `swiftui*.md` become numbered `SWIFTUI-n` rules, each three lines at most and ending with a `**Check:**` line; `CONVENTIONS.md`'s table updated; citations "by section" become rule numbers.
@@ -138,7 +140,7 @@ VoiceOver and the keyboard get the lead's spot check on the scenes and the float
 **How they're handled:**
 - **Private, read-only:** the design kit, the screenshots and anything drawn from them stay off GitHub. No images, kit renders or values copied wholesale go in a commit, an issue or a PR; findings name the app, screen or kit component in words. The kit's license allows mock-ups only.
 - **The sample projects** are unpacked into a scratch folder and read, never built or run. Apple's sample code license allows reuse with its notice (checked against D-23 before any line is copied); we copy patterns, not code.
-- **The tutorials** render in the browser, so sessions read their DocC JSON, as [`apple-tutorials.md`](../../../research/apple-tutorials.md) records, and extend that digest rather than start another.
+- **The tutorials** render in the browser, so sessions read their DocC JSON, as [`apple-tutorials.md`](../../../../research/apple-tutorials.md) records, and extend that digest rather than start another.
 
 **Later, not in this pass:** a Researcher · Ideas session that browses design showcases and writes ideas as words in an issue list, each tagged with where it could fit, never copying a design or an image. Proposed after the baseline is done, to feed Phase 1.
 

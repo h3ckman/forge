@@ -1,6 +1,6 @@
 # Conventions: cards · Cards and collections
 
-**Status:** Done: merged into `feat/phase-0c` (h3ckman/forge-ios#254), finished by a fresh session · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](../../ui-overhaul/phase-0/conventions.md); how sessions work: [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md)
+**Status:** Done: merged into `feat/phase-0c` (h3ckman/forge-ios#254), finished by a fresh session · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](phase-0/conventions.md); how sessions work: [conventions-sessions.md](phase-0/conventions-sessions.md)
 
 **Outcome:** Every card is a `GroupBox` or a link with the kit's card styles, lists are `List`s, Browse keeps every feature, and `PreviewCard` is gone (h3ckman/forge-ios#254).
 
@@ -97,7 +97,7 @@ Not yours: `App/`, `Components/`, the Gallery's `Settings/` and `Environment/` (
    - `docs/plans/card-paradigm.md`: its status becomes "Superseded: Alex chose Apple's two containers (2026-12-15), forge `docs/plans/ui-overhaul/phase-0/conventions.md`", with an Outcome line; `git mv` it to `docs/plans/done/`.
 
    Commit.
-8. **Tests, then finish** as [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) says, with no snapshot runs (UO-9):
+8. **Tests, then finish** as [conventions-sessions.md](phase-0/conventions-sessions.md) says, with no snapshot runs (UO-9):
    - commit the `docs/components.md` edit;
    - build the Gallery and Forge schemes;
    - ForgeUI's package tests;
@@ -118,4 +118,4 @@ After step 1 is committed, steps 2 and 3 touch different files and can run in pa
 - **Subagent A:** step 2, in ForgeUI's `Patterns/Collections/`, `Patterns/Identity/IdentityViews.swift`, `Patterns/RowsAndStatus/Metrics.swift`, and the kinds' Gallery entries in `Entries/Patterns/Collections/`.
 - **Subagent B:** step 3, in the Gallery's `Browse/` and `Shell/GalleryLibrary.swift`.
 
-They edit and don't build. You build, run the tests and re-record after both report. Brief them as [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) says.
+They edit and don't build. You build, run the tests and re-record after both report. Brief them as [conventions-sessions.md](phase-0/conventions-sessions.md) says.

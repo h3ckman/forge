@@ -267,7 +267,7 @@ An upstream PR of step 2's work to gfx-rs/wgpu is Alex's call, under wgpu's cont
 
 ## Sources
 - The research: [`../research/3d-memory-and-reuse.md`](../research/3d-memory-and-reuse.md) and [`../research/3d-reuse-candidates.csv`](../research/3d-reuse-candidates.csv); the device figures it took over from [`../research/ai-models.md`](../research/ai-models.md), U4.
-- The plans: [`photo-to-3d.md`](photo-to-3d.md) (the floor checked by memory), [`ui-overhaul/phase-3.md`](ui-overhaul/phase-3.md) (the fix pass, step 2's device checks, rulings 10 and 11), [`perfkit.md`](perfkit.md) (the run format; PerfKit itself isn't built yet).
+- The plans: [`photo-to-3d.md`](photo-to-3d.md) (the floor checked by memory), [`ui-overhaul/phase-3.md`](done/ui-overhaul/phase-3.md) (the fix pass, step 2's device checks, rulings 10 and 11), [`perfkit.md`](perfkit.md) (the run format; PerfKit itself isn't built yet).
 - The decisions: D-23, D-24, D-25, D-26, D-51 (still *Proposed*), D-52, D-54, D-55, D-56, D-61.
 - Alex's picks: [h3ckman/forge#329](https://github.com/h3ckman/forge/issues/329#issuecomment-7979501963) and [its second note](https://github.com/h3ckman/forge/issues/329#issuecomment-7979896951), 2026-12-22.
 - wgpu at Sampo3D's pin, `5df0d2d`: `wgpu-types/src/instance.rs`, `wgpu-types/src/counters.rs`, `wgpu-hal/src/{metal,dx12,vulkan}/device.rs`, `wgpu/Cargo.toml`; [gfx-rs/wgpu#7460](https://github.com/gfx-rs/wgpu/issues/7460).

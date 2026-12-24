@@ -1,8 +1,8 @@
 # Glossary: the words people see in Thingforge
 
-**Status:** Current · **Updated:** 2026-12-23 · **Part of:** [the UI overhaul](plans/ui-overhaul/README.md), [04 · Words](plans/ui-overhaul/04-words.md), [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)
+**Status:** Current · **Updated:** 2026-12-23 · **Part of:** [the UI overhaul](plans/done/ui-overhaul/README.md), [04 · Words](plans/done/ui-overhaul/04-words.md), [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)
 
-One word for each thing, and where it can, the word desktop slicers (OrcaSlicer, PrusaSlicer, Bambu Studio) use, so someone who learns Thingforge already knows them on a computer. Every app (iOS now, Android and the web later, D-29) uses these words. This page is for people-facing text; the builders' terms (Klipper, libslic3r, gates, tokens) are in [`overview.md`](overview.md#glossary). Why each word was chosen, and the old words it replaced: [04 · Words](plans/ui-overhaul/04-words.md).
+One word for each thing, and where it can, the word desktop slicers (OrcaSlicer, PrusaSlicer, Bambu Studio) use, so someone who learns Thingforge already knows them on a computer. Every app (iOS now, Android and the web later, D-29) uses these words. This page is for people-facing text; the builders' terms (Klipper, libslic3r, gates, tokens) are in [`overview.md`](overview.md#glossary). Why each word was chosen, and the old words it replaced: [04 · Words](plans/done/ui-overhaul/04-words.md).
 
 In the iOS app, the help page "Words in Thingforge" (forge-ios `App/Resources/Help/words.md`) says the same for people, and a test fails on the words never used (forge-ios `App/Tests/GlossaryLintTests.swift`). A change to a word changes all three in the same change, in each repo's own PR.
 

@@ -1,6 +1,8 @@
 # 16 · The docs pass
 
-**Status:** In progress: [Phase 3](phase-3.md)'s step 5. forge-ios's part merged (h3ckman/forge-ios#417): the thirteen help pages, `docs/app/*`, `docs/features/*` (`workspace.md` became `plate.md`) and `docs/ui/screens.md`, checked against the app; forge's part: [`glossary.md`](../../glossary.md), the words plan and Phase 3's plan (2026-12-23). What this page lists for things Phases 1 and 2 didn't build (themes, the local index, the five modes, the design-system site, new decisions for them) waits with them for after the overhaul ([Phase 3](phase-3.md), ruling 6). The search for removed things ran once the old screens were deleted: forge-ios's docs in h3ckman/forge-ios#430, and forge's on 2026-12-23, where only finished plans, dated reports and history mention them · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-23
+**Status:** In progress: [Phase 3](phase-3.md)'s step 5. forge-ios's part merged (h3ckman/forge-ios#417): the thirteen help pages, `docs/app/*`, `docs/features/*` (`workspace.md` became `plate.md`) and `docs/ui/screens.md`, checked against the app; forge's part: [`glossary.md`](../../../glossary.md), the words plan and Phase 3's plan (2026-12-23). What this page lists for things Phases 1 and 2 didn't build (themes, the local index, the five modes, the design-system site, new decisions for them) waits with them for after the overhaul ([Phase 3](phase-3.md), ruling 6). The search for removed things ran once the old screens were deleted: forge-ios's docs in h3ckman/forge-ios#430, and forge's on 2026-12-23, where only finished plans, dated reports and history mention them · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-23
+
+**Outcome:** closed with the UI overhaul on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). What this section planned and the overhaul didn't build is tracked in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393).
 
 **Goal:** When the UI overhaul ends, every doc in every repo and every help page inside the app describe Thingforge as it actually is. Old facts are gone, the details are filled in, the new docs exist, and every link works.
 
@@ -35,7 +37,7 @@ Also:
 - Info.plist usage strings;
 - help search keywords.
 
-Help pages may show pictures from the screens kit ([15](../done/ui-overhaul/15-screens-kit.md)), in light and dark.
+Help pages may show pictures from the screens kit ([15](15-screens-kit.md)), in light and dark.
 
 ## forge
 - **The core docs:**

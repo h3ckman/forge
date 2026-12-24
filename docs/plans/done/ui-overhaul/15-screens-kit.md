@@ -1,6 +1,6 @@
 # 15 · Screens kit and design hand-off
 
-**Status:** Done, superseded in part (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** S · **Updated:** 2026-12-21
+**Status:** Done, superseded in part (2026-12-21) · **Part of:** [the UI overhaul](README.md) · **Size:** S · **Updated:** 2026-12-21
 
 **Outcome:** The review pictures came from snapshot suites and a report per area (Phases 1 and 2), and the Gallery replaced design rounds. Left for after the overhaul: the one-command screens kit and the design-brief template ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 

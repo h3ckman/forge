@@ -9,7 +9,7 @@
   - web copies of Apple's iOS 27 kit, which Apple's licence for its design resources (LYL142) rules out: it allows them only for mock-ups of Apple-platform apps (§2A), and forbids extracting, copying and derivative works (§2C, §2D);
   - Apple's kit in Sketch, driven through Sketch's MCP server ([research](../research/sketch-mcp.md)). It's fast, but it can't show real SF Symbols, the Search circle or live Dark, and it's a second copy to keep in step.
 - SwiftUI already draws iOS exactly, in every size, appearance and text size. So the standard should be code, made visible.
-- Plan: [`plans/ui-overhaul/00-phase-0.md`](../plans/ui-overhaul/00-phase-0.md); the app: [`plans/ui-overhaul/phase-0/gallery.md`](../plans/ui-overhaul/phase-0/gallery.md).
+- Plan: [`plans/ui-overhaul/00-phase-0.md`](../plans/done/ui-overhaul/00-phase-0.md); the app: [`plans/ui-overhaul/phase-0/gallery.md`](../plans/done/ui-overhaul/phase-0/gallery.md).
 
 **Decision:**
 - **iOS is the base.** SwiftUI's own controls, styles, colours, type and glass, as Apple ships them, are what everything is measured against. Nothing is copied from Apple's kit.

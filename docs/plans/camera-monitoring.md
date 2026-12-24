@@ -53,7 +53,7 @@ The camera guide documents both recipes. `infra/pi` can offer go2rtc as an optio
 ## Steps, in order
 | # | Step | Issue | State |
 |---|---|---|---|
-| 1 | **The Live camera pattern** in the kit: family 17 in [the Gallery spec](ui-overhaul/phase-0/gallery.md), built in Baseline: themes and patterns with sample footage | h3ckman/forge-ios#234 | planned |
+| 1 | **The Live camera pattern** in the kit: family 17 in [the Gallery spec](done/ui-overhaul/phase-0/gallery.md), built in Baseline: themes and patterns with sample footage | h3ckman/forge-ios#234 | planned |
 | 2 | **WebcamKit**, a new package beside PrinterKit. It's named with the 3D-printing world's own word for a printer's camera (Moonraker's and OctoPrint's `webcams`), so nobody reads it as the phone's camera. Its core is Foundation only and builds on Linux: the camera, source, capability and link models; MJPEG and snapshot sources; mapping from PrinterKit's `Webcam`. Apple-only parts go in `WebcamKitApple`: the HomeKit source and the players (ours for MJPEG and snapshots, `HMCameraView` wrapped for HomeKit). No new dependencies | to open in forge-ios | not started |
 | 3 | **Add a camera** in printer settings: the source picker, grouped as This Printer, Apple Home and By Address | to open | not started |
 | 4 | **The Printer tab** shows the camera tile, which opens the live view with the print status on top. It ships with Phase 1, the Printer pilot, kit first | to open | not started |

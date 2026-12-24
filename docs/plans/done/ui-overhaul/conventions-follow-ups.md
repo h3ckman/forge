@@ -1,6 +1,6 @@
 # Conventions: follow-ups from the audit
 
-**Status:** Done: merged into `feat/phase-0c` (h3ckman/forge-ios#261), with Alex's three calls · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](../../ui-overhaul/phase-0/conventions.md) (Baseline: conventions); how sessions work: [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md)
+**Status:** Done: merged into `feat/phase-0c` (h3ckman/forge-ios#261), with Alex's three calls · **Updated:** 2026-12-16 · **Part of:** [the conventions plan](phase-0/conventions.md) (Baseline: conventions); how sessions work: [conventions-sessions.md](phase-0/conventions-sessions.md)
 
 **Outcome:** The audit's quick fixes and the lint's pending departures, with Alex's three calls (h3ckman/forge-ios#261).
 
@@ -66,7 +66,7 @@ Alex chose the recommended option for all three (2026-12-16). He'll check `Image
    - merge `origin/feat/phase-0c`. Once Baseline: checks has merged, delete its "fix pending (Conventions: follow-ups)" allowlist entries you fixed, and run its tests;
    - build both schemes, ForgeUI's tests, and `Unit` once (UO-9).
 
-   Then finish as [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) says.
+   Then finish as [conventions-sessions.md](phase-0/conventions-sessions.md) says.
 
 ## Subagents
 Three disjoint groups, after you've read the audit and listed each finding's files. Move a file that two groups need into one of them.

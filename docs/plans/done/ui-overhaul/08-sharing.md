@@ -1,6 +1,6 @@
 # 08 · Sharing and links
 
-**Status:** Done, built in part (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** M · **Updated:** 2026-12-21
+**Status:** Done, built in part (2026-12-21) · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-21
 
 **Outcome:** Phases 1 and 2 built Share from Library, the share extension as Save to Thingforge, `forge://` links for every page and Spotlight. Left for after the overhaul: `thingforge://` and universal links, Handoff, print cards, catalog-page import, "Open in" landing in Library ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 
@@ -53,7 +53,7 @@
 - **Handoff:** `NSUserActivity` for the model page, project, plate and a Discover item, between iPhone and iPad (and a Mac app later).
 
 ## Spotlight, Siri, dragging
-- **Spotlight:** index models, projects and G-code from the index ([10](../../ui-overhaul/10-data.md)), with thumbnails and sizes. Remove deleted items. Never index demo content.
+- **Spotlight:** index models, projects and G-code from the index ([10](10-data.md)), with thumbnails and sizes. Remove deleted items. Never index demo content.
 - **App Intents:** "Open my hook project", "Print the last thing I made". The entities match the index. "Slice a File" stops offering USDZ.
 - **Drag and drop:** out of Library and the model page, and into Library (iPad and Mac).
 

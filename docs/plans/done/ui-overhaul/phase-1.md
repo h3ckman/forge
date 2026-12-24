@@ -1,8 +1,8 @@
 # Phase 1 · The printer end to end, and the app's frame
 
-**Status:** Done (2026-12-19): merged into forge-ios `main` as h3ckman/forge-ios#378 (`6a01f49d`), behind the switch `overhaul.rebuilt`, after Alex approved it on 2026-12-18 · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Issue:** [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212) · **Next:** [Phase 2](phase-2.md) · **Updated:** 2026-12-21
+**Status:** Done (2026-12-19): merged into forge-ios `main` as h3ckman/forge-ios#378 (`6a01f49d`), behind the switch `overhaul.rebuilt`, after Alex approved it on 2026-12-18 · **Part of:** [the UI overhaul](README.md) · **Issue:** [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212) · **Next:** [Phase 2](phase-2.md) · **Updated:** 2026-12-21
 
-**Outcome:** the Printer tab, setup, the preflight and doctor, the print bar, the Live Activity and Siri, Settings, first launch, help and problem reports, rebuilt from the kit, with each screen's inspirations in forge-ios `docs/ui/screens.md`. What's left for these screens (the device pass, the docs pass, the switch-on) is [Phase 3](../../ui-overhaul/phase-3.md)'s.
+**Outcome:** the Printer tab, setup, the preflight and doctor, the print bar, the Live Activity and Siri, Settings, first launch, help and problem reports, rebuilt from the kit, with each screen's inspirations in forge-ios `docs/ui/screens.md`. What's left for these screens (the device pass, the docs pass, the switch-on) is [Phase 3](phase-3.md)'s.
 
 **Goal:** Thingforge's printer screens and its frame (Settings, first launch, help) look and behave the way the Gallery and Apple's own apps do, rebuilt in the app from the kit behind one switch, with every screen's inspirations written down and pictures for Alex at the end.
 
@@ -56,7 +56,7 @@
 ## Sources each screen is checked against
 - **forge-ios rules:** `AGENTS.md`, `CONVENTIONS.md`; the UI rules (`ui-structure.md`, `ui-presentation.md`, `ui-style.md`, cited as UI-n); the SwiftUI, Swift and testing rulebooks; the kit's docs (`docs/ui/components.md`, `gallery.md`, `snapshot-tests.md`, `help-and-tips.md`); the app docs (`docs/app/navigation.md`, `system-surfaces.md`, `overview.md`, `problem-reports.md`).
 - **The Gallery (read only):** the scenes in `Gallery/Sources/Scenes/` (the printer dashboard, Add Printer, the shell with its print accessory, Live Print, Settings, First Launch, Ask Siri), the entries in `Gallery/Sources/Entries/`, and the kit's code in `Packages/ForgeUI/`.
-- **forge:** this folder's [README](../../ui-overhaul/README.md), [00](../../ui-overhaul/00-phase-0.md), [02](02-themes-and-appearance.md), [03](03-type-icons-motion.md), [04](../../ui-overhaul/04-words.md), [09](09-printers.md), [14](14-platform.md); [`ui-design.md`](../../../ui-design.md); the research in [`apple-frameworks.md`](../../../research/apple-frameworks.md) and [`ux-landscape.md`](../../../research/ux-landscape.md) ("Printer tab: what Forge takes"); decisions D-15, D-17, D-24, D-25, D-36, D-39, D-49, D-50, D-51, D-60, D-63, D-67; `design/components/`.
+- **forge:** this folder's [README](README.md), [00](00-phase-0.md), [02](02-themes-and-appearance.md), [03](03-type-icons-motion.md), [04](04-words.md), [09](09-printers.md), [14](14-platform.md); [`ui-design.md`](../../../ui-design.md); the research in [`apple-frameworks.md`](../../../research/apple-frameworks.md) and [`ux-landscape.md`](../../../research/ux-landscape.md) ("Printer tab: what Forge takes"); decisions D-15, D-17, D-24, D-25, D-36, D-39, D-49, D-50, D-51, D-60, D-63, D-67; `design/components/`.
 - **Apple's apps (private):** Alex's reference screenshots in `~/Documents/Thingforge/Design/References/`, indexed by its `INDEX.md`. Read only, described in words, never copied into git. Most used here: Home (camera grid and viewer, accessory settings, Add Accessory), Health (checklist, highlights), Fitness, Weather, Find My, Music and Settings.
 
 ## How a screen gets built

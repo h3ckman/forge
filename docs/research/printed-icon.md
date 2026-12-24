@@ -187,7 +187,7 @@ _Rows: the icon, a wordmark set in SF Pro Rounded Heavy as a stand-in (Thingforg
   - very wide subjects make many short layers, so text wants a lower layer height than the icon.
 
 ## Controls: the Gallery entry
-The entry is a Pattern, **Printed reveal**. Its parts map onto the entry page in `plans/ui-overhaul/phase-0/gallery.md`:
+The entry is a Pattern, **Printed reveal**. Its parts map onto the entry page in `plans/done/ui-overhaul/phase-0/gallery.md`:
 - **Variants** (the horizontal menu): Icon · Wordmark · Symbol · Shape · Your Text. Your Text adds a text field to the controls.
 - **States** (tabs): Playing · Done · Reduced.
 - **Toolbar:** Replay plays it again; Compare puts two techniques side by side.
@@ -270,6 +270,6 @@ The Gallery plan already gives the Environment sheet's Motion row a speed slider
 6. ~~The icon's Dark appearance?~~ Decided (Alex, 2026-12-15): match light. `Thingforge.icon` now has an explicit Dark fill, the same graphite, and `ictool` renders Dark pixel-identical to Default. Clear and Tinted are unchanged.
 
 ## What it means for us
-- Feeds the UI overhaul's Gallery plan (scene 9, the starter pattern "What's New and welcome sheets", the entry page's Controls and the Environment sheet's Motion row, `plans/ui-overhaul/phase-0/gallery.md`) and D-49's welcome.
+- Feeds the UI overhaul's Gallery plan (scene 9, the starter pattern "What's New and welcome sheets", the entry page's Controls and the Environment sheet's Motion row, `plans/done/ui-overhaul/phase-0/gallery.md`) and D-49's welcome.
 - A new motion token, `motion.duration.printedReveal`, goes into `design/tokens/motion.tokens.json` when the pattern is built.
 - `design/brand/icon-direction.md`'s ideas for later (the spark as a motif, a simplified symbol) get a concrete pipeline here.
