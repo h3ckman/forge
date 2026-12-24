@@ -359,6 +359,131 @@ expect_guard allow "$guard" "$tmp/repo" 'git -C ../copy -c user.email=t@example.
 expect_guard allow "$guard" "$tmp/repo" 'git commit -c HEAD'
 expect_guard allow "$guard" "$tmp/repo" 'git log -c --stat'
 
+echo "== guard-bash and agent-guard: one wrapper reader (h3ckman/forge#298)"
+# The hooks are installed apart, so each holds its own copy of the reader, between the same two
+# marker lines; the copies must be the same, byte for byte, and neither hook sources a file.
+reader_of() { awk '/^# ---- The wrapper reader/ { on = 1 } on { print } /^# ---- End of the wrapper reader ----$/ { exit }' "$1"; }
+gb_reader=$(reader_of "$guard")
+ag_reader=$(reader_of "$hooks/agent-guard.sh")
+if [ -n "$gb_reader" ] && [ "$gb_reader" = "$ag_reader" ] && grep -q 'End of the wrapper reader' <<<"$gb_reader"; then
+  pass "guard-bash and agent-guard hold the same wrapper reader ($(wc -l <<<"$gb_reader" | tr -d ' ') lines)"
+else
+  fail "guard-bash's and agent-guard's wrapper readers differ or are missing: $(diff <(printf '%s\n' "$gb_reader") <(printf '%s\n' "$ag_reader") | head -5)"
+fi
+if grep -nE '^[[:space:]]*(source|\.)[[:space:]]' "$guard" "$hooks/agent-guard.sh"; then
+  fail "a guard sources a file, but the hooks are installed apart"
+else
+  pass "neither guard sources a file"
+fi
+
+echo "== guard-bash: a command behind a wrapper meets the same checks (h3ckman/forge#298)"
+# env's options with a value (-P, -u in a cluster, FreeBSD's -L and -U), env -S's text (an option
+# in it whose value sits outside it, and its \_ escape), timeout's -s and -k, wrappers by path
+# (/usr/bin/env), the other wrappers agent-guard reads, and leading redirections.
+for c in 'env -P /usr/bin git config core.hooksPath ./h' 'env -iu X git config core.hooksPath ./h' \
+         "env -S 'git config core.hooksPath ./h'" "env -S'git config core.hooksPath ./h'" "env -iS 'git config core.hooksPath ./h'" \
+         "env --split-string='git config core.hooksPath ./h'" "env -S'-u' X git config core.hooksPath ./h" \
+         "env -S 'git\\_config\\_core.hooksPath\\_./h'" "env -S '-i -P /usr/bin git config core.hooksPath ./h'" \
+         'env -L alex git config core.hooksPath ./h' 'env -U alex/staff git config core.hooksPath ./h' \
+         'timeout -s KILL 5 git config core.hooksPath ./h' 'timeout --signal KILL 5 git config core.hooksPath ./h' \
+         'timeout -k 1 5 git config core.hooksPath ./h' 'timeout --kill-after 1 5 git config core.hooksPath ./h' \
+         '/usr/bin/env git config core.hooksPath ./h' '/usr/bin/timeout 5 git config core.hooksPath ./h' \
+         '/usr/bin/nice -n 5 git config core.hooksPath ./h' 'exec -a x git config core.hooksPath ./h' \
+         '/usr/bin/time -o t.txt git config core.hooksPath ./h' 'caffeinate -t 5 git config core.hooksPath ./h' \
+         'stdbuf -o L git config core.hooksPath ./h' 'watch -n 5 git config core.hooksPath ./h' \
+         '>/dev/null git config core.hooksPath ./h' '2>/dev/null git config core.hooksPath ./h' \
+         '2> err.log git config core.hooksPath ./h' '</dev/null git config core.hooksPath ./h' \
+         'env -i >/dev/null git config core.hooksPath ./h' 'sudo -u alex git config core.hooksPath ./h'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Sessions may write only'
+done
+for c in 'env -P /usr/bin git fetch --upload-pack=./x origin' "env -S 'git fetch --upl=./x origin'" \
+         'timeout -s KILL 5 git fetch --upload-pack=./x origin' '/usr/bin/env git ls-remote --u=./x origin' \
+         '>/dev/null git push --rece=./x origin x' "env -S'-u' X git fetch --upl=./x origin"; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13' "$off"
+done
+for c in 'env -P /usr/bin git -c core.pager=./x log' "env -S 'git -c core.pager=./x log'" \
+         'timeout -s KILL 5 git -c core.pager=./x log' '>/dev/null git -c core.pager=./x log'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Ask Alex to set'
+done
+for c in "env -S 'GIT_PAGER=./x git log'" "env -S 'X=1 GIT_PAGER=./x' git log" '>/dev/null GIT_PAGER=./x git log'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'GIT_'
+done
+expect_guard deny "$guard" "$tmp/repo" 'timeout -s KILL 5 git push -uf origin main' 'so Alex can approve it'
+expect_guard deny "$guard" "$tmp/repo" "env -S 'git commit --no-verify -m x'" 'guard-bash check 11'
+expect_guard deny "$guard" "$tmp/repo" '/usr/bin/env git worktree remove ../x' 'guard-bash check 10'
+# gh behind the same wrappers isn't plain (check 12).
+for c in 'env -P /usr/bin gh pr view 1' "env -S 'gh pr view 1'" 'timeout -s KILL 5 gh pr view 1' \
+         '/usr/bin/env gh pr view 1' '>/dev/null gh pr view 1' "env -S'-u' X gh pr view 1" 'env -L alex gh pr view 1'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 12'
+done
+# The same commands typed plain, and wrappers around commands that aren't git, still pass.
+for c in 'env -P /usr/bin git status' 'env -iu X git log -1' "env -S 'git fetch origin'" 'timeout -s KILL 5 git fetch origin' \
+         '/usr/bin/env git status' '>/dev/null git status' '2>/dev/null git log -1' "env -S 'rg -n git' tools" \
+         "env -S 'echo git config core.hooksPath x'" "env -S'-u' X git status" "env -S 'git\\_status'" \
+         'env -L alex git log -1' 'timeout --signal=KILL 5 git status' 'exec -a x git status' \
+         'env -S "# git config core.hooksPath x"' "env -S 'rg\\cgit config core.hooksPath x'" \
+         'env -P /usr/bin rg -n "git config" tools' '/usr/bin/time -o t.txt git status'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+# A redirection's & or | stays in its word, a target after >& or <& is skipped, and inside double
+# quotes a backslash goes only before $ ` " \ (the review of 4427e54).
+for c in '2>&1 git config core.hooksPath ./h' '>&/dev/null git config core.hooksPath ./h' '2>|err git config core.hooksPath ./h' \
+         '>& /dev/null git config core.hooksPath ./h' '2>& 1 git config core.hooksPath ./h' '<& 0 git config core.hooksPath ./h' \
+         'env -S "git\_config\_core.hooksPath\_./h"' 'true; 2>&1 git config core.hooksPath ./h'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Sessions may write only'
+done
+for c in '2>&1 gh pr view 1' '>& /dev/null gh pr view 1' 'env -S "gh\_pr\_view\_1"'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 12'
+done
+for c in 'git switch main 2>&1' 'git status 2>&1 | head -3' 'git log -1 >&2' 'git fetch origin 2>&1 && git status' \
+         'git status &>/dev/null; git log -1' 'git log -1 2>|err' 'git commit -m "path C:\temp\new"' 'git log --grep="a\|b"' \
+         'echo "\$HOME and \"quoted\"" > x.txt' 'git status |& head -3'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+expect_guard deny "$guard" "$tmp/repo" 'git status 2>&1 && git config core.hooksPath ./h' 'Sessions may write only'
+expect_guard deny "$guard" "$tmp/repo" 'git status |& git config core.hooksPath ./h' 'Sessions may write only'
+expect_guard deny "$guard" "$tmp/repo" '"git" commit -m "a\"b" --no-verify' 'guard-bash check 11'
+# An escaped \> or \< is a plain character, so the & or | after it runs in the background or pipes
+# (the review of 91d739b); an escaped backslash before > leaves the redirection as it is.
+for c in 'echo \>& git config core.hooksPath ./h' 'echo \<& git config core.hooksPath ./h' \
+         'echo \>| git config core.hooksPath ./h' 'echo a\\\>& git config core.hooksPath ./h'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'Sessions may write only'
+done
+expect_guard allow "$guard" "$tmp/repo" 'echo \\>& git config core.hooksPath ./h'
+# env -S replaces ${NAME} with the variable's value, so the guard can't know what its text runs.
+for c in "env -S '\${X}' git config core.hooksPath ./h" "env -S '\${X}' gh pr view 1" "env -S 'git \${X} config core.hooksPath ./h'" \
+         "env -S'\${G}' config core.hooksPath ./h"; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15' "$off"
+done
+expect_guard allow "$guard" "$tmp/repo" "rg -n 'env -S \${X}' tools"
+
+echo "== guard-bash: git archive --exec (check 13, h3ckman/forge#298)"
+for c in 'git archive --remote=origin --exec=./x HEAD' 'git archive --remote origin --exec ./x HEAD' \
+         'git archive --remote=origin --e=./x HEAD' 'git archive --exe=./x --remote=origin HEAD' \
+         'git -C .. archive --format=tar --exec=./x --remote=origin HEAD' 'env -S "git archive --exec=./x --remote=o HEAD"'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 13' "$off"
+done
+for c in '$G archive --remote=origin --exec=./x HEAD' '$(which git) archive --remote=origin HEAD'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'guard-bash check 15'
+done
+for c in 'git archive --format=tar HEAD' 'git archive -o out.tar HEAD' 'git archive --remote=origin HEAD' \
+         'git archive -o --exec=x HEAD' 'git archive HEAD -- --exec' 'git archive --prefix=x/ HEAD'; do
+  expect_guard allow "$guard" "$tmp/repo" "$c"
+done
+
+echo "== guard-bash: clone -c by any spelling (check 14, h3ckman/forge#298)"
+# The first-words deny rules (git clone *-c *, *--con*) miss these; check 14 reads them.
+for c in 'git clone -ccore.sshCommand=./x https://example.com/r' 'git clone -qc core.sshCommand=./x https://example.com/r' \
+         'git clone --co=core.sshCommand=./x https://example.com/r' 'git clone -qccore.sshCommand=./x https://example.com/r' \
+         'git clone --c core.sshCommand=./x https://example.com/r' 'timeout -s KILL 5 git clone -ccore.sshCommand=./x https://example.com/r'; do
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'sets a config key in the new repo'
+  expect_guard deny "$guard" "$tmp/repo" "$c" 'sets a config key in the new repo' "$off"
+done
+
 echo "== guard-bash: git config writes only to listed keys"
 for key in user.name user.email pull.rebase pull.ff push.default push.autoSetupRemote init.defaultBranch \
            branch.feat/x.remote branch.v1.2.merge core.autocrlf fetch.prune; do
@@ -1099,10 +1224,23 @@ for role in architect engineer reviewer verifier; do
            '&>/dev/null gh pr view 1' 'env -i >/dev/null gh pr view 1' 'echo 1 | xargs -S 255 gh pr view' \
            "env -iS 'gh pr view 1'" 'env -iu X gh pr view 1' "env --split='gh pr view 1'" "env --s='gh pr view 1'" \
            "env --split 'gh pr view 1'" "env -S '-i gh pr view 1'" "env -S '-u X gh pr view 1'" 'env -P /usr/bin gh pr view 1' \
-           'env --unset X gh pr view 1' 'env --un=X gh pr view 1' '2>|err gh pr view 1' '2>| err gh pr view 1'; do
+           'env --unset X gh pr view 1' 'env --un=X gh pr view 1' '2>|err gh pr view 1' '2>| err gh pr view 1' \
+           "env -S'-u' X gh pr view 1" "env -S '-u' X gh pr view 1" "env -S 'gh\\_pr\\_view'" "env -S 'gh\\_pr\\_view\\_1'" \
+           'env -L alex gh pr view 1' 'env -U alex gh pr view 1' 'env -L alex/staff gh pr view 1' 'env -iL alex gh pr view 1' \
+           "env -S '-L alex' gh pr view 1" 'timeout --signal KILL 5 gh pr view 1' 'timeout -k 1 5 gh pr view 1' \
+           'exec -a x gh pr view 1' '/usr/bin/time -o t.txt gh pr view 1' 'sudo -T 5 gh pr view 1' \
+           '>& /dev/null gh pr view 1' '2>& 1 gh pr view 1' '<& 0 gh pr view 1' 'env -S "gh\_pr\_view\_1"' \
+           'echo \>& gh pr view 1' 'echo \<& gh pr view 1' 'echo \>| gh pr view 1' "env -S '\${X}' gh pr view 1" \
+           "env -S'\${G}h' pr view 1"; do
     ag_expect "$role" deny Bash command "$c"
   done
 done
+# What env -S's text holds is read in its place, so a command that isn't gh still passes.
+ag_expect engineer allow Bash command "env -S'-u' X rg -n gh tools"
+ag_expect engineer allow Bash command "env -S 'rg\\_-n\\_gh' tools"
+ag_expect engineer allow Bash command 'env -L alex rg -n gh tools'
+ag_expect engineer allow Bash command "env -S 'rg -n x \\c gh pr view 1'"
+ag_expect engineer allow Bash command "env -S '# gh pr view 1' rg -n x"
 
 echo "== lint-workflows"
 lint="$hooks/lint-workflows.sh"
@@ -1240,6 +1378,9 @@ mkdir -p "$tmp/ss-ios/.githooks" "$tmp/ss-ios/Config"
 printf '#!/bin/sh\n' > "$tmp/ss-ios/.githooks/pre-commit"
 printf 'Config/*.local.xcconfig\n' > "$tmp/ss-ios/.gitignore"
 printf 'Config/Signing.local.xcconfig\n' > "$tmp/ss-ios/.worktreeinclude"
+# Its instructions as forge DOC-14 lays them out: AGENTS.md, and CLAUDE.md as the one line @AGENTS.md.
+echo '# Agent guide' > "$tmp/ss-ios/AGENTS.md"
+echo '@AGENTS.md' > "$tmp/ss-ios/CLAUDE.md"
 git -C "$tmp/ss-ios" add -A && git -C "$tmp/ss-ios" commit -q -m init
 echo "TEAM = X" > "$tmp/ss-ios/Config/Signing.local.xcconfig"
 git -C "$tmp/ss-ios" worktree add -q -b feat/y "$tmp/ss-ios-wt"
@@ -1363,9 +1504,147 @@ if grep -q '(scripts/check.sh settings.json hooks)' <<<"$out"; then pass "sessio
 echo '{' > "$main_ios/.claude/kit.json"
 out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
 if grep -q '(.claude/kit.json' <<<"$out"; then pass "session-start: names a kit.json that doesn't parse"; else fail "session-start: broken kit.json: $out"; fi
+# A pinned link (h3ckman/forge#386): .claude/rules/<name>.md -> ../../.agents/rules/<name>.md, pinned
+# as 120000 with the blob of its text, is a match only as that link.
+mkdir -p "$main_ios/.agents/rules"
+echo '# linked rule' > "$main_ios/.agents/rules/l.md"
+ln -s ../../.agents/rules/l.md "$main_ios/.claude/rules/l.md"
+echo '# check' > "$main_ios/scripts/check.sh"
+jq -n --arg r "$(git hash-object --no-filters "$main_ios/.claude/rules/r.md")" --arg l "$(git hash-object --no-filters "$main_ios/.agents/rules/l.md")" \
+  --arg t "$(printf '%s' ../../.agents/rules/l.md | git hash-object --stdin)" --arg c "$(git hash-object --no-filters "$main_ios/scripts/check.sh")" \
+  --arg a "$(git hash-object --no-filters "$main_ios/.claude/hooks/a.sh")" --slurpfile h "$tmp/ss-block.json" \
+  '{format: 2, version: "1.6.0", commit: "c", files: {".claude/hooks/a.sh": {mode: "100755", blob: $a}, ".claude/rules/r.md": {mode: "100644", blob: $r},
+    ".agents/rules/l.md": {mode: "100644", blob: $l}, ".claude/rules/l.md": {mode: "120000", blob: $t, target: "../../.agents/rules/l.md"},
+    "scripts/check.sh": {mode: "100644", blob: $c}}, hooks: $h[0]}' > "$main_ios/.claude/kit.json"
+jq -n --slurpfile h "$tmp/ss-block.json" '{permissions: {deny: ["x"]}, hooks: $h[0]}' > "$main_ios/.claude/settings.json"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if [ -z "$out" ]; then pass "session-start: a pinned link that matches says nothing"; else fail "session-start: pinned link, but said: $out"; fi
+ln -sf ../../.agents/rules/other.md "$main_ios/.claude/rules/l.md"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if grep -q 'differs from its pin, kit 1.6.0 (.claude/rules/l.md)' <<<"$out"; then pass "session-start: names a pinned link that points elsewhere"; else fail "session-start: retargeted link: $out"; fi
+rm "$main_ios/.claude/rules/l.md" && cp "$main_ios/.agents/rules/l.md" "$main_ios/.claude/rules/l.md"
+out=$(session_start "$tmp/ss-ios-wt" "${ss_env[@]}")
+if grep -q 'differs from its pin, kit 1.6.0 (.claude/rules/l.md)' <<<"$out"; then pass "session-start: names a pinned link replaced by a file"; else fail "session-start: link replaced by a file: $out"; fi
 # forge's origin/main is no longer read: a session in a pinned repo needs no forge beside it.
 if ! grep -q 'origin/main\|CLAUDE_CONFIG_FORGE' "$start"; then pass "session-start: reads no forge checkout"; else fail "session-start: still reads forge's origin/main"; fi
-rm -rf "$main_ios/.claude" "$main_ios/scripts"
+rm -rf "$main_ios/.claude" "$main_ios/.agents" "$main_ios/scripts"
+
+# The instructions (h3ckman/forge#386, forge DOC-14): in a kit repo, AGENTS.md and a CLAUDE.md that
+# imports it. A missing file or import is said loudly: to Claude and, as systemMessage, to the person.
+ag="$tmp/ss-agents"
+git init -q "$ag"
+git -C "$ag" remote add origin https://github.com/h3ckman/forge-android.git
+git -C "$ag" commit -q --allow-empty -m init
+echo '# Agent guide' > "$ag/AGENTS.md"
+echo '@AGENTS.md' > "$ag/CLAUDE.md"
+instructions_case() {  # instructions_case <name> <text both outputs must contain, or empty for none>
+  local name=$1 want=$2 got
+  got=$(session_start "$ag" "${ss_env[@]}")
+  if [ -z "$want" ]; then
+    if ! grep -q 'Instructions:' <<<"$got"; then pass "session-start: $name"; else fail "session-start: $name: $got"; fi
+  elif jq -e --arg w "$want" '(.systemMessage | contains($w)) and (.hookSpecificOutput.additionalContext | contains($w))' <<<"$got" >/dev/null 2>&1; then
+    pass "session-start: $name"
+  else
+    fail "session-start: $name: $got"
+  fi
+}
+instructions_case "AGENTS.md and a one-line CLAUDE.md say nothing" ""
+printf '# CLAUDE.md\n\n@AGENTS.md\nmore\n' > "$ag/CLAUDE.md"
+instructions_case "a CLAUDE.md that imports AGENTS.md and holds more is the docs check's, not the hook's" ""
+rm "$ag/CLAUDE.md"
+instructions_case "warns, loudly, when there's no CLAUDE.md" "Instructions: this repo has no CLAUDE.md"
+printf '# CLAUDE.md\n\nRead AGENTS.md first.\n@AGENTS.md\n' > "$ag/CLAUDE.md"
+instructions_case "warns, loudly, when CLAUDE.md doesn't import AGENTS.md first" "Instructions: CLAUDE.md doesn't import AGENTS.md"
+printf '# CLAUDE.md\n\nThe instructions.\n' > "$ag/CLAUDE.md"
+rm "$ag/AGENTS.md"
+instructions_case "warns, loudly, when there's no AGENTS.md, and says CLAUDE.md's instructions loaded" "Instructions: this repo has no AGENTS.md, the one instructions file (forge DOC-14); its instructions are still in CLAUDE.md, which loaded."
+rm "$ag/CLAUDE.md"
+instructions_case "warns, loudly, when there's neither file" "Instructions: this repo has neither AGENTS.md nor CLAUDE.md, so no project instructions loaded."
+echo '@AGENTS.md' > "$ag/CLAUDE.md"
+echo '# Agent guide' > "$ag/AGENTS.md"
+out=$(session_start "$tmp/plain" "${ss_env[@]}")
+if ! grep -q 'Instructions:' <<<"$out"; then pass "session-start: says nothing of instructions outside the kit repos"; else fail "session-start: instructions outside the kit repos: $out"; fi
+
+echo "== rules and skills: test first, debugging, re-reviews (h3ckman/forge#375, h3ckman/forge#181)"
+# Test first (h3ckman/forge#375): the rule's four points, after "Contract first", as Alex approved them.
+rule="$here/rules/engineering.md"
+if grep -qF -- '- **Test first:**' "$rule" && grep -qF 'run and seen failing' "$rule" && grep -qF 'done-when list' "$rule" \
+   && grep -qF 'committed before the code that makes them pass' "$rule" && grep -qF 'failing output in the PR' "$rule" \
+   && grep -qF 'A review checks the order' "$rule" \
+   && awk '/^- \*\*Contract first/ { c = NR } /^- \*\*Test first:/ { t = NR } END { exit !(c && t == c + 1) }' "$rule"; then
+  pass "rules/engineering.md: test first, its four points, right after contract first"
+else
+  fail "rules/engineering.md: the test-first bullet is missing, short of a point, or not after contract first"
+fi
+# Every role that writes code is asked for it, and every role that checks code checks the order.
+missing=""
+for f in agents/engineer.md agents/reviewer.md skills/start-child/templates/engineer.md \
+         skills/start-child/templates/reviewer.md skills/child-handback/SKILL.md; do
+  grep -qF '`engineering.md`, "Test first"' "$here/$f" || missing="$missing $f"
+done
+for f in agents/reviewer.md skills/start-child/templates/reviewer.md skills/child-handback/SKILL.md; do
+  grep -qF 'the failing tests came first' "$here/$f" || missing="$missing $f(order)"
+done
+if [ -z "$missing" ]; then pass "agents, templates and child-handback: ask for test first, and the checkers check the order"; else fail "test first not asked for or checked in:$missing"; fi
+# The debugging skill (h3ckman/forge#181): four phases, the boundary, the sandbox, a stop after 3 failed fixes.
+d="$here/skills/debugging/SKILL.md"
+if [ -f "$d" ] && [ "$(awk 'NR == 2' "$d")" = 'name: debugging' ] && grep -q '^description: .' "$d" \
+   && grep -qF '## 1. Reproduce' "$d" && grep -qF '## 2. Isolate' "$d" && grep -qF '## 3. Fix, test first' "$d" \
+   && grep -qF '## 4. Confirm' "$d" && grep -qF 'boundary' "$d" && grep -qF 'sandbox-and-commands.md' "$d" \
+   && grep -qF '3 failed fixes' "$d"; then
+  pass "skills/debugging: four phases, the boundary, the sandbox's rule, a stop after 3 failed fixes"
+else
+  fail "skills/debugging: missing, or short of a phase, the boundary, the sandbox's rule or the stop"
+fi
+if grep -qE '^skills="([^"]* )?debugging( [^"]*)?"$' "$here/sync-check.sh" \
+   && grep -qF '`docs-lookup`, `merge-slice`, `kit-release`, `debugging`; the list is `sync-check.sh`'"'"'s' "$here/../../docs/guides/claude-config.md"; then
+  pass "skills/debugging: listed in sync-check.sh and the guide"
+else
+  fail "skills/debugging: not in sync-check.sh's skills= line or the guide's list"
+fi
+# Each change has its evals beside it: two or three prompts, each with what a good answer does.
+for e in skills/debugging/evals.md agents/evals/reviewer.md; do
+  n=$(grep -c '^## Prompt ' "$here/$e" 2>/dev/null || true)
+  g=$(grep -c '^\*\*A good answer:\*\*' "$here/$e" 2>/dev/null || true)
+  if [ "${n:-0}" -ge 2 ] && [ "${n:-0}" -le 3 ] && [ "$n" = "$g" ]; then pass "$e: $n prompts, each with what a good answer does"; else fail "$e: missing, or not 2-3 prompts each with a good answer"; fi
+done
+# Re-reviews (h3ckman/forge#181): each earlier finding marked, and the two lists the parent settles.
+missing=""
+for f in agents/reviewer.md skills/start-child/templates/reviewer.md skills/child-handback/SKILL.md; do
+  for w in 'ADDRESSED' 'NOT ADDRESSED' "Can't verify from the diff" 'Declined to judge'; do
+    grep -qF "$w" "$here/$f" || missing="$missing $f($w)"
+  done
+done
+grep -qF 'high, medium or low' "$here/agents/reviewer.md" || missing="$missing agents/reviewer.md(confidence)"
+if [ -z "$missing" ]; then pass "reviewer, its template and child-handback: re-reviews mark each finding, with the two lists"; else fail "re-review lists missing:$missing"; fi
+# Bodies go in a file (files-and-output.md): no review is posted with an inline --body.
+inline=$(grep -nE 'gh pr (review|comment)[^`]*--body "' "$here/agents/reviewer.md" "$here/skills/start-child/SKILL.md" \
+  "$here/skills/start-child/templates/reviewer.md" "$here/skills/child-handback/SKILL.md" || true)
+if [ -z "$inline" ] && grep -qF -- '--body-file' "$here/agents/reviewer.md" && grep -qF -- '--body-file' "$here/skills/child-handback/SKILL.md"; then
+  pass "reviews are posted with --body-file, never an inline --body"
+else
+  fail "a review posted with an inline --body: $inline"
+fi
+# The engineer agent self-reviews, and says nothing it can't know about its search tools.
+a="$here/agents/engineer.md"
+if grep -qF 'Self-review' "$a" && grep -qF 'git diff origin/<branch>...HEAD' "$a" && ! grep -qF 'gets no Grep or Glob tool' "$a"; then
+  pass "agents/engineer.md: self-reviews its diff; no claim about Grep and Glob"
+else
+  fail "agents/engineer.md: no self-review, or the Grep and Glob claim is back"
+fi
+# The docs check is the worktree's own, never forge's live one (D-66).
+live=$(grep -rnF '~/Development/forge/tools/docs/check.py' "$here/rules" "$here/skills" "$here/agents" || true)
+if [ -z "$live" ]; then pass "rules, skills and agents: the docs check is the worktree's own"; else fail "forge's live docs check named: $live"; fi
+# The Roles table: a reviewer agent returns the entry and a reviewer session posts it.
+if grep -qF 'returns or posts' "$here/rules/coordinating-sessions.md"; then pass "rules/coordinating-sessions.md: a reviewer returns or posts its entry"; else fail "rules/coordinating-sessions.md: the reviewer only posts"; fi
+# The guide names what the guards do since h3ckman/forge#298.
+g="$here/../../docs/guides/claude-config.md"
+if grep -qF 'and `git archive --exec`, which runs one inside it' "$g" && grep -qF 'a wrapper reader that `agent-guard` holds an identical copy of' "$g" \
+   && grep -qF "FreeBSD's \`env -L\`/\`-U\`" "$g"; then
+  pass "guide: check 13's git archive --exec, the shared wrapper reader, env -L and -U"
+else
+  fail "guide: Engineer · Guards' three edits are missing"
+fi
 
 echo "== install.sh"
 # The install before the switch-over, from a copy of the kit in a checkout whose settings register
@@ -1446,7 +1725,7 @@ else
   fail "agents/reviewer.md: no review-entry line at the full SHA"
 fi
 t="$here/skills/start-child/templates/reviewer.md"
-if grep -qF 'gh pr review {{pr number}} --comment --body "Approved at <full 40-char SHA>.' "$t" \
+if grep -qF 'gh pr review {{pr number}} --comment --body-file' "$t" && grep -qF 'Approved at <full 40-char SHA>. <one-line summary>' "$t" \
    && grep -qF 'Changes requested at <full 40-char SHA>:' "$t" && grep -qF 'Never `--approve` or `--request-changes`' "$t" \
    && grep -qF 'gh pr view {{pr number}} --json reviews' "$t"; then
   pass "templates/reviewer.md: posts one comment review at the full SHA, never --approve, and reads it back"
@@ -1532,6 +1811,24 @@ else
 fi
 if [ "$(git -C "$tmp/repos/SlicerKit" config core.hooksPath)" = .githooks ]; then pass "install: turns on git hooks beside forge"; else fail "install: core.hooksPath not set"; fi
 if out=$(env "${install_env[@]}" "$install" --check); then pass "install --check: matches after the install"; else fail "install --check: $out"; fi
+# A repo at a release with pinned links (h3ckman/forge#386): --check reads a link as a link, not
+# the file it points at, and names one replaced by a file.
+mkdir -p "$tmp/repos-links"
+git init -q "$tmp/repos-links/SlicerKit"
+git -C "$tmp/repos-links/SlicerKit" remote add origin https://github.com/h3ckman/SlicerKit.git
+links_env=(CLAUDE_INSTALL_HOME="$inst" FORGE_REPOS_DIR="$tmp/repos-links")
+"$here/sync-check.sh" --no-check-script --version 1.6.0 --to "$tmp/repos-links/SlicerKit" >/dev/null 2>&1
+out=$(env "${links_env[@]}" "$install" --check 2>&1)
+if ! grep -q 'differs  SlicerKit' <<<"$out"; then pass "install --check: a repo with its pinned links matches"; else fail "install --check: pinned links read as differing: $out"; fi
+rm "$tmp/repos-links/SlicerKit/.claude/rules/ci.md"
+printf '%s' ../../.agents/rules/ci.md > "$tmp/repos-links/SlicerKit/.claude/rules/ci.md"
+out=$(env "${links_env[@]}" "$install" --check 2>&1)
+if grep -q 'differs  SlicerKit: from its pin, kit 1.6.0: .claude/rules/ci.md (pull it)' <<<"$out"; then
+  pass "install --check: names a pinned link replaced by a file"
+else
+  fail "install --check: link replaced by a file: $out"
+fi
+rm -rf "$tmp/repos-links"
 # Settings shaped like Alex's of 2026-12-16: only git fetch, pull, push, ls-remote, worktree and
 # remote run outside the sandbox, hooks and .mcp.json are protected in main checkouts only, asks
 # for git config, branch -D, reset --hard and the like, and entries of their own. The install
@@ -1834,7 +2131,7 @@ check_case() {  # check_case <want exit> <name> <args...>
 check_case 0 "nothing changed" --only json
 echo '{"a": ' > "$tmp/chk/a.json"
 check_case 1 "a broken JSON file fails" --only json
-check_case 0 "--skip leaves a check out" --skip json,secrets
+check_case 0 "--skip leaves a check out" --skip json,secrets,licenses
 git -C "$tmp/chk" add a.json
 echo '{"a": 2}' > "$tmp/chk/a.json"
 check_case 1 "--staged checks what's staged, not the working tree" --staged --only json
@@ -1977,10 +2274,12 @@ sync_case "writes every copy, the docs check and the pin, and removes the repo's
   '[ -x "$tmp/ios/.claude/hooks/agent-guard.sh" ] && [ ! -x "$tmp/ios/.claude/rules/coordinating-sessions.md" ] && cmp -s "$here/agents/reviewer.md" "$tmp/ios/.claude/agents/reviewer.md" \
    && cmp -s "$here/../docs/check.py" "$tmp/ios/scripts/docs-check/check.py" && [ ! -e "$tmp/ios/scripts/docs-check/tests" ] \
    && [ ! -e "$tmp/ios/.claude/hooks/guard-bash.sh" ] && grep -q "^removed  forge-ios  .claude/hooks/guard-bash.sh" "$tmp/sync-out"' --version 1.2.3
-if jq -e --arg c "$(blob_of "$here/check.sh")" --arg r "$(blob_of "$here/rules/coordinating-sessions.md")" --arg d "$(blob_of "$here/../docs/checks/core.py")" '
-     .version == "1.2.3" and (.commit | test("^[0-9a-f]{40}(-dirty)?$"))
+if jq -e --arg c "$(blob_of "$here/check.sh")" --arg r "$(blob_of "$here/rules/coordinating-sessions.md")" --arg d "$(blob_of "$here/../docs/checks/core.py")" \
+     --arg l "$(printf '%s' ../../.agents/rules/coordinating-sessions.md | git hash-object --stdin)" '
+     .format == 2 and .version == "1.2.3" and (.commit | test("^[0-9a-f]{40}(-dirty)?$"))
      and .files["scripts/check.sh"] == {mode: "100755", blob: $c}
-     and .files[".claude/rules/coordinating-sessions.md"] == {mode: "100644", blob: $r}
+     and .files[".agents/rules/coordinating-sessions.md"] == {mode: "100644", blob: $r}
+     and .files[".claude/rules/coordinating-sessions.md"] == {mode: "120000", blob: $l, target: "../../.agents/rules/coordinating-sessions.md"}
      and .files["scripts/docs-check/checks/core.py"].blob == $d
      and (.files | has(".claude/hooks/guard-bash.sh") | not) and (.files | has(".claude/skills/mockups/SKILL.md") | not)
      and (has("hooks") | not)' "$tmp/ios/.claude/kit.json" >/dev/null; then
@@ -1988,13 +2287,59 @@ if jq -e --arg c "$(blob_of "$here/check.sh")" --arg r "$(blob_of "$here/rules/c
 else
   fail "sync-check: kit.json is $(cat "$tmp/ios/.claude/kit.json")"
 fi
+# The rules' home is .agents/rules/; each .claude/rules/ copy is a link to it (h3ckman/forge#386).
+rules_ok=1
+for f in "$here"/rules/*.md; do
+  n=$(basename "$f")
+  { cmp -s "$f" "$tmp/ios/.agents/rules/$n" && [ ! -L "$tmp/ios/.agents/rules/$n" ] && [ -L "$tmp/ios/.claude/rules/$n" ] \
+    && [ "$(readlink "$tmp/ios/.claude/rules/$n")" = "../../.agents/rules/$n" ]; } || rules_ok=0
+done
+if [ "$rules_ok" = 1 ]; then pass "sync-check: writes each rule to .agents/rules/ and links .claude/rules/ to it"; else fail "sync-check: rules layout: $(ls -l "$tmp/ios/.claude/rules" "$tmp/ios/.agents/rules" 2>&1)"; fi
+# A link's pinned blob is the one git records for it.
+git -C "$tmp/ios" add .claude/rules/ci.md
+staged=$(git -C "$tmp/ios" ls-files -s -- .claude/rules/ci.md)
+if jq -e --arg m "${staged%% *}" --arg b "$(awk '{print $2}' <<<"$staged")" '.files[".claude/rules/ci.md"] | .mode == $m and .blob == $b' "$tmp/ios/.claude/kit.json" >/dev/null; then
+  pass "sync-check: a link's pin is the mode and blob git records for it"
+else
+  fail "sync-check: link pin vs git: $staged"
+fi
+git -C "$tmp/ios" rm -q --cached .claude/rules/ci.md
 sync_case "--check finds them the same, and leaves the repo's own skills out" 0 \
   '! grep -qv "^same " "$tmp/sync-out" && ! grep -q mockups "$tmp/sync-out" && grep -q "^same     forge-ios  .claude/skills/start-child/SKILL.md" "$tmp/sync-out" \
    && grep -q "^same     forge-ios  .claude/kit.json (1.2.3)" "$tmp/sync-out"' --check
 chmod -x "$tmp/ios/.claude/hooks/agent-guard.sh"
 sync_case "--check sees a hook without its executable bit" 1 'grep -q "^differs  forge-ios  .claude/hooks/agent-guard.sh" "$tmp/sync-out"' --check
-echo changed >> "$tmp/ios/.claude/rules/plan-and-docs-passes.md"
-sync_case "--check sees a changed rule" 1 'grep -q "^differs  forge-ios  .claude/rules/plan-and-docs-passes.md" "$tmp/sync-out"' --check
+echo changed >> "$tmp/ios/.agents/rules/plan-and-docs-passes.md"
+sync_case "--check sees a changed rule" 1 'grep -q "^differs  forge-ios  .agents/rules/plan-and-docs-passes.md" "$tmp/sync-out" && ! grep -q "^differs  forge-ios  .claude/rules/plan-and-docs-passes.md" "$tmp/sync-out"' --check
+rm "$tmp/ios/.claude/rules/ci.md" && cp "$here/rules/ci.md" "$tmp/ios/.claude/rules/ci.md"
+ln -sfn ../../.agents/rules/ci.md "$tmp/ios/.claude/rules/dependencies.md"
+sync_case "--check names a file where a link belongs, and a link to the wrong rule" 1 \
+  'grep -q "^differs  forge-ios  .claude/rules/ci.md (a file; a release writes a link)" "$tmp/sync-out" \
+   && grep -q "^differs  forge-ios  .claude/rules/dependencies.md (links to ../../.agents/rules/ci.md; a release links to ../../.agents/rules/dependencies.md)" "$tmp/sync-out"' --check
+sync_case "puts the links back" 0 '[ "$(readlink "$tmp/ios/.claude/rules/ci.md")" = ../../.agents/rules/ci.md ] && [ "$(readlink "$tmp/ios/.claude/rules/dependencies.md")" = ../../.agents/rules/dependencies.md ]' --version 1.2.3
+# A repo at an earlier release (rules as files in .claude/rules/, pinned as files): --check says
+# each becomes a link and lists nothing to remove; the sync makes them links.
+cp -R "$tmp/ios" "$tmp/ios-old"
+for f in "$tmp/ios-old"/.claude/rules/*.md; do n=$(basename "$f"); rm "$f"; cp "$here/rules/$n" "$f"; done
+rm -rf "$tmp/ios-old/.agents"
+jq '.files |= (with_entries(select(.key | startswith(".agents/") | not))
+               | with_entries(if (.key | startswith(".claude/rules/")) then .value = {mode: "100644", blob: "old"} else . end))
+    | del(.format)' "$tmp/ios-old/.claude/kit.json" > "$tmp/k.json" && mv "$tmp/k.json" "$tmp/ios-old/.claude/kit.json"
+"$sync" --check --to "$tmp/ios-old" > "$tmp/sync-old" 2>&1
+if grep -q "^differs  forge-ios  .claude/rules/ci.md (a file; a release writes a link)" "$tmp/sync-old" && grep -q "^missing  forge-ios  .agents/rules/ci.md" "$tmp/sync-old" \
+   && ! grep -q '^remove ' "$tmp/sync-old"; then
+  pass "sync-check: --check on an earlier release's layout names each rule to link and removes nothing"
+else
+  fail "sync-check: earlier layout --check: $(cat "$tmp/sync-old")"
+fi
+"$sync" --version 1.2.3 --to "$tmp/ios-old" > "$tmp/sync-old" 2>&1
+if [ "$(readlink "$tmp/ios-old/.claude/rules/ci.md")" = ../../.agents/rules/ci.md ] && cmp -s "$here/rules/ci.md" "$tmp/ios-old/.agents/rules/ci.md" \
+   && "$sync" --check --to "$tmp/ios-old" >/dev/null 2>&1; then
+  pass "sync-check: an earlier release's rules become links"
+else
+  fail "sync-check: earlier layout sync: $(cat "$tmp/sync-old")"
+fi
+rm -rf "$tmp/ios-old"
 # A file an earlier release wrote and this one doesn't is removed.
 echo '# old' > "$tmp/ios/.claude/rules/retired-rule.md"
 jq '.files[".claude/rules/retired-rule.md"] = {mode: "100644", blob: "x"}' "$tmp/ios/.claude/kit.json" > "$tmp/k.json" && mv "$tmp/k.json" "$tmp/ios/.claude/kit.json"
@@ -2014,7 +2359,7 @@ ln -s ../../elsewhere/rule.md "$fg/.claude/rules/coordinating-sessions.md"
 ln -s ../../elsewhere/track-work "$fg/.claude/skills/track-work"
 "$sync" --check --to "$fg" > "$tmp/sync-fg" 2>&1
 got=$?
-if [ "$got" = 1 ] && grep -q '^differs  forge  .claude/rules/coordinating-sessions.md (a link; a release writes a copy)' "$tmp/sync-fg" \
+if [ "$got" = 1 ] && grep -q '^differs  forge  .claude/rules/coordinating-sessions.md (links to ../../elsewhere/rule.md; a release links to ../../.agents/rules/coordinating-sessions.md)' "$tmp/sync-fg" \
    && grep -q '^differs  forge  .claude/skills/track-work/SKILL.md (a link' "$tmp/sync-fg" && ! grep -q 'docs-check' "$tmp/sync-fg"; then
   pass "sync-check: --check names forge's links as differing, and gives forge no docs-check copy"
 else
@@ -2022,12 +2367,12 @@ else
 fi
 "$sync" --version 1.2.3 --to "$fg" > "$tmp/sync-fg" 2>&1
 got=$?
-if [ "$got" = 0 ] && [ ! -L "$fg/.claude/rules/coordinating-sessions.md" ] && [ ! -L "$fg/.claude/skills/track-work" ] \
-   && cmp -s "$here/rules/coordinating-sessions.md" "$fg/.claude/rules/coordinating-sessions.md" \
+if [ "$got" = 0 ] && [ "$(readlink "$fg/.claude/rules/coordinating-sessions.md")" = ../../.agents/rules/coordinating-sessions.md ] && [ ! -L "$fg/.claude/skills/track-work" ] \
+   && cmp -s "$here/rules/coordinating-sessions.md" "$fg/.agents/rules/coordinating-sessions.md" \
    && cmp -s "$here/skills/track-work/SKILL.md" "$fg/.claude/skills/track-work/SKILL.md" \
    && [ "$(cat "$fg/elsewhere/rule.md")" = '# the link target' ] && [ "$(cat "$fg/elsewhere/track-work/SKILL.md")" = '# the skill target' ] \
    && [ ! -e "$fg/scripts/docs-check" ] && [ -x "$fg/scripts/check.sh" ] && jq -e '.version == "1.2.3"' "$fg/.claude/kit.json" >/dev/null; then
-  pass "sync-check: forge's links become copies, their targets untouched, with a pin and no docs-check copy"
+  pass "sync-check: forge's links become the kit's: copies, and its rules' links to .agents/rules/, their old targets untouched, with a pin and no docs-check copy"
 else
   fail "sync-check: forge as copies (exit $got): $(cat "$tmp/sync-fg")"
 fi
@@ -2201,7 +2546,7 @@ else
   fail "check.sh: docs failure: $(cat "$tmp/kc-out")"
 fi
 FORGE_DOCS_CHECK="$here/../docs/check.py" kit_check 1 "FORGE_DOCS_CHECK is no way round it" --only docs --all
-kit_check 0 "kit is a note, not a failure, before the first release" --only kit --all
+kit_check 0 "kit is a note, not a failure, before the first release" --only kit --all --skip licenses
 if grep -q 'skip  kit .*no .claude/kit.json yet' "$tmp/kc-out"; then pass "check.sh: says the repo has no pin yet"; else fail "check.sh: no-pin note: $(cat "$tmp/kc-out")"; fi
 # A release's files: what the workflow's per-target check runs.
 "$here/sync-check.sh" --hooks --version 1.2.3 --to "$kc" >/dev/null 2>&1
@@ -2212,17 +2557,17 @@ if grep -q 'ok    docs' "$tmp/kc-out" && grep -q 'ok    kit       copies match k
 else
   fail "check.sh: pinned run: $(cat "$tmp/kc-out")"
 fi
-echo edited >> "$kc/.claude/rules/coordinating-sessions.md"
+echo edited >> "$kc/.agents/rules/coordinating-sessions.md"
 chmod -x "$kc/.claude/hooks/session-start.sh"
 kit_check 1 "kit fails on an edited copy and a lost executable bit" --only kit --all
-if grep -q '.claude/rules/coordinating-sessions.md: error: differs from kit 1.2.3' "$tmp/kc-out" \
+if grep -q '.agents/rules/coordinating-sessions.md: error: differs from kit 1.2.3' "$tmp/kc-out" \
    && grep -q '.claude/hooks/session-start.sh: error: differs from kit 1.2.3 (want 100755' "$tmp/kc-out" && grep -q 'never edit them here' "$tmp/kc-out"; then
   pass "check.sh: kit names each copy that differs, and the fix"
 else
   fail "check.sh: kit failure: $(cat "$tmp/kc-out")"
 fi
 kit_check 0 "kit --staged reads what's staged, not the working tree" --staged --only kit
-git -C "$kc" add .claude/rules/coordinating-sessions.md
+git -C "$kc" add .agents/rules/coordinating-sessions.md
 kit_check 1 "kit --staged fails on an edited copy once it's staged" --staged --only kit
 git -C "$kc" reset -q --hard
 rm "$kc/scripts/docs-check/checks/core.py"
@@ -2235,6 +2580,53 @@ echo '{' > "$kc/.claude/kit.json"
 kit_check 1 "kit fails on a kit.json that doesn't parse" --only kit --all
 git -C "$kc" checkout -q -- .claude/kit.json
 kit_check 0 "kit passes again once the copies are back" --only kit --all
+# The rules' links (h3ckman/forge#386): each one the pin lists is that link, to a file that's there.
+kit_link_case() {  # kit_link_case <name> <text the output must contain>
+  kit_check 1 "$1" --only kit --all
+  if grep -qF -- "$2" "$tmp/kc-out" && grep -q 'never edit them here' "$tmp/kc-out"; then pass "check.sh: $1, named"; else fail "check.sh: $1: $(cat "$tmp/kc-out")"; fi
+  git -C "$kc" reset -q --hard
+}
+rm "$kc/.claude/rules/ci.md" && cp "$kc/.agents/rules/ci.md" "$kc/.claude/rules/ci.md"
+kit_link_case "kit fails on a link replaced by a file" '.claude/rules/ci.md: error: is a file, not a link to ../../.agents/rules/ci.md'
+rm "$kc/.claude/rules/ci.md" && printf '%s' ../../.agents/rules/ci.md > "$kc/.claude/rules/ci.md"
+kit_link_case "kit fails on a link checked out as a plain file" '.claude/rules/ci.md: error: is a link checked out as a plain file (core.symlinks is off, as on Windows): turn it on and check out again'
+ln -sfn ../../.agents/rules/dependencies.md "$kc/.claude/rules/ci.md"
+kit_link_case "kit fails on a link to another rule" '.claude/rules/ci.md: error: links to ../../.agents/rules/dependencies.md, want ../../.agents/rules/ci.md'
+rm "$kc/.claude/rules/ci.md"
+kit_link_case "kit fails on a missing link" '.claude/rules/ci.md: error: is missing'
+rm "$kc/.agents/rules/ci.md"
+kit_link_case "kit fails on a link to a file that isn't there" ".claude/rules/ci.md: error: links to a file that isn't there"
+mkdir -p "$kc/docs/conventions" && echo '# Own' > "$kc/docs/conventions/own.md"
+ln -s ../../docs/conventions/own.md "$kc/.claude/rules/own.md"
+kit_check 0 "kit leaves a repo's own rule link alone" --only kit --all
+git -C "$kc" add .claude/rules/own.md docs/conventions/own.md
+kit_check 0 "kit --staged passes the release's links and a repo's own link" --staged --only kit
+git -C "$kc" reset -q --hard
+rm -rf "$kc/docs/conventions" "$kc/.claude/rules/own.md"
+# A repo still at a format-1 pin (kit 1.5.0: no "format", the rules as plain files in .claude/rules/,
+# no .agents/) passes this check, staged and not: readers accept older versions.
+k1="$tmp/kc-format1"
+cp -R "$kc" "$k1"
+for f in "$k1"/.claude/rules/*.md; do n=$(basename "$f"); rm "$f"; cp "$here/rules/$n" "$f"; done
+rm -rf "$k1/.agents"
+jq --slurpfile p "$k1/.claude/kit.json" -n '$p[0] | del(.format) | .files |= (with_entries(select(.key | startswith(".agents/") | not)))' > "$tmp/k1.json"
+for f in "$k1"/.claude/rules/*.md; do
+  rel=".claude/rules/$(basename "$f")"
+  jq --arg p "$rel" --arg b "$(git hash-object --no-filters "$f")" '.files[$p] = {mode: "100644", blob: $b}' "$tmp/k1.json" > "$tmp/k1.next" && mv "$tmp/k1.next" "$tmp/k1.json"
+done
+mv "$tmp/k1.json" "$k1/.claude/kit.json"
+git -C "$k1" add -A
+for mode in --staged --all; do
+  [ "$mode" = --all ] && git -C "$k1" commit -q -m "Kit 1.5.0's layout"
+  out=$(cd "$k1" && "$check" --only kit "$mode" 2>&1)
+  rc=$?
+  if [ "$rc" = 0 ] && grep -q '^ok    kit' <<<"$out" && ! jq -e 'has("format")' "$k1/.claude/kit.json" >/dev/null; then
+    pass "check.sh: kit passes a format-1 pin with the rules as plain files ($mode)"
+  else
+    fail "check.sh: format-1 pin ($mode, exit $rc): $out"
+  fi
+done
+rm -rf "$k1"
 jq '.hooks.Stop = []' "$kc/.claude/settings.json" > "$tmp/s.json" && mv "$tmp/s.json" "$kc/.claude/settings.json"
 kit_check 0 "kit --staged reads settings.json as staged" --staged --only kit
 git -C "$kc" checkout -q -- .claude/settings.json

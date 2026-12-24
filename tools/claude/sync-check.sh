@@ -4,8 +4,10 @@
 # (D-66, h3ckman/forge#220). The kit is forge's tools/claude/, tools/docs/ and tools/github/templates/:
 #   tools/claude/check.sh                    -> scripts/check.sh
 #   tools/docs/check.py, checks/*.py         -> scripts/docs-check/ (not forge, which runs tools/docs/)
-#   tools/claude/rules/*.md                  -> .claude/rules/
-#   tools/claude/skills/{start-child,child-handback,track-work,docs-lookup,merge-slice,kit-release}/
+#   tools/claude/rules/*.md                  -> .agents/rules/, the rules' home for every agent, and
+#                                               .claude/rules/<name>.md as a link to ../../.agents/rules/<name>.md,
+#                                               which is how Claude Code loads them (h3ckman/forge#386)
+#   tools/claude/skills/{start-child,child-handback,track-work,docs-lookup,merge-slice,kit-release,debugging}/
 #                                            -> .claude/skills/
 #   tools/claude/agents/*.md                 -> .claude/agents/
 #   tools/claude/hooks/*.sh                  -> .claude/hooks/ (mode kept), except guard-bash.sh,
@@ -15,8 +17,10 @@
 #                                               which links to upstream OrcaSlicer, and its core_build.yml)
 #   tools/claude/settings-hooks.json's hooks -> .claude/settings.json's "hooks" (not OrcaCore),
 #                                               where it has one or with --hooks
-#   the version, forge's commit and each copy's mode and git blob SHA -> .claude/kit.json
-# forge is treated like the other repos: its .claude/ gets copies, and a link there is replaced.
+#   the pin's format (2), the version, forge's commit, and each copy's mode and git blob SHA, and each
+#   link's mode (120000), the blob of its text and its target -> .claude/kit.json
+# forge is treated like the other repos: its .claude/ gets copies and the rules' links, and any other
+# link where a copy goes is replaced.
 # A file an earlier release wrote (its kit.json) that this one doesn't, and .claude/hooks/guard-bash.sh,
 # is removed. A repo's other files in those folders, and the rest of its settings.json, are left
 # alone and not listed. A repo is found by its GitHub remote, whatever its folder is called.
@@ -86,7 +90,7 @@ kit="$forge/tools/claude"
 repos="forge forge-ios forge-android SlicerKit sampo-3d ViewportKit forge-core OrcaCore forge-business"
 # The repos the release workflow writes; forge-business and OrcaCore are synced by hand.
 release_repos="forge forge-ios forge-android SlicerKit sampo-3d"
-skills="start-child child-handback track-work docs-lookup merge-slice kit-release"
+skills="start-child child-handback track-work docs-lookup merge-slice kit-release debugging"
 
 if [ "$list_targets" = 1 ]; then
   gh=${SYNC_CHECK_GH:-gh}
@@ -150,26 +154,33 @@ if [ -z "$commit" ]; then
   fi
 fi
 
-# Pairs of "<source under forge>|<copy under the repo>", one per line. kit_files <repo name>
+# "<source under forge>|<copy under the repo>|" for a copy, and "|<link under the repo>|<its target>" for
+# a link, one per line. kit_files <repo name>
 kit_files() {
   (
     cd "$forge" || exit
     if [ "$check_script" = 1 ]; then
-      echo "tools/claude/check.sh|scripts/check.sh"
+      echo "tools/claude/check.sh|scripts/check.sh|"
       if [ "$1" != forge ]; then
-        for f in tools/docs/check.py tools/docs/checks/*.py; do echo "$f|scripts/docs-check/${f#tools/docs/}"; done
+        for f in tools/docs/check.py tools/docs/checks/*.py; do echo "$f|scripts/docs-check/${f#tools/docs/}|"; done
       fi
     fi
-    for f in tools/claude/rules/*.md tools/claude/agents/*.md tools/claude/hooks/*.sh; do
-      [ -f "$f" ] && [ "$f" != tools/claude/hooks/guard-bash.sh ] && echo "$f|.claude/${f#tools/claude/}"
+    for f in tools/claude/rules/*.md; do
+      [ -f "$f" ] || continue
+      n=$(basename "$f")
+      echo "$f|.agents/rules/$n|"
+      echo "|.claude/rules/$n|../../.agents/rules/$n"
+    done
+    for f in tools/claude/agents/*.md tools/claude/hooks/*.sh; do
+      [ -f "$f" ] && [ "$f" != tools/claude/hooks/guard-bash.sh ] && echo "$f|.claude/${f#tools/claude/}|"
     done
     for s in $skills; do
-      [ -d "tools/claude/skills/$s" ] && find "tools/claude/skills/$s" -type f ! -name .DS_Store | sort | sed 's|^tools/claude/\(.*\)|&\|.claude/\1|'
+      [ -d "tools/claude/skills/$s" ] && find "tools/claude/skills/$s" -type f ! -name .DS_Store | sort | sed 's|^tools/claude/\(.*\)|&\|.claude/\1\||'
     done
     # The issue forms and the PR template (docs/guides/github.md, "Templates").
     for f in tools/github/templates/ISSUE_TEMPLATE/*.yml tools/github/templates/pull_request_template.md; do
       [ "$1" = OrcaCore ] && [ "$f" = tools/github/templates/ISSUE_TEMPLATE/config.yml ] && continue
-      [ -f "$f" ] && echo "$f|.github/${f#tools/github/templates/}"
+      [ -f "$f" ] && echo "$f|.github/${f#tools/github/templates/}|"
     done
   )
 }
@@ -250,8 +261,26 @@ for dir in "${targets[@]}"; do
   case "$seen" in *" $name "*) continue ;; esac
   seen="$seen$name "
   files='{}'
-  while IFS='|' read -r src rel; do
-    from="$forge/$src" to="$dir/$rel"
+  while IFS='|' read -r src rel target; do
+    to="$dir/$rel"
+    if [ -n "$target" ]; then
+      # A link: pinned as 120000 with the blob of its text, which is what git records for it.
+      files=$(jq -c --arg p "$rel" --arg s "$(printf '%s' "$target" | git hash-object --stdin)" --arg t "$target" \
+        '. + {($p): {mode: "120000", blob: $s, target: $t}}' <<<"$files")
+      if [ -L "$to" ] && [ "$(readlink "$to")" = "$target" ] && ! linked "$dir" "$(dirname "$rel")"; then
+        echo "same     $name  $rel"
+      elif [ "$check" = 1 ]; then
+        if [ -L "$to" ]; then echo "differs  $name  $rel (links to $(readlink "$to"); a release links to $target)"
+        elif [ -e "$to" ]; then echo "differs  $name  $rel (a file; a release writes a link)"
+        else echo "missing  $name  $rel"; fi
+        differ=1
+      else
+        { unlink_path "$dir" "$rel" && mkdir -p "$(dirname "$to")" && rm -f "$to" && ln -s "$target" "$to"; } || exit 2
+        echo "linked   $name  $rel -> $target"
+      fi
+      continue
+    fi
+    from="$forge/$src"
     mode=100644
     [ -x "$from" ] && mode=100755
     files=$(jq -c --arg p "$rel" --arg m "$mode" --arg s "$(git hash-object --no-filters "$from")" '. + {($p): {mode: $m, blob: $s}}' <<<"$files")
@@ -291,7 +320,7 @@ for dir in "${targets[@]}"; do
   [ "$name" = OrcaCore ] || settings_hooks "$name" "$dir"
 
   # The pin: the version, forge's commit, each copy and, where settings.json has it, the hooks block.
-  record=$(jq -n --arg v "$version" --arg c "$commit" --argjson f "$files" '{version: $v, commit: $c, files: $f}')
+  record=$(jq -n --arg v "$version" --arg c "$commit" --argjson f "$files" '{format: 2, version: $v, commit: $c, files: $f}')
   if [ "$name" != OrcaCore ] && jq -e 'has("hooks")' "$dir/.claude/settings.json" >/dev/null 2>&1; then
     record=$(jq --slurpfile b "$kit/settings-hooks.json" '. + {hooks: $b[0].hooks}' <<<"$record")
   fi

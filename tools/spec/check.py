@@ -8,6 +8,9 @@ catalog/featured.json and catalog/originals.json hold their items in the shared 
 (spec/catalog-item.schema.json, format 2 of the lists, catalog/README.md); each item's id.source
 must name its file, and the Featured stories and sections must name items the list holds.
 
+spec/third-party.schema.json (D-73) is also compared with the licenses check, which checks the same rules in
+code: every list fixture and example must get the same verdict from both (compare_third_party).
+
 Needs jsonschema (CI pins it in .github/workflows/ci.yml, the spec job): pip install jsonschema in a venv, then run it.
 """
 from __future__ import annotations
@@ -71,9 +74,41 @@ def main() -> int:
                             errors.append(f"{where}: section {section['id']}: no item {key!r}")
                 print(f"{where}: {len(items)} item(s)")
 
+        if name == "third-party":
+            errors.extend(compare_third_party(validator, examples))
+
+    if not (spec / "third-party.schema.json").exists():
+        errors.append("spec/third-party.schema.json: missing; the licenses check's fixtures are compared with it")
+
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     return 1 if errors else 0
+
+
+def compare_third_party(validator: Draft202012Validator, examples: list[Path]) -> list[str]:
+    """The licenses check (tools/docs/checks/licenses.py, D-73) checks the list's rules in code, since it can't
+    use jsonschema. Every fixture in tools/docs/tests/fixtures/licenses/lists/ and every example goes through
+    the schema and the check, and their verdicts must match, so the two can't drift apart."""
+    sys.path.insert(0, str(ROOT / "tools" / "docs" / "checks"))
+    import licenses  # noqa: PLC0415: the check's own folder, added above
+
+    fixtures = ROOT / "tools" / "docs" / "tests" / "fixtures" / "licenses" / "lists"
+    cases = [(path, True) for path in sorted((fixtures / "good").glob("*.json"))]
+    cases += [(path, False) for path in sorted((fixtures / "bad").glob("*.json"))]
+    cases += [(path, True) for path in examples]
+    errors = []
+    for path, expected in cases:
+        data = json.loads(path.read_text())
+        by_schema = not any(True for _ in validator.iter_errors(data))
+        found = licenses.validate_list(data)
+        by_check = not found
+        where = path.relative_to(ROOT)
+        if by_schema != expected or by_check != expected:
+            errors.append(f"{where}: expected {'pass' if expected else 'fail'}; the schema says "
+                          f"{'pass' if by_schema else 'fail'}, the licenses check {'pass' if by_check else 'fail'}"
+                          + (f" ({'; '.join(found)})" if found else ""))
+    print(f"spec/third-party.schema.json: {len(cases)} fixture(s) and example(s), same verdict from the schema and the check")
+    return errors
 
 
 if __name__ == "__main__":

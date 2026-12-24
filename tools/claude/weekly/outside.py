@@ -30,6 +30,12 @@ def now():
     return datetime.datetime.now(datetime.timezone.utc)
 
 
+def pause(seconds):
+    """Wait between calls; with WEEKLY_NOW's fixed clock (the tests), don't."""
+    if not os.environ.get("WEEKLY_NOW"):
+        time.sleep(seconds)
+
+
 def user_agent(slug):
     """The User-Agent for public APIs: the workflow and the repo it runs for, nothing personal."""
     return f"forge-weekly-run (+https://github.com/h3ckman/forge/blob/main/.github/workflows/weekly-run.yml; for https://github.com/{slug})"

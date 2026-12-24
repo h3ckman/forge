@@ -1,6 +1,6 @@
 # D-70 · Mac CI runs for releases, weekly and on demand, not on every PR
 
-**Status:** Decided (Alex, 2026-12-20) · **Updated:** 2026-12-20
+**Status:** Decided (Alex, 2026-12-20); forge-ios's exception amended (Alex, 2026-12-23: "Agreed", [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)) · **Updated:** 2026-12-23
 
 **Why:**
 - GitHub's macOS runners cost nothing for these public repos, but they're scarce and small. On 2026-12-20, OrcaCore lost two jobs to "not acquired by Runner" ([run 50647321943](https://github.com/h3ckman/OrcaCore/actions/runs/50647321943)).
@@ -9,8 +9,8 @@
 - This replaces the first design in [h3ckman/forge#286](https://github.com/h3ckman/forge/issues/286) ("macOS jobs on main, tags and an opt-in label").
 
 **Decision:**
-- **One `apple.yml` per Apple repo holds every Mac job.** It runs on dispatch, from `weekly.yml` every Monday on `main`, and inside releases: `release.yml` calls `apple.yml` before it builds or publishes. Mac jobs never run on PR pushes or merges.
-- **One exception, forge-ios's `test` job:** it runs once when a PR into `main` becomes reviewable, meaning it's opened as non-draft or marked ready. That run is for Alex's visual review. A push after "ready" re-runs it only by dispatch.
+- **One `apple.yml` per Apple repo holds every Mac job.** It runs on dispatch, from `weekly.yml` every Monday on `main`, and inside releases: `release.yml` calls `apple.yml` before it builds or publishes. Mac jobs never run on PR pushes or merges, except forge-ios's below.
+- **One exception, forge-ios's Mac tests** (amended 2026-12-23): they run on every push to a pull request into `main`, drafts included, as its required check `App / required`, on GitHub's free runner. The job stops at the first failure, and a new push cancels the run still going. Until 2026-12-23 the job ran once, when a PR became reviewable; the CI budget plan ([`plans/ci-budget.md`](../plans/ci-budget.md)) has why it changed.
 - **PRs run Linux checks.** Before "ready", the engineer runs on the Mac the Apple checks the change touches. The PR body lists each command, its result and the Xcode version.
 - **Pin and Dependabot bump PRs** get one dispatched Mac run before they merge.
 - **The same Xcode everywhere:** CI uses GitHub's `xcode-27` image, named in each workflow, and the Mac matches it.

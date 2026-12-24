@@ -12,8 +12,8 @@ Reports, and changes nothing in the repo:
 - direct dependencies a major version behind crates.io;
 - .claude/kit.json against the latest kit-v* release;
 - workflow jobs on a macOS or xcode-* runner that still run on pull_request or push (D-70; but
-  forge-ios's test job on opened/ready_for_review), or on an image older than GitHub's newest
-  xcode-* image.
+  forge-ios's test job on every push to a pull request into main, and jobs guarded off pull
+  requests by PR_GUARD's one form), or on an image older than GitHub's newest xcode-* image.
 
 Prints the report and appends it to --summary; with --issue, also writes it into that
 weekly-maintenance issue (issue.py finds or opens it). Exits 1 only for a critical or high alert open more than 7
@@ -288,12 +288,26 @@ def triggers(workflow):
 
 
 def allowed_pr_job(slug, job_id, on):
-    """D-70's one exception: forge-ios's test job, once per PR into main when it's opened or marked ready."""
-    if not slug.endswith("/forge-ios") or job_id != "test" or "push" in on or "pull_request_target" in on:
+    """D-70's one exception: forge-ios's test job, on every push to a pull request into main (opened,
+    synchronize and reopened, drafts included), as its required check."""
+    if slug != "h3ckman/forge-ios" or job_id != "test" or "push" in on or "pull_request_target" in on:
         return False
     pr = on.get("pull_request") or {}
-    types = pr.get("types") or []
-    return pr.get("branches") == ["main"] and bool(types) and set(types) <= {"opened", "ready_for_review"}
+    return pr.get("branches") == ["main"] and set(pr.get("types") or []) == {"opened", "synchronize", "reopened"}
+
+
+# The one guard that keeps a job off pull requests: an if: that starts with this, alone or followed
+# by &&, with or without ${{ }}. Any other wording counts, and so does any ||, which could let the job
+# run on a pull request anyway.
+PR_GUARD = re.compile(r"github\.event_name\s*!=\s*'pull_request'(\s*&&.*)?")
+
+
+def off_pull_requests(job):
+    """Is the job guarded off pull requests by PR_GUARD's one form?"""
+    text = " ".join(str(job.get("if") or "").split())
+    if text.startswith("${{") and text.endswith("}}"):
+        text = text[3:-2].strip()
+    return "||" not in text and PR_GUARD.fullmatch(text) is not None
 
 
 def mac_jobs(repo, slug, newest, findings):
@@ -320,9 +334,10 @@ def mac_jobs(repo, slug, newest, findings):
                              f"GitHub's newest is xcode-{newest}.")
             called = job.get("uses", "")
             called_mac = called.startswith("./") and mac.get(os.path.normpath(called.split("@")[0][2:]))
-            if events and (labels or called_mac) and not allowed_pr_job(slug, job_id, on):
+            on_prs = [e for e in events if not (e == "pull_request" and off_pull_requests(job))]
+            if on_prs and (labels or called_mac) and not allowed_pr_job(slug, job_id, on):
                 how = "runs on a Mac" if labels else f"calls `{called}`, whose jobs run on a Mac"
-                findings.add(f"**Mac job on {' and '.join(events)}:** `{rel}` job `{job_id}` {how} (D-70: "
+                findings.add(f"**Mac job on {' and '.join(on_prs)}:** `{rel}` job `{job_id}` {how} (D-70: "
                              f"releases, the weekly run and dispatch only).")
 
 

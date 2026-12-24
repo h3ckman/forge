@@ -1,6 +1,6 @@
 # D-23 · Licenses
 
-**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-22
+**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-23
 
 A middle ground between open source and protecting the work: code that includes the slicing engines must be AGPL (OrcaSlicer and PrusaSlicer are), and that also stops closed copies of the apps. The libraries others would build on use **MPL-2.0**: anyone may use them, even in closed apps, but changes to our files come back. Non-code uses Creative Commons. The brand isn't licensed.
 
@@ -22,7 +22,7 @@ A middle ground between open source and protecting the work: code that includes 
 - **MPL-2.0 code** never contains AGPL-derived code: written from scratch. Every source file starts with an SPDX line (`// SPDX-License-Identifier: MPL-2.0`, or `AGPL-3.0-only`, `GPL-3.0-only`).
 - **Copyright:** "the Forge authors" (git history); each author keeps their copyright.
 - **Contributions:** SlicerKit's core, GCodeKit, PrinterKit, OrcaCore and `forge`: DCO sign-off, no CLA; a contribution comes in under the license of the files it touches. The apps (`forge-ios`, `forge-android`) **and our own engine (D-32)**: the **Forge CLA** for outside contributions, so their code can be offered under other terms later (D-38). One CLA for both: a licence grant to the Forge project (the contributor keeps their copyright; no assignment), broad enough to relicense and sublicense. Text and signing tool: roadmap › launch track.
-- **Going forward:** every new package, dependency, copied snippet, asset, or model gets its license checked against this table before it lands (rule in each repo's agent file).
+- **Going forward:** every new package, dependency, copied snippet, asset, or model gets its license checked against this table before it lands (rule in each repo's agent file), and a row in its repo's `third-party.json` (D-73).
 - Not legal advice: talk to a lawyer before any commercial arrangement.
 
 **Update (2026-12-10):** the native engine (D-32) is **MPL-2.0**, like SlicerKit's core: file-level copyleft, a patent grant, embeddable in closed apps and App Store builds, compatible with the AGPL apps. PrinterKit is published early as its own library (D-35). OrcaCore archives and SlicerKit's engine packages stay AGPL; their Android (Maven) and web (npm) packages carry the same split (D-40).
@@ -48,7 +48,7 @@ Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), sw
 | Qwen3.5 2B (Qwen team, Alibaba Cloud), Q4_K_M GGUF | Apache-2.0 | Downloaded on demand from forge-ios's `forge-model-1` release; never in git or the app binary | Licence text in the app's Licenses screen; Apache-2.0 allows redistribution and commercial use with the notice |
 | Not taken: Llama 3.2, Gemma, LFM2.5 | Llama licence, Gemma terms, LFM Open License | — | Not Apache-2.0 or MIT |
 
-**Update (2026-12-11):** wgpu and its dependencies (SlicerKit `gpu/`) are MIT or Apache-2.0, plus Zlib, ISC, CC0, Unlicense-or-MIT and BSD-2-or-MIT; Unicode-3.0 at build time only. Full list in SlicerKit `gpu/NOTICE.md`. sampo-3d's Rust readers likewise list theirs in sampo-3d `rust/NOTICE.md`.
+**Update (2026-12-11):** wgpu and its dependencies (SlicerKit `gpu/`) are MIT or Apache-2.0, plus Zlib, ISC, CC0, Unlicense-or-MIT and BSD-2-or-MIT; Unicode-3.0 at build time only. Full list in SlicerKit `gpu/NOTICE.md`, since moved to sampo-3d (the update of 2026-12-23). sampo-3d's Rust readers likewise list theirs in sampo-3d `rust/NOTICE.md`.
 
 **Update (2026-12-12): catalogue content** (D-33, forge-ios#106). `CatalogKit` (the catalogue layer behind Discover and Search) is MPL-2.0 like the other portable packages. Featured's first set lists nine models from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), which NASA describes as free and without copyright; NASA's media guidelines (no implied endorsement, no insignia) travel with each item as `terms`. The apps link to the files and download them from NASA's repository; nothing is re-hosted. Thingforge Originals are CC BY-NC-SA 4.0 as above. Rules for adding items: [`catalog/README.md`](../../catalog/README.md).
 
@@ -72,3 +72,5 @@ Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), sw
 **Excluded:** RMBG-1.4 and RMBG-2.0 (BRIA, non-commercial without an agreement), and so rembg's default model, which is RMBG-2.0; Pi3's and Pi3X's weights (CC BY-NC 4.0); VGGT-1B's weights (CC BY-NC 4.0; its separate gated Commercial checkpoint isn't checked). **Still to check before they ship,** at their sources: `image`, `safetensors`, `tokenizers`, `ash`, `gpu-allocator`, `pollster`, `futures-channel`, `smallvec`, and wgpu 29 as the Candle fork pins it; build-time tools that never ship (coremltools, PyTorch) are checked before the pipeline uses them.
 
 **Update (2026-12-23): lychee** ([h3ckman/forge#353](https://github.com/h3ckman/forge/issues/353)). The kit's weekly run checks web links with [lychee](https://github.com/lycheeverse/lychee) 0.24.2 (MIT or Apache-2.0) through [lychee-action](https://github.com/lycheeverse/lychee-action) v2.9.0 (MIT or Apache-2.0), pinned in `.github/workflows/weekly-run.yml`. A CI tool only: it runs as its own process on GitHub's runners and never ships in a build.
+
+**Update (2026-12-23, Alex): one checked license list per repo** ([D-73](D-73-one-license-list-per-repo.md), [h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346)). This table stays the policy. "Going forward" now adds a row in the repo's `third-party.json`, and later updates link that row instead of restating a license. The wgpu crates this decision's update of 2026-12-11 placed in SlicerKit `gpu/NOTICE.md` moved with `gpu/` to ViewportKit, now sampo-3d, in [h3ckman/SlicerKit@8bd0355](https://github.com/h3ckman/SlicerKit/commit/8bd035566ee8d59eb298a8bba540f8b859a8d90a); they're listed in sampo-3d `rust/NOTICE.md`, "The renderer (spike)". How the lists work, and each repo's list: [`guides/licenses.md`](../guides/licenses.md).

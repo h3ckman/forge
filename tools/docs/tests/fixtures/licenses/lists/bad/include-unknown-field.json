@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "repo": "h3ckman/example",
+  "products": {
+    "App": {
+      "description": "The app",
+      "notice": "NOTICE.md"
+    },
+    "Tools": {
+      "description": "A tool with no notice of its own"
+    }
+  },
+  "components": [
+    {
+      "id": "roboto-slab-bold",
+      "name": "Roboto Slab",
+      "version": "google/fonts@ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9",
+      "license": "Apache-2.0",
+      "kind": "font",
+      "use": "shipped",
+      "in": [
+        "App"
+      ],
+      "path": "third_party/fonts/roboto-slab/RobotoSlab-Bold.ttf",
+      "licenseFile": "third_party/fonts/roboto-slab/LICENSE.txt",
+      "source": "https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/apache/robotoslab",
+      "notes": "Instanced at wght=700 and subset"
+    },
+    {
+      "id": "crate:itoa@1.0.19",
+      "name": "itoa",
+      "version": "1.0.19",
+      "license": "MIT OR Apache-2.0",
+      "kind": "crate",
+      "use": "shipped",
+      "in": [
+        "App",
+        "Tools"
+      ],
+      "lock": "Cargo.lock",
+      "source": "https://crates.io/crates/itoa/1.0.19"
+    },
+    {
+      "id": "crate:cc@1.15.0",
+      "name": "cc",
+      "version": "1.15.0",
+      "license": "MIT OR Apache-2.0",
+      "kind": "crate",
+      "use": "build",
+      "lock": "Cargo.lock",
+      "source": "https://crates.io/crates/cc/1.15.0"
+    },
+    {
+      "id": "llvm-thing",
+      "name": "LLVM thing",
+      "version": "v1.0",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "kind": "binary",
+      "use": "downloaded",
+      "in": [
+        "App"
+      ],
+      "source": "https://example.com/llvm-thing-1.0.zip"
+    },
+    {
+      "id": "gitleaks",
+      "name": "gitleaks",
+      "version": "8.30.1",
+      "license": "MIT",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1"
+    },
+    {
+      "id": "meter-fixtures",
+      "name": "Meter",
+      "version": "1.0.0",
+      "license": "(BSD-3-Clause)",
+      "kind": "data",
+      "use": "test",
+      "path": "Tests/third_party/meter",
+      "source": "https://github.com/example/meter/tree/v1.0.0"
+    }
+  ],
+  "includes": [
+    {
+      "name": "SlicerKit",
+      "version": "0.5.0",
+      "pin": "Package.resolved",
+      "notice": "https://github.com/h3ckman/SlicerKit/blob/0.5.0/engines/orca/NOTICE.md",
+      "url": "https://example.com"
+    },
+    {
+      "name": "Sampo3D",
+      "version": "0.8.0",
+      "pin": "Package.resolved",
+      "list": "https://github.com/h3ckman/sampo-3d/blob/0.8.0/third-party.json"
+    }
+  ]
+}

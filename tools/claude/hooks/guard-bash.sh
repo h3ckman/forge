@@ -32,21 +32,25 @@
 #      wrapper; piped, chained or redirected), unless the call runs with the sandbox off.
 #  13. An option that names a program git runs (--upload-pack, --receive-pack, --exec, by any
 #      prefix git takes, and clone -u) on fetch, pull, push, ls-remote, clone or remote, which
-#      the settings run outside the sandbox.
+#      the settings run outside the sandbox, and archive's --exec, which runs one inside it.
 #  14. git clone -c or --config with a key check 4 doesn't allow, and --template on clone or init,
 #      by any prefix git takes: they set what the new repo runs.
 #  15. A command whose name is a variable or command substitution ($G config, $(which git)
-#      config) followed by a subcommand or option the git checks read: it may be git, unchecked.
+#      config) followed by a subcommand or option the git checks read, or env -S text that holds
+#      ${NAME}, which env replaces with a variable's value: it may be git, unchecked.
 #  16. A zsh glob qualifier that runs code: *(e:...:) or *(+func).
 # Forge checks, for h3ckman repos (one):
 #   9. gh pr merge --admin, which skips CI, on a PR that changes more than docs. Keyed on the
 #      PR's repo: --repo/-R, GH_REPO or a PR URL, else the folder's origin.
 # Each check reads the line's simple commands by their leading words: the line is split at
 # ; & | ( ) ` and newlines outside quotes, heredoc bodies are skipped and quotes dropped, so
-# text inside a quoted argument or a heredoc never starts a command (h3ckman/forge#206). The
-# body of sh -c, bash -c and the like, and eval's words, are split and checked the same way, and
-# git's dashed form (git-config, libexec/git-core/git-push) is read as git <subcommand>. What a
-# command substitution leaves behind ($(...) config) is read as a command of its own (check 15).
+# text inside a quoted argument or a heredoc never starts a command (h3ckman/forge#206). Each
+# command's leading assignments, redirections, shell keywords and wrappers (by any path, with
+# their options and values, and env -S's text read in its place) are skipped by the wrapper
+# reader, which agent-guard holds an identical copy of (h3ckman/forge#298). The body of sh -c,
+# bash -c and the like, and eval's words, are split and checked the same way, and git's dashed form
+# (git-config, libexec/git-core/git-push) is read as git <subcommand>. What a command substitution
+# leaves behind ($(...) config) is read as a command of its own (check 15).
 # Not followed: text a command runs later or elsewhere ($(...) inside double quotes, find -exec,
 # xargs sh -c, a heredoc fed to a shell, a script file); following it needs a shell parser
 # (h3ckman/forge#199).
@@ -115,6 +119,9 @@ config_refused="Sessions may write only these git config keys, with git config o
 
 # One simple command per line. A blank inside quotes or after a backslash is written as \x1f,
 # so a quoted word ("/path with spaces") stays one word; check_seg turns it back into a space.
+# The & or | of a redirection (2>&1, >&2, &>file, 2>|file; not after an escaped \> or \<) stays
+# in its word, and inside double quotes a backslash is dropped only before $ ` " \ or a line
+# break, as the shell drops it.
 # What follows a closing ) or backquote starts a line of its own with the word \x1e (check 15),
 # and a zsh glob qualifier that runs code, a ( right after a word whose qualifiers hold
 # e<delimiter> or +<name>, becomes a line holding \x1d (check 16).
@@ -123,9 +130,10 @@ split_cmd() {
   printf '%s' "$1" | perl -e '
     my $s = do { local $/; <STDIN> }; my ($o, $q, $bt, @hd) = ("", "", 0);
     sub kept { my $c = shift; $c =~ /[ \t\n]/ ? "\x1f" : $c }
+    sub unesc { my $j = shift; my $n = 0; $n++ while $j - $n > 0 && substr($s, $j - 1 - $n, 1) eq "\\"; $n % 2 == 0 }
     for (my $i = 0; $i < length $s; $i++) {
       my $c = substr($s, $i, 1);
-      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { $o .= kept(substr($s, ++$i, 1)) } else { $o .= kept($c) } next }
+      if ($q) { if ($c eq $q) { $q = "" } elsif ($c eq "\\" && $q eq "\"") { my $d = substr($s, ++$i, 1); $o .= ($d =~ /[\$`"\\\n]/ ? "" : "\\") . kept($d) } else { $o .= kept($c) } next }
       if ($c eq "\x27" || $c eq "\"") { $q = $c; next }
       if ($c eq "\\") { my $d = substr($s, ++$i, 1); $o .= $d eq "\n" ? " " : kept($d); next }
       if (substr($s, $i, 3) ne "<<<" && substr($s, $i) =~ /^<<-?[ \t]*([\x27"]?)([^\s\x27"<>;&|()]+)\1/) { push @hd, $2; $o .= " "; $i += length($&) - 1; next }
@@ -135,6 +143,8 @@ split_cmd() {
         @hd = (); next;
       }
       if ($c eq "(" && $i > 0 && substr($s, $i - 1, 1) =~ /[^\s\$<>=(|&;`]/ && substr($s, $i + 1) =~ /^(?:#q)?[^\s()]*?(?:e[^\w\s()]|\+[A-Za-z_])/) { $o .= "\n\x1d\n"; next }
+      if ($c eq "&" && (($i > 0 && substr($s, $i - 1, 1) =~ /[<>]/ && unesc($i - 1)) || substr($s, $i + 1, 1) eq ">")) { $o .= $c; next }
+      if ($c eq "|" && $i > 0 && substr($s, $i - 1, 1) eq ">" && unesc($i - 1)) { $o .= $c; next }
       if ($c eq ")" || ($c eq "`" && $bt)) { $bt = 0 if $c eq "`"; $o .= "\n\x1e "; next }
       $bt = 1 if $c eq "`";
       $o .= $c =~ /[;&|()`]/ ? "\n" : $c;
@@ -151,12 +161,148 @@ scan() {  # checks every simple command in $1
   while IFS= read -r seg; do check_seg "$seg"; done < <(printf '%s\n' "$segs")
 }
 
+# ---- The wrapper reader (h3ckman/forge#298): the same in guard-bash.sh and agent-guard.sh ----
+# The hooks are installed apart, so neither may source a file of the other's: each holds this copy,
+# and tools/claude/test.sh fails when the two differ. Change one, then copy it to the other.
+#
+# skip_wrappers reads the words of one simple command, the array w, and sets k to the index of
+# the command they run (${#w[@]} when there's none). It skips assignments (X=1), redirections
+# (>/dev/null, 2>&1, 2> err.log, >& file), shell keywords (if, then, do, {, and the like), and wrappers
+# named by any path (env, timeout, xargs, sudo, /usr/bin/env...) with their options and the
+# options' values. env's -S text (--split-string, by any prefix) is split the way env splits it
+# and put in w in its place, so what it holds is read like the words around it: env -S'-u' X gh
+# is env -u X gh. It returns 1 when it can't split that text, and 2 when the text holds ${NAME},
+# which env replaces with the variable's value, so what it runs can't be known; the caller
+# refuses the command either way.
+skip_wrappers() {
+  local wr='' o out sw=() IFS=$' \t\n'
+  k=0
+  while [ "$k" -lt "${#w[@]}" ]; do
+    o=${w[$k]}
+    case "$o" in
+      if|then|else|elif|fi|do|done|while|until|\{|\}) wr='' ;;
+      [A-Za-z_]*=*) ;;
+      # A redirection: its target is in the word (>/dev/null, 2>&1, 2>|err) or the next one (2> err.log).
+      [0-9]*[\<\>]*|[\<\>]*|\&[\<\>]*) case "$o" in *[\<\>]|*\>\||*[\<\>]\&) k=$((k + 1)) ;; esac ;;
+      -*) [ -n "$wr" ] || break
+          if [ "$wr" = env ]; then
+            env_opt "$o" "${w[$((k + 1))]:-}"
+            if [ "$env_s" = 1 ]; then
+              case "$env_split" in *'${'*) return 2 ;; esac
+              out=$(printf '%s' "$env_split" | env_split_words) || return 1
+              IFS=$'\x1f'
+              set -f
+              # shellcheck disable=SC2206
+              sw=($out)
+              set +f
+              IFS=$' \t\n'
+              w=(${w[@]+"${w[@]:0:$k}"} ${sw[@]+"${sw[@]}"} ${w[@]+"${w[@]:$((k + 1 + env_next))}"})
+              continue
+            fi
+            [ "$env_next" = 1 ] && k=$((k + 1))
+          else
+            case "$o" in --*=*) ;; *) wrapper_value "$wr" "$o" && k=$((k + 1)) ;; esac
+          fi ;;
+      [0-9]*) [ -n "$wr" ] || break ;;
+      *) case "${o##*/}" in
+           env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|watch|parallel|caffeinate|stdbuf|\!) wr=${o##*/} ;;
+           *) break ;;
+         esac ;;
+    esac
+    k=$((k + 1))
+  done
+  # A redirection last, with no target after it (2> at a line's end), mustn't leave k past the words.
+  [ "$k" -le "${#w[@]}" ] || k=${#w[@]}
+  return 0
+}
+
+# Whether a wrapper's option takes the next word as its value: wrapper_value <wrapper> <option>.
+# timeout's long options by any prefix (--s is --signal, --k --kill-after), as getopt takes them.
+wrapper_value() {
+  case "$1:$2" in
+    xargs:-[ILnPsEdaJRS]|parallel:-[jSadEILnP]|nice:-n|nice:--adjustment|watch:-n|watch:--interval) return 0 ;;
+    timeout:-[sk]|timeout:--s*|timeout:--k*|sudo:-[ugChpUrtDTR]|caffeinate:-[tw]) return 0 ;;
+    stdbuf:-[ioe]|exec:-a|time:-[of]|time:--output|time:--format) return 0 ;;
+  esac
+  return 1
+}
+
+# env's option word $1, with the next word $2. env_s is 1 for -S (--split-string, by any prefix:
+# --s, --split=), with env_split its text; env_next is 1 when the option's value is the next word.
+# A short cluster reads to its first option that takes a value (-iS 'gh ...', -iu X); -u, -C,
+# -P and -a take one, as do FreeBSD's -L and -U, and --unset, --chdir and --argv0 by any prefix.
+env_s=0 env_split='' env_next=0
+env_opt() {
+  local o=$1 name rest c long
+  env_s=0 env_split='' env_next=0
+  case "$o" in
+    --) return 0 ;;
+    --*)
+      name=${o#--}
+      name=${name%%=*}
+      case "split-string" in
+        "$name"*) env_s=1; if [[ "$o" == *=* ]]; then env_split=${o#*=}; else env_split=${2:-}; env_next=1; fi; return 0 ;;
+      esac
+      for long in unset chdir argv0; do
+        case "$long" in "$name"*) [[ "$o" == *=* ]] || env_next=1; return 0 ;; esac
+      done
+      return 0 ;;
+  esac
+  rest=${o#-}
+  while [ -n "$rest" ]; do
+    c=${rest:0:1}
+    rest=${rest:1}
+    case "$c" in
+      S) env_s=1; if [ -n "$rest" ]; then env_split=$rest; else env_split=${2:-}; env_next=1; fi; return 0 ;;
+      u|C|P|a|L|U) [ -n "$rest" ] || env_next=1; return 0 ;;
+    esac
+  done
+}
+
+# The words env -S makes of its text, each followed by \x1f: split at blanks outside quotes;
+# single quotes keep their text (but \' and \\); a backslash escape anywhere else: \_ is a blank
+# inside double quotes and ends the word outside them, \c ends the text, \t \n \r \f \v are
+# those characters, and any other escaped character stands for itself; a # starting a word
+# makes the rest a comment. skip_wrappers refuses text that holds ${NAME} before it gets here.
+# shellcheck disable=SC2016
+env_split_words() {
+  perl -e '
+    my $s = do { local $/; <STDIN> }; my ($o, $w, $q) = ("", undef, "");
+    my %esc = (f => "\f", n => "\n", r => "\r", t => "\t", v => "\x0b");
+    sub add { $w = "" unless defined $w; $w .= shift }
+    sub done { if (defined $w) { $o .= "$w\x1f"; undef $w } }
+    for (my $i = 0; $i < length $s; $i++) {
+      my $c = substr($s, $i, 1);
+      if ($q eq "\x27") {
+        if ($c eq "\x27") { $q = "" }
+        elsif ($c eq "\\" && substr($s, $i + 1, 1) =~ /[\x27\\]/) { add(substr($s, ++$i, 1)) }
+        else { add($c) }
+        next;
+      }
+      if ($c eq "\\") {
+        my $d = substr($s, ++$i, 1);
+        last if $d eq "c";
+        if ($d eq "_") { if ($q) { add(" ") } else { done() } next }
+        add(exists $esc{$d} ? $esc{$d} : $d);
+        next;
+      }
+      if ($q) { if ($c eq "\"") { $q = "" } else { add($c) } next }
+      if ($c eq "\x27" || $c eq "\"") { $q = $c; add(""); next }
+      if ($c =~ /[ \t\n]/) { done(); next }
+      last if $c eq "#" && !defined $w;
+      add($c);
+    }
+    done();
+    print $o;'
+}
+# ---- End of the wrapper reader ----
+
 # The words of the simple command being checked, and for git: the folder it runs in, its
 # subcommand and the words after it.
 w=() name='' base_dir='' named_dir=0 sub='' args=()
 
 check_seg() {
-  local k wrapped i a j d kv
+  local k i a j d kv
   # Words split at blanks with globbing off: no I/O, so this can't fail open.
   set -f
   # shellcheck disable=SC2206
@@ -171,21 +317,16 @@ check_seg() {
     # shellcheck disable=SC2016  # the name shown in the denial
     check_expansion '$(...)' "${w[@]}"
   fi
-  # Leading assignments, shell keywords (if, then, do, { and the like) and wrappers (env -u X,
-  # command, time, nice -n 5, timeout 5...) aren't the command.
-  k=0
-  wrapped=0
-  while [ "$k" -lt "${#w[@]}" ]; do
-    case "${w[$k]}" in
-      if|then|else|elif|fi|do|done|while|until|\{|\}) wrapped=0 ;;
+  # Leading assignments, redirections, shell keywords and wrappers (env -u X, timeout -s KILL 5,
+  # /usr/bin/env, env -S '...') aren't the command: the wrapper reader above finds it.
+  skip_wrappers || {
+    [ "$?" = 2 ] && deny "env -S's text holds \${NAME}, which env replaces with a variable's value, so the guard can't tell what it runs; it may be git, unchecked (guard-bash check 15). Write the command out in full, without env -S, or ask Alex."
+    broken "couldn't split env -S's text into words"
+  }
+  for ((i = 0; i < k; i++)); do
+    case "${w[$i]}" in
       GIT_*=*) deny "Don't set GIT_* variables for a command: they set config keys or programs git runs (GIT_CONFIG_*, GIT_SSH_COMMAND, GIT_PAGER, GIT_EDITOR...), past the git config check. Rewrite the command without the variable (for example --no-pager instead of GIT_PAGER=cat), or ask Alex." ;;
-      [A-Za-z_]*=*) ;;
-      env|command|builtin|time|nice|nohup|timeout|exec|noglob|xargs|sudo|!) wrapped=1 ;;
-      -u|-C|--unset|--chdir) [ "$wrapped" = 1 ] || break; k=$((k + 1)) ;;
-      -*|[0-9]*) [ "$wrapped" = 1 ] || break ;;
-      *) break ;;
     esac
-    k=$((k + 1))
   done
   [ "$k" -lt "${#w[@]}" ] || return 0
   w=("${w[@]:$k}")
@@ -245,7 +386,7 @@ check_seg() {
     clone|init) check_new_repo ;;
   esac
   case "$sub" in
-    fetch|pull|push|ls-remote|clone|remote) check_programs ;;
+    fetch|pull|push|ls-remote|clone|remote|archive) check_programs ;;
     switch|checkout|merge|rebase|reset|restore|stash) check_tree ;;
   esac
 }
@@ -444,7 +585,9 @@ check_commit() {
 #     ambiguous, so refusing it costs nothing. Nothing after -- is an option, nor the value of an
 #     option that takes the next word on that subcommand (program_value); elsewhere the same letter
 #     takes none (ls-remote -b is --branches, fetch -m --multiple, pull -j only -j<n>), so the next
-#     word is read as an option. Skipping too few values only refuses more.
+#     word is read as an option. Skipping too few values only refuses more. git archive --remote
+#     runs its --exec program too, inside the sandbox; archive has no other option those prefixes
+#     name, so only --exec's are read there (--e, --ex...).
 programs_refused="names a program git runs, and the settings run git fetch, pull, push, ls-remote, clone and remote outside the sandbox, so it's refused (guard-bash check 13). Drop the option and use the remote's own; if a remote really needs one, ask Alex."
 # Whether option $1 takes the next word as its value on this subcommand ($sub, and git remote's
 # own subcommand, args[0]).
@@ -470,6 +613,10 @@ check_programs() {
       --?*)
         name=${a#--}
         name=${name%%=*}
+        if [ "$sub" = archive ]; then
+          case "exec" in "$name"*) deny "git archive $a names a program git runs (with --remote), inside the sandbox too, so it's refused (guard-bash check 13). Drop the option and use the remote's own; if a remote really needs one, ask Alex." ;; esac
+          continue
+        fi
         case "upload-pack" in "$name"*) deny "git $sub $a $programs_refused" ;; esac
         case "receive-pack" in "$name"*) deny "git $sub $a $programs_refused" ;; esac
         case "exec" in "$name"*) deny "git $sub $a $programs_refused" ;; esac ;;
@@ -532,7 +679,7 @@ check_new_repo() {
 #     as a command of their own). It may be git, so the words after it are read as git's: an
 #     option -c <section.key=value> or --config-env, or a first word that's a subcommand the git
 #     checks read, is refused. $1 is the name, the rest are its words.
-git_guarded='config|push|commit|worktree|fetch|pull|ls-remote|clone|init|remote|switch|checkout|merge|rebase|reset|restore|stash'
+git_guarded='config|push|commit|worktree|fetch|pull|ls-remote|clone|init|remote|archive|switch|checkout|merge|rebase|reset|restore|stash'
 check_expansion() {
   local what=$1 i=1 a
   shift

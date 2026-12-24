@@ -5,7 +5,7 @@ import contextlib, io, json, os, shutil, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import branches, dependencies, issue, issues, links, report, workflow_yaml  # noqa: E402
+import branches, dependencies, issue, issues, links, report, runs, workflow_yaml  # noqa: E402
 
 FIXTURES = os.path.join(HERE, "fixtures")
 NOW = "2026-12-21T06:00:00Z"
@@ -210,16 +210,75 @@ class MacJobs(Offline):
         self.assertEqual(len(lines), 1, lines)
         self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
 
-    def test_forge_ios_test_job_once_per_ready_pr(self):
+    EVERY_PUSH = ("on:\n  pull_request:\n    branches: [main]\n    types: [opened, synchronize, reopened]\n  workflow_dispatch:\njobs:\n"
+                  "  test:\n    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}\n    steps: [{run: xcodebuild test}]\n")
+
+    def forge_ios_lines(self, slug="h3ckman/forge-ios"):
+        self.routes[f"GET repos/{slug}/dependabot/alerts?state=open&per_page=100"] = ok([])
+        self.save()
+        with contextlib.redirect_stderr(io.StringIO()):
+            return dependencies.check(self.repo, slug).lines
+
+    def test_forge_ios_test_job_on_every_pull_request_push(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH)
+        self.assertEqual(self.forge_ios_lines(), [])
+
+    def test_the_every_push_exception_is_forge_ios_only(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH)
+        lines = self.forge_ios_lines(SLUG)
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
+
+    def test_forge_ios_test_job_on_push_is_flagged(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH.replace("  workflow_dispatch:", "  push:\n  workflow_dispatch:"))
+        lines = self.forge_ios_lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request and push:**"), lines)
+
+    def test_forge_ios_old_once_when_ready_shape_is_flagged(self):
         self.write(".github/workflows/apple.yml", (
             "on:\n  pull_request:\n    branches: [main]\n    types: [opened, ready_for_review]\n  workflow_dispatch:\njobs:\n"
             "  test:\n    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}\n    steps: [{run: xcodebuild test}]\n"))
-        self.routes["GET repos/h3ckman/forge-ios/dependabot/alerts?state=open&per_page=100"] = ok([])
-        self.save()
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(dependencies.check(self.repo, "h3ckman/forge-ios").lines, [])
-            self.assertEqual(len(dependencies.check(self.repo, SLUG).lines), 1)
+        lines = self.forge_ios_lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
 
+    def test_a_fork_of_forge_ios_gets_no_exception(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH)
+        lines = self.forge_ios_lines("someone/forge-ios")
+        self.assertEqual(len(lines), 1, lines)
+
+    def guarded(self, condition):
+        """forge-ios's apple.yml with its test job allowed and a size job whose if: is this."""
+        return self.EVERY_PUSH + "  size:\n    runs-on: xcode-27\n" + condition + "    steps: [{run: make}]\n"
+
+    def test_a_mac_job_guarded_off_pull_requests_isnt_counted(self):
+        for condition in ("    if: github.event_name != 'pull_request'\n",
+                          "    if: ${{ github.event_name != 'pull_request' && inputs.size }}\n",
+                          "    if: >-\n      github.event_name != 'pull_request'\n      && inputs.slicerkit-version != ''\n"):
+            with self.subTest(condition=condition):
+                self.write(".github/workflows/apple.yml", self.guarded(condition))
+                self.assertEqual(self.forge_ios_lines(), [])
+
+    def test_any_other_guard_is_still_flagged(self):
+        for condition in ("",
+                          "    if: github.event_name == 'workflow_dispatch'\n",
+                          "    if: needs.changes.outputs.size == 'true'\n",
+                          "    if: github.event_name != 'pull_request' || inputs.size\n",
+                          "    if: inputs.size && github.event_name != 'pull_request'\n"):
+            with self.subTest(condition=condition):
+                self.write(".github/workflows/apple.yml", self.guarded(condition))
+                lines = self.forge_ios_lines()
+                self.assertEqual(len(lines), 1, lines)
+                self.assertIn("job `size`", lines[0])
+
+    def test_the_guard_doesnt_cover_pull_request_target(self):
+        self.write(".github/workflows/apple.yml", (
+            "on:\n  pull_request_target:\njobs:\n  size:\n    runs-on: xcode-27\n"
+            "    if: github.event_name != 'pull_request'\n    steps: [{run: make}]\n"))
+        lines = self.forge_ios_lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request_target:**"), lines)
 
 class Branches(Offline):
     def test_stale_and_closed_unmerged_branches(self):
@@ -232,6 +291,64 @@ class Branches(Offline):
         for kept in ("`main`", "feat/slow-review", "feat/new"):
             self.assertNotIn(kept, out)
         self.assertEqual(self.state()["calls"], ["POST graphql"])   # report-only: no issue calls
+
+
+class Runs(Offline):
+    """Old runs on deleted branches: listed, then deleted oldest first, paced, never failing the run."""
+    RUNS = f"GET repos/{SLUG}/actions/runs?created=%3C%3D2026-12-07&per_page=100&page=1"
+
+    def setUp(self):
+        super().setUp()
+        self.routes[self.RUNS] = ok(fixture("runs.json"))
+        self.routes[f"GET repos/{SLUG}/branches?per_page=100"] = ok([{"name": "main"}, {"name": "feat/live"}])
+        self.routes[f"GET repos/{SLUG}/tags?per_page=100"] = ok([{"name": "kit-v1.4.0"}])
+
+    def deletes(self):
+        return [c for c in self.state()["calls"] if c.startswith("DELETE")]
+
+    def test_dry_run_lists_only_old_finished_runs_on_deleted_branches(self):
+        code, out = self.run_main(runs, "--slug", SLUG, "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("- **To delete:** 3 runs on 2 deleted branches, each finished before 2026-12-07 (dry run: nothing deleted).", out)
+        self.assertIn("- `feat/gone`: 2 runs", out)
+        self.assertIn("- `fix/old`: 1 run", out)
+        for kept in ("main", "kit-v1.4.0", "patch-1", "feat/recent-gone"):
+            self.assertNotIn(f"`{kept}`", out)
+        self.assertEqual(self.deletes(), [])
+        self.assertFalse([c for c in self.state()["calls"] if "/issues" in c])
+
+    def test_deletes_oldest_first_and_reports(self):
+        for run in (101, 102, 103):
+            self.routes[f"DELETE repos/{SLUG}/actions/runs/{run}"] = {"status": 204}
+        code, out = self.run_main(runs, "--slug", SLUG, "--issue", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.deletes(), [f"DELETE repos/{SLUG}/actions/runs/{run}" for run in (101, 102, 103)])
+        self.assertIn("- **Deleted:** 3 runs on 2 deleted branches, each finished before 2026-12-07.", out)
+        self.assertIn("<!-- weekly-run:runs -->", self.state()["comments"]["1"][0]["body"])
+
+    def test_a_failed_delete_is_a_line_not_a_failure(self):
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/101"] = {"status": 204}
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/102"] = {"status": 409, "body": "Cannot delete"}
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/103"] = {"status": 204}
+        code, out = self.run_main(runs, "--slug", SLUG, "--issue", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(self.deletes()), 3)
+        self.assertIn("- **Deleted:** 2 runs on 2 deleted branches, each finished before 2026-12-07.", out)
+        self.assertIn("**Not deleted:** run 102", out)
+
+    def test_no_permission_stops_at_the_first_refusal(self):
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/101"] = {"status": 403, "body": "Resource not accessible by integration"}
+        code, out = self.run_main(runs, "--slug", SLUG, "--issue", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(self.deletes()), 1)
+        self.assertIn("actions: write", out)
+
+    def test_the_limit_leaves_the_rest_for_next_week(self):
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/101"] = {"status": 204}
+        code, out = self.run_main(runs, "--slug", SLUG, "--issue", "1", "--limit", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.deletes(), [f"DELETE repos/{SLUG}/actions/runs/101"])
+        self.assertIn("**Left for next week:** 2 runs, over this run's limit of 1.", out)
 
 
 class IssuesAndLinks(Offline):
@@ -373,6 +490,20 @@ class Yaml(unittest.TestCase):
         run = jobs["issues"]["steps"][-1]["run"]
         self.assertIn("2> \"$RUNNER_TEMP/lint.err\" || true", run)
         self.assertIn("--lint-errors \"$RUNNER_TEMP/lint.err\"", run)
+
+    def test_the_caller_grants_every_permission_the_weekly_run_asks(self):
+        root = os.path.join(HERE, "..", "..", "..", "..", ".github", "workflows")
+        if not os.path.exists(os.path.join(root, "weekly-run.yml")):
+            self.skipTest("weekly-run.yml lives in forge only")
+        levels = {"none": 0, "read": 1, "write": 2}
+        with open(os.path.join(root, "weekly-run.yml"), encoding="utf-8") as f:
+            jobs = workflow_yaml.loads(f.read())["jobs"]
+        with open(os.path.join(root, "weekly.yml"), encoding="utf-8") as f:
+            granted = workflow_yaml.loads(f.read())["jobs"]["weekly"]["permissions"]
+        self.assertEqual(jobs["runs"]["permissions"].get("actions"), "write")
+        for name, job in jobs.items():
+            for scope, level in job.get("permissions", {}).items():
+                self.assertGreaterEqual(levels[granted.get(scope, "none")], levels[level], f"{name} asks for {scope}: {level}")
 
     def test_anchors_are_refused(self):
         with self.assertRaises(workflow_yaml.YamlError):

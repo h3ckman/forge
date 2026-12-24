@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "repo": "h3ckman/forge",
+  "products": {},
+  "components": [
+    {
+      "id": "actionlint",
+      "name": "actionlint",
+      "version": "1.7.12",
+      "license": "MIT",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/rhysd/actionlint/releases/tag/v1.7.12",
+      "notes": "Downloaded by .github/workflows/ci.yml (the repo check job). License read from its LICENSE.txt at v1.7.12 on 2026-12-23"
+    },
+    {
+      "id": "gitleaks",
+      "name": "gitleaks",
+      "version": "8.30.1",
+      "license": "MIT",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1",
+      "notes": "Downloaded by .github/workflows/ci.yml (the repo check job). License read from its LICENSE at v8.30.1 on 2026-12-23"
+    },
+    {
+      "id": "jsonschema",
+      "name": "jsonschema",
+      "version": "4.26.0",
+      "license": "MIT",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/python-jsonschema/jsonschema/tree/v4.26.0",
+      "notes": "Installed from PyPI by .github/workflows/ci.yml (the spec job). License read from its COPYING at v4.26.0 on 2026-12-23"
+    },
+    {
+      "id": "lychee",
+      "name": "lychee",
+      "version": "0.24.2",
+      "license": "Apache-2.0 OR MIT",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/lycheeverse/lychee/tree/lychee-v0.24.2",
+      "notes": "Installed by lychee-action in .github/workflows/weekly-run.yml. License read from lychee-bin/Cargo.toml, LICENSE-MIT and LICENSE-APACHE at lychee-v0.24.2 on 2026-12-23"
+    },
+    {
+      "id": "lychee-action",
+      "name": "lychee-action",
+      "version": "2.9.0",
+      "license": "Apache-2.0 OR MIT",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/lycheeverse/lychee-action/tree/v2.9.0",
+      "notes": "A GitHub Action in .github/workflows/weekly-run.yml. License read from its README.md (\"License\"), LICENSE-MIT and LICENSE-APACHE at v2.9.0 on 2026-12-23"
+    },
+    {
+      "id": "shellcheck",
+      "name": "ShellCheck",
+      "version": "0.12.0",
+      "license": "GPL-3.0-only",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/koalaman/shellcheck/releases/tag/v0.12.0",
+      "notes": "Downloaded by .github/workflows/ci.yml (the repo check job) and run as its own process; nothing of it is shipped. License read from its LICENSE (GPL version 3) and ShellCheck.cabal (License: GPL-3) at v0.12.0 on 2026-12-23"
+    },
+    {
+      "id": "actions-checkout",
+      "name": "actions/checkout",
+      "version": "7.0.1",
+      "license": "MIT",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/actions/checkout/tree/v7.0.1",
+      "notes": "A GitHub Action in every workflow. License read from its LICENSE at v7.0.1 on 2026-12-23"
+    },
+    {
+      "id": "actions-cache",
+      "name": "actions/cache",
+      "version": "6.1.0",
+      "license": "MIT",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/actions/cache/tree/v6.1.0",
+      "notes": "A GitHub Action (restore and save) in .github/workflows/weekly-run.yml. License read from its LICENSE at v6.1.0 on 2026-12-23"
+    },
+    {
+      "id": "actions-create-github-app-token",
+      "name": "actions/create-github-app-token",
+      "version": "3.5.0",
+      "license": "MIT",
+      "kind": "tool",
+      "use": "ci",
+      "source": "https://github.com/actions/create-github-app-token/tree/v3.5.0",
+      "notes": "A GitHub Action in .github/workflows/kit-release.yml. License read from its LICENSE at v3.5.0 on 2026-12-23"
+    }
+  ]
+}

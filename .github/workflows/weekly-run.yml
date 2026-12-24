@@ -2,13 +2,15 @@
 # The weekly run (docs/guides/weekly-run.md, docs/plans/done/kit-1-4-0.md part A): reports on a repo's
 # dependencies, branches, issues (track.py lint) and web links (lychee), in the job summary and in the
 # repo's own open issue labeled weekly-maintenance (one comment per job, edited in place). It changes
-# nothing in the repo. Its first job, issue, finds that issue or opens it, and hands its number to the report jobs,
-# which only comment on it, so a repo's first run opens one issue (h3ckman/forge#312).
+# nothing in the repo's files; its runs job deletes old workflow runs on branches that are gone
+# (h3ckman/forge#364). Its first job, issue, finds that issue or opens it, and hands its number to the
+# report jobs, which only comment on it, so a repo's first run opens one issue (h3ckman/forge#312).
 # Reusable: forge's weekly.yml calls it locally at its own commit; every other repo's weekly.yml
 # calls the kit's release:
 #   jobs:
 #     weekly:
 #       permissions:
+#         actions: write
 #         contents: read
 #         issues: write
 #         pull-requests: read
@@ -17,10 +19,10 @@
 #       with:
 #         tools-ref: kit-v1
 # A called workflow runs with its caller's token, and can't have more permissions than the caller
-# gives it: a caller without vulnerability-alerts: read fails to start. forge is public, so that
-# token reads the scripts here; no secret is needed. actionlint doesn't know the vulnerability-alerts
-# scope yet (rhysd/actionlint#713), so .github/actionlint.yaml ignores that one message here and in
-# the caller.
+# gives it: a caller without vulnerability-alerts: read, or without actions: write (the runs job's),
+# fails to start. forge is public, so that token reads the scripts here; no secret is needed.
+# actionlint doesn't know the vulnerability-alerts scope yet (rhysd/actionlint#713), so
+# .github/actionlint.yaml ignores that one message here and in the caller.
 name: Weekly run
 
 on:
@@ -155,6 +157,43 @@ jobs:
           args=(--slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
           if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); else args+=(--issue "$ISSUE"); fi
           python3 forge-tools/tools/claude/weekly/branches.py "${args[@]}"
+
+  # Old workflow runs on deleted branches (tools/claude/weekly/runs.py): finished more than 14 days
+  # ago, from this repo, on a ref that's neither a branch nor a tag now; oldest first, at most 300 a
+  # week, one second apart, so the run's token stays under its 1,000 calls an hour. A report-only run
+  # lists them and deletes nothing. A failed delete is a line in the report, never a failure.
+  runs:
+    name: runs
+    needs: issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write   # lists and deletes workflow runs
+      contents: read   # the repo's branches and tags
+      issues: write    # its comment on the weekly-maintenance issue
+    concurrency:
+      group: weekly-run-runs-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out the weekly run's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: h3ckman/forge
+          ref: ${{ inputs.tools-ref }}
+          path: forge-tools
+          sparse-checkout: tools/claude/weekly
+          persist-credentials: false
+
+      - name: Delete old runs on deleted branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ github.repository }}
+          REPORT_ONLY: ${{ inputs.report-only }}
+          ISSUE: ${{ needs.issue.outputs.number }}
+        run: |
+          args=(--slug "$SLUG" --summary "$GITHUB_STEP_SUMMARY")
+          if [ "$REPORT_ONLY" = true ]; then args+=(--dry-run); else args+=(--issue "$ISSUE"); fi
+          python3 forge-tools/tools/claude/weekly/runs.py "${args[@]}"
 
   # The repo's open issues against the tracking rules (forge docs/guides/github.md): track.py lint,
   # read-only. The run's token can't see a user's private Project, so that part is "Not checked".
