@@ -2,6 +2,8 @@
 
 **Status:** In use, a part of [the Phase 0 plan](../00-phase-0.md) · **Updated:** 2026-12-17 · **Part of:** [the UI overhaul](../README.md)
 
+**Outcome:** closed with the UI overhaul on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). What this section planned and the overhaul didn't build is tracked in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393).
+
 **The survey is done.** It drew on:
 - 532 of your iPhone screenshots across 39 Apple apps, sorted in `Design/References/` with an `INDEX.md`;
 - the Health and Fitness notes.

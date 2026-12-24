@@ -1,6 +1,8 @@
 # 04 · Words
 
-**Status:** In progress: the String Catalogs per area, the Help page "Words in Thingforge" and the glossary lint over the rebuilt screens landed in Phase 2 (P2.4); forge's [`docs/glossary.md`](../../glossary.md) came with [Phase 3](phase-3.md)'s docs pass (step 5), and the lint over every screen landed when the rebuilt screens went on for everyone (step 6, h3ckman/forge-ios#430, 2026-12-23), banning Make a Model too; the scan's "Use This Model" button waits for Alex's word · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-23
+**Status:** In progress: the String Catalogs per area, the Help page "Words in Thingforge" and the glossary lint over the rebuilt screens landed in Phase 2 (P2.4); forge's [`docs/glossary.md`](../../../glossary.md) came with [Phase 3](phase-3.md)'s docs pass (step 5), and the lint over every screen landed when the rebuilt screens went on for everyone (step 6, h3ckman/forge-ios#430, 2026-12-23), banning Make a Model too; the scan's "Use This Model" button waits for Alex's word · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-23
+
+**Outcome:** closed with the UI overhaul on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). What this section planned and the overhaul didn't build is tracked in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393).
 
 **Goal:** One word for one thing, and it's the word a desktop slicer uses. A beginner who learns Thingforge can then sit down at OrcaSlicer, PrusaSlicer or Bambu Studio and already know the names.
 
@@ -76,7 +78,7 @@ The audit on 2026-12-14 found the following.
 | **Printer health** | The checks over a printer's logs and history | — | doctor |
 
 Decisions inside the glossary:
-- **"Generator"** for the things you set sizes for: decided (Alex, 2026-12-18, [D-61](../../decisions/D-61-generators-one-format-built-on-the-device.md)), replacing *Template*.
+- **"Generator"** for the things you set sizes for: decided (Alex, 2026-12-18, [D-61](../../../decisions/D-61-generators-one-format-built-on-the-device.md)), replacing *Template*.
 - **Saved** for Discover's kept items, with a bookmark icon (Alex, 2026-12-23: "I'm ok with that word"), replacing the earlier Bookmarks or Want to Print.
 
 ## Verbs: one per action
@@ -99,7 +101,7 @@ Decisions inside the glossary:
 | Share sheet | Open in Thingforge | **Save to Thingforge** | Says where it went: "Saved to Library › Hook" with Open |
 | Search | Your library › Prints | **G-code** | |
 
-### Looking and printing (Alex, 2026-12-18; [Phase 2](../done/ui-overhaul/phase-2.md), decision 3)
+### Looking and printing (Alex, 2026-12-18; [Phase 2](phase-2.md), decision 3)
 - **View** (or **View in 3D** where a picture is showing) only looks: it opens the 3D viewer and never changes anything.
 - **Print…** always leads somewhere that ends in printing: the plate for a model, the preflight for G-code.
 - **Open** is never a button label: it says neither.

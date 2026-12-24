@@ -1,6 +1,6 @@
 # 09 · Printers
 
-**Status:** Done, built in part (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** L · **Updated:** 2026-12-21
+**Status:** Done, built in part (2026-12-21) · **Part of:** [the UI overhaul](README.md) · **Size:** L · **Updated:** 2026-12-21
 
 **Outcome:** Phase 1 built Add Printer with its connection step, the API key and Test Connection, and the Printer tab (h3ckman/forge-ios#378). Left for after the overhaul: the printer-model catalog and model-first setup, filtered profiles, an away-from-home address, the connector descriptor ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 
@@ -50,7 +50,7 @@
 - **Filament:** filtered and grouped by material (PLA, PETG, TPU…), with your loaded filament first.
 - **Escape hatch:** **All printers…**.
 - **Bed:** the plate's bed comes from the chosen profile.
-- **Words:** *Machine* becomes **Printer profile** ([04](../../ui-overhaul/04-words.md)).
+- **Words:** *Machine* becomes **Printer profile** ([04](04-words.md)).
 
 ## Away from home
 For each printer, **Away from home**:
@@ -69,7 +69,7 @@ For each printer, **Away from home**:
   - `trusted_clients` covers whole networks;
   - CORS is `*`;
   - the webcam is open (nginx serves `/webcam/` with no authentication).
-- **One Keychain wrapper** for printer keys, site tokens and AI keys ([12](../../ui-overhaul/12-cleanup.md)).
+- **One Keychain wrapper** for printer keys, site tokens and AI keys ([12](12-cleanup.md)).
 
 ## Many printers
 - **Switching:** the title menu (as today), with **groups**.

@@ -2,6 +2,8 @@
 
 **Status:** draft input for Baseline: themes and patterns · **Made:** 2026-12-14 · **Sources:** 385 screenshot notes (`refs-batch-a…c.tsv`, `refs2-batch-0…6.tsv`); the Health, Fitness and inspiration notes; the first cut in `00-phase-0.md`.
 
+**Outcome:** closed with the UI overhaul on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). What this section planned and the overhaul didn't build is tracked in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393).
+
 How to read it:
 - `0291` means the file `IMG_0291.PNG` (one file is `IMG_0582.jpg`).
 - ★ = Thingforge needs it soon; "later" = keep it for later.

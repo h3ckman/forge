@@ -1,8 +1,8 @@
 # 05 · Create, rebuilt
 
-**Status:** Done, superseded (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** XL · **Updated:** 2026-12-21
+**Status:** Done, superseded (2026-12-21) · **Part of:** [the UI overhaul](README.md) · **Size:** XL · **Updated:** 2026-12-21
 
-**Outcome:** Phase 2 (P2.3) and the Generators plan did the work: Create's home with the camera as headliner, the camera as a cover, the scan, Describe, and the Generators shelf and editor (h3ckman/forge-ios#379, #382); Make a Part on the core is [Phase 3](../../ui-overhaul/phase-3.md)'s step 2. Left for after the overhaul: reading a caliper's display, the credit-card scale, Check Fit in AR ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
+**Outcome:** Phase 2 (P2.3) and the Generators plan did the work: Create's home with the camera as headliner, the camera as a cover, the scan, Describe, and the Generators shelf and editor (h3ckman/forge-ios#379, #382); Make a Part on the core is [Phase 3](phase-3.md)'s step 2. Left for after the overhaul: reading a caliper's display, the credit-card scale, Check Fit in AR ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 
 **Goal:** Every way into Create ends in a **3D preview of a real, printable part**, made on the device, within one screen of starting. Inputs combine into one draft, and every input visibly does something.
 
@@ -133,7 +133,7 @@ Create (tab) ─ Create home
 
 ## Decisions for Alex
 1. Create opens on **Home (recommended)** or Camera. A setting keeps the other.
-2. The names **Measure · Scan · Generators · Describe**: decided, *Generator* rather than *Template* (Alex, 2026-12-18, D-61; see [04](../../ui-overhaul/04-words.md)).
+2. The names **Measure · Scan · Generators · Describe**: decided, *Generator* rather than *Template* (Alex, 2026-12-18, D-61; see [04](04-words.md)).
 3. Drafts live in **Create's Recent only (recommended)**, or also in Library.
 
 ## Done when

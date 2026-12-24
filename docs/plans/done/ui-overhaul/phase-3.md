@@ -1,6 +1,8 @@
 # Phase 3 · Sampo3D everywhere, the device pass, the docs and the switch-on
 
-**Status:** In progress (started 2026-12-21). Steps 0 to 3, 5 and 6 are done, and step 4 wasn't needed: the rebuilt screens are on for everyone (h3ckman/forge-ios#430, 2026-12-23). Next is step 7, Ship's checks; the checks themselves are built first (h3ckman/forge-ios#432) · **Part of:** [the UI overhaul](README.md) · **Issue:** [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212) · **Follows:** [Phase 2](../done/ui-overhaul/phase-2.md) · **Updated:** 2026-12-23
+**Status:** Done (2026-12-24): steps 0 to 3 and 5 to 7 are done, and step 4 wasn't needed. The rebuilt screens are on for everyone (h3ckman/forge-ios#430, 2026-12-23), Ship's checks merged ([h3ckman/forge-ios#445](https://github.com/h3ckman/forge-ios/pull/445)) and passed in [a full Mac run on forge-ios `main`](https://github.com/h3ckman/forge-ios/actions/runs/51505757964), and Alex's device pass found no new bugs (2026-12-24) · **Outcome:** [h3ckman/forge#212's outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552); the known accessibility findings stay open under [h3ckman/forge-ios#442](https://github.com/h3ckman/forge-ios/issues/442) (Alex, 2026-12-23) · **Part of:** [the UI overhaul](README.md) · **Issue:** [h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212) · **Follows:** [Phase 2](phase-2.md) · **Updated:** 2026-12-24
+
+**Outcome:** the UI overhaul closed on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). Known accessibility findings stay open under [h3ckman/forge-ios#442](https://github.com/h3ckman/forge-ios/issues/442), as Alex ruled on 2026-12-23.
 
 **Goal:** The UI overhaul switched on for everyone, on Sampo3D. The app's 3D runs on Sampo3D's camera, readers, renderer and geometry core, with RealityKit's plate and preview, PartMaker, CatalogKit's `ShapeRecipe`/`ShapeMesh` and MeshKit gone. Alex has run the device pass and approved every area, the docs describe the app as it is, and the switch-on PR is merged into forge-ios `main`.
 
@@ -8,7 +10,7 @@
 
 ## Where it starts (2026-12-21)
 - **On forge-ios `main`, behind `OverhaulSwitch.rebuilt`** (Settings › Developer › Rebuilt Screens): Phase 1 (h3ckman/forge-ios#378, `6a01f49d`), Phase 2 (h3ckman/forge-ios#379, `18767434`), the app-wide pass P2.4 (h3ckman/forge-ios#382, `fa0b85c8`), and Sampo3D 0.4.0 with SlicerKit 0.3.0, one renderer (h3ckman/forge-ios#387, `56930436`).
-- **Generators** ([`generators.md`](../generators.md)): G0, G1, G3 and G4 (Name Keychain and Name Plate) are done; G2, G7 and G8 are this phase's step 2.
+- **Generators** ([`generators.md`](../../generators.md)): G0, G1, G3 and G4 (Name Keychain and Name Plate) are done; G2, G7 and G8 are this phase's step 2.
 - **Area approvals:** the printer and the frame (Alex, 2026-12-18). Library, the model page with Discover and Search, Create with the plate, and app-wide waited for the device pass, which Alex accepted on 2026-12-22.
 
 ## Steps, in order
@@ -28,7 +30,7 @@ Foundations first; each step is one PR into its repo's `main` (D-67) unless it s
 | 4 | Fix pass by area: one engineer per area with findings, in turn where files overlap, each PR with its area's snapshot suites | Engineers | forge-ios | per finding | not needed: the device pass found nothing that holds back the switch-on; the minor bugs are h3ckman/forge-ios#412 |
 | 5 | The docs pass ([16](16-docs-pass.md)): the help pages, forge-ios `docs/app/*`, `docs/features/*`, `docs/ui/screens.md`, forge's `docs/glossary.md`; this folder's plans; forge-ios's links to the plans moved to `done/ui-overhaul/` on 2026-12-21 (`docs/ui/screens.md`, `docs/plans/gallery-capture.md`, and comments in `OverhaulSwitch.swift`, `ShellAccessoryView.swift` and `DemoContent+Rebuilt.swift`); then a one-page summary for Alex | Engineer · Docs pass, and the manager | forge-ios, forge | h3ckman/forge-ios#415 | done: forge-ios's part in h3ckman/forge-ios#417 (and the Licenses screen, h3ckman/forge-ios#419); forge's part (this folder's plans, `docs/glossary.md`, and the one-page summary for Alex, `docs/reports/2026-12-23-overhaul-docs-summary.md`) in h3ckman/forge#367 |
 | 6 | The switch-on: Rebuilt Screens on for everyone; the switch, the old views and their snapshots deleted (Phase 2 decision 9); the glossary lint over every screen | Engineer · Switch-on | forge-ios | h3ckman/forge-ios#428 | done: h3ckman/forge-ios#430, merged as `3490f613` on 2026-12-23 after its Mac run passed (run 51408194550); the plate's keyboard UI test it rewrote fails on the rebuilt plate (h3ckman/forge-ios#431, in step 7) |
-| 7 | Ship's checks on `main`: the full snapshot pass, contrast, the accessibility audit, a device pass, with evidence | Engineer · Ship checks, then Verifier · Ship | forge-ios | h3ckman/forge-ios#432 | in progress. The contrast check and the accessibility audit didn't exist, so Engineer · Ship checks builds them first, with a stricter snapshot check (h3ckman/forge-ios#407), steady Gallery entries (h3ckman/forge-ios#381, #345), fixed clocks and the plate's keyboard test (h3ckman/forge-ios#431). Then Verifier · Ship runs the full snapshot pass on the managed Mac runner once it's chosen (h3ckman/forge#376) and the audit, both at one SHA, and Alex does his device pass on that build |
+| 7 | Ship's checks on `main`: the full snapshot pass, contrast, the accessibility audit, a device pass, with evidence | Engineer · Ship checks, then Verifier · Ship | forge-ios | h3ckman/forge-ios#432 | done (2026-12-24): Ship's checks merged as [h3ckman/forge-ios#445](https://github.com/h3ckman/forge-ios/pull/445), [a full Mac run on forge-ios `main`](https://github.com/h3ckman/forge-ios/actions/runs/51505757964) passed, and Alex's device pass found no new bugs; the accessibility findings are [h3ckman/forge-ios#442](https://github.com/h3ckman/forge-ios/issues/442). How it was planned: the contrast check and the accessibility audit didn't exist, so Engineer · Ship checks builds them first, with a stricter snapshot check (h3ckman/forge-ios#407), steady Gallery entries (h3ckman/forge-ios#381, #345), fixed clocks and the plate's keyboard test (h3ckman/forge-ios#431). Then Verifier · Ship runs the full snapshot pass on the managed Mac runner once it's chosen (h3ckman/forge#376) and the audit, both at one SHA, and Alex does his device pass on that build |
 
 - **Why Sampo3D before the device pass:** Alex checks the app on the renderer it ships with. Step 2b changes the plate with the switch off too, since RealityKit's plate goes.
 - **One writer per file:** 2b and 2c both touch `Packages/ModelViewer`, so 2c starts after 2b's last merge. 2b and 2a run side by side; 2b's gaps in Sampo3D's camera, input, view or readers go to 2a through the manager.
@@ -53,14 +55,14 @@ On the plan ("Go as planned", with each recommendation as the default):
 1. **The plan:** as written above.
 2. **File writers:** STL and 3MF writing moves into Sampo3DFormats, in Rust, beside its readers, so MeshKit's `Export.swift` and `ShapeMesh.stl` can go and Android and the web get the same writers.
 3. **The Originals:** the 7 simple shapes (calibration cube, first-layer square, cylinder, round spacer, hex prism, cone, pyramid) become Basic Shape presets made on the device. The 15 prebuilt models stay downloads, like any catalog model, until a generator makes one (4 of them name G5 generators). This is how "the prebuilt Originals' path retires with parity" (Alex, 2026-12-20) is carried out.
-4. **The designer pass and the camera as a cover** ([Phase 2](../done/ui-overhaul/phase-2.md)) are settled as built in h3ckman/forge-ios#379.
+4. **The designer pass and the camera as a cover** ([Phase 2](phase-2.md)) are settled as built in h3ckman/forge-ios#379.
 5. **Generators after parity:** none before the switch-on. Afterwards, in Alex's order of 2026-12-21 ("Do: a", recorded by Manager · AI models on h3ckman/forge#323):
    - the rest of G3 with AI fill, with SCAD S0–S2 alongside in sampo-3d;
    - then G6;
    - then SCAD in the app;
    - then a smaller G5, without the Fit Test ("Drop it"; the Fit test Original stays a download).
 
-   The plan is [`../making-after-the-overhaul.md`](../making-after-the-overhaul.md).
+   The plan is [`../making-after-the-overhaul.md`](../../making-after-the-overhaul.md).
 
 Earlier, and still in force: D-67's one switch; Phase 2's decisions of 2026-12-18; D-61 option A; Alex's word of 2026-12-20 to move the app fully onto Sampo3D's native Rust core; "Yes, retire them" for PartMaker, `ShapeRecipe`/`ShapeMesh` and MeshKit (h3ckman/forge-ios#377); the device-pass list ("List looks good").
 
@@ -102,16 +104,16 @@ Earlier, and still in force: D-67's one switch; Phase 2's decisions of 2026-12-1
 | h3ckman/forge-ios#428 the switch-on | done: h3ckman/forge-ios#430 |
 
 ## Left for after the overhaul
-What the 2026-12-14 sub-plans promised that Phases 1 and 2 didn't build, and that no decision deferred (survey of forge-ios `main` at `56930436`, 2026-12-21). Each waits for the switch-on (ruling 6), in one issue, [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393); the finished sub-plans moved to [`done/ui-overhaul/`](../done/ui-overhaul/) with their outcomes:
-- [02](../done/ui-overhaul/02-themes-and-appearance.md): alternate app icons in the app.
-- [03](../done/ui-overhaul/03-type-icons-motion.md): the lock symbol on the welcome.
-- [05](../done/ui-overhaul/05-create.md): reading a caliper's display, the credit-card scale, Check Fit in AR.
+What the 2026-12-14 sub-plans promised that Phases 1 and 2 didn't build, and that no decision deferred (survey of forge-ios `main` at `56930436`, 2026-12-21). Each waits for the switch-on (ruling 6), in one issue, [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393); the finished sub-plans moved to [`done/ui-overhaul/`](./) with their outcomes:
+- [02](02-themes-and-appearance.md): alternate app icons in the app.
+- [03](03-type-icons-motion.md): the lock symbol on the welcome.
+- [05](05-create.md): reading a caliper's display, the credit-card scale, Check Fit in AR.
 - [07](07-discover.md): a Featured list that changes daily from a dated, fetched `featured.json`; an on-device time and weight estimate on model pages; photos marked as photos.
-- [08](../done/ui-overhaul/08-sharing.md): `thingforge://` and universal links, Handoff, print cards, importing a catalog page through the share extension, "Open in" landing in Library.
-- [09](../done/ui-overhaul/09-printers.md): the printer-model catalog and model-first setup, filtered profiles, an away-from-home address, the connector descriptor.
-- [11](../done/ui-overhaul/11-demo.md): a webcam clip, logs for Health, a project with versions and photos, an offline Discover feed.
+- [08](08-sharing.md): `thingforge://` and universal links, Handoff, print cards, importing a catalog page through the share extension, "Open in" landing in Library.
+- [09](09-printers.md): the printer-model catalog and model-first setup, filtered profiles, an away-from-home address, the connector descriptor.
+- [11](11-demo.md): a webcam clip, logs for Health, a project with versions and photos, an offline Discover feed.
 - [13](13-viewport.md): scenes, filament materials, the printed look, studio renders.
-- [15](../done/ui-overhaul/15-screens-kit.md): the one-command screens kit and the design-brief template.
+- [15](15-screens-kit.md): the one-command screens kit and the design-brief template.
 
 ## How we'll know it's done
 - forge-ios `main` has no `OverhaulSwitch`, no RealityKit outside CaptureKit, no `PartMaker.swift`, no `ShapeRecipe`/`ShapeMesh`, and no `Packages/MeshKit` (`rg` finds none).

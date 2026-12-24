@@ -1,8 +1,8 @@
 # 01 · Design system from code
 
-**Status:** Done, superseded (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** L · **Updated:** 2026-12-21
+**Status:** Done, superseded (2026-12-21) · **Part of:** [the UI overhaul](README.md) · **Size:** L · **Updated:** 2026-12-21
 
-**Outcome:** superseded by Phase 0 ([00](../../ui-overhaul/00-phase-0.md), "What Phase 0 changes"): no theme engine, iOS's own controls and text styles, the Gallery app in place of an in-app gallery, and ForgeUI's kit in place of the component table; the no-literals lint landed. The generated design-system site was never built and isn't planned.
+**Outcome:** superseded by Phase 0 ([00](00-phase-0.md), "What Phase 0 changes"): no theme engine, iOS's own controls and text styles, the Gallery app in place of an in-app gallery, and ForgeUI's kit in place of the component table; the no-literals lint landed. The generated design-system site was never built and isn't planned.
 
 **Goal:** One source of truth in code (tokens, components, specs) that every screen uses and every platform generates from. Anyone can browse it: Alex, a design model, or a Figma file.
 
@@ -93,7 +93,7 @@ design/tokens/
   - Every component in every state.
   - Switches for Theme, Appearance and Dynamic Type.
 - **A generated site:**
-  - A script builds a static site from the token JSON, the gallery's snapshots (each theme, light and dark), the [glossary](../../ui-overhaul/04-words.md) and the component specs.
+  - A script builds a static site from the token JSON, the gallery's snapshots (each theme, light and dark), the [glossary](04-words.md) and the component specs.
   - This is the "design system from code" that a person or a design model can read. It's rebuilt in CI when tokens or components change.
   - It lives in forge `design/site/`, and it can be published privately as an artifact for sharing.
 - **The spec template** (`docs/templates/component.md`):
@@ -112,7 +112,7 @@ design/tokens/
   - `.font(.system(size:))` on text;
   - raw corner radii;
   - `Color.accentColor`;
-  - the words banned in [04](../../ui-overhaul/04-words.md).
+  - the words banned in [04](04-words.md).
 - **A snapshot matrix:** for the key screens, each theme × light and dark × compact and expanded, plus the largest accessibility text size.
 
 ### 5. Figma, Penpot or neither

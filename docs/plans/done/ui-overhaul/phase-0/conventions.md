@@ -2,6 +2,8 @@
 
 **Status:** Agreed with Alex, 2026-12-15; merged into forge-ios `feat/ui-overhaul` (h3ckman/forge-ios#302). Every session below merged, with Baseline: checks (#259); the review against Apple's guidelines (#260) has its docs fixes, rule 52, its three fix packages and the Picker-shaped pieces (UO-16) merged (#266, #269, #267, #270, #268, #271). What's left before Alex calls the baseline done is [Baseline: finish](finish.md) · **Updated:** 2026-12-17 · **Part of:** [Phase 0](../00-phase-0.md) of [the UI overhaul](../README.md)
 
+**Outcome:** closed with the UI overhaul on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). What this section planned and the overhaul didn't build is tracked in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393).
+
 **Goal:** the kit (ForgeUI) and the Gallery follow the conventions Apple teaches, written in today's APIs, so that every Thingforge screen later rebuilt from the kit inherits them.
 
 **Scope: the baseline, not Thingforge (Alex, 2026-12-16, UO-8).** Phase 0 builds the baseline that guides Thingforge: the kit and the Gallery. No Thingforge screen is rebuilt in Phase 0. The one app change, Conventions: app shell (UO-4, UO-5), is done; the app's own checks wait for Phase 1. Thingforge's screens start in Phase 1, once Alex calls the baseline done.
@@ -10,7 +12,7 @@
 
 **Why:**
 - Alex asked on 2026-12-15 for an in-depth pass on Apple's tutorials, after the Browse cards turned out to be built outside convention.
-- The research is in [`docs/research/apple-tutorials.md`](../../../research/apple-tutorials.md). Most of our code already follows Apple; the departures are cards, lists drawn by hand, and the app's code from before the kit.
+- The research is in [`docs/research/apple-tutorials.md`](../../../../research/apple-tutorials.md). Most of our code already follows Apple; the departures are cards, lists drawn by hand, and the app's code from before the kit.
 
 ## Decisions
 The decisions, UO-1 to UO-10 from this plan and UO-11 to UO-18 from the review against Apple's guidelines, are in one table in [the main plan](../00-phase-0.md#decisions). The detail behind some of them follows.
@@ -81,7 +83,7 @@ Alex wants this done properly but fast, with quick iterations. Until `feat/ui-ov
 - **Build once, test once, push once.** A session builds the schemes it touches, runs the `Unit` plan once before its one push, and runs package tests only for the packages it changed.
 - **Nothing waits on CI.** Session pull requests merge into `feat/phase-0c` after the coordinator's quick read (UO-7); CI's full run comes at Ship.
 - **Decide, don't ask.** Sessions decide gray areas and minor things themselves, list them in their PR body one line each, and message the coordinator only when blocked. Only the decisions above, and anything that changes what Alex sees, wait for him, at checkpoints.
-- **Medium effort with a detailed sub-plan each**, now finished in [`plans/done/ui-overhaul/`](../../done/ui-overhaul/). The sub-plans carry the thinking, so the sessions follow steps.
+- **Medium effort with a detailed sub-plan each**, now finished in [`plans/done/ui-overhaul/`](../). The sub-plans carry the thinking, so the sessions follow steps.
 - **Fewer prompts for Alex:** sessions start in the coordinator's permission mode, so its messages reach them, and run builds and tests as plain background commands, never through the Terminal or Simulator panels.
 
 ## References and where the docs live
@@ -94,19 +96,19 @@ Alex wants this done properly but fast, with quick iterations. Until `feat/ui-ov
 - **Apple's samples:** Alex may fork them into one private repo later (Apple's sample code is MIT-licensed; keep its notice), so sessions can read them by path.
 
 ## Sessions
-Each has a sub-plan, now in [`plans/done/ui-overhaul/`](../../done/ui-overhaul/), its own worktree, branch, pull request and issue, Medium effort, and the coordinator's permission mode. No two write the same files.
+Each has a sub-plan, now in [`plans/done/ui-overhaul/`](../), its own worktree, branch, pull request and issue, Medium effort, and the coordinator's permission mode. No two write the same files.
 
 | Session | Sub-plan | Owns | Builds | Starts |
 |---|---|---|---|---|
-| **Themes and patterns: finish** | [themes-and-patterns-finish.md](../../done/ui-overhaul/themes-and-patterns-finish.md) | `feat/gallery-0b`: merge Baseline: Gallery's trim, trim Baseline: themes and patterns, confirm, #239's body and the #234 report | Yes | Done: #239 merged into `feat/gallery-0a`, and #236 took Baseline: Gallery and Baseline: themes and patterns to `main` (`23f8eaa`) |
-| **Conventions: docs** | [conventions-docs.md](../../done/ui-overhaul/conventions-docs.md) | forge-ios `docs/`, `CLAUDE.md` | No | Merged into `feat/phase-0c` (h3ckman/forge-ios#249) |
-| **Conventions: app shell** | [conventions-app-shell.md](../../done/ui-overhaul/conventions-app-shell.md) | forge-ios `App/Sources` only | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#248); its app checks wait for Phase 1 (UO-8) |
-| **Conventions: cards** | [conventions-cards.md](../../done/ui-overhaul/conventions-cards.md) | ForgeUI `Patterns/Collections`, `Kit/PreviewCard.swift`, `Kit/Styles/GroupBoxStyles.swift`, `Kit/Styles/ButtonStyles.swift`, `Patterns/Identity/IdentityViews.swift`, `Patterns/RowsAndStatus/Metrics.swift`; the Gallery's `Browse/`, `Shell/GalleryLibrary.swift`, card entries and `Foundations/FoundationsView.swift` | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#254), finished by a fresh session |
-| **Conventions: controls** | [conventions-controls.md](../../done/ui-overhaul/conventions-controls.md) | ForgeUI `Components/NumberEntry.swift`, `Components/HoldToConfirmButton.swift`, `HUDToggleStyle`; the Gallery's `Settings/`, `Environment/`, `Rules/`, and the entries with old spellings; three docs fixes | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#256); its step 4 was dropped, since the `.cornerRadius` calls are Swift Charts' current API |
-| **Baseline: checks** | [checks.md](../../done/ui-overhaul/checks.md) | `Gallery/Tests/` (new lint tests, rule 49's registry check); `docs/ui/gallery.md`'s checks and yearly pass; the check lines of rules 31, 35 and 49 | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#259) |
-| **Conventions: audit** (read-only) | [conventions-audit.md](../../done/ui-overhaul/conventions-audit.md) | Nothing: it reports on h3ckman/forge-ios#255 | No | Done: 16 quick fixes, 2 for the lints, 2 for Ship, 10 to leave |
-| **Conventions: follow-ups** | [conventions-follow-ups.md](../../done/ui-overhaul/conventions-follow-ups.md) | The audit's quick fixes across ForgeUI and the Gallery, and the lint's pending departures | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#261), with Alex's three calls (#258) |
-| **Conventions: review** (read-only, High) | [conventions-review.md](../../done/ui-overhaul/conventions-review.md) | Nothing: it reports on h3ckman/forge-ios#260 | No | Done: its findings, work packages and Alex's calls (UO-11 to UO-18) are on #260 |
+| **Themes and patterns: finish** | [themes-and-patterns-finish.md](../themes-and-patterns-finish.md) | `feat/gallery-0b`: merge Baseline: Gallery's trim, trim Baseline: themes and patterns, confirm, #239's body and the #234 report | Yes | Done: #239 merged into `feat/gallery-0a`, and #236 took Baseline: Gallery and Baseline: themes and patterns to `main` (`23f8eaa`) |
+| **Conventions: docs** | [conventions-docs.md](../conventions-docs.md) | forge-ios `docs/`, `CLAUDE.md` | No | Merged into `feat/phase-0c` (h3ckman/forge-ios#249) |
+| **Conventions: app shell** | [conventions-app-shell.md](../conventions-app-shell.md) | forge-ios `App/Sources` only | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#248); its app checks wait for Phase 1 (UO-8) |
+| **Conventions: cards** | [conventions-cards.md](../conventions-cards.md) | ForgeUI `Patterns/Collections`, `Kit/PreviewCard.swift`, `Kit/Styles/GroupBoxStyles.swift`, `Kit/Styles/ButtonStyles.swift`, `Patterns/Identity/IdentityViews.swift`, `Patterns/RowsAndStatus/Metrics.swift`; the Gallery's `Browse/`, `Shell/GalleryLibrary.swift`, card entries and `Foundations/FoundationsView.swift` | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#254), finished by a fresh session |
+| **Conventions: controls** | [conventions-controls.md](../conventions-controls.md) | ForgeUI `Components/NumberEntry.swift`, `Components/HoldToConfirmButton.swift`, `HUDToggleStyle`; the Gallery's `Settings/`, `Environment/`, `Rules/`, and the entries with old spellings; three docs fixes | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#256); its step 4 was dropped, since the `.cornerRadius` calls are Swift Charts' current API |
+| **Baseline: checks** | [checks.md](../checks.md) | `Gallery/Tests/` (new lint tests, rule 49's registry check); `docs/ui/gallery.md`'s checks and yearly pass; the check lines of rules 31, 35 and 49 | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#259) |
+| **Conventions: audit** (read-only) | [conventions-audit.md](../conventions-audit.md) | Nothing: it reports on h3ckman/forge-ios#255 | No | Done: 16 quick fixes, 2 for the lints, 2 for Ship, 10 to leave |
+| **Conventions: follow-ups** | [conventions-follow-ups.md](../conventions-follow-ups.md) | The audit's quick fixes across ForgeUI and the Gallery, and the lint's pending departures | Yes | Merged into `feat/phase-0c` (h3ckman/forge-ios#261), with Alex's three calls (#258) |
+| **Conventions: review** (read-only, High) | [conventions-review.md](../conventions-review.md) | Nothing: it reports on h3ckman/forge-ios#260 | No | Done: its findings, work packages and Alex's calls (UO-11 to UO-18) are on #260 |
 | **Conventions: review fixes** | None: the work packages on #260 | Navigation and lists, cards and controls, glass and motion: disjoint files across ForgeUI and the Gallery | Yes | Merged (h3ckman/forge-ios#267, #270, #268) |
 
 The coordinator does the forge side in one docs pull request: this plan, the research page, D-33 and `docs/ui-design.md` for UO-5, and the status lines below. It also opens one forge-ios issue per session under forge#132.
@@ -139,10 +141,10 @@ The coordinator does the forge side in one docs pull request: this plan, the res
 3. **Conventions: cards merged** (#246, h3ckman/forge-ios#254), finished by a fresh session in the first one's worktree.
 4. **In parallel** (Alex, 2026-12-16: more in parallel):
    - **Conventions: controls** (#247), kit and Gallery only, with three docs fixes;
-   - **Baseline: checks** (#235, [checks.md](../../done/ui-overhaul/checks.md)): the old-spellings and no-literals lints and rule 49's registry check, as tests in `Unit`, and the yearly pass written down. It merges after Conventions: controls; checks that need snapshots move to Ship (UO-9);
-   - **the conventions audit** (#255, [conventions-audit.md](../../done/ui-overhaul/conventions-audit.md)), read-only, for the conventions review.
-5. **Conventions: follow-ups** (#258, [conventions-follow-ups.md](../../done/ui-overhaul/conventions-follow-ups.md)): the audit's 16 quick fixes and the lint's pending departures, with Alex's three calls (2026-12-16). Merged (h3ckman/forge-ios#261).
-6. **Conventions: review** (#260, [conventions-review.md](../../done/ui-overhaul/conventions-review.md)), read-only, at High effort, beside the follow-ups: the baseline and our docs and links, measured against Apple's own sources. Done. Alex's calls on it are UO-11 to UO-18; its docs fixes merged in forge-ios (#266) and forge (h3ckman/forge#173), rule 52 merged (#269), and **Conventions: review fixes** merged (#267, #270, #268). The Picker-shaped pieces (UO-16) come after, in a package of their own.
+   - **Baseline: checks** (#235, [checks.md](../checks.md)): the old-spellings and no-literals lints and rule 49's registry check, as tests in `Unit`, and the yearly pass written down. It merges after Conventions: controls; checks that need snapshots move to Ship (UO-9);
+   - **the conventions audit** (#255, [conventions-audit.md](../conventions-audit.md)), read-only, for the conventions review.
+5. **Conventions: follow-ups** (#258, [conventions-follow-ups.md](../conventions-follow-ups.md)): the audit's 16 quick fixes and the lint's pending departures, with Alex's three calls (2026-12-16). Merged (h3ckman/forge-ios#261).
+6. **Conventions: review** (#260, [conventions-review.md](../conventions-review.md)), read-only, at High effort, beside the follow-ups: the baseline and our docs and links, measured against Apple's own sources. Done. Alex's calls on it are UO-11 to UO-18; its docs fixes merged in forge-ios (#266) and forge (h3ckman/forge#173), rule 52 merged (#269), and **Conventions: review fixes** merged (#267, #270, #268). The Picker-shaped pieces (UO-16) come after, in a package of their own.
 7. **The conventions review** (above), covering the checks, the follow-ups and the review against Apple's guidelines too. Then Alex calls the baseline done, and Phase 1 starts.
 
 **After Phase 0, not now (UO-8):** Phase 1 rebuilds Thingforge's Printer tab from the kit. These app items wait for it:

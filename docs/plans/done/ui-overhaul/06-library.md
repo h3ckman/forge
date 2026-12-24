@@ -1,8 +1,8 @@
 # 06 · Library and the model page
 
-**Status:** Done, with deferrals (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** L · **Updated:** 2026-12-21
+**Status:** Done, with deferrals (2026-12-21) · **Part of:** [the UI overhaul](README.md) · **Size:** L · **Updated:** 2026-12-21
 
-**Outcome:** built in [Phase 2](phase-2.md) (P2.1 and P2.2, h3ckman/forge-ios#379): Library's root, browser, kinds, context menus and select mode; the project page, Get Info and the print sheet; the model page; a tap opens the model page and View in 3D the viewer. Deferred: Rename, Move, Delete and Duplicate (Phase 2 decision 1); collections, favorites, full-text search, print history, "How did it go?" and the iPad table, with the index (decision 2, h3ckman/forge-ios#376); plates saving themselves as 3MF plate files stays a feature for later. Inch models opening at the right size is [Phase 3](../../ui-overhaul/phase-3.md)'s step 2b.
+**Outcome:** built in [Phase 2](phase-2.md) (P2.1 and P2.2, h3ckman/forge-ios#379): Library's root, browser, kinds, context menus and select mode; the project page, Get Info and the print sheet; the model page; a tap opens the model page and View in 3D the viewer. Deferred: Rename, Move, Delete and Duplicate (Phase 2 decision 1); collections, favorites, full-text search, print history, "How did it go?" and the iPad table, with the index (decision 2, h3ckman/forge-ios#376); plates saving themselves as 3MF plate files stays a feature for later. Inch models opening at the right size is [Phase 3](phase-3.md)'s step 2b.
 
 **Goal:** Library is the Files app that understands 3D printing:
 - tapping a file opens it;
@@ -30,7 +30,7 @@
 **Root.** iPhone: one scrolling page. iPad: the sidebar, with counts and the current item highlighted.
 - **Recent:** the last things you opened, printed, made or downloaded, across all folders, with thumbnails.
 - **Projects:** a grid of cards.
-- **Collections** (smart, from the index in [10](../../ui-overhaul/10-data.md)). These bring back the categories Alex misses:
+- **Collections** (smart, from the index in [10](10-data.md)). These bring back the categories Alex misses:
   - Favourites
   - Printed
   - From Discover
@@ -68,7 +68,7 @@
 ## The model page
 One page wherever a model is opened: Library, Discover, Files ("Open in"), the share sheet, Search and Spotlight.
 - **The view:**
-  - a full-bleed 3D view (sampo-3d) with a scene picker (Plate · Studio · Desk, from [13](../../ui-overhaul/13-viewport.md));
+  - a full-bleed 3D view (sampo-3d) with a scene picker (Plate · Studio · Desk, from [13](13-viewport.md));
   - an overlay toggle for dimensions in mm and a scale bar.
 - **A units check:** "This looks like inches. Scale ×25.4?" The answer is stored, which fixes the 25.4× bug.
 - **Actions:** **Print…**, **View in AR**, **Share**, and ⋯ (Rename, Duplicate, Show in Files, Delete).
@@ -98,7 +98,7 @@ One page wherever a model is opened: Library, Discover, Files ("Open in"), the s
 - **Opening a file while a plate is open asks first.** Today it replaces the plate silently.
 
 ## Search
-- **What it searches:** names, file names, sizes, source, creator, notes and tags, through the index (FTS5, [10](../../ui-overhaul/10-data.md)).
+- **What it searches:** names, file names, sizes, source, creator, notes and tags, through the index (FTS5, [10](10-data.md)).
 - **Scopes:** this folder, Library, everywhere.
 
 ## Fixes

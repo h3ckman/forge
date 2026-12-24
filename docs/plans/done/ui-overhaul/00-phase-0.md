@@ -1,6 +1,8 @@
 # 00 · Phase 0 · Baseline
 
-**Status:** Signed off (2026-12-18), with Ship's part open: Alex called the baseline done (tag `design/baseline`, h3ckman/forge-ios#371). What it left to Ship (UO-9): the snapshot pass, the audits and the contact sheets, now [Phase 3](phase-3.md)'s step 7 · **Part of:** [the UI overhaul](README.md); it runs before Wave 0, and everything after builds on it · **Updated:** 2026-12-21
+**Status:** Signed off (2026-12-18): Alex called the baseline done (tag `design/baseline`, h3ckman/forge-ios#371). What it left to Ship (UO-9): the snapshot pass, the audits and the contact sheets, done as [Phase 3](phase-3.md)'s step 7 (2026-12-24) · **Part of:** [the UI overhaul](README.md); it runs before Wave 0, and everything after builds on it · **Updated:** 2026-12-24
+
+**Outcome:** Phase 0's baseline was signed off on 2026-12-18 (tag `design/baseline`); the part it left to Ship (the snapshot pass, the audits) was done as [Phase 3](phase-3.md)'s step 7 and the overhaul closed on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)).
 
 **This is the main plan for Phase 0** (Alex, 2026-12-16). The files under "Plan files and references" below fill in its parts; when they disagree, this page and the newest decision win.
 
@@ -61,7 +63,7 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
 | **Baseline: Gallery** | forge-ios, one session | The Gallery app: the shell, Browse, Search, the entry page, Foundations, Rules and the Environment sheet; the registry; every native entry; the rules page; the first snapshots; the kit-first rule | **The Gallery review:** Alex runs it on iPhone and iPad, and picks the tab bar |
 | **Baseline: themes and patterns:** themes, complexions, patterns and scenes | forge-ios, plus forge for tokens; one session | The System and Thingforge themes and two or three complexions; the twenty-two starter pattern families; the ten scenes; the symbol language and custom symbols; the overlay study | **The themes and patterns review:** Alex picks a complexion and approves the patterns and scenes |
 | **Baseline: conventions:** Apple's conventions | forge-ios, four sessions at Medium effort, each with a sub-plan ([phase-0/conventions.md](phase-0/conventions.md)) | The conventions docs; cards and collections; controls and sheets; the app's shell and stores (done) | **The conventions review:** Alex looks at the card page, Browse, and the controls and sheets in the Gallery |
-| **Baseline: checks** | forge-ios, beside Conventions: controls and merging after it, before Phase 1 (UO-8); [phase-0/checks.md](../done/ui-overhaul/checks.md) | The checks that run in seconds: the old-spellings and no-literals lints and the registry checks. The snapshot-based checks, contact sheets and the CI change move to Ship (UO-9) | **The checks review:** green checks; Alex calls the baseline done |
+| **Baseline: checks** | forge-ios, beside Conventions: controls and merging after it, before Phase 1 (UO-8); [phase-0/checks.md](checks.md) | The checks that run in seconds: the old-spellings and no-literals lints and the registry checks. The snapshot-based checks, contact sheets and the CI change move to Ship (UO-9) | **The checks review:** green checks; Alex calls the baseline done |
 
 - **Pull requests:**
   - **forge:** this plan, then the token changes for Baseline: themes and patterns.
@@ -90,24 +92,24 @@ Each says who decided it and where it's written down. The detail behind UO-1 to 
 - [conventions.md](phase-0/conventions.md): the conventions plan, with the detail behind UO-1 to UO-10, its sessions and its order.
 - [conventions-sessions.md](phase-0/conventions-sessions.md): how every Conventions session works (the mantra, builds and tests, finishing, the don'ts).
 - [finish.md](phase-0/finish.md): Baseline: finish, the Gallery seen live and the conventions tightened before Alex calls the baseline done (in progress: wrap-up).
-- The session sub-plans, all finished and moved to [`plans/done/ui-overhaul/`](../done/ui-overhaul/):
-  - [themes-and-patterns-finish.md](../done/ui-overhaul/themes-and-patterns-finish.md) and [conventions-docs.md](../done/ui-overhaul/conventions-docs.md), done;
-  - [conventions-cards.md](../done/ui-overhaul/conventions-cards.md), [conventions-controls.md](../done/ui-overhaul/conventions-controls.md) and [conventions-app-shell.md](../done/ui-overhaul/conventions-app-shell.md), done;
-  - [conventions-audit.md](../done/ui-overhaul/conventions-audit.md), the read-only audit, done: its findings are on h3ckman/forge-ios#255;
-  - [checks.md](../done/ui-overhaul/checks.md), Baseline: checks, done;
-  - [conventions-follow-ups.md](../done/ui-overhaul/conventions-follow-ups.md), the audit's quick fixes, done (h3ckman/forge-ios#261);
-  - [conventions-review.md](../done/ui-overhaul/conventions-review.md), Conventions: review, the baseline and our docs against Apple's own guidelines, done: its findings and work packages are on h3ckman/forge-ios#260. Conventions: review fixes, its three code packages, had no sub-plan of their own: all three merged (#267, #270, #268). The docs fixes merged in forge-ios (#266) and here (h3ckman/forge#173).
+- The session sub-plans, all finished and moved to [`plans/done/ui-overhaul/`](./):
+  - [themes-and-patterns-finish.md](themes-and-patterns-finish.md) and [conventions-docs.md](conventions-docs.md), done;
+  - [conventions-cards.md](conventions-cards.md), [conventions-controls.md](conventions-controls.md) and [conventions-app-shell.md](conventions-app-shell.md), done;
+  - [conventions-audit.md](conventions-audit.md), the read-only audit, done: its findings are on h3ckman/forge-ios#255;
+  - [checks.md](checks.md), Baseline: checks, done;
+  - [conventions-follow-ups.md](conventions-follow-ups.md), the audit's quick fixes, done (h3ckman/forge-ios#261);
+  - [conventions-review.md](conventions-review.md), Conventions: review, the baseline and our docs against Apple's own guidelines, done: its findings and work packages are on h3ckman/forge-ios#260. Conventions: review fixes, its three code packages, had no sub-plan of their own: all three merged (#267, #270, #268). The docs fixes merged in forge-ios (#266) and here (h3ckman/forge#173).
 
 **Apple's design, as we've written it down:**
-- forge [docs/research/apple-tutorials.md](../../research/apple-tutorials.md): what Apple's tutorials and samples teach (Develop in Swift, App Dev Training, the sample apps), topic by topic, with links and a verdict on our code. It's the basis of Baseline: conventions.
-- forge [docs/research/apple-frameworks.md](../../research/apple-frameworks.md): the Apple frameworks worth building on, and in what order.
-- forge [docs/ui-design.md](../../ui-design.md): Thingforge's design principles, layout by Apple's size class and our layout classes (UO-17), and the tab bar.
+- forge [docs/research/apple-tutorials.md](../../../research/apple-tutorials.md): what Apple's tutorials and samples teach (Develop in Swift, App Dev Training, the sample apps), topic by topic, with links and a verdict on our code. It's the basis of Baseline: conventions.
+- forge [docs/research/apple-frameworks.md](../../../research/apple-frameworks.md): the Apple frameworks worth building on, and in what order.
+- forge [docs/ui-design.md](../../../ui-design.md): Thingforge's design principles, layout by Apple's size class and our layout classes (UO-17), and the tab bar.
 - forge-ios `docs/conventions/swiftui.md`: how we write SwiftUI, each convention a short rule with its Apple link, the spellings to avoid, and "Apple's references". Written in Conventions: docs.
 - forge-ios `docs/conventions/ui.md`: the rules page (52 rules, each with its check, read in spirit as rule 52 says), linking the Human Interface Guidelines page behind it.
 - forge-ios `docs/ui/gallery.md` (running the Gallery, adding an entry, the snapshot matrix), `docs/ui/components.md` (the kit's components), `docs/app/system-surfaces.md` (Live Activity, widgets and the other system surfaces) and `docs/ui/snapshot-tests.md`.
 - Apple's own pages: the Human Interface Guidelines, Develop in Swift, App Dev Training and the SwiftUI documentation, linked from `apple-tutorials.md` and forge-ios `docs/conventions/swiftui.md` rather than copied.
 
-**Other research:** [ux-landscape.md](../../research/ux-landscape.md) (how other apps handle each screen) and [printed-icon.md](../../research/printed-icon.md) (the printed reveal). Alex keeps the reference screenshots, Apple's iOS 27 kit and the Sketch file in his private Design folder; nothing depends on them.
+**Other research:** [ux-landscape.md](../../../research/ux-landscape.md) (how other apps handle each screen) and [printed-icon.md](../../../research/printed-icon.md) (the printed reveal). Alex keeps the reference screenshots, Apple's iOS 27 kit and the Sketch file in his private Design folder; nothing depends on them.
 
 ## Principles
 1. **iOS is the base.** Use SwiftUI's controls, styles, colours, type and glass as they come. Never redraw them, and never copy Apple's values. Read Apple in spirit: exact where Apple is exact, within Apple's range where it's loose (forge-ios rule 52, UO-18).
@@ -195,7 +197,7 @@ The kit should mostly keep working on new iOS releases, and only new things shou
    - a flat, one-color Thingforge glyph as a custom symbol, for places inside the app (the Settings header, About, What's New, empty states), so it can use symbol effects and the printed reveal.
 6. **The overlay study:** each overlay treatment over five backdrops. One treatment is chosen each for the camera, the plate and photos (see [the pattern menu](phase-0/pattern-menu.md)).
 
-7. **The printed reveal** ([research](../../research/printed-icon.md)), about four days:
+7. **The printed reveal** ([research](../../../research/printed-icon.md)), about four days:
    - `.printedReveal(_:progress:)` in ForgeUI draws any view (the icon, a wordmark, a symbol, a shape, text) bead by bead behind a moving hot end;
    - `PrintedMark` plays the icon from its own Icon Composer layers (`design/brand/icon/export/icon-composer/`, the same bytes as in `Thingforge.icon`):
      - the anvil is printed;
@@ -223,7 +225,7 @@ The kit should mostly keep working on new iOS releases, and only new things shou
 - The PR merges, without waiting for CI: Alex merges it (decision UO-3).
 
 ## Baseline: conventions
-Alex, 2026-12-15: bring the kit and the Gallery in line with the conventions Apple teaches, without losing any of the Gallery's functionality. The plan, decisions and sessions are in [phase-0/conventions.md](phase-0/conventions.md); the research behind it is [`docs/research/apple-tutorials.md`](../../research/apple-tutorials.md). In short:
+Alex, 2026-12-15: bring the kit and the Gallery in line with the conventions Apple teaches, without losing any of the Gallery's functionality. The plan, decisions and sessions are in [phase-0/conventions.md](phase-0/conventions.md); the research behind it is [`docs/research/apple-tutorials.md`](../../../research/apple-tutorials.md). In short:
 1. **The conventions docs** (session Conventions: docs, merged): forge-ios `docs/conventions/swiftui.md` with Apple's links, rules 50 (cards) and 51 (lists), and the tab bar in `docs/app/navigation.md`.
 2. **Cards and collections** (Conventions: cards, merged, h3ckman/forge-ios#254):
    - one card look on Apple's two containers: a card button style for links and the card group-box style for panels;
@@ -254,7 +256,7 @@ Alex, 2026-12-15: bring the kit and the Gallery in line with the conventions App
 - the no-literals lint, with the old spellings (item 7);
 - the yearly iOS pass, written down (item 6).
 
-Its sub-plan is [phase-0/checks.md](../done/ui-overhaul/checks.md), and its PR targets `feat/phase-0c`. Everything else below needs a simulator or snapshots, so it moves to Ship, before `feat/ui-overhaul` goes to `main`: the audits, contrast and stress, the interaction tests, the contact sheets, the CI change, the sweeps and the label.
+Its sub-plan is [phase-0/checks.md](checks.md), and its PR targets `feat/phase-0c`. Everything else below needs a simulator or snapshots, so it moves to Ship, before `feat/ui-overhaul` goes to `main`: the audits, contrast and stress, the interaction tests, the contact sheets, the CI change, the sweeps and the label.
 
 1. **The generated checks** from the spec. UI tests launch with `-ForgeMotionSpeed 0`, so our animations finish at once:
    - accessibility audits;

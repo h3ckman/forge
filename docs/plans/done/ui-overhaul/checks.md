@@ -1,6 +1,6 @@
 # Baseline: checks · The quick checks
 
-**Status:** Done: merged into `feat/phase-0c` after Conventions: controls (h3ckman/forge-ios#259) · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../../ui-overhaul/00-phase-0.md), Baseline: checks; how sessions work: [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md)
+**Status:** Done: merged into `feat/phase-0c` after Conventions: controls (h3ckman/forge-ios#259) · **Updated:** 2026-12-16 · **Part of:** [Phase 0](00-phase-0.md), Baseline: checks; how sessions work: [conventions-sessions.md](phase-0/conventions-sessions.md)
 
 **Outcome:** The old-spellings and no-literals lints and rule 49's registry check run as tests in `Unit`, and the yearly iOS pass is written into forge-ios `docs/gallery.md` (h3ckman/forge-ios#259). The checks that need a simulator or snapshots wait for Ship.
 
@@ -56,7 +56,7 @@ Not yours:
 3. **The no-literals check,** the same way. Commit.
 4. **Rule 49's check.** For a public style that has no entry: allowlist it with "entry pending", and list it in the PR. Commit.
 5. **Docs:**
-   - in `docs/gallery.md`, a "Checks" section and the "Yearly iOS pass": in June, run the Gallery on the new iOS beta's simulator, then accept, fix or adopt each difference, from [the Phase 0 plan](../../ui-overhaul/00-phase-0.md), "Built to last";
+   - in `docs/gallery.md`, a "Checks" section and the "Yearly iOS pass": in June, run the Gallery on the new iOS beta's simulator, then accept, fix or adopt each difference, from [the Phase 0 plan](00-phase-0.md), "Built to last";
    - open the June 2027 issue: `python3 /Users/incredibleheck/Development/forge/tools/github/track.py open h3ckman/forge-ios "Yearly iOS pass: the iOS 28 beta (June 2027)" --type task --area ui --size S --what "…" --done "…"`, on one line;
    - the **Check:** lines of rules 31, 35 and 49 in `docs/ui-rules.md`.
 
@@ -64,7 +64,7 @@ Not yours:
 6. **Before you push:**
    - `git fetch origin` and merge `origin/feat/phase-0c`. If Conventions: controls has merged by then, run the checks again and remove any allowlist entry it fixed;
    - build the Gallery and Forge schemes, and run `Unit` once.
-7. **Finish** as [conventions-sessions.md](../../ui-overhaul/phase-0/conventions-sessions.md) says. In the PR, say it merges after Conventions: controls, and list each allowlist entry with its reason.
+7. **Finish** as [conventions-sessions.md](phase-0/conventions-sessions.md) says. In the PR, say it merges after Conventions: controls, and list each allowlist entry with its reason.
 
 ## Done when
 - [ ] The old-spellings and no-literals checks run in the `Unit` plan and pass; every allowlisted exception has a reason

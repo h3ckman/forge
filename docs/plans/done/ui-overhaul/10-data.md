@@ -2,6 +2,8 @@
 
 **Status:** Deferred (Phase 2 decision 2): the index is h3ckman/forge-ios#376, after the overhaul · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-21
 
+**Outcome:** closed with the UI overhaul on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). What this section planned and the overhaul didn't build is tracked in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393).
+
 **Goal:** A small local database makes Library fast and searchable, keeps print history across printers, and remembers per-printer choices. The project folders stay the truth (D-12), and Android can share the schema.
 
 ## Today
@@ -38,9 +40,9 @@
 | `search` | An FTS5 table over items, notes and the catalogue cache |
 | `recents`, `collections` | What Library's Recent and smart collections need |
 
-- **Prints are the record of every iteration** ([06](../done/ui-overhaul/06-library.md)). Outcomes, notes and photos are written into the project folder (`prints/<date>.json` plus the photo). The table indexes them, and caches Moonraker's own history (Moonraker keeps it in its own SQLite).
+- **Prints are the record of every iteration** ([06](06-library.md)). Outcomes, notes and photos are written into the project folder (`prints/<date>.json` plus the photo). The table indexes them, and caches Moonraker's own history (Moonraker keeps it in its own SQLite).
 - **Slices without a project** move from Caches to Application Support. They're kept until you save them or clear them.
-- **Spotlight** is fed from the same `items` rows ([08](../done/ui-overhaul/08-sharing.md)).
+- **Spotlight** is fed from the same `items` rows ([08](08-sharing.md)).
 - **Settings keys:** a one-time migration to `thingforge.<area>.<name>`.
 - **Docs:** `architecture.md` and forge-ios `CLAUDE.md` still say SwiftData; correct them. Write a schema for `forge.json` (there isn't one), and drop `data-layout.md`'s promise of tags and iterations, or implement them.
 

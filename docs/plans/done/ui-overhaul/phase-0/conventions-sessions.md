@@ -2,6 +2,8 @@
 
 **Status:** In use, with [the conventions plan](conventions.md) · **Updated:** 2026-12-16 · **Part of:** [Phase 0](../00-phase-0.md)
 
+**Outcome:** closed with the UI overhaul on 2026-12-24 ([its outcome](https://github.com/h3ckman/forge/issues/212#issuecomment-8021870552)). What this section planned and the overhaul didn't build is tracked in [h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393).
+
 Every Conventions session reads this page and its own sub-plan before anything else. The sub-plan says what to do; this page says how. The work is the baseline: the kit (ForgeUI) and the Gallery. Thingforge's own screens in `App/` aren't touched in Phase 0 (UO-8).
 
 ## The mantra (Alex, 2026-12-15)

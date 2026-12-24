@@ -180,7 +180,7 @@ Goal: scan → printable, correctly scaled mesh; detailed path through the Mac.
 ## Phase 5: Model creation (L)
 **On device first (D-09):**
 - [ ] Spike S10: Foundation Models guided generation → template + parameters on the eval set; quality and speed on the floor device
-- [ ] **Generators** on one geometry core (D-61 option A, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): Rust generators with JSON Schema settings in sampo-3d, on Manifold in pure Rust; started 2026-12-18; G2, G7 and G8 run in the UI overhaul's Phase 3 (`plans/ui-overhaul/phase-3.md`)
+- [ ] **Generators** on one geometry core (D-61 option A, `plans/generators.md`, [h3ckman/forge#90](https://github.com/h3ckman/forge/issues/90)): Rust generators with JSON Schema settings in sampo-3d, on Manifold in pure Rust; started 2026-12-18; G2, G7 and G8 run in the UI overhaul's Phase 3 (`plans/done/ui-overhaul/phase-3.md`)
   - [x] G0 decisions, the settings standard and conformance vectors (forge, [h3ckman/forge#262](https://github.com/h3ckman/forge/issues/262); 2026-12-18)
   - [ ] G1 the core (done: Sampo3D 0.3.0, 2026-12-19); G2 parity with PartMaker and the Originals' shapes, both retired (done: Sampo3D 0.5.0 and [h3ckman/forge-ios#404](https://github.com/h3ckman/forge-ios/pull/404), 2026-12-22); G3 Generators in Create (in part: [h3ckman/forge-ios#382](https://github.com/h3ckman/forge-ios/pull/382), 2026-12-20)
   - [ ] G4 Text (name keychain, name plate; done in Sampo3D 0.3.0 and h3ckman/forge-ios#382); G5 Box, Gridfinity Bin, Mini Bases and format 1's last four; G6 Lithophane, Image Print, Raised Photo (core settings only; none before the overhaul's switch-on; after it, Alex's order of 2026-12-21 in `plans/making-after-the-overhaul.md`)

@@ -1,6 +1,6 @@
 # 14 · Platform features: now, next, later
 
-**Status:** Done, parked (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Updated:** 2026-12-21
+**Status:** Done, parked (2026-12-21) · **Part of:** [the UI overhaul](README.md) · **Updated:** 2026-12-21
 
 **Outcome:** The "now" list is mostly built: the Live Activity and Siri (Phase 1), Spotlight (P2.4), zoom transitions, slicing in the background. "Next" and "later" wait for after the overhaul, as the file itself says.
 

@@ -1,6 +1,6 @@
 # The UI overhaul's docs: what changed, on one page
 
-_2026-12-23 ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)). Frozen report: not updated after today. It's the one-page summary the overhaul plan's "Gates for Alex" asks for after the docs pass ([`plans/ui-overhaul/README.md`](../plans/ui-overhaul/README.md), [16 · The docs pass](../plans/ui-overhaul/16-docs-pass.md))._
+_2026-12-23 ([h3ckman/forge#212](https://github.com/h3ckman/forge/issues/212)). Frozen report: not updated after today. It's the one-page summary the overhaul plan's "Gates for Alex" asks for after the docs pass ([`plans/ui-overhaul/README.md`](../plans/done/ui-overhaul/README.md), [16 · The docs pass](../plans/done/ui-overhaul/16-docs-pass.md))._
 
 ## In short
 The help inside the app and forge-ios's docs now describe Thingforge as it is with the rebuilt screens, in one set of words, and forge has a glossary every app follows. What the early plans promised but nobody built is listed, not described. Two things wait for the switch-on, which deletes the old screens: the search for removed words, and the words check over every screen.
@@ -18,7 +18,7 @@ The help inside the app and forge-ios's docs now describe Thingforge as it is wi
 
 ## forge
 - **New:** [`glossary.md`](../glossary.md), the words people see in every app, with the desktop slicers' words beside them and the words never used. The app's "Words in Thingforge" help page and its words test follow it.
-- **Changed:** "Saved" stays for Discover's kept models (Alex, 2026-12-23), replacing the plan's "Bookmark" ([04 · Words](../plans/ui-overhaul/04-words.md)).
+- **Changed:** "Saved" stays for Discover's kept models (Alex, 2026-12-23), replacing the plan's "Bookmark" ([04 · Words](../plans/done/ui-overhaul/04-words.md)).
 - **Plans:** Phase 3's steps match `main` (the device pass accepted, no fix pass needed, the switch-on next as h3ckman/forge-ios#428); the docs-pass plan says what's done and what waits.
 
 ## Not described, because it isn't built

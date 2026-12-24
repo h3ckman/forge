@@ -1,6 +1,6 @@
 # 02 · Themes, colour and appearance
 
-**Status:** Done, superseded in part (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** M · **Updated:** 2026-12-21
+**Status:** Done, superseded in part (2026-12-21) · **Part of:** [the UI overhaul](README.md) · **Size:** M · **Updated:** 2026-12-21
 
 **Outcome:** Phase 0 and Phase 1 did the work: the AccentColor, the Appearance setting, light and dark; System is a Gallery preview, not an app theme (Phase 0's "go native"). Left for after the overhaul: alternate app icons ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 

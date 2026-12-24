@@ -1,6 +1,6 @@
 # 11 · Demo mode
 
-**Status:** Done, built in part (2026-12-21) · **Part of:** [the UI overhaul](../../ui-overhaul/README.md) · **Size:** S–M · **Updated:** 2026-12-21
+**Status:** Done, built in part (2026-12-21) · **Part of:** [the UI overhaul](README.md) · **Size:** S–M · **Updated:** 2026-12-21
 
 **Outcome:** Phase 2's app-wide pass (P2.4, h3ckman/forge-ios#382) built the Demo label with Exit, its entry points, sample history, a scan and a draft, with Spotlight kept clear. Left for after the overhaul: a webcam clip, logs for Health, a project with versions and photos, an offline Discover feed ([h3ckman/forge-ios#393](https://github.com/h3ckman/forge-ios/issues/393)).
 
