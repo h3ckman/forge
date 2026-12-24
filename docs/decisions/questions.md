@@ -2,7 +2,7 @@
 
 Answered ones stay, marked with the date; the decision they settle is updated too.
 1. **Pi:** _answered 2026-12-09: Pi 5, 8 GB, 128 GB microSD._ Camera?
-2. **Apple Developer Program:** _needed now for the public TestFlight beta and the store (D-43)._ Paid membership active? Needed for push/Live Activity updates and TestFlight. (Not needed for storage now that Forge uses your own folder.)
+2. **Apple Developer Program:** _answered 2026-12-12: enrolled._ Needed for the public TestFlight beta and the store (D-43), and for push/Live Activity updates. (Not needed for storage now that Forge uses your own folder.)
 3. **LLM billing (D-10):** Anthropic directly, or Claude through a personal Azure subscription (Foundry)?
 4. **Mac:** which one (Apple silicon? RAM?), and is it usually awake for `.raw` reconstructions?
 5. **Existing projects folder (D-12):** _answered 2026-12-09: it's in iCloud Drive; Forge adopts it in place._ OK for Forge to add a `forge.json` (and its own subfolders) to projects it saves into? A listing of the folder (`find . -maxdepth 3` from inside it) would let us tune the inference rules to your naming.

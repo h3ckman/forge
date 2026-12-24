@@ -157,11 +157,11 @@ Three lines recur, so they're written once here and used in each repo:
 | SlicerKit | 7, session rules | (R); today's line says they're "copied … by `sync-check.sh`" and lists four of the eight, both out of date |
 | SlicerKit | 8, plain commands | `- **Builds:** swift and xcodebuild as plain commands pointed at paths (--package-path, -project), output cut with their own options, from your own worktree (.agents/rules/sandbox-and-commands.md).` |
 | SlicerKit | 9, hooks | (H) |
-| SlicerKit | 10, skills | `kickoff` (this repo's) and the kit's six; today's line names three |
+| SlicerKit | 10, skills | `kickoff` (this repo's) and the kit's seven; today's line names three |
 | sampo-3d | 6, `/kickoff` | (K) with `../forge/`, keeping the order-of-work pointer |
 | sampo-3d | 7, session rules | (R) |
 | sampo-3d | 8, builds | kept as written (its `cargo test --manifest-path` example) |
-| sampo-3d | 9, skills | as forge's skills line, the kit's six |
+| sampo-3d | 9, skills | as forge's skills line, the kit's seven |
 | forge-android | the whole file (no `AGENTS.md` yet) | `git mv CLAUDE.md AGENTS.md`, then a new `CLAUDE.md` holding only `@AGENTS.md`; the title becomes `# Agent guide: forge-android`; line 3 "Instructions for Claude Code in the Android app repo" becomes "Instructions for every agent in the Android app repo"; "Run `/kickoff` from `forge`" becomes (K) with `../forge/`; add (R), which it lacks; "The Stop hook runs it" becomes "Claude Code's Stop hook runs it". 38 lines, under the 80-line cap |
 | forge-business | 6, `/kickoff` | (K) with `~/Development/forge/`, as today |
 | forge-business | 7, session rules | (R); today's is out of date as SlicerKit's is |

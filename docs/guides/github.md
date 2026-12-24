@@ -31,7 +31,7 @@ Run as `~/Development/forge/tools/github/track.py …` (Claude types it that way
 | **Size** (number) | S = 1 (a session or less), M = 3 (a few sessions), L = 8 (multi-week) | On open; the form's "Rough size" |
 | **Iteration** | Weekly, Monday to Sunday, from 2026-12-07 | Set when work starts and when it closes |
 | **Start date / Target date** | Dates: when the work started and when it closed | Automatic (D-57): `track.py start` and `close` set them, and `track.py sync` backfills items closed some other way (a merged PR) from GitHub's own dates. Nobody edits them by hand; a planned target is optional |
-| **Gate** | G1 · G2 · Beta · Store · Own engine · 1.0 (`roadmap.md`) | The gate the item serves, when it serves one (D-57) |
+| **Gate** | G1 · G2 · Beta · Store · Own engine · 1.0 (`roadmap.md`) | By hand on the card (`track.py` doesn't set it): the gate the item serves, when it serves one (D-57) |
 | **Product** | Forge iOS · Forge Android · SlicerKit · ViewportKit (sampo-3d's; the option keeps its old name until it's renamed in the Project) · OrcaCore · Printer/Hub | Automatic from the repo (`track.py open` and `sync`); forge's own issues get one only when they serve a product (the Pi setup is Printer/Hub), and family-wide work leaves it empty |
 | **Milestone** (repo) | Versions (D-57). forge-ios: Forge 0.1 beta, Forge 0.2 beta, Forge 1.0 · SlicerKit: SlicerKit 0.1.2, SlicerKit 0.2.0 (G2) · sampo-3d: ViewportKit 0.2.0 · OrcaCore: core-v2.5.3, core-v2.5.3 platforms · forge-android: Forge Android 0.1 · forge: one per kit release, "Kit X.Y" (Kit 1.5), holding that release's issues. Who gets one: [Milestones](#milestones) | On open, or when the work is planned into a release |
 | **Issue type** | One of Task · Bug · Feature · Research · Docs · Idea, GitHub's own issue type (since Kit 1.5; before, `type:` labels) | On open: `track.py open --type`, or the form, which sets it. Initiatives have none. Closed issues keep their old `type:` label |
@@ -50,7 +50,7 @@ Each kind of thing has one job; `track.py lint` checks that each open issue fits
 | **Effort issue** | A manager's or the director's notebook for one effort: its plan, notes and rulings ([h3ckman/forge#349](https://github.com/h3ckman/forge/issues/349) for Kit 1.5) | A sub-issue of its initiative, with the release's milestone. It has no sub-issues itself: the work sits under the initiative, in the milestone |
 | **Sub-issues** | The pieces of one big issue (`track.py open … --parent`, or the issue's "Parent issue") | Every issue has a parent: its initiative, or the big issue it's a piece of |
 | **Blocked by** | Order across issues and repos: this can't start or land until that one is done | `track.py block <issue> --by <blocking issue>`; managers set it when they plan a chain, such as SlicerKit's pin waiting on a sampo-3d release and the app's pin waiting on SlicerKit. It works across repos. It doesn't replace the parent |
-| **Project fields** | State and dates: Status, Size, Iteration, Start date, Target date, Gate, Product | Kept by `track.py`, never by hand (above). Fields that sort and filter only; long text stays in the issue body |
+| **Project fields** | State and dates: Status, Size, Iteration, Start date, Target date, Gate, Product | Kept by `track.py`, never by hand, except Gate (above). Fields that sort and filter only; long text stays in the issue body |
 
 ### Milestones
 - Every issue that ships in a product release has that release's milestone, set when it's planned into the release (Next) at the latest.
@@ -120,7 +120,7 @@ Today only forge-ios allows merge commits, for its `feat/ui-overhaul`, and its "
 - *Auto-close issues with merged linked pull requests* (General): merging a PR closes the issues it links.
 - *Allow GitHub Actions to create and approve pull requests* (Actions › General › Workflow permissions), in SlicerKit and forge-ios: the release-watch and Update SlicerKit workflows open PRs.
 
-**What's one-time and what isn't:** views, charts and workflows are set once and then follow the items by themselves. Everything that changes per item (Status, Size, Iteration, dates, Product, Gate, milestones) goes through the API, done by `track.py`. Nothing here needs touching again unless a view or chart is added.
+**What's one-time and what isn't:** views, charts and workflows are set once and then follow the items by themselves. Everything that changes per item (Status, Size, Iteration, dates, Product, Gate, milestones) goes through the API, done by `track.py`; only Gate is set by hand. Nothing here needs touching again unless a view or chart is added.
 
 **Workflows** (Project › ⋯ › Workflows; a red mark means the workflow needs a value set before it can run). **Set up 2026-12-12 by Alex, as below:**
 1. *Item added to project* → Status **Backlog**.
