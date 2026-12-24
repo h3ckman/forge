@@ -210,16 +210,38 @@ class MacJobs(Offline):
         self.assertEqual(len(lines), 1, lines)
         self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
 
-    def test_forge_ios_test_job_once_per_ready_pr(self):
+    EVERY_PUSH = ("on:\n  pull_request:\n    branches: [main]\n    types: [opened, synchronize, reopened]\n  workflow_dispatch:\njobs:\n"
+                  "  test:\n    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}\n    steps: [{run: xcodebuild test}]\n")
+
+    def forge_ios_lines(self, slug="h3ckman/forge-ios"):
+        self.routes[f"GET repos/{slug}/dependabot/alerts?state=open&per_page=100"] = ok([])
+        self.save()
+        with contextlib.redirect_stderr(io.StringIO()):
+            return dependencies.check(self.repo, slug).lines
+
+    def test_forge_ios_test_job_on_every_pull_request_push(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH)
+        self.assertEqual(self.forge_ios_lines(), [])
+
+    def test_the_every_push_exception_is_forge_ios_only(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH)
+        lines = self.forge_ios_lines(SLUG)
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
+
+    def test_forge_ios_test_job_on_push_is_flagged(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH.replace("  workflow_dispatch:", "  push:\n  workflow_dispatch:"))
+        lines = self.forge_ios_lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request and push:**"), lines)
+
+    def test_forge_ios_old_once_when_ready_shape_is_flagged(self):
         self.write(".github/workflows/apple.yml", (
             "on:\n  pull_request:\n    branches: [main]\n    types: [opened, ready_for_review]\n  workflow_dispatch:\njobs:\n"
             "  test:\n    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}\n    steps: [{run: xcodebuild test}]\n"))
-        self.routes["GET repos/h3ckman/forge-ios/dependabot/alerts?state=open&per_page=100"] = ok([])
-        self.save()
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(dependencies.check(self.repo, "h3ckman/forge-ios").lines, [])
-            self.assertEqual(len(dependencies.check(self.repo, SLUG).lines), 1)
-
+        lines = self.forge_ios_lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
 
 class Branches(Offline):
     def test_stale_and_closed_unmerged_branches(self):
