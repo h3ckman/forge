@@ -34,6 +34,7 @@ jobs:
   weekly:
     # A called workflow gets no more than these.
     permissions:
+      actions: write   # the runs job deletes old runs on deleted branches
       contents: read
       issues: write
       pull-requests: read

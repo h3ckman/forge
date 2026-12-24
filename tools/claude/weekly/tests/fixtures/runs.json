@@ -1,0 +1,23 @@
+{
+  "total_count": 9,
+  "workflow_runs": [
+    {"id": 108, "name": "CI", "event": "pull_request", "status": "completed", "head_branch": "feat/recent-gone",
+     "head_repository": {"full_name": "h3ckman/example"}, "created_at": "2026-12-07T20:00:00Z", "updated_at": "2026-12-10T09:00:00Z"},
+    {"id": 107, "name": "CI", "event": "pull_request", "status": "in_progress", "head_branch": "feat/gone",
+     "head_repository": {"full_name": "h3ckman/example"}, "created_at": "2026-12-03T09:00:00Z", "updated_at": "2026-12-03T09:00:00Z"},
+    {"id": 109, "name": "Weekly", "event": "schedule", "status": "completed", "head_branch": null,
+     "head_repository": {"full_name": "h3ckman/example"}, "created_at": "2026-12-03T05:00:00Z", "updated_at": "2026-12-03T05:10:00Z"},
+    {"id": 106, "name": "CI", "event": "pull_request", "status": "completed", "head_branch": "patch-1",
+     "head_repository": {"full_name": "someone/example"}, "created_at": "2026-12-02T12:00:00Z", "updated_at": "2026-12-02T12:05:00Z"},
+    {"id": 105, "name": "Release", "event": "push", "status": "completed", "head_branch": "kit-v1.4.0",
+     "head_repository": {"full_name": "h3ckman/example"}, "created_at": "2026-12-02T10:00:00Z", "updated_at": "2026-12-02T10:20:00Z"},
+    {"id": 104, "name": "CI", "event": "push", "status": "completed", "head_branch": "main",
+     "head_repository": {"full_name": "h3ckman/example"}, "created_at": "2026-12-02T09:00:00Z", "updated_at": "2026-12-02T09:05:00Z"},
+    {"id": 103, "name": "CI", "event": "pull_request", "status": "completed", "head_branch": "fix/old",
+     "head_repository": {"full_name": "h3ckman/example"}, "created_at": "2026-12-02T08:00:00Z", "updated_at": "2026-12-02T08:04:00Z"},
+    {"id": 102, "name": "CI", "event": "pull_request", "status": "completed", "head_branch": "feat/gone",
+     "head_repository": {"full_name": "h3ckman/example"}, "created_at": "2026-12-01T08:00:00Z", "updated_at": "2026-12-01T08:04:00Z"},
+    {"id": 101, "name": "CI", "event": "pull_request", "status": "completed", "head_branch": "feat/gone",
+     "head_repository": {"full_name": "h3ckman/example"}, "created_at": "2026-11-30T08:00:00Z", "updated_at": "2026-11-30T08:04:00Z"}
+  ]
+}

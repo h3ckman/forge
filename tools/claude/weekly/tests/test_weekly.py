@@ -5,7 +5,7 @@ import contextlib, io, json, os, shutil, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import branches, dependencies, issue, issues, links, report, workflow_yaml  # noqa: E402
+import branches, dependencies, issue, issues, links, report, runs, workflow_yaml  # noqa: E402
 
 FIXTURES = os.path.join(HERE, "fixtures")
 NOW = "2026-12-21T06:00:00Z"
@@ -234,6 +234,64 @@ class Branches(Offline):
         self.assertEqual(self.state()["calls"], ["POST graphql"])   # report-only: no issue calls
 
 
+class Runs(Offline):
+    """Old runs on deleted branches: listed, then deleted oldest first, paced, never failing the run."""
+    RUNS = f"GET repos/{SLUG}/actions/runs?created=%3C%3D2026-12-07&per_page=100&page=1"
+
+    def setUp(self):
+        super().setUp()
+        self.routes[self.RUNS] = ok(fixture("runs.json"))
+        self.routes[f"GET repos/{SLUG}/branches?per_page=100"] = ok([{"name": "main"}, {"name": "feat/live"}])
+        self.routes[f"GET repos/{SLUG}/tags?per_page=100"] = ok([{"name": "kit-v1.4.0"}])
+
+    def deletes(self):
+        return [c for c in self.state()["calls"] if c.startswith("DELETE")]
+
+    def test_dry_run_lists_only_old_finished_runs_on_deleted_branches(self):
+        code, out = self.run_main(runs, "--slug", SLUG, "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("- **To delete:** 3 runs on 2 deleted branches, each finished before 2026-12-07 (dry run: nothing deleted).", out)
+        self.assertIn("- `feat/gone`: 2 runs", out)
+        self.assertIn("- `fix/old`: 1 run", out)
+        for kept in ("main", "kit-v1.4.0", "patch-1", "feat/recent-gone"):
+            self.assertNotIn(f"`{kept}`", out)
+        self.assertEqual(self.deletes(), [])
+        self.assertFalse([c for c in self.state()["calls"] if "/issues" in c])
+
+    def test_deletes_oldest_first_and_reports(self):
+        for run in (101, 102, 103):
+            self.routes[f"DELETE repos/{SLUG}/actions/runs/{run}"] = {"status": 204}
+        code, out = self.run_main(runs, "--slug", SLUG, "--issue", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.deletes(), [f"DELETE repos/{SLUG}/actions/runs/{run}" for run in (101, 102, 103)])
+        self.assertIn("- **Deleted:** 3 runs on 2 deleted branches, each finished before 2026-12-07.", out)
+        self.assertIn("<!-- weekly-run:runs -->", self.state()["comments"]["1"][0]["body"])
+
+    def test_a_failed_delete_is_a_line_not_a_failure(self):
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/101"] = {"status": 204}
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/102"] = {"status": 409, "body": "Cannot delete"}
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/103"] = {"status": 204}
+        code, out = self.run_main(runs, "--slug", SLUG, "--issue", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(self.deletes()), 3)
+        self.assertIn("- **Deleted:** 2 runs on 2 deleted branches, each finished before 2026-12-07.", out)
+        self.assertIn("**Not deleted:** run 102", out)
+
+    def test_no_permission_stops_at_the_first_refusal(self):
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/101"] = {"status": 403, "body": "Resource not accessible by integration"}
+        code, out = self.run_main(runs, "--slug", SLUG, "--issue", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(self.deletes()), 1)
+        self.assertIn("actions: write", out)
+
+    def test_the_limit_leaves_the_rest_for_next_week(self):
+        self.routes[f"DELETE repos/{SLUG}/actions/runs/101"] = {"status": 204}
+        code, out = self.run_main(runs, "--slug", SLUG, "--issue", "1", "--limit", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.deletes(), [f"DELETE repos/{SLUG}/actions/runs/101"])
+        self.assertIn("**Left for next week:** 2 runs, over this run's limit of 1.", out)
+
+
 class IssuesAndLinks(Offline):
     def test_lint_findings_one_line_per_issue(self):
         code, out = self.run_main(issues, "--lint", os.path.join(FIXTURES, "lint.json"), "--slug", SLUG, "--dry-run")
@@ -373,6 +431,20 @@ class Yaml(unittest.TestCase):
         run = jobs["issues"]["steps"][-1]["run"]
         self.assertIn("2> \"$RUNNER_TEMP/lint.err\" || true", run)
         self.assertIn("--lint-errors \"$RUNNER_TEMP/lint.err\"", run)
+
+    def test_the_caller_grants_every_permission_the_weekly_run_asks(self):
+        root = os.path.join(HERE, "..", "..", "..", "..", ".github", "workflows")
+        if not os.path.exists(os.path.join(root, "weekly-run.yml")):
+            self.skipTest("weekly-run.yml lives in forge only")
+        levels = {"none": 0, "read": 1, "write": 2}
+        with open(os.path.join(root, "weekly-run.yml"), encoding="utf-8") as f:
+            jobs = workflow_yaml.loads(f.read())["jobs"]
+        with open(os.path.join(root, "weekly.yml"), encoding="utf-8") as f:
+            granted = workflow_yaml.loads(f.read())["jobs"]["weekly"]["permissions"]
+        self.assertEqual(jobs["runs"]["permissions"].get("actions"), "write")
+        for name, job in jobs.items():
+            for scope, level in job.get("permissions", {}).items():
+                self.assertGreaterEqual(levels[granted.get(scope, "none")], levels[level], f"{name} asks for {scope}: {level}")
 
     def test_anchors_are_refused(self):
         with self.assertRaises(workflow_yaml.YamlError):

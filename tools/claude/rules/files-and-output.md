@@ -7,7 +7,7 @@ Examples and the reasons: forge `docs/guides/claude-config.md`, "Writing files a
 - **Full paths in file tools:** `Read`, `Write` and `Edit` take `/Users/…`, never `~` or a relative path.
 - **Docs stay in size** (forge DOC-6: about 1000 lines; the docs check warns past 700). A doc heading past 700 lines splits into the doc and an appendix, or into sub-docs, before it's written; it isn't trimmed afterwards. Plans follow forge `docs/templates/plan.md`.
 - **Temporary files go in `$TMPDIR`:** scratch copies and what scripts produce (screenshots, logs), never `scripts/` or the repo.
-- **Bodies go in a file.** A PR, issue or comment body is written with the `Write` tool, never a shell heredoc, and passed with `--body-file`. An unsandboxed `gh` sees a `$TMPDIR` every session shares, so the file gets a unique name and a full path: `/tmp/claude-<uid>/<repo>-<issue>-body.md`, with `<uid>` the number `id -u` prints, written out in the Write call and the `gh` line alike (`guard-bash` refuses `$(…)` in a `gh` command).
+- **Bodies go in a file.** A PR, issue or comment body is written with the `Write` tool, never a shell heredoc, and passed with `--body-file`. An unsandboxed `gh` sees a `$TMPDIR` every session shares, so the file gets a unique name and a full path: `/tmp/claude-<uid>/<repo>-<issue>-<role>-<what>.md`, such as `/tmp/claude-<uid>/forge-395-kit16mgr-review.md`, with `<uid>` the number `id -u` prints, written out in the Write call and the `gh` line alike (`guard-bash` refuses `$(…)` in a `gh` command). The role keeps two sessions on one issue from writing one file, which once posted a stale review.
 
 ## Output
 - **Cut output at the source:** the command's own options (`-quiet`, `--jq`, `-resultBundlePath`), not a redirect.
