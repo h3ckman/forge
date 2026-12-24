@@ -18,3 +18,4 @@ Mac CI runs for releases, weekly on `main` and on demand, never on every PR push
 
 ## Workflow files
 - Each repo has at most four: `ci.yml`, `apple.yml`, `release.yml` and `weekly.yml` (forge also keeps the reusable files it publishes). A new job goes into one of them, never into a new file.
+- A job that a ruleset makes required is never skipped on a title or description edit: a skipped job reports success and replaces its earlier result (`ci.yml`'s header says what an edit runs).

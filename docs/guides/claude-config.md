@@ -61,6 +61,12 @@ scripts/check.sh --skip xcode     # leave some out
 |---|---|---|
 | forge | n/a (no builds) | about 10 s with `tools/claude/` changed |
 
+**The cheap checks** (`--only docs,kit,secrets,json,shell,workflows,python --all`: no builds, and in CI the same checks run on a pull request's changes; measured on Kit 1.6's branches, 2026-12-24):
+
+| Repo | Cold | Warm |
+|---|---|---|
+| forge | 7.0 s (734 files) | 7.2 s |
+
 ## The hooks
 | Hook | Event | What it does |
 |---|---|---|
@@ -255,7 +261,7 @@ A `~` path is a second suspect, so the file tools always get full paths (`/Users
 
 **Docs stay in size** (DOC-6). A plan that will pass 700 lines is split before it's written: the plan keeps its decisions, steps and status, and an appendix or sub-doc takes the research tables and long examples.
 
-**Body files.** An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-<uid>`, with `<uid>` the number `id -u` prints). A shared file name once put one PR's body on another, so each body file gets a unique name, `/tmp/claude-<uid>/<repo>-<issue>-body.md`. The number is written out in the `gh` line too: `guard-bash` check 12 refuses `$(…)` in a `gh` command, since only a plain one runs outside the sandbox. Writing it with the `Write` tool keeps it out of a heredoc, where quoting and fences go wrong.
+**Body files.** An unsandboxed `gh` sees a `$TMPDIR` every session shares (`/var/folders/…/T/`), unlike a sandboxed command's (`/tmp/claude-<uid>`, with `<uid>` the number `id -u` prints). A shared file name once put one PR's body on another, so each body file gets a unique name that carries the session's role, `/tmp/claude-<uid>/<repo>-<issue>-<role>-<what>.md` (two sessions on one issue once wrote one file, and a review posted stale text). The number is written out in the `gh` line too: `guard-bash` check 12 refuses `$(…)` in a `gh` command, since only a plain one runs outside the sandbox. Writing it with the `Write` tool keeps it out of a heredoc, where quoting and fences go wrong.
 
 **Fences that nest.** A fence closes at the first line with at least as many of the same character. So text that holds a ```` ``` ```` block needs a longer or different outer fence:
 
