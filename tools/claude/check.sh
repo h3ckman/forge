@@ -304,7 +304,7 @@ if wanted docs && [ -f docs/README.md ]; then
     if [ -f "$c" ]; then docs_check=$c; break; fi
   done
   if [ -z "$docs_check" ]; then
-    printf 'FAIL  %-9s %s\n' docs "no docs check here: take the latest kit release (scripts/docs-check/, docs/guides/claude-config.md in forge, \"Releases\")"
+    printf 'FAIL  %-9s %s\n' docs "no docs check here: take the latest kit release (scripts/docs-check/, forge's docs/guides/claude-config.md, \"Releases\")"
     failed="$failed docs"
   elif [ "$CHECK_MODE" = staged ]; then
     run docs "docs check, staged" python3 "$docs_check" "$root" --staged
@@ -366,7 +366,7 @@ kit_matches() {
     echo ".claude/settings.json: error: its hooks differ from kit $(jq -r .version "$pin")"
     bad=1
   fi
-  [ "$bad" = 0 ] || echo "error: take these files from the kit release, never edit them here (docs/guides/claude-config.md in forge, \"Releases\")"
+  [ "$bad" = 0 ] || echo "error: take these files from the kit release, never edit them here (forge's docs/guides/claude-config.md, \"Releases\")"
   return $bad
 }
 # kit, too: a repo's disableAllHooks: true turns off every hook, the user's guard-bash included
@@ -405,7 +405,7 @@ if wanted kit; then
   fi
 fi
 
-# licenses: third-party.json against what the repo tracks (D-73; docs/guides/licenses.md in forge). It comes
+# licenses: third-party.json against what the repo tracks (D-73; forge's docs/guides/licenses.md). It comes
 # with the docs check (scripts/docs-check/checks/; forge runs tools/docs/checks/), reports under its own name,
 # and runs whenever kit is asked for too, so CI's --only docs,kit runs it. --skip licenses leaves it out;
 # --skip kit doesn't. Without third-party.json its findings are warn lines until kit 2.0.0; never a skip.
@@ -421,7 +421,7 @@ if licenses_wanted; then
     if [ -f "$c" ]; then licenses_check=$c; break; fi
   done
   if [ -z "$licenses_check" ]; then
-    printf 'FAIL  %-9s %s\n' licenses "no licenses check here: take the latest kit release (scripts/docs-check/checks/, docs/guides/claude-config.md in forge, \"Releases\")"
+    printf 'FAIL  %-9s %s\n' licenses "no licenses check here: take the latest kit release (scripts/docs-check/checks/, forge's docs/guides/claude-config.md, \"Releases\")"
     failed="$failed licenses"
   elif ! have python3; then
     printf 'FAIL  %-9s %s\n' licenses "python3 isn't installed, and the licenses check needs it"

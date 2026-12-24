@@ -2503,6 +2503,23 @@ fi
 touch "$tg/fail"
 if out=$(SYNC_CHECK_GH="$tg/gh" "$sync" --targets 2>&1); then fail "sync-check: --targets passed when GitHub didn't answer"; else pass "sync-check: --targets fails when GitHub doesn't answer"; fi
 
+# Every file a release writes into a target names forge's docs as forge's: a target with a docs
+# layout runs the docpath check over them, and has none of forge's docs (the Kit 1.6.0 dry run).
+dp="$tmp/docpath/forge-android"
+git init -q "$dp"
+git -C "$dp" remote add origin https://github.com/h3ckman/forge-android.git
+mkdir -p "$dp/docs"
+echo '# Docs' > "$dp/docs/README.md"
+printf 'version = 1\nfail = ["docpath"]\n' > "$dp/docs/layout.toml"
+"$sync" --hooks --version 1.2.3 --to "$dp" >/dev/null 2>&1
+git -C "$dp" add -A && git -C "$dp" commit -q -m "Kit 1.2.3"
+docpath=$(cd "$dp" && python3 scripts/docs-check/check.py . 2>&1 | grep -F '[docpath]')
+if [ -f "$dp/scripts/docs-check/check.py" ] && [ -z "$docpath" ]; then
+  pass "sync-check: a release's files name no doc path a target lacks"
+else
+  fail "sync-check: a release's files name doc paths a target lacks: $docpath"
+fi
+
 echo "== kit-release.yml: target code never runs where the App token is"
 wf="$here/../../.github/workflows/kit-release.yml"
 release_job=$(sed -n '/^  release:/,$p' "$wf")
