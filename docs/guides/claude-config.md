@@ -68,6 +68,7 @@ scripts/check.sh --skip xcode     # leave some out
 | forge | 7.0 s (734 files) | 7.2 s |
 | SlicerKit | 2.5 s (380 files) | 2.3 s |
 | sampo-3d | 2.43 s (641 files) | 2.39 s |
+| forge-android | 1.89 s | 1.82 s |
 | OrcaCore | 1.06 s | 0.82 s (`./scripts/check.sh` in its default mode, which builds nothing there; `--all` fails only on upstream's `build_orca.yml`) |
 
 ## The hooks
