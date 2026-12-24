@@ -243,6 +243,35 @@ class MacJobs(Offline):
         self.assertEqual(len(lines), 1, lines)
         self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
 
+    def test_a_fork_of_forge_ios_gets_no_exception(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH)
+        lines = self.forge_ios_lines("someone/forge-ios")
+        self.assertEqual(len(lines), 1, lines)
+
+    def guarded(self, condition):
+        """forge-ios's apple.yml with its test job allowed and a size job whose if: is this."""
+        return self.EVERY_PUSH + "  size:\n    runs-on: xcode-27\n" + condition + "    steps: [{run: make}]\n"
+
+    def test_a_mac_job_guarded_off_pull_requests_isnt_counted(self):
+        for condition in ("    if: github.event_name != 'pull_request'\n",
+                          "    if: ${{ github.event_name != 'pull_request' && inputs.size }}\n",
+                          "    if: >-\n      github.event_name != 'pull_request'\n      && inputs.slicerkit-version != ''\n"):
+            with self.subTest(condition=condition):
+                self.write(".github/workflows/apple.yml", self.guarded(condition))
+                self.assertEqual(self.forge_ios_lines(), [])
+
+    def test_any_other_guard_is_still_flagged(self):
+        for condition in ("",
+                          "    if: github.event_name == 'workflow_dispatch'\n",
+                          "    if: needs.changes.outputs.size == 'true'\n",
+                          "    if: github.event_name != 'pull_request' || inputs.size\n",
+                          "    if: inputs.size && github.event_name != 'pull_request'\n"):
+            with self.subTest(condition=condition):
+                self.write(".github/workflows/apple.yml", self.guarded(condition))
+                lines = self.forge_ios_lines()
+                self.assertEqual(len(lines), 1, lines)
+                self.assertIn("job `size`", lines[0])
+
 class Branches(Offline):
     def test_stale_and_closed_unmerged_branches(self):
         self.routes["POST graphql"] = ok(fixture("branches.json"))
