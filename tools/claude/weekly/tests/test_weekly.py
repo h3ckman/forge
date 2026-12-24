@@ -210,16 +210,75 @@ class MacJobs(Offline):
         self.assertEqual(len(lines), 1, lines)
         self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
 
-    def test_forge_ios_test_job_once_per_ready_pr(self):
+    EVERY_PUSH = ("on:\n  pull_request:\n    branches: [main]\n    types: [opened, synchronize, reopened]\n  workflow_dispatch:\njobs:\n"
+                  "  test:\n    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}\n    steps: [{run: xcodebuild test}]\n")
+
+    def forge_ios_lines(self, slug="h3ckman/forge-ios"):
+        self.routes[f"GET repos/{slug}/dependabot/alerts?state=open&per_page=100"] = ok([])
+        self.save()
+        with contextlib.redirect_stderr(io.StringIO()):
+            return dependencies.check(self.repo, slug).lines
+
+    def test_forge_ios_test_job_on_every_pull_request_push(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH)
+        self.assertEqual(self.forge_ios_lines(), [])
+
+    def test_the_every_push_exception_is_forge_ios_only(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH)
+        lines = self.forge_ios_lines(SLUG)
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
+
+    def test_forge_ios_test_job_on_push_is_flagged(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH.replace("  workflow_dispatch:", "  push:\n  workflow_dispatch:"))
+        lines = self.forge_ios_lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request and push:**"), lines)
+
+    def test_forge_ios_old_once_when_ready_shape_is_flagged(self):
         self.write(".github/workflows/apple.yml", (
             "on:\n  pull_request:\n    branches: [main]\n    types: [opened, ready_for_review]\n  workflow_dispatch:\njobs:\n"
             "  test:\n    runs-on: ${{ vars.APP_RUNNER || 'xcode-27' }}\n    steps: [{run: xcodebuild test}]\n"))
-        self.routes["GET repos/h3ckman/forge-ios/dependabot/alerts?state=open&per_page=100"] = ok([])
-        self.save()
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(dependencies.check(self.repo, "h3ckman/forge-ios").lines, [])
-            self.assertEqual(len(dependencies.check(self.repo, SLUG).lines), 1)
+        lines = self.forge_ios_lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request:**"), lines)
 
+    def test_a_fork_of_forge_ios_gets_no_exception(self):
+        self.write(".github/workflows/apple.yml", self.EVERY_PUSH)
+        lines = self.forge_ios_lines("someone/forge-ios")
+        self.assertEqual(len(lines), 1, lines)
+
+    def guarded(self, condition):
+        """forge-ios's apple.yml with its test job allowed and a size job whose if: is this."""
+        return self.EVERY_PUSH + "  size:\n    runs-on: xcode-27\n" + condition + "    steps: [{run: make}]\n"
+
+    def test_a_mac_job_guarded_off_pull_requests_isnt_counted(self):
+        for condition in ("    if: github.event_name != 'pull_request'\n",
+                          "    if: ${{ github.event_name != 'pull_request' && inputs.size }}\n",
+                          "    if: >-\n      github.event_name != 'pull_request'\n      && inputs.slicerkit-version != ''\n"):
+            with self.subTest(condition=condition):
+                self.write(".github/workflows/apple.yml", self.guarded(condition))
+                self.assertEqual(self.forge_ios_lines(), [])
+
+    def test_any_other_guard_is_still_flagged(self):
+        for condition in ("",
+                          "    if: github.event_name == 'workflow_dispatch'\n",
+                          "    if: needs.changes.outputs.size == 'true'\n",
+                          "    if: github.event_name != 'pull_request' || inputs.size\n",
+                          "    if: inputs.size && github.event_name != 'pull_request'\n"):
+            with self.subTest(condition=condition):
+                self.write(".github/workflows/apple.yml", self.guarded(condition))
+                lines = self.forge_ios_lines()
+                self.assertEqual(len(lines), 1, lines)
+                self.assertIn("job `size`", lines[0])
+
+    def test_the_guard_doesnt_cover_pull_request_target(self):
+        self.write(".github/workflows/apple.yml", (
+            "on:\n  pull_request_target:\njobs:\n  size:\n    runs-on: xcode-27\n"
+            "    if: github.event_name != 'pull_request'\n    steps: [{run: make}]\n"))
+        lines = self.forge_ios_lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request_target:**"), lines)
 
 class Branches(Offline):
     def test_stale_and_closed_unmerged_branches(self):

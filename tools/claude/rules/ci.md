@@ -1,6 +1,6 @@
 # CI and the Mac
 
-Mac CI runs for releases, weekly on `main` and on demand, never on every PR push or merge (forge D-70). The one exception: forge-ios's `test` job runs once on its own when a PR into `main` becomes reviewable (opened ready, or marked ready); a push after that re-runs it only by dispatch.
+Mac CI runs for releases, weekly on `main` and on demand, never on every PR push or merge (forge D-70). The one exception: forge-ios's Mac tests run on every push to a pull request into `main`, drafts included, as its required check `App / required`, on GitHub's free runner; the job stops at the first failure, and a new push cancels the run still going (Alex, 2026-12-23, h3ckman/forge#377).
 
 ## Before "ready"
 - **PRs run Linux checks.** Before you mark a PR ready, run on the Mac the Apple checks the change touches. The PR body lists each command, pass or fail, and the Xcode version; no logs.
@@ -18,4 +18,4 @@ Mac CI runs for releases, weekly on `main` and on demand, never on every PR push
 
 ## Workflow files
 - Each repo has at most four: `ci.yml`, `apple.yml`, `release.yml` and `weekly.yml` (forge also keeps the reusable files it publishes). A new job goes into one of them, never into a new file.
-- A job that a ruleset makes required is never skipped on a title or description edit: a skipped job reports success and replaces its earlier result (`ci.yml`'s header says what an edit runs).
+- A title or description edit runs only the release-note check; a job that a ruleset makes required is never skipped on an edit: a skipped job reports success and replaces its earlier result (`ci.yml`'s header says what an edit runs).
