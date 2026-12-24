@@ -24,5 +24,7 @@ Two are derived, to test the pairs the plan's risk table names (`docs/plans/lice
 - `derived--mit-0-from-llama.cpp.txt`: llama.cpp's MIT text with its condition removed and its title changed, which is MIT No Attribution's shape.
 - `derived--bsd-2-clause-from-meter.txt`: the Meter BSD-3-Clause text without its third clause.
 
+Two are crates' own license files, copied on 2026-12-24 from the cargo registry, to tell apart a pair whose grants are nearly the same: `crate--adler2-2.0.1--LICENSE-0BSD` (0BSD, its file name and `Cargo.toml`) and `crate--libloading-0.8.9--LICENSE` (ISC, its `Cargo.toml`). Both crates are in sampo-3d's `rust/Cargo.lock`, and the ISC one in its `rust/NOTICE.md`. Each is named `crate--<name>-<version>--<file>`.
+
 ## `crates/`
 A Cargo workspace's lock and its `cargo metadata --locked --format-version 1` output, recorded on 2026-12-23 with cargo 1.100.1 from a throwaway workspace: one member, `app`, with `itoa` (normal), `cc` (build, which pulls in `find-msvc-tools` and `shlex`) and `memchr` (dev). Local paths are replaced by `/work` and `/home/user`. `cargo-lock.toml` is the lock; the tests copy it to `Cargo.lock` in a throwaway repo.
