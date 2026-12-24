@@ -1,17 +1,18 @@
 # Plan: a CI-minutes budget for every Forge repo ([h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377))
 
-**Status:** proposed, waiting for Alex's approval (started 2026-12-23) · **Updated:** 2026-12-23
+**Status:** accepted in part (Alex, 2026-12-23): the cuts go ahead; the budgets, thresholds and weekly minutes report are parked; question 1 is open · **Updated:** 2026-12-23
 
 **Goal:** every Forge repo's Actions minutes are measured the same way each week, each repo has a weekly budget and a warning threshold for Mac and Linux apart, and the cuts below bring CI down without weakening any check. It answers the two questions the Kit 1.6 plan ([`kit-1-6-0.md`](kit-1-6-0.md), *Two design questions*) left open: the pull request `edited` event, and where the thresholds live.
 
 Part of Kit 1.6 ([h3ckman/forge#378](https://github.com/h3ckman/forge/issues/378)), with the CI-noise items of [h3ckman/forge#364](https://github.com/h3ckman/forge/issues/364). The managed Mac runner, its price and spend cap are out of scope: they're the decision on the managed Mac runner (D-72), which Alex parked on 2026-12-23 ([h3ckman/forge#398](https://github.com/h3ckman/forge/pull/398); [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376)), so every Mac job stays on GitHub's free runner.
 
-## What needs Alex
-1. **Approve this plan, its budgets and its thresholds.** Recommendation: approve; the numbers are first numbers, reviewed after four weekly reports. If you don't answer: no workflow changes, and the thresholds file and weekly minutes report wait.
-2. **Question 1, the `edited` event: which option?** A: a fifth workflow file per repo, `pr-text.yml`, holding only the release-note check, which alone runs on edits (amends the decision on Mac CI, D-70; saves about 1,000 Linux minutes a week). B: keep every job on edits (no cost to build, saves nothing). C: each job repeats its last result on an edit (no D-70 change; logic in every job). Recommendation: A. If you don't answer: B, since nothing changes.
-3. **forge-ios's Mac tests on every push (you chose this on 2026-12-23).** Two things follow: the amendment to the decision on Mac CI (D-70) that lets forge-ios run Mac jobs on pull-request pushes, and where those runs go. The decision on the managed Mac runner (D-72) is parked ("I'm not ready to pay for a dedicated managed runner", Alex, 2026-12-23, [h3ckman/forge#398](https://github.com/h3ckman/forge/pull/398)), so they run on GitHub's free `xcode-27` runner. Recommendation: approve the amendment. What every push would have cost on the managed runner: the runner plan's trial measured Blacksmith **2.3× faster** (a test job of 52.9 minutes on GitHub's runner took 23.0; [`mac-runner.md`](https://github.com/h3ckman/forge/blob/main/docs/plans/mac-runner.md), section 4), so 2,250 GitHub minutes a week is about 2,250 ÷ 2.3 ≈ 980 managed minutes, about $78 a week at $0.08; a month (× 4.33) is about 4,240 minutes, less the 150 free, about $327, over the $200 limit. If you don't answer: forge-ios's workflows stay as they are.
-4. **SlicerKit's Orca core watch: daily or hourly?** Hourly costs about 15 minutes and 168 runs a week and gets a new core's pull request within the hour; daily, within a day. Recommendation: daily. If you don't answer: it stays hourly.
-5. **OrcaCore builds on `macos-26`, not `xcode-27`.** The decision on Mac CI (D-70) says CI uses GitHub's `xcode-27` image everywhere, named in each workflow; OrcaCore's `core.yml` names `macos-26`, and that runner is where its Monday runs got no machine. Recommendation: an OrcaCore session checks whether the core builds on `xcode-27` and moves it, or records why not. If you don't answer: it stays on `macos-26`.
+## Alex's answers (2026-12-23)
+Relayed by Manager · Forge, in his words; they replace the five questions this section asked.
+1. **Budgets, thresholds and the weekly minutes report: parked.** "Don't worry about any of this budget, warning stuff while we're on github free runners. Park with the Blacksmith stuff." So *Weekly budgets and warning thresholds*, *Question 2* and *The weekly minutes report* below are parked with the managed Mac runner ([h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376), Backlog); Kit 1.6 carries none of them. **The cuts go ahead:** on sampo-3d's Rust cache (cut 3) and forge-ios's empty draft runs (cut 6), "I like these"; both change existing workflow files, so neither needs a new one.
+2. **Question 1, the `edited` event: open.** Alex asked for a GitHub-native way without a fifth workflow file; the options go back to him. Until he picks, no repo's `ci.yml` changes its `edited` handling (cut 2 waits).
+3. **forge-ios's Mac tests on every push, on GitHub's free `xcode-27` runner: "Agreed."** The amendment to the decision on Mac CI (D-70) for forge-ios goes with cut 1, in forge-ios's own change (Engineer · forge-ios CI, Manager · Forge's lane).
+4. **SlicerKit's Orca core watch daily: "Agreed."** (cut 5)
+5. **An OrcaCore session checks `xcode-27`: "Agreed."** It moves `core.yml` off `macos-26` or records why not.
 
 ## Steps, in order
 | # | Step | Issue | State |
@@ -173,7 +174,7 @@ Alex chose this design on 2026-12-23 ("I'm ok running mac on every PR push"; the
 
 **What it changes in the decisions.** It reverses the Mac CI decision (D-70)'s "Mac jobs never run on PR pushes" for forge-ios, so that decision's text is amended with it, and so is the kit's rule `tools/claude/rules/ci.md` ("never on every PR push or merge"). The decision on the managed Mac runner (D-72) is parked ([h3ckman/forge#398](https://github.com/h3ckman/forge/pull/398)), so these runs are on GitHub's free `xcode-27` runner. Had it gone ahead, a run on every push there would have been about 2,250 GitHub minutes a week ÷ the trial's 2.3× ≈ 980 managed minutes, about $78 a week, about $327 a month after the 150 free minutes, over its $200-a-month limit. The amendment is Alex's.
 
-## Weekly budgets and warning thresholds
+## Weekly budgets and warning thresholds (parked, Alex 2026-12-23)
 Minutes of job wall time a week, Monday to Monday. **Budget** is a normal week after the cuts, from the rates above, with once-a-week jobs (the weekly run, a release) counted once, rounded up. **Warning** is 1.5 times the budget, and never under 30 minutes (OrcaCore's and forge-android's Linux), where a few extra runs aren't news; past it, the weekly report says so. A repo with no Mac jobs gets a Mac warning at 1 minute: any Mac job there breaks the decision on Mac CI (D-70).
 
 | Repo | Linux budget | Linux warning | Mac budget | Mac warning | How the budget was set |
@@ -205,7 +206,7 @@ These are first numbers from two to three days of the current files. Review them
 
 forge is the one special case: its `release-note.yml` is already the reusable workflow every repo calls, so forge's caller is `pr-text.yml` too (the reusable files forge publishes don't count toward its four, D-70).
 
-## Question 2: where the thresholds live
+## Question 2: where the thresholds live (parked with the budgets)
 **Confirmed, with the paths named:** one kit data file, read by the weekly run, so a threshold changes in one line of a kit release rather than in five callers.
 
 | What | Path |
@@ -227,7 +228,7 @@ The fields, format 1:
 
 The weekly run's scripts are standard-library Python, so the reader checks the fields it needs itself and fails loudly naming a missing or wrong one. `tools/spec/check.py`, which already has `jsonschema`, validates the live file as well as the example (one line naming it), so the file and its schema can't drift. Engineer · CI watch owns the three files and that line.
 
-## The weekly minutes report
+## The weekly minutes report (parked with the budgets)
 A new job, `minutes`, in the kit's reusable `weekly-run.yml`, beside `dependencies`, `branches`, `issues` and `links` ([`weekly-run.md`](../guides/weekly-run.md)).
 
 - **What it measures:** the seven days to the run, from the same two list calls as this plan (*How it was measured*): the repo's runs created in the window, then each completed run's jobs. Per job, `completed_at − started_at`, counted Mac when its runner labels name `macos` or `xcode`, Linux otherwise; summed per workflow file and per runner family. Skipped runs need no jobs call.
