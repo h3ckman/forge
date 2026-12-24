@@ -17,7 +17,7 @@ The source of the safeguards around Claude Code sessions in the Forge repos (D-6
 | `hooks/subagent-handback.sh` | SubagentStop for the five role agents: sends one back once when it stopped without a delivered `SubagentHandback` |
 | `rules/` | The rules files, copied into each repo's `.agents/rules/`, with `.claude/rules/` linking to them: `coordinating-sessions`, `worktrees-branches-prs`, `sandbox-and-commands`, `plan-and-docs-passes`, `files-and-output`, `dependencies` and `ci`, and `engineering`, which loads only for source files and manifests |
 | `agents/` | The role agents (`architect`, `engineer`, `reviewer`, `researcher`, `verifier`), copied into each repo's `.claude/agents/` |
-| `skills/` | The skills: `child-handback`, `track-work`, `docs-lookup` (library docs, D-68) and `start-child` with a brief template per role, copied into each repo's `.claude/skills/`; `kit-release` (only Alex starts it) and `merge-slice` (kit 1.4) |
+| `skills/` | The skills: `child-handback`, `track-work`, `docs-lookup` (library docs, D-68) and `start-child` with a brief template per role, copied into each repo's `.claude/skills/`; `kit-release` (only Alex starts it), `merge-slice` (kit 1.4) and `debugging` |
 | `weekly/` | The weekly maintenance run's scripts, standard-library Python with offline tests, which forge's reusable `weekly-run.yml` runs in each repo |
 | `settings-fragment.json` | The hook-related settings, merged into `~/.claude/settings.json`, with `guard-bash`'s registration (`"onFailure": "block"`) |
 | `managed-settings.json` | The template `install.sh --managed` writes into Claude Code's managed settings: `guard-bash`'s registration only |
