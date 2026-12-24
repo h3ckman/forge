@@ -272,6 +272,14 @@ class MacJobs(Offline):
                 self.assertEqual(len(lines), 1, lines)
                 self.assertIn("job `size`", lines[0])
 
+    def test_the_guard_doesnt_cover_pull_request_target(self):
+        self.write(".github/workflows/apple.yml", (
+            "on:\n  pull_request_target:\njobs:\n  size:\n    runs-on: xcode-27\n"
+            "    if: github.event_name != 'pull_request'\n    steps: [{run: make}]\n"))
+        lines = self.forge_ios_lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("**Mac job on pull_request_target:**"), lines)
+
 class Branches(Offline):
     def test_stale_and_closed_unmerged_branches(self):
         self.routes["POST graphql"] = ok(fixture("branches.json"))
