@@ -2,6 +2,8 @@
 
 _For Alex: the accounts, registrations and one email that turn Discover's external sources on (D-59, [h3ckman/forge#12](https://github.com/h3ckman/forge/issues/12)). Claude can't create accounts or accept terms; everything here is Alex's. The sites' developer pages refuse automated reads, so the click paths below come from their docs and search snippets as of 2026-12-12: if a page looks different, follow the page and tell Claude what changed._
 
+**Where this stands (2026-12-24):** Thingforge is registered at both sites, and both worked in the app on 2026-12-12. Left for you, before the first beta: Thingiverse's **Request approval** (section 2, step 5) and the message in section 3, tracked in [h3ckman/forge#417](https://github.com/h3ckman/forge/issues/417).
+
 ## What you'll end up with
 | Site | You get | Secret? | Goes where |
 |---|---|---|---|
@@ -26,7 +28,7 @@ The redirect URI for both: `app.thingforge://oauth/myminifactory` and `app.thing
 6. Tell Claude "Thingiverse registered". Claude tests the implicit flow first: if it works, no broker is needed.
 
 ## 3. One email to MyMiniFactory (owner of both sites)
-MyMiniFactory owns Thingiverse since 2026-02, so one message covers both: logos on the section headers, mobile sign-in for the client key `thingforge`, and Thingiverse app approval beyond 10 users. Send it from the thingforge.app address through the "Contact us" form on myminifactory.com (topic API). The draft is in the private forge-business repo (`docs/partners.md`).
+MyMiniFactory owns Thingiverse since 2026-02, so one message covers both: logos on the section headers, mobile sign-in for the client key `thingforge`, whether an app anyone can download may carry that key, and Thingiverse app approval beyond 10 users. Send it from the thingforge.app address through the "Contact us" form on myminifactory.com (topic API). The draft is in the private forge-business repo (`docs/partners.md`).
 
 ## 4. Only if Thingiverse needs the token broker
 If Thingiverse's implicit flow no longer works, sign-in needs the token broker (D-59). Two ways:
@@ -34,4 +36,4 @@ If Thingiverse's implicit flow no longer works, sign-in needs the token broker (
 - **Hosted by Thingforge** (for everyone): a free Cloudflare Workers account (or similar) and a subdomain such as `auth.thingforge.app`. **Ask first:** it's a new account and, past the free tier, about $5 a month. Claude writes the worker and the deploy steps; you create the account and add the secret.
 
 ## After registration
-Claude turns each source on in a TestFlight build only after its hands-on checks pass and the privacy policy names the sites (forge-ios `docs/store/privacy-policy.md`). Turning a source on in a public build is a release question for you (CLAUDE.md › Releases).
+Claude turns each source on in a TestFlight build only after its hands-on checks pass and the privacy policy names the sites (forge-ios `docs/store/privacy-policy.md`). You put both in the first public beta on 2026-12-24; the build side is [h3ckman/forge-ios#105](https://github.com/h3ckman/forge-ios/issues/105).
