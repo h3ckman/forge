@@ -1,6 +1,6 @@
 # D-43 · Launch early, on every front
 
-**Status:** Decided (Alex, 2026-12-10), including the store build's engine (D-38): Orca now, our own engine next · **Updated:** 2026-12-15 (channels, timing and measures moved to the private forge-business repo)
+**Status:** Decided (Alex, 2026-12-10), including the store build's engine (D-38): Orca now, our own engine next · **Updated:** 2026-12-24 (what the first beta carries beyond the bar)
 
 **Why now:** software is moving fast, and three hobby iOS Orca ports appeared in 2026 (`research/market-gaps.md`). The first usable, well-presented, open project gets the users, the contributors and the upstream conversation. Ship small and often rather than waiting for the 1.0 bar (`roadmap.md`).
 
@@ -14,7 +14,9 @@
 
 Android and web developers get the same treatment when their packages ship (D-40).
 
-**The public beta bar** (much smaller than 1.0): import STL/3MF/OBJ → place, orient and scale → slice on the device with Orca → layer preview → send through Moonraker or OctoPrint, or export (tiers 0–1, D-39) → the Printer tab → projects with slice records. Discover beyond links, scanning, model creation, the hub and PrusaSlicer come in later betas.
+**The public beta bar** (much smaller than 1.0): import STL/3MF/OBJ → place, orient and scale → slice on the device with Orca → layer preview → send through Moonraker or OctoPrint, or export (tiers 0–1, D-39) → the Printer tab → projects with slice records. This path has to work, and testers are told it's the tested one.
+
+**Also in the first beta** (Alex, 2026-12-24): Discover, Create (scanning included) and AI as they are, since the app already has them; MyMiniFactory and Thingiverse too, each once its site agrees ([h3ckman/forge#417](https://github.com/h3ckman/forge/issues/417)). The hub and PrusaSlicer come in later betas.
 
 **Before the first public post**
 1. **The name:** done, Thingforge (D-58).
