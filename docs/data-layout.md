@@ -21,7 +21,7 @@ What Forge writes inside a project, wherever the projects folder lives (for Alex
 _printer/<printer>/
   hardware.json  calibration.json    # current snapshot, clearance/flow/PA results
 ```
-- **slice.json:** engine (id, version, binary revision), SlicerKit version, profile names + content hashes, common settings and overrides, estimates, printer, Moonraker filename. Schema in `spec/`.
+- **slice.json:** the plate's title when it was sliced (older records have none; the G-code is named after it when it leaves the app), engine (id, version, binary revision), SlicerKit version, profile names + content hashes, common settings and overrides, estimates, printer, Moonraker filename. Schema in `spec/`.
 - **hardware.md:** printer, board/firmware (Klipper version), nozzle, hotend, extruder, bed, material/spool.
 - **request.json / status.json:** "detailed reconstruction wanted" and the Mac helper's progress.
 - Print projects are user data, never committed to any repo.
