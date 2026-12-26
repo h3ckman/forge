@@ -14,7 +14,7 @@ This plan is how.
 **Three parts, in order.** A is the fork, B is SlicerKit's engine, C is the app. A and B are one engineer session each, because they are two repos. C is small.
 
 ## 1. What's there today
-Read on 2026-12-26. The engineer checks each again before relying on it. File names are PrusaCore's, at `e45e1e9d08`, unless another repo is named.
+Read on 2026-12-26, and checked again by the engineer the same day (step A0). File names are PrusaCore's, at `e45e1e9d08`, unless another repo is named.
 
 | Thing | State |
 |---|---|
@@ -67,7 +67,7 @@ Read on 2026-12-26. The engineer checks each again before relying on it. File na
 ### Settings only Alex can change
 **Done on 2026-12-26:** the fork's general settings and both protections (`core/*` branches, `core-v*` tags). They read the same as OrcaCore's.
 
-**Left, before the engineer's first push:** turn off the automatic GitHub jobs (workflows) that came with PrusaSlicer. GitHub doesn't run a fork's workflows until its owner [turns them on](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows). Our own release job needs them on (step A9), and from then on some of PrusaSlicer's would start on every push. Step A1 pushes nothing, so it doesn't wait for this.
+**Left, before step A10's first run on GitHub:** turn off the automatic GitHub jobs (workflows) that came with PrusaSlicer. Pushes don't wait for this: GitHub [runs nothing on a fork](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflows-in-forked-repositories) until its owner turns workflows on, and it lists none for PrusaCore today. Our own release job needs them on. From that moment, PrusaSlicer's builds for the Mac, Windows and Linux would start on every push to any branch. So the two go together:
 
 1. Open [PrusaCore's Actions page](https://github.com/h3ckman/PrusaCore/actions) and turn workflows on.
 2. Turn off PrusaSlicer's own workflows:
@@ -105,9 +105,9 @@ When a plate prints one object at a time, the print head can hit an object that'
 
 - **What we do:** the checks come from the library libassert, which lets a program [set its own failure handler](https://github.com/jeremy-rifkin/libassert/blob/v2.2.1/README.md#custom-failure-handlers). Ours throws an error, so the job fails with a message and the app stays open. `Slic3r::ScopedAssertHandler` (`src/slic3r-base/include/Slic3r/Assert.hpp`) already sets one and puts the old one back.
 - **Test it** with a check made to fail on purpose, once in the calling thread and once inside a parallel step. A check that fails inside a `noexcept` function still ends the app; list the ones you find.
-- **PrusaSlicer does this itself** while it works out profiles: `preset_eval_assert_handler` (`PresetCollectionEvaluator.cpp`) throws. So the approach works on the desktop; iOS and slicing are what's left to prove.
+- **It works, on the Mac and in the iOS Simulator** (step A1). One of PrusaSlicer's own checks, in a release build, failed in the calling thread and inside `tbb::parallel_for`. Each time it was caught, and the program went on. PrusaSlicer does the same while it works out profiles: `preset_eval_assert_handler` (`PresetCollectionEvaluator.cpp`) throws. Left to prove: the same in the middle of a slice.
 - **Set ours around each job, not once.** There's one handler per process, and every `PresetEvaluator` swaps in its own for as long as it lives (`PresetEvaluator.cpp:546`). Keep no evaluator alive while a job runs.
-- **If libassert won't build for iOS,** use a small header of ours whose macros throw. Don't use the browser fallback in `Assert.hpp`: it always ends the program.
+- **libassert builds for the simulator as it is,** so nothing of ours has to replace it. Don't switch to the browser fallback in `Assert.hpp`: it always ends the program.
 
 ### Our own G-code check refuses Prusa's files
 Thingforge checks every sliced file with SlicerKit's `GCodeGuard`, and a file that fails can't be printed or exported. In SlicerKit 0.6.0, which the app uses, that check refuses CORE One files because of two things in the printer's own start code. With a 0.4 mm nozzle or a smaller one, the purge line is thicker than the check allows. And for plastics that need a warm chamber, the head waits 9 mm off the bed, whatever the nozzle. That came from running the check on two files written by hand from the profile.
@@ -168,16 +168,14 @@ Every app has to make the same calls, whichever slicer is behind them, so that n
 - **`core/*` branches can't be force-pushed,** so work stays on `feat/core-build` until it's reviewed (step A10).
 
 ### A0. Check this page
-Go through section 1 again, then cut the branch from `e45e1e9d08`, or from the tagged version Alex names by then.
-
-**Done when** the issue lists what has changed since this page was written, or says that nothing has.
+**Done on 2026-12-26.** Nothing in section 1 differs from the repo or this Mac ([the note](https://github.com/h3ckman/SlicerKit/issues/132#issuecomment-8105252563)).
 
 ### A1. Try the risky parts first
-Commit nothing. After three failed tries at one part, write its error down and go on to the next. This step needs rough versions of later ones. None of them is committed; the downloads and the built libraries stay in the build folder.
-- **On the iOS Simulator,** build GMP and MPFR; Boost and TBB, which OpenVDB needs; zstd, Blosc, libdeflate, Imath, OpenEXR and OpenVDB; heatshrink and LibBGCode; prusa_fdm_mixer; libdwarf, cpptrace and libassert. That takes OrcaCore's `deps-ios.cmake` (step A3).
-- **On the Mac,** write two small programs: one lists Prusa's printers with the sources of step A5, the other catches an internal check that fails inside `tbb::parallel_for`. They take these libraries from step A2, built for the Mac: Boost, TBB, Eigen, Cereal, NLopt, Qhull, PNG, libdeflate, NanoSVG, prusa_fdm_mixer, fmt, spdlog, expected, magic_enum, json, ryml, and LibAssert with cpptrace, libdwarf and zstd. They also take four of step A4's nine, `slic3r-base`, `slic3r-domain`, `slic3r-biz-algorithms` and `slic3r-biz-parser`, with EXPAT, Tracy and the material database left out.
-
-**Done when** the issue has a table with a line for each: pass, or the error. Nobody can say how long the rest takes before that.
+**Done on 2026-12-26,** in under half an hour: every risky part builds and runs ([the table](https://github.com/h3ckman/SlicerKit/issues/132#issuecomment-8105252563)).
+- **16 libraries for the iOS Simulator:** GMP, MPFR, Boost, TBB, zstd, Blosc, libdeflate, Imath, OpenEXR, OpenVDB, heatshrink, LibBGCode, prusa_fdm_mixer, libdwarf, cpptrace and libassert. 12 more came along for the programs. Of the 30, only CGAL and JPEG haven't been built yet.
+- **Two programs, on the Mac and in the simulator:** one lists Prusa's printers from step A5's source files, the other catches a failed internal check (section 3).
+- **Start from what it left** in `~/Development/prusa-core-build/a1/`: the rough recipes, the scripts, the logs and the programs. Nothing was committed.
+- **Not tried yet:** a build for a real iPhone (step A3), and a slice (step A7).
 
 ### A2. Only the libraries we need
 An option, `DEPS_CORE_ONLY` in `deps/CMakeLists.txt`, turns `PrusaSlicer_deps_SELECT_ALL` off and picks these 30. zlib comes from the system.
@@ -204,7 +202,8 @@ The other versions stay PrusaSlicer's (section 12), because our G-code has to ma
 - **Everything can build for the Mac without a word.** `add_cmake_project` passes the toolchain file and `DEP_CMAKE_OPTS`, but no `CMAKE_SYSTEM_NAME`. Check each library's platform number afterwards: 1 is the Mac, 2 the iPhone, 7 the iOS Simulator (Apple's `mach-o/loader.h`).
 - **GMP and MPFR:** GMP's recipe adds `-mmacosx-version-min` and passes an empty `--host`. MPFR's runs `autoreconf` and passes no `--host` on Apple. OrcaCore's two recipes solve both. They also leave GMP's assembly out on iOS, and do without `makeinfo`, which Alex's Mac doesn't have. Copy their configure and build lines, GMP's address and checksum, and `deps/GMP/0001-GMP_GCC15.patch`. Nothing else in them fits, and MPFR stays PrusaSlicer's 4.2.1, where Orca's recipe downloads 4.2.2.
 - **Orca's names:** `BINARY_DIR_REL` doesn't exist here. `DESTDIR` and `DEP_DOWNLOAD_DIR` are old names that `deps/CMakeLists.txt` (lines 37–45) turns into its own, `PrusaSlicer_deps_DEP_INSTALL_PREFIX` and `PrusaSlicer_deps_DEP_DOWNLOAD_DIR`; use those, in `deps-ios.cmake` too. Leave out that file's last line, which includes `deps-unix-common.cmake`: there's no such file here, and nothing in it is needed.
-- **Boost, LibBGCode, PNG:** Boost's recipe doesn't turn LZMA off, LibBGCode's sets `CMAKE_FIND_ROOT_PATH=/`, and PNG's also builds a Mac framework unless `PNG_FRAMEWORK` is off.
+- **Boost:** its recipe doesn't turn LZMA off. Leave out its `process` part on iOS too: that needs `sys/proc_info.h`, which only the Mac's SDK has. Of the nine libraries in step A4, only libslic3r uses it, in the script-running part of `PostProcessor.cpp`, and step A6 cuts that out.
+- **LibBGCode and PNG:** LibBGCode's recipe sets `CMAKE_FIND_ROOT_PATH=/`, and PNG's also builds a Mac framework unless `PNG_FRAMEWORK` is off.
 - **OpenVDB:** line 10 of its recipe looks at the processor's name. CMake leaves that empty for iOS, and then the line is an error. OrcaCore sets the name from the architecture first (`deps/CMakeLists.txt`, 135–139).
 - **Patches:** the ones PrusaSlicer's recipes carry are fine as they are. One we add must have no `diff --git` line. `git apply` skips a patch that has one, and reports no error, when the build folder sits inside another git checkout. The other way out, `GIT_CEILING_DIRECTORIES`, is in [h3ckman/OrcaCore#7](https://github.com/h3ckman/OrcaCore/issues/7).
 - **Calls newer than iOS 17** are errors in this build. That's wanted: fix them, don't silence them. The recipes for Boost (line 30), TBB (18) and Blosc (17–18) set compiler flags of their own after ours, so nothing is checked there until ours are added to them.
@@ -231,6 +230,7 @@ What the option has to step around:
 | `bundled_deps/CMakeLists.txt` | 9, 10, 53 | `hints`, `libnest2d` and `imgui` |
 
 - **NLopt has to be linked by hand.** The resin code in libslic3r uses it, and gets it only through `libnest2d`. Link `NLopt::nlopt` to libslic3r behind our option, or step A7's test project won't link.
+- **Apple's Foundation framework has to be linked by hand too.** `slic3r-base` calls it (`DirectoriesMacUtils.mm`, `PlatformInfo_osx.mm`), and no build file names it. Link it to `slic3r-base` behind our option, and name it in step A7's package. A program that reaches that code won't link without it.
 - **Configure with `-DCMAKE_DISABLE_FIND_PACKAGE_Doxygen=ON`.** On a Mac that has Doxygen, configuring makes a `doc/doxy/` folder in the source. The two includes for it stay (`CMakeLists.txt`, 292–293), because other files call what's in them.
 
 **Done when** the nine build on the Mac with only the 30 libraries, `git status` is clean after configuring, and a review finds every edit behind the option.
@@ -247,8 +247,8 @@ A small library of ours, `prusa_core_profiles`, compiles 30 of PrusaSlicer's fil
 | `Yaml/` | `Yaml`, `YamlAdapterRyml`, `YamlSlic3rTypes` |
 | here, and `Format/` | `JsonValueJson`, `ProjectMetadataJson`, `Format/STL` |
 
-- They include only `slic3r-base`, `-domain`, `-biz-algorithms`, `-biz-parser` and one header of `slic3r-platform`, `KeyCode.hpp`. Its `KeyCode.cpp` may have to come along.
-- **Four things come from `slic3r-shared`'s own `CMakeLists.txt`,** and our library needs them too: the switch `SLIC3R_YAML_RYML` (without it `Yaml.hpp` stops the build), and `find_package` for json, ryml and magic_enum.
+- They include only `slic3r-base`, `-domain`, `-biz-algorithms`, `-biz-parser`, LibBGCode (its core and binarize parts, in `Config/Legacy/Config.cpp`) and one header of `slic3r-platform`, `KeyCode.hpp`. Its `KeyCode.cpp` isn't needed.
+- **Four things come from `slic3r-shared`'s own `CMakeLists.txt`,** and our library needs them too: the switch `SLIC3R_YAML_RYML` (without it `Yaml.hpp` stops the build), and `find_package` for json, ryml and magic_enum. A fifth is in `src/libslic3r/CMakeLists.txt:35`: `find_package` for LibBGCode.
 - `SelectedPresetJson.cpp` includes a yaml-cpp header it doesn't use (line 7). Take the line out in a commit of its own.
 - PrusaSlicer wants to split `slic3r-shared` too, says a comment in `src/CMakeLists.txt`. Keep ours easy to drop when it does.
 
@@ -273,12 +273,13 @@ iOS 17.0 and up, arm64. On iOS, compile out only the part of `src/libslic3r/src/
 **Done when** both slices build and every library in them has the right platform number.
 
 ### A7. A package other projects can use
-`find_package(PrusaCore CONFIG REQUIRED)`, then link `PrusaCore::libslic3r`. The package carries the libraries, `prusa_core_profiles` included, their headers and licenses, and the profiles: Prusa's, and ours from step A5b. The headers of `prusa_core_profiles` sit in two places, `include` and `src` of `slic3r-shared`. Prusa's are `resources/presets/prusa-research-fff` without its `assets` folder (5.2 MB of pictures and bed models; check that profiles load without it).
+`find_package(PrusaCore CONFIG REQUIRED)`, then link `PrusaCore::libslic3r`. The package carries the libraries, `prusa_core_profiles` included, their headers and licenses, and the profiles: Prusa's, and ours from step A5b. The headers of `prusa_core_profiles` sit in two places, `include` and `src` of `slic3r-shared`. Prusa's are `resources/presets/prusa-research-fff` without `PrusaResearch/assets`, 5 MB of pictures and bed models: step A1's program lists the same printers, print settings and filaments without it.
 
 **Done when** a separate small project slices a 20 mm cube for the CORE One and one for the Ender-3 Pro, does it again after the package folder is moved, and links for the simulator.
 
 ### A8. The build script and its archives
 `build_core.sh`, with the same flags as Orca's. The archives are `PrusaCore-3.0.0-beta1-<platform>-<slice>.tar.xz`, each with a `.sha256`.
+- **Set `LC_ALL=en_US.UTF-8` in the script.** In a shell without a UTF-8 locale, CMake can't unpack Boost's archive ("Pathname cannot be converted from UTF-8").
 - **Every license,** from the exact version's own file. New here: the build fails when one is missing. Orca's script skips it in silence.
 - **Read these yourself:** GitHub can't name the license of CGAL, libjpeg-turbo, libpng, Qhull, NLopt, libdwarf-code, spdlog, zstd or c-blosc. And what it names is today's license: OpenVDB is Apache-2.0 there now, but [MPL-2.0 in the 11.0.0 we use](https://github.com/AcademySoftwareFoundation/openvdb/blob/v11.0.0/LICENSE).
 - **Bundled libraries whose folder has no license file:** admesh, ankerl, clipper, fast_float, glu-libtess, int128, libigl, localesutils, qoi, semver and the `stb_*` ones. SlicerKit has texts for most of them, though not for localesutils (`engines/orca/licenses/` and `engines/orca/Sources/SlicerKitOrca/Licenses/`); check that the versions match.
@@ -359,6 +360,7 @@ Committed failing, with their output in the pull request:
 
 ### B4. The shim
 The order of calls is load, `init_print`, `update`, `slice`. Read it in `src/slic3r-shared/src/Slic3r/Biz/Slicing/BackgroundProcess.cpp`, and don't start the desktop app's runtime the way its `CLISliceTests.cpp` does.
+- **Every call catches every C++ error** and turns it into one of the interface's codes, as Orca's shim does (`engines/orca/shim/engine.cpp:128`). A missing profile folder throws `boost::filesystem::filesystem_error`, for one, and an error that nobody catches ends the app.
 - **One job at a time per process.** The cap on threads is shared by the whole process (`src/libslic3r/src/libslic3r/utils.cpp:91`).
 - **Both settings blocks:** the shim hands `update` the function that writes them (`MetadataSerializeFn`). The G-code needs `; prusaslicer_json_config = begin … end` and `; prusaslicer_config = begin … end`. Without the second one, GCodeKit reports the file as cut off.
 - **Supports is a three-way choice now.** `support_material` takes `none`, `enforcers_only` or `everywhere`, and starts at `enforcers_only`. SlicerKit's *off* becomes `none`; *normal* becomes `everywhere` with the style `grid`; *tree* becomes `everywhere` with `organic`. The other shared settings keep their 2.9 names. A choice in the schema carries one of SlicerKit's words, so `everywhere` would be in it twice; a settings screen has to show it once. Sort that out here, with a test.
@@ -380,7 +382,9 @@ SlicerKit lists printers with a nozzle size, and profiles that name the printers
 - **Which profiles fit** comes from `PresetEvaluator::evaluate`, never from reading the names.
 - **What a printer starts with** (section 4) is its `default_print`, and that print setting's `default_material`. A default leaves out the printer's part: `0.20mm BALANCED` stands for `0.20mm BALANCED @COREONE 0.4`. PrusaSlicer compares short names, and takes the first that fits when none matches (`get_named_or_first_from_range` in `PresetInteractor.cpp`).
 - **A fourth kind of profile.** SlicerKit knows printers, print settings and filaments. 3.0 also has `tool_print`, the part of a print setting that belongs to one tool. The shim picks it as the desktop app does: the print setting's `default_tool_print`, else the first that fits. Only the printers with several tools (XL, XL+ and CORE One INDX) name one, so nobody has to choose yet.
-- **Measure how long the whole list takes,** in the simulator first, and on a phone in step B8. If a phone needs more than a second, work the list out at build time and ship the result.
+- **Work the list out on several threads,** all sharing one evaluator, as PrusaSlicer's own app does (`src/slic3r-shared/src/Slic3r/Biz/Preset/PresetInteractor.cpp:244`). For the 16 printers with one tool and every nozzle that fits them (119 pairs), one thread took 3.3 to 3.7 s on Alex's Mac and 4.3 s in the simulator; six threads on the Mac took under a second. Reading the files is quick. Nearly all of the time goes into which print settings and filaments fit each printer.
+- **Never list a printer's profiles without what they fit,** to save that time: SlicerKit takes a profile without `compatible_printers` as one that fits every printer (`abi/schemas/catalog.schema.json`).
+- **Measure it on a phone** in step B8. If that takes more than a second, work the list out at build time and ship the result.
 
 **Done when** the CORE One shows up with each of its nozzles and the Ender-3 Pro with its one, all of step B3's tests pass, and the list's time in the simulator is on the issue.
 
@@ -447,14 +451,14 @@ Small, and only after the SlicerKit release. Two fixes come before it (section 3
 ## 9. Costs and risks
 | Risk | What we do about it |
 |---|---|
-| OpenVDB, libassert or the profile sources don't build for iOS | Step A1 tries them first, before anything is committed |
+| Something builds for the simulator, as every risky part did in step A1, but not for a real iPhone | Step A3 builds both and checks every library's platform number, before the main build starts |
 | 3.0 changes before it's stable | One fixed commit per release, every edit behind an option, and a move only when there's a reason |
 | The Ender-3 Pro's converted settings are wrong somewhere | The script compares every setting with the source (A5b), the app's G-code check runs on the file, and Alex prints with it before SlicerKit's release (B8) |
 | 3.0's beta slices something wrong | The comparison (B6) shows where we differ from Prusa's app, not where Prusa's app is wrong. The app labels it a beta until 3.0 is stable |
 | Disk: about 8 GB for the build, on a Mac that needs 20 GB free | The engineer checks before each build |
 | The app grows, to about 107 MB of download at worst if the second engine is as big as Orca's | B7 measures it, and Alex sees the number before the app takes the engine |
 
-**How long:** no estimate before step A1. For comparison, OrcaCore's first iOS build was committed in a day (2026-12-10), and its releases had settled by 2026-12-12. This one has more libraries and more to cut away.
+**How long:** steps A0 and A1 took the engineer under half an hour (2026-12-26). There's no estimate for the rest. For comparison, OrcaCore's first iOS build was committed in a day (2026-12-10), and its releases had settled by 2026-12-12. This one has more libraries and more to cut away.
 
 ## 10. How we'll know it's done
 - [ ] PrusaCore has a release with an archive for each platform, its checksum and every license.
@@ -473,15 +477,16 @@ Small, and only after the SlicerKit release. Two fixes come before it (section 3
 | 1 | The decisions in section 2 | Alex | [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132) | done |
 | 2 | The G-code check learns Prusa's start code (section 3) | an engineer in SlicerKit | [h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133) | done 2026-12-26: [h3ckman/SlicerKit#135](https://github.com/h3ckman/SlicerKit/pull/135) |
 | 3 | The calls every app needs (section 4), with SlicerKit's papers (B0) | the same engineer | [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134) | in review: [h3ckman/SlicerKit#136](https://github.com/h3ckman/SlicerKit/pull/136), which will also fix a bug for the beta ([h3ckman/SlicerKit#138](https://github.com/h3ckman/SlicerKit/issues/138)) |
-| 4 | PrusaCore's settings (section 2) | Alex | SlicerKit#132 | mostly done 2026-12-26; PrusaSlicer's own GitHub jobs are still to turn off |
-| 5 | A0–A1: the risky parts | Engineer · PrusaCore | SlicerKit#132, until PrusaCore has issues | started 2026-12-26 |
-| 6 | A2–A10: the core and its release | Engineer · PrusaCore; Alex sets the default branch (A10) | opened in PrusaCore after step 4 | not started |
-| 7 | B1–B7: the engine | Engineer · Prusa engine | SlicerKit#132 | not started |
-| 8 | B8: a real iPhone, the CORE One and the Ender-3 Pro | Alex | SlicerKit#132 | not started |
-| 9 | B9–B10: GitHub's builds, papers, release | Engineer · Prusa engine; Alex's OK for the release | SlicerKit#132 | not started |
-| 10 | Part C: the app, after the first TestFlight build | an engineer in forge-ios | opened there when it starts | not started |
+| 4 | PrusaCore's settings (section 2) | Alex | SlicerKit#132 | done 2026-12-26 |
+| 5 | A0–A1: the risky parts | Engineer · PrusaCore | SlicerKit#132 | done 2026-12-26: [every one builds](https://github.com/h3ckman/SlicerKit/issues/132#issuecomment-8105252563) |
+| 6 | A2–A9: the core, built and packaged on Alex's Mac | Engineer · PrusaCore | opened in PrusaCore when it starts | next, on Alex's word |
+| 7 | A10: the review, GitHub's build and the release | Engineer · PrusaCore; Alex turns off PrusaSlicer's own GitHub jobs (section 2) and sets the default branch | the same | not started |
+| 8 | B1–B7: the engine | Engineer · Prusa engine | SlicerKit#132 | not started |
+| 9 | B8: a real iPhone, the CORE One and the Ender-3 Pro | Alex | SlicerKit#132 | not started |
+| 10 | B9–B10: GitHub's builds, papers, release | Engineer · Prusa engine; Alex's OK for the release | SlicerKit#132 | not started |
+| 11 | Part C: the app, after the first TestFlight build | an engineer in forge-ios | opened there when it starts | not started |
 
-Steps 2 and 3 don't wait for PrusaCore, and step 3 is done before B4. Steps 6 and 7 overlap: once the Mac build of step A7 works, the engine can be written against the fork's folder.
+Steps 2 and 3 don't wait for PrusaCore, and step 3 is done before B4. Steps 6 and 8 overlap: once the Mac build of step A7 works, the engine can be written against the fork's folder.
 
 ## 12. What decision 4 downloads
 Read from PrusaSlicer's own recipes at `e45e1e9d08`, except GMP, which comes from OrcaCore's (step A2). Each recipe holds the file's exact address and a checksum, which the build compares. A size with ≤ is the unpacked size, added up from the repository's file list, because the server states none for that archive.
