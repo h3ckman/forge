@@ -119,6 +119,7 @@ When a plate prints one object at a time, the print head can hit an object that'
 Thingforge checks every sliced file with SlicerKit's `GCodeGuard`, and a file that fails can't be printed or exported. Today that check refuses CORE One files because of two things in the printer's own start code. With a 0.4 mm nozzle or a smaller one, the purge line is thicker than the check allows. And for plastics that need a warm chamber, the head waits 9 mm off the bed, whatever the nozzle. That came from running the check on two files written by hand from the profile.
 
 - **What we do:** [h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133) teaches the check what start code may do, and keeps it as strict as today for the print itself.
+- **Two stay refused for now:** the CORE One INDX, and an XL with several tools. They purge far more in one spot, and the INDX does it in the middle of a print too. That's [h3ckman/SlicerKit#137](https://github.com/h3ckman/SlicerKit/issues/137). Until it's done, step B5 leaves them out.
 - **It comes first.** It needs nothing from this plan, and Prusa's printers need it on Orca's engine too.
 
 ## 4. One layer for every app
@@ -352,7 +353,7 @@ Committed failing, with their output in the pull request:
 - an internal check that fails, in the calling thread and in a parallel step: the job fails with a message, and the process stays alive;
 - a CORE One job: Marlin 2 G-code, with the printer's own limits written into the file;
 - the same job in PLA and in ASA: both pass `GCodeGuard`, the check the app runs on every file ([h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133), section 3);
-- an Ender-3 Pro job in PLA: Marlin G-code, and it passes `GCodeGuard` too. Its start code purges 1 mm outside the bed that its own profile draws, so it needs the same change to the check;
+- an Ender-3 Pro job in PLA: Marlin G-code, and it passes `GCodeGuard` too. Today's check should already take its start code: the purge line is thin, and it sits 1 mm outside the bed that the profile draws, where 5 mm is allowed;
 - the shared nozzle and bed temperatures reach the first layer as well as the others;
 - a brim width makes a brim, and a width of 0 makes none;
 - a CORE One with a 0.4 mm nozzle starts with 0.20mm BALANCED and Prusament PLA, and an Ender-3 Pro with 0.16 mm OPTIMAL and Generic PLA, both asked through SlicerKit's calls (section 4);
@@ -378,7 +379,7 @@ The order of calls is load, `init_print`, `update`, `slice`. Read it in `src/sli
 
 ### B5. Profiles
 SlicerKit lists printers with a nozzle size, and profiles that name the printers they fit. 3.0 has 17 printers and 10 nozzles, and a condition on each profile instead of a list. Step A5b adds one printer, in the same form.
-- **One entry per printer and nozzle,** such as the CORE One with 0.4 and with 0.4 HF (high flow), which are different nozzles. No filament changer (MMU) at first, and the first sheet that fits, as PrusaSlicer picks it.
+- **One entry per printer and nozzle,** such as the CORE One with 0.4 and with 0.4 HF (high flow), which are different nozzles. No filament changer (MMU) at first, and the first sheet that fits, as PrusaSlicer picks it. The CORE One INDX isn't in the list, and the XL has one tool, until the G-code check takes their files (section 3).
 - **Which profiles fit** comes from `PresetEvaluator::evaluate`, never from reading the names.
 - **What a printer starts with** (section 4) is its `default_print`, and that print setting's `default_material`. A default leaves out the printer's part: `0.20mm BALANCED` stands for `0.20mm BALANCED @COREONE 0.4`. PrusaSlicer compares short names, and takes the first that fits when none matches (`get_named_or_first_from_range` in `PresetInteractor.cpp`).
 - **A fourth kind of profile.** SlicerKit knows printers, print settings and filaments. 3.0 also has `tool_print`, the part of a print setting that belongs to one tool. The shim picks it as the desktop app does: the print setting's `default_tool_print`, else the first that fits. Only the printers with several tools (XL, XL+ and CORE One INDX) name one, so nobody has to choose yet.
