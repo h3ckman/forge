@@ -324,10 +324,10 @@ SlicerKit has its own list for this, *Adding an engine* in its `docs/engines.md`
 They still describe 2.9.7 and its INI profiles. They change together with the missing calls ([h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134), section 4):
 - `README.md` line 53, and `docs/roadmap.md` lines 82–83;
 - the decision SK-24 (lines 5 and 7) and its row in `docs/decisions/README.md` (line 36), and SK-07 (line 7);
-- `docs/design/overview.md` line 57, `docs/design/upstream.md` line 7, `docs/on-device.md` line 51, `docs/engines/profiles.md` line 43, and `docs/engines.md` lines 25 and 110;
+- `docs/design/overview.md` line 57, `docs/design/upstream.md` line 7, `docs/on-device.md` line 51, `docs/engines/profiles.md` lines 6 and 43, and `docs/engines.md` lines 25 and 110;
 - `docs/engines/prusa-build-notes.md`: mark the 2.9.6 recipe as history and point at this plan;
 - `docs/roadmap.md`, M4: the Android trial settles how much its Kotlin API has to cover (section 4);
-- the last mentions of INI: the comment in `abi/sk_engine.h` (line 98), and an example in `abi/schemas/info.schema.json` (line 24) with its copy in `Sources/SlicerKitConformance/EmbeddedSchemas.swift` (line 145). A change in `abi/` makes GitHub build Orca's engine again, and the missing calls do that anyway.
+- the last mentions of INI: the comment in `abi/sk_engine.h` (line 98), and an example in `abi/schemas/info.schema.json` (line 24) with its copy in `Sources/SlicerKitConformance/EmbeddedSchemas.swift` (line 145), which `scripts/embed-abi-schemas.py` writes. A change in `abi/` makes GitHub build Orca's engine again, and the missing calls do that anyway.
 
 **Done when** no SlicerKit page, history aside, says that this engine uses 2.9 or INI files, and the docs check passes.
 
@@ -463,10 +463,10 @@ Small, and only after the SlicerKit release. Two fixes come before it (section 3
 | # | Step | Who | Issue | State |
 |---|---|---|---|---|
 | 1 | The decisions in section 2 | Alex | [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132) | done, except the Ender-3 Pro |
-| 2 | The G-code check learns Prusa's start code (section 3) | an engineer in SlicerKit | [h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133) | starting |
+| 2 | The G-code check learns Prusa's start code (section 3) | an engineer in SlicerKit | [h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133) | started 2026-12-26 |
 | 3 | The calls every app needs (section 4), with SlicerKit's papers (B0) | the same engineer | [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134) | after step 2 |
 | 4 | PrusaCore's settings (section 2) | Alex | SlicerKit#132 | waiting for Alex |
-| 5 | A0–A1: the risky parts | Engineer · PrusaCore | SlicerKit#132, until PrusaCore has issues | starting |
+| 5 | A0–A1: the risky parts | Engineer · PrusaCore | SlicerKit#132, until PrusaCore has issues | ready: it starts once Alex has trusted the repository in the Claude app |
 | 6 | A2–A10: the core and its release | Engineer · PrusaCore; Alex sets the default branch (A10) | opened in PrusaCore after step 4 | not started |
 | 7 | B1–B7: the engine | Engineer · Prusa engine | SlicerKit#132 | not started |
 | 8 | B8: a real iPhone and the CORE One | Alex | SlicerKit#132 | not started |
