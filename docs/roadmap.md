@@ -145,7 +145,7 @@ Goal: PrusaSlicer beside OrcaSlicer; people pick per plate and compare (D-27). S
 - [ ] Switching slicers: common settings carried over; matching printer and nearest process picked from the other slicer's profiles; the carry-over sheet shows what carried, what didn't, and what was picked
 - [ ] Capabilities: hide what the current slicer lacks, with a note
 - [ ] Compare across slicers on iPad: the same plate, sliced one after the other, side by side
-- [ ] The Ender-3 Pro's profile for PrusaSlicer, if Alex picks it ([plan](plans/prusacore.md), decision 2)
+- [ ] The Ender-3 Pro in PrusaSlicer's first version, converted from Prusa's older settings (Alex, 2026-12-26; [plan](plans/prusacore.md), step A5b)
 
 **Exit:** the same STL sliced by both engines on the iPhone and the iPad; switching keeps the plate and the common settings; every result says which slicer made it.
 
