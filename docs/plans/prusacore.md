@@ -67,19 +67,15 @@ Read on 2026-12-26, and checked again by the engineer the same day (step A0). Fi
 ### Settings only Alex can change
 **Done on 2026-12-26:** the fork's general settings and both protections (`core/*` branches, `core-v*` tags). They read the same as OrcaCore's.
 
-**Left, before step A10's first run on GitHub:** turn off the automatic GitHub jobs (workflows) that came with PrusaSlicer. Pushes don't wait for this: GitHub [runs nothing on a fork](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflows-in-forked-repositories) until its owner turns workflows on, and it lists none for PrusaCore today. Our own release job needs them on. From that moment, PrusaSlicer's builds for the Mac, Windows and Linux would start on every push to any branch. So the two go together:
+**Left, for step A10.** Nothing before it waits for these two:
+1. **Turn workflows on** (GitHub's automatic jobs), on [PrusaCore's Actions page](https://github.com/h3ckman/PrusaCore/actions). GitHub [runs nothing on a fork](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflows-in-forked-repositories) until its owner does that, and our own release job needs it.
+2. **Make the reviewed branch the default.** Step A10 has the command.
 
-1. Open [PrusaCore's Actions page](https://github.com/h3ckman/PrusaCore/actions) and turn workflows on.
-2. Turn off PrusaSlicer's own workflows:
-   ```bash
-   for id in $(gh api 'repos/h3ckman/PrusaCore/actions/workflows?per_page=100' --jq '.workflows[].id'); do gh workflow disable $id --repo h3ckman/PrusaCore; done
-   ```
-3. Check that it worked. This must list 12 workflows, all `disabled_manually`. An empty list means step 2 did nothing: stop there and tell Claude.
-   ```bash
-   gh workflow list --repo h3ckman/PrusaCore --all
-   ```
-
-The default branch changes later, in step A10.
+**PrusaSlicer's own 12 workflows can stay as they are.** They came with the fork, and they can't do anything here: each one only calls workflows in two Prusa repos that aren't public, and a public repo [can't use those](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#access-to-reusable-workflows). Once workflows are on, four of them start on every push (`build_flatpak`, `build_osx`, `build_windows`, `clang_format`) and one on every tag (`get_release_flatpak_manifest`). They should fail at once, without using a machine. If their failure emails become a nuisance, this switches off those five and leaves our own `core.yml` on:
+```bash
+for f in build_flatpak build_osx build_windows clang_format get_release_flatpak_manifest; do gh api -X PUT repos/h3ckman/PrusaCore/actions/workflows/$f.yml/disable; done
+```
+It's [GitHub's own call](https://docs.github.com/en/rest/actions/workflows#disable-a-workflow), and works only once GitHub lists them. For OrcaCore that was seconds after its first pushes, not before. PrusaCore had no pushes on 2026-12-26, so there was nothing to switch off yet.
 
 ## 3. Four things to know before writing code
 Three are missing from 3.0, and one is a gap of ours. Each has a test that's written before the code (step B3).
@@ -305,7 +301,7 @@ The README says what this is, that it follows PrusaSlicer's `master` at tagged v
    ```bash
    gh pr create --repo h3ckman/PrusaCore --base master --head feat/core-build --draft --title "PrusaSlicer's core for iOS and the Mac" --body-file <file>
    ```
-2. The engineer pushes the reviewed commit as `core/version_3.0.0-beta1`, and Alex makes that the default branch:
+2. The engineer pushes the reviewed commit as `core/version_3.0.0-beta1`. Alex turns workflows on, if they aren't yet (section 2), and makes that branch the default:
    ```bash
    gh repo edit h3ckman/PrusaCore --default-branch core/version_3.0.0-beta1
    ```
@@ -480,7 +476,7 @@ Small, and only after the SlicerKit release. Two fixes come before it (section 3
 | 4 | PrusaCore's settings (section 2) | Alex | SlicerKit#132 | done 2026-12-26 |
 | 5 | A0–A1: the risky parts | Engineer · PrusaCore | SlicerKit#132 | done 2026-12-26: [every one builds](https://github.com/h3ckman/SlicerKit/issues/132#issuecomment-8105252563) |
 | 6 | A2–A9: the core, built and packaged on Alex's Mac | Engineer · PrusaCore | opened in PrusaCore when it starts | next, on Alex's word |
-| 7 | A10: the review, GitHub's build and the release | Engineer · PrusaCore; Alex turns off PrusaSlicer's own GitHub jobs (section 2) and sets the default branch | the same | not started |
+| 7 | A10: the review, GitHub's build and the release | Engineer · PrusaCore; Alex turns workflows on (section 2) and sets the default branch | the same | not started |
 | 8 | B1–B7: the engine | Engineer · Prusa engine | SlicerKit#132 | not started |
 | 9 | B8: a real iPhone, the CORE One and the Ender-3 Pro | Alex | SlicerKit#132 | not started |
 | 10 | B9–B10: GitHub's builds, papers, release | Engineer · Prusa engine; Alex's OK for the release | SlicerKit#132 | not started |
