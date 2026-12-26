@@ -139,6 +139,7 @@ Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built 
 ## Phase 2c: A second slicer (M, after G2)
 Goal: PrusaSlicer beside OrcaSlicer; people pick per plate and compare (D-27). SlicerKitPrusa's work (SlicerKit M2) starts after G1 (question 14) and runs alongside Phases 3–4.
 - [ ] The SlicerKit release that adds SlicerKitPrusa published ([plan](plans/prusacore.md), [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132)) → **G2**; spike S12 (two engines in one app: symbol isolation, app size, launch time) passed
+- [ ] The app asks SlicerKit what a printer starts with, which printer matches a saved one, and what a profile comes with, instead of guessing from OrcaSlicer's names; a test keeps slicers' names and settings out of the app's code ([plan](plans/prusacore.md), section 4, [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134))
 - [ ] Add the `SlicerKitPrusa` product (the SlicerKit release from G2)
 - [ ] Slicer picker: default in Settings › Slicing, **Slicer** row in the inspector; each slicer with version and license
 - [ ] Switching slicers: common settings carried over; matching printer and nearest process picked from the other slicer's profiles; the carry-over sheet shows what carried, what didn't, and what was picked

@@ -1,6 +1,6 @@
 # D-23 · Licenses
 
-**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-23
+**Status:** Decided (Alex, 2026-12-09) · **Updated:** 2026-12-26
 
 A middle ground between open source and protecting the work: code that includes the slicing engines must be AGPL (OrcaSlicer and PrusaSlicer are), and that also stops closed copies of the apps. The libraries others would build on use **MPL-2.0**: anyone may use them, even in closed apps, but changes to our files come back. Non-code uses Creative Commons. The brand isn't licensed.
 
@@ -21,7 +21,7 @@ A middle ground between open source and protecting the work: code that includes 
 
 - **MPL-2.0 code** never contains AGPL-derived code: written from scratch. Every source file starts with an SPDX line (`// SPDX-License-Identifier: MPL-2.0`, or `AGPL-3.0-only`, `GPL-3.0-only`).
 - **Copyright:** "the Forge authors" (git history); each author keeps their copyright.
-- **Contributions:** SlicerKit's core, GCodeKit, PrinterKit, OrcaCore and `forge`: DCO sign-off, no CLA; a contribution comes in under the license of the files it touches. The apps (`forge-ios`, `forge-android`) **and our own engine (D-32)**: the **Forge CLA** for outside contributions, so their code can be offered under other terms later (D-38). One CLA for both: a licence grant to the Forge project (the contributor keeps their copyright; no assignment), broad enough to relicense and sublicense. Text and signing tool: roadmap › launch track.
+- **Contributions:** SlicerKit's core, GCodeKit, PrinterKit, OrcaCore, PrusaCore and `forge`: DCO sign-off, no CLA; a contribution comes in under the license of the files it touches. The apps (`forge-ios`, `forge-android`) **and our own engine (D-32)**: the **Forge CLA** for outside contributions, so their code can be offered under other terms later (D-38). One CLA for both: a licence grant to the Forge project (the contributor keeps their copyright; no assignment), broad enough to relicense and sublicense. Text and signing tool: roadmap › launch track.
 - **Going forward:** every new package, dependency, copied snippet, asset, or model gets its license checked against this table before it lands (rule in each repo's agent file), and a row in its repo's `third-party.json` (D-73).
 - Not legal advice: talk to a lawyer before any commercial arrangement.
 
@@ -33,7 +33,7 @@ A middle ground between open source and protecting the work: code that includes 
 | Repo | Terms |
 |---|---|
 | `forge-ios`, `forge-android`, our own engine | **Forge CLA** (one text, a licence grant, contributors keep their copyright): [`CLA.md`](../../CLA.md), draft until a lawyer has read it |
-| SlicerKit (core, GCodeKit, Orca and Prusa engine packages), OrcaCore, `forge` | **DCO** (`Signed-off-by:`); SlicerKit is never sold, OrcaCore's changes go upstream |
+| SlicerKit (core, GCodeKit, Orca and Prusa engine packages), OrcaCore, PrusaCore (Alex, 2026-12-26), `forge` | **DCO** (`Signed-off-by:`); SlicerKit is never sold, OrcaCore's changes go upstream |
 | forge-hub, if it becomes the base of paid hosted services | Its own repo with the CLA, decided when that work starts |
 Signing: CLA Assistant Lite (a GitHub Action; signatures stored in the repo), switched on before the first outside pull request can be merged.
 
