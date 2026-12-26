@@ -276,7 +276,7 @@ Its first run is in step A10: GitHub [starts a workflow by hand](https://docs.gi
 
 The README says what this is, that it follows PrusaSlicer's `master` at tagged versions, and that it isn't affiliated with Prusa Research.
 
-**Done when** each command in `core.yml` has run on Alex's Mac, and the README's own instructions build the core from a fresh clone.
+**Done when** each command in `core.yml` has run on Alex's Mac, and the README's own instructions build the core in a fresh worktree, which needs no second download of the source.
 
 ### A10. Review and release
 1. The review happens at the head, on a draft pull request into PrusaCore's `master`. The pull request is only there to read; it's never merged. The engineer opens it, with the fork named in full:
