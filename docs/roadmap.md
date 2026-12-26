@@ -138,7 +138,7 @@ Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built 
 
 ## Phase 2c: A second slicer (M, after G2)
 Goal: PrusaSlicer beside OrcaSlicer; people pick per plate and compare (D-27). SlicerKitPrusa's work (SlicerKit M2) starts after G1 (question 14) and runs alongside Phases 3–4.
-- [ ] The SlicerKit release that adds SlicerKitPrusa published → **G2**; spike S12 (two engines in one app: symbol isolation, app size, launch time) passed
+- [ ] The SlicerKit release that adds SlicerKitPrusa published ([plan](plans/prusacore.md), [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132)) → **G2**; spike S12 (two engines in one app: symbol isolation, app size, launch time) passed
 - [ ] Add the `SlicerKitPrusa` product (the SlicerKit release from G2)
 - [ ] Slicer picker: default in Settings › Slicing, **Slicer** row in the inspector; each slicer with version and license
 - [ ] Switching slicers: common settings carried over; matching printer and nearest process picked from the other slicer's profiles; the carry-over sheet shows what carried, what didn't, and what was picked
@@ -283,7 +283,7 @@ No Android or web code before 1.0; only habits that keep those ports cheap (`pla
 - [x] License files per D-23 (2026-12-09): AGPL-3.0 for the apps and engine folders, MPL-2.0 for SlicerKit's core, forge's code, and each MPL package in `forge-ios/Packages/`, CC BY 4.0 for `forge/docs/`, GPL-3.0 note on `printer.cfg`
 - [ ] Each engine package follows its upstream's conventions from day one: `AGENTS.md`, clang tooling, Catch2, `CONTRIBUTING.md` with DCO (D-22)
 - [x] OrcaSlicer fork created: `h3ckman/OrcaCore` (2026-12-09)
-- [x] A core-only build per platform in the fork's own CMake (iOS first), published as one release per Orca version with an archive per platform; SlicerKit builds on it; offered upstream once it builds cleanly (SlicerKit SK-21, `orca-fork.md`). PrusaSlicer the same way after G2 (D-28) ([h3ckman/OrcaCore#1](https://github.com/h3ckman/OrcaCore/issues/1), [#4](https://github.com/h3ckman/OrcaCore/issues/4))
+- [x] A core-only build per platform in the fork's own CMake (iOS first), published as one release per Orca version with an archive per platform; SlicerKit builds on it; offered upstream once it builds cleanly (SlicerKit SK-21, `orca-fork.md`). PrusaSlicer the same way, before G2, which needs it: [`plans/prusacore.md`](plans/prusacore.md) ([h3ckman/OrcaCore#1](https://github.com/h3ckman/OrcaCore/issues/1), [#4](https://github.com/h3ckman/OrcaCore/issues/4))
 - [ ] After SlicerKit 0.1.0 + golden parity, with Alex's OK: small upstream PRs, then a GitHub Discussion with the OrcaSlicer maintainers; PrusaSlicer after G2
 - [ ] SlicerKitOrca's iOS build re-expressed in Orca's CMake (`deps-ios.cmake`, iOS toolchain); the patch set keeps shrinking
 
