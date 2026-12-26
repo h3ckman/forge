@@ -71,7 +71,7 @@ Nothing starts without an answer to the first one.
    - *Refuse them when there's more than one object* (**recommended**): safe, and one feature fewer than Orca's engine.
    - *Write our own check first:* the engine ships later, because the check needs tests on a real printer.
    - No answer: refused.
-4. **May the engineer download what the build needs?** That's 30 source archives, all named by PrusaSlicer's own recipes, and Prusa's Mac app (138.2 MB) for the comparison. The engineer first lists each file, its source and its size.
+4. **May the engineer download what the build needs?** That's 30 source archives and Prusa's Mac app, under 1 GB in all. Section 11 lists each file, its source and its size.
    - *Yes, on that list* (**recommended**).
    - No answer: no downloads, so no build.
 5. **May it use Mac CI?** It's free on public repos, but the runners are shared with the app's checks. A full run is three jobs; Orca's took about two hours on 2026-12-20 ([run](https://github.com/h3ckman/OrcaCore/actions/runs/50647321943)).
@@ -139,7 +139,9 @@ When a plate prints one object at a time, the print head can hit an object that'
 ## 4. Part A: the fork (PrusaCore)
 **Result:** a release named `core-v3.0.0-beta1-r1` on PrusaCore, with one archive each for the iPhone, the iOS Simulator and the Mac, each with its SHA-256 and every license.
 
-**Copy from OrcaCore's branch** `core/v2.5.4`, at `03e95098dd`. Its own files are `build_core.sh`, `deps/deps-ios.cmake`, `cmake/modules/OrcaCorePackage.cmake`, `cmake/modules/OrcaCoreConfig.cmake.in`, `.github/workflows/core.yml` and `.github/ISSUE_TEMPLATE/core_build.yml`. Take how they ended up, not the route there. Its `rebase_check.yml` is turned off: leave it out.
+**Copy from OrcaCore's branch** `core/v2.5.4`, at `03e95098dd`. Take how things ended up there, not the route.
+- *Its own files:* `build_core.sh`, `deps/deps-ios.cmake`, `deps/relocate-package.cmake` (for step A7), `cmake/modules/OrcaCorePackage.cmake`, `cmake/modules/OrcaCoreConfig.cmake.in`, `.github/workflows/core.yml` and `.github/ISSUE_TEMPLATE/core_build.yml`. Its `rebase_check.yml` is turned off: leave it out.
+- *Its edits to OrcaSlicer's files:* each one is a problem already solved, so read them all before step A1. In Alex's clone of OrcaCore: `git diff v2.5.4 03e95098dd -- CMakeLists.txt deps deps_src src`.
 
 ### Where and how
 - **A worktree of Alex's clone,** on the branch `feat/core-build`. The clone doesn't ignore `.claude/worktrees/` yet, so add that line to its `.git/info/exclude` first. That file is local and never committed; Orca's clone has the same line.
@@ -173,14 +175,18 @@ An option, `DEPS_CORE_ONLY` in `deps/CMakeLists.txt`, turns `PrusaSlicer_deps_SE
 
 **Left out (23):** CLI11, CURL, Catch2, GLEW, Lua, OpenSSL, Paho, Pahocpp, SDL, Sol2, Trumpeloeil, hidapi, libspnav, matdb, sentry, wxWidgets, yamlCpp, yoga, z3, Tracy, OCCT, pugixml and EXPAT. The last two only read 3MF files.
 
+**GMP has to be 6.3.0, not PrusaSlicer's 6.2.1.** On arm64, 6.2.1 uses a processor register that [Apple reserves](https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms), and it crashes when CGAL needs exact numbers, which can be in the middle of a slice. OrcaSlicer [moved to 6.3.0 for this](https://github.com/OrcaSlicer/OrcaSlicer/pull/16686) on 2026-10-20. PrusaSlicer's `master` still names 6.2.1 on 2026-12-26. GMP's results are exact in both versions, so the G-code shouldn't change.
+
+The other versions stay PrusaSlicer's (section 11), because our G-code has to match its app's. List in the fork's issue which ones are behind their newest release, and any with a security notice.
+
 **Done when** the Mac builds those 30 and nothing else, and a build without the option still picks the same packages as before.
 
 ### A3. The same libraries for iOS
 `deps/deps-ios.cmake`, starting from OrcaCore's; keep its credit to angelo-hub/orcaslicer. What to watch for:
 - **Everything can build for the Mac without a word.** `add_cmake_project` passes the toolchain file and `DEP_CMAKE_OPTS`, but no `CMAKE_SYSTEM_NAME`. Check each library's platform number afterwards: 1 is the Mac, 2 the iPhone, 7 the iOS Simulator (Apple's `mach-o/loader.h`).
-- **GMP and MPFR:** GMP's recipe adds `-mmacosx-version-min` and passes an empty `--host`. MPFR's runs `autoreconf` and passes no `--host` on Apple.
-- **Boost, Blosc, LibBGCode:** Boost's recipe doesn't turn LZMA off, Blosc's sets its own C flags, and LibBGCode's sets `CMAKE_FIND_ROOT_PATH=/`.
-- **Patches that don't apply:** OpenVDB, cpptrace and libdwarf carry patches. The recipes apply them with `git apply`, which does nothing, and reports no error, when the build folder sits inside another git checkout. The fix, `GIT_CEILING_DIRECTORIES`, is in [h3ckman/OrcaCore#7](https://github.com/h3ckman/OrcaCore/issues/7).
+- **GMP and MPFR:** GMP's recipe adds `-mmacosx-version-min` and passes an empty `--host`. MPFR's runs `autoreconf` and passes no `--host` on Apple. OrcaCore's two recipes solve both. They also leave GMP's assembly out on iOS, and do without `makeinfo`, which Alex's Mac doesn't have.
+- **Boost, Blosc, LibBGCode, PNG:** Boost's recipe doesn't turn LZMA off, Blosc's sets its own C flags, LibBGCode's sets `CMAKE_FIND_ROOT_PATH=/`, and PNG's also builds a Mac framework unless `PNG_FRAMEWORK` is off.
+- **Patches that don't apply:** OpenVDB, cpptrace, libdwarf and json carry patches. The recipes apply them with `git apply`, which does nothing, and reports no error, when the build folder sits inside another git checkout. The fix, `GIT_CEILING_DIRECTORIES`, is in [h3ckman/OrcaCore#7](https://github.com/h3ckman/OrcaCore/issues/7).
 - **Calls newer than iOS 17** are errors in this build. That's wanted: fix them, don't silence them.
 
 **Done when** all 30 build for the iPhone and the simulator, and the build script checks every library's platform number.
@@ -193,8 +199,10 @@ What the option has to step around:
 | File | Lines | What's there |
 |---|---|---|
 | `CMakeLists.txt` | 95–111 | The material database. The build stops without it, and rewrites `resources/matdb` in the source |
+| | 134 | A look at the processor's name. CMake leaves it empty for iOS, and then this line is an error. OrcaCore's `CMakeLists.txt` has the fix (302–307) |
 | | 292–293 | Targets for Doxygen and the Lua docs |
 | | 296–304 | Link-time optimization. Libraries built with it only link with the very same compiler |
+| | 307 | Translations. They need `hints`, which stays out |
 | | 309–365 | Static OpenSSL |
 | | 386 | Tests |
 | `src/CMakeLists.txt` | 12–52 | The list of libraries, and the error "Non-GUI build is not supported yet." |
@@ -244,7 +252,7 @@ iOS 17.0 and up, arm64. On iOS, compile out only the part of `src/libslic3r/src/
 `core.yml` starts from OrcaCore's. What changes:
 - the tag check looks for `version_3.0.0-beta1` in `prusa3d/PrusaSlicer`; Orca's expects tags that start with `v`, in its own upstream;
 - the license check drops OCCT and OpenCV, and adds OpenVDB and the other new ones;
-- the Mac needs `gettext` on top of Orca's tools, and `texinfo` if a recipe asks for it (`doc/Build.md` lists both);
+- the Mac needs only the tools Orca's job installs. `doc/Build.md` also lists `gettext` and `texinfo`, for the translations and the manuals, and the core has neither (steps A3 and A4);
 - it starts on our release tags and by hand. No weekly run yet (decision 5);
 - the release is marked as a pre-release for as long as PrusaSlicer's is one.
 
@@ -297,7 +305,7 @@ The order of calls is load, `init_print`, `update`, `slice`. Read it in `src/sli
 - **Both settings blocks:** the shim hands `update` the function that writes them (`MetadataSerializeFn`). The G-code needs `; prusaslicer_json_config = begin … end` and `; prusaslicer_config = begin … end`. Without the second one, GCodeKit reports the file as cut off.
 - **Supports is a three-way choice now.** `support_material` takes `none`, `enforcers_only` or `everywhere`, and starts at `enforcers_only`. SlicerKit's *off* becomes `none`; *normal* becomes `everywhere` with the style `grid`; *tree* becomes `everywhere` with `organic`. The other shared settings keep their 2.9 names.
 - **Settings the shim decides:** `post_process` is always empty, and `printer_model` comes from the profile.
-- **Pictures:** the CORE One asks for three in the QOI format (16×16, 313×173 and 480×240) and a PNG (380×285). Orca's shim draws them without a graphics chip. Share that code between the two engines if it comes apart cleanly.
+- **Pictures:** the CORE One asks for three in the QOI format (16×16, 313×173 and 480×240) and a PNG (380×285). Orca's shim draws the ones the job asks for, without a graphics chip. Share that code between the two engines if it comes apart cleanly.
 - **Plain text only:** the library always returns plain G-code. PrusaSlicer's app turns it into the binary kind itself, and we don't (section 7).
 
 ### B5. Profiles
@@ -336,6 +344,7 @@ Small, and only after the SlicerKit release. [h3ckman/forge-ios#481](https://git
 - **Where the app names Orca today:** the Licenses screens (`LicenseCatalog.swift`, `LicenseGroup.swift`, `SettingsLicensesView.swift`), the problem report (`ProblemReports.swift`), and three test files (`LicensesTests.swift`, `ProblemReportsTests.swift`, `EngineSmokeTests.swift`).
 - **One trap:** the test `everythingAPackageShipsHasANotice` fails as soon as the app takes a SlicerKit release that has an engine the app doesn't link. Link it in the same change, or add its name to that test's list.
 - **A label:** until 3.0 is stable, the app says that this slicer is a beta.
+- **Pictures:** the app asks the slicer for none today, so the CORE One's screen would have nothing to show. [h3ckman/forge-ios#485](https://github.com/h3ckman/forge-ios/issues/485) fixes that for both engines.
 - **Choosing the slicer** on the plate is Phase 2c on the [roadmap](../roadmap.md), with its own design.
 
 **Done when** the same STL is sliced by both engines on an iPhone and an iPad, and each result says which slicer made it.
@@ -384,3 +393,40 @@ Small, and only after the SlicerKit release. [h3ckman/forge-ios#481](https://git
 | 9 | Part C: the app | an engineer in forge-ios | opened there when it starts | not started |
 
 Steps 5 and 6 overlap: once the Mac build of step A7 works, the engine can be written against the fork's folder.
+
+## 11. What decision 4 downloads
+Read from PrusaSlicer's own recipes at `e45e1e9d08`, except GMP, which comes from OrcaCore's (step A2). Each recipe holds the file's exact address and a checksum, which the build compares. A size with ≤ is the unpacked size, added up from the repository's file list, because the server states none for that archive.
+
+| Library | Version | From | Size |
+|---|---|---|---|
+| Blosc (c-blosc) | 1.21.6 | [Blosc/c-blosc](https://github.com/Blosc/c-blosc) | ≤ 10.0 MB |
+| Boost | 1.86.0 | [boostorg/boost](https://github.com/boostorg/boost) | 158.3 MB |
+| Cereal | 1.3.2 | [USCiLab/cereal](https://github.com/USCiLab/cereal) | ≤ 2.2 MB |
+| CGAL | 5.6.2 | [CGAL/cgal](https://github.com/CGAL/cgal) | ≤ 292.8 MB |
+| cpptrace | 1.0.4 | [jeremy-rifkin/cpptrace](https://github.com/jeremy-rifkin/cpptrace) | ≤ 1.4 MB |
+| Eigen | 3.4.0 | [libeigen/eigen](https://gitlab.com/libeigen/eigen) on GitLab | not stated |
+| expected | 1.1.0 | [TartanLlama/expected](https://github.com/TartanLlama/expected) | ≤ 0.2 MB |
+| fmt | 12.1.0 | [fmtlib/fmt](https://github.com/fmtlib/fmt) | 1.4 MB |
+| GMP | 6.3.0 | gnu.org | 2.1 MB |
+| heatshrink | 0.4.1 | [atomicobject/heatshrink](https://github.com/atomicobject/heatshrink) | ≤ 0.2 MB |
+| Imath | 3.1.12 | [AcademySoftwareFoundation/Imath](https://github.com/AcademySoftwareFoundation/Imath) | ≤ 3.5 MB |
+| JPEG (libjpeg-turbo) | 3.0.1 | [libjpeg-turbo/libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | ≤ 10.1 MB |
+| json (nlohmann) | 3.12.0 | [nlohmann/json](https://github.com/nlohmann/json) | ≤ 16.0 MB |
+| LibAssert | 2.2.1 | [jeremy-rifkin/libassert](https://github.com/jeremy-rifkin/libassert) | ≤ 0.7 MB |
+| LibBGCode | `167c8e19a2` | [prusa3d/libbgcode](https://github.com/prusa3d/libbgcode) | ≤ 2.0 MB |
+| libdeflate | 1.26 | [ebiggers/libdeflate](https://github.com/ebiggers/libdeflate) | ≤ 0.8 MB |
+| libdwarf | 0.11.1 | [davea42/libdwarf-code](https://github.com/davea42/libdwarf-code) | 2.7 MB |
+| magic_enum | 0.9.7 | [Neargye/magic_enum](https://github.com/Neargye/magic_enum) | ≤ 1.0 MB |
+| MPFR | 4.2.1 | mpfr.org | 1.7 MB |
+| NanoSVG | `abcd277ea4` | [fltk/nanosvg](https://github.com/fltk/nanosvg) | ≤ 0.5 MB |
+| NLopt | 2.5.0 | [stevengj/nlopt](https://github.com/stevengj/nlopt) | ≤ 4.9 MB |
+| OpenEXR | 3.2.10 | [AcademySoftwareFoundation/openexr](https://github.com/AcademySoftwareFoundation/openexr) | 18.9 MB |
+| OpenVDB | 11.0.0 | [AcademySoftwareFoundation/openvdb](https://github.com/AcademySoftwareFoundation/openvdb) | ≤ 20.6 MB |
+| PNG (libpng) | 1.6.58 | [pnggroup/libpng](https://github.com/pnggroup/libpng) | ≤ 6.3 MB |
+| prusa_fdm_mixer | `09d372aecc` | [prusa3d/prusa-fdm-mixer](https://github.com/prusa3d/prusa-fdm-mixer) | ≤ 3.4 MB |
+| Qhull | 8.1-alpha3 | [qhull/qhull](https://github.com/qhull/qhull) | ≤ 6.5 MB |
+| ryml (rapidyaml) | 0.10.0 | [biojppm/rapidyaml](https://github.com/biojppm/rapidyaml) | 10.3 MB |
+| spdlog | 1.15.3 | [gabime/spdlog](https://github.com/gabime/spdlog) | ≤ 1.2 MB |
+| TBB (oneTBB) | 2021.12.0 | [oneapi-src/oneTBB](https://github.com/oneapi-src/oneTBB) | ≤ 11.2 MB |
+| zstd | 1.5.6 | [facebook/zstd](https://github.com/facebook/zstd) | 2.4 MB |
+| **Prusa's Mac app** | 3.0.0-beta1 | [prusa3d/PrusaSlicer](https://github.com/prusa3d/PrusaSlicer/releases/tag/version_3.0.0-beta1), `PrusaSlicer-3.0.0-beta1.dmg` | 144.9 MB |
