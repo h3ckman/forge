@@ -18,7 +18,7 @@ Read on 2026-12-26. The engineer checks each again before relying on it. File na
 
 | Thing | State |
 |---|---|
-| PrusaCore | A plain fork made on 2026-12-26. Its only branch, `master`, is at `e45e1e9d08781ef3aac1bfaed6af4be1e14b23fb`, the commit PrusaSlicer tagged `version_3.0.0-beta1` on 2026-12-16. No tags, issues off, and GitHub lists no workflows for it yet |
+| PrusaCore | A plain fork made on 2026-12-26. Its only branch, `master`, is at `e45e1e9d08781ef3aac1bfaed6af4be1e14b23fb`, the commit PrusaSlicer tagged `version_3.0.0-beta1` on 2026-12-16. No tags, and GitHub lists no workflows for it yet. Its settings match OrcaCore's since 2026-12-26 (section 2) |
 | Alex's clone | `~/Development/PrusaCore`, clean, with `origin` (the fork) and `upstream` (prusa3d/PrusaSlicer). It holds the source already, so starting needs no download |
 | Desktop app to compare with | [3.0.0-beta1](https://github.com/prusa3d/PrusaSlicer/releases/tag/version_3.0.0-beta1), for Mac and Windows. Linux gets it through Flathub only |
 | SlicerKit `engines/prusa` | A `LICENSE`, and an `engine.lock.json` that names 2.9.7. No code |
@@ -65,7 +65,9 @@ Read on 2026-12-26. The engineer checks each again before relying on it. File na
 **Which commit of `master`.** Each of our releases is built from one fixed commit. The first is the newest one on 2026-12-26, `e45e1e9d08`, which is 3.0.0-beta1. We move when Prusa tags a newer version and there's a reason to. It has to be a tagged version, because the comparison tests need a desktop app of exactly the same one. Each move is a new `core/…` branch, as in OrcaCore.
 
 ### Settings only Alex can change
-In this order, and before the engineer's first push: some of the automatic GitHub jobs (workflows) that came with PrusaSlicer start on every push. Step A1 pushes nothing, so it doesn't wait for this.
+**Done on 2026-12-26:** the fork's general settings and both protections (`core/*` branches, `core-v*` tags). They read the same as OrcaCore's.
+
+**Left, before the engineer's first push:** turn off the automatic GitHub jobs (workflows) that came with PrusaSlicer. GitHub doesn't run a fork's workflows until its owner [turns them on](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows). Our own release job needs them on (step A9), and from then on some of PrusaSlicer's would start on every push. Step A1 pushes nothing, so it doesn't wait for this.
 
 1. Open [PrusaCore's Actions page](https://github.com/h3ckman/PrusaCore/actions) and turn workflows on.
 2. Turn off PrusaSlicer's own workflows:
@@ -75,14 +77,6 @@ In this order, and before the engineer's first push: some of the automatic GitHu
 3. Check that it worked. This must list 12 workflows, all `disabled_manually`. An empty list means step 2 did nothing: stop there and tell Claude.
    ```bash
    gh workflow list --repo h3ckman/PrusaCore --all
-   ```
-4. Match OrcaCore's repo settings:
-   ```bash
-   gh repo edit h3ckman/PrusaCore --enable-issues --enable-projects --enable-wiki=false --enable-discussions=false --enable-squash-merge --squash-merge-commit-message pr-title-commits --enable-merge-commit=false --enable-rebase-merge=false --enable-auto-merge --delete-branch-on-merge --homepage "" --description "PrusaSlicer's slicing engine (libslic3r) built per platform without the desktop app, iOS first. A fork of PrusaSlicer; not affiliated." --add-topic 3d-printing,cmake,cpp,cross-compilation,gcode,ios,libslic3r,prebuilt-binaries,prusaslicer,slicer,slicing
-   ```
-5. Copy OrcaCore's two protections, for `core/*` branches and `core-v*` tags:
-   ```bash
-   for id in 29814547 29215123; do gh api repos/h3ckman/OrcaCore/rulesets/$id --jq '{name,target,enforcement,conditions,rules,bypass_actors}' | gh api -X POST repos/h3ckman/PrusaCore/rulesets --input -; done
    ```
 
 The default branch changes later, in step A10.
@@ -476,7 +470,7 @@ Small, and only after the SlicerKit release. Two fixes come before it (section 3
 | 1 | The decisions in section 2 | Alex | [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132) | done |
 | 2 | The G-code check learns Prusa's start code (section 3) | an engineer in SlicerKit | [h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133) | in review: [h3ckman/SlicerKit#135](https://github.com/h3ckman/SlicerKit/pull/135) |
 | 3 | The calls every app needs (section 4), with SlicerKit's papers (B0) | the same engineer | [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134) | in review: [h3ckman/SlicerKit#136](https://github.com/h3ckman/SlicerKit/pull/136) |
-| 4 | PrusaCore's settings (section 2) | Alex | SlicerKit#132 | waiting for Alex |
+| 4 | PrusaCore's settings (section 2) | Alex | SlicerKit#132 | mostly done 2026-12-26; PrusaSlicer's own GitHub jobs are still to turn off |
 | 5 | A0–A1: the risky parts | Engineer · PrusaCore | SlicerKit#132, until PrusaCore has issues | started 2026-12-26 |
 | 6 | A2–A10: the core and its release | Engineer · PrusaCore; Alex sets the default branch (A10) | opened in PrusaCore after step 4 | not started |
 | 7 | B1–B7: the engine | Engineer · Prusa engine | SlicerKit#132 | not started |
