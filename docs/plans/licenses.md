@@ -1,6 +1,6 @@
 # Plan: one checked license list per repo ([h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346))
 
-**Status:** accepted (Alex, 2026-12-23: "Approved:"): option A, gentle in Kit 1.6.0, strict in Kit 2.0.0; decided in the one checked license list decision ([D-73](../decisions/D-73-one-license-list-per-repo.md)) · **Updated:** 2026-12-23
+**Status:** accepted (Alex, 2026-12-23: "Approved:"): option A, gentle in Kit 1.6.0, strict in Kit 2.0.0; decided in the one checked license list decision ([D-73](../decisions/D-73-one-license-list-per-repo.md)). Steps 1 to 5 are done; the strict check is left · **Updated:** 2026-12-26
 
 **Goal:** every Forge repo keeps one machine-readable list of the third-party things it ships, and a kit check fails when something lands without a row or a row's license disagrees with the file that states it. The app's Licenses screen and the App Store text are read from those lists or checked against them, so no license claim is typed from memory again. The license boundaries decision ([D-23](../decisions/D-23-license-boundaries.md)) stays the policy.
 
@@ -207,11 +207,11 @@ It runs in `scripts/check.sh` with the fast checks (with `--staged` too: it read
 | # | Step | Issue | State |
 |---|---|---|---|
 | 1 | This proposal: Alex picks an option and the release | [h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346) | done (Alex, 2026-12-23: option A) |
-| 2 | forge: the schema, the check, the crate script, forge's list, the index page (Kit 1.6.0) | [h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346) | not started |
-| 3 | sampo-3d's list, its notices as generated blocks | an issue in sampo-3d, opened at step 2 | not started |
-| 4 | SlicerKit's list, its notices as generated blocks | an issue in SlicerKit, opened at step 2 | not started |
-| 5 | forge-ios: its list, the screen and the store check (Manager · Forge) | an issue in forge-ios, opened at step 2 | not started |
-| 6 | Kit 2.0.0: the check turns strict | the tracking issue, opened at step 2 | not started |
+| 2 | forge: the schema, the check, the crate script, forge's list, the index page (Kit 1.6.0) | [h3ckman/forge#346](https://github.com/h3ckman/forge/issues/346) | done ([Kit 1.6.0](https://github.com/h3ckman/forge/releases/tag/kit-v1.6.0)) |
+| 3 | sampo-3d's list, its notices as generated blocks | [h3ckman/sampo-3d#109](https://github.com/h3ckman/sampo-3d/issues/109) | done ([h3ckman/sampo-3d#118](https://github.com/h3ckman/sampo-3d/pull/118)) |
+| 4 | SlicerKit's list, its notices as generated blocks | [h3ckman/SlicerKit#123](https://github.com/h3ckman/SlicerKit/issues/123) | done ([h3ckman/SlicerKit#126](https://github.com/h3ckman/SlicerKit/pull/126)) |
+| 5 | forge-ios: its list, the screen and the store check (Manager · Forge) | [h3ckman/forge-ios#436](https://github.com/h3ckman/forge-ios/issues/436) | done ([h3ckman/forge-ios#474](https://github.com/h3ckman/forge-ios/pull/474)) |
+| 6 | Kit 2.0.0: the check turns strict | [h3ckman/forge#394](https://github.com/h3ckman/forge/issues/394) | not started |
 
 ## How we'll know it's done
 - `scripts/check.sh --only licenses` passes in sampo-3d, SlicerKit, forge-ios and forge, and fails on a fixture repo with an unlisted `third_party/` folder, an unlisted locked crate, and a font whose row says OFL-1.1 beside an Apache-2.0 `LICENSE.txt`.

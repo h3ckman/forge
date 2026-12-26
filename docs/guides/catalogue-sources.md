@@ -22,7 +22,7 @@ The redirect URI for both: `app.thingforge://oauth/myminifactory` and `app.thing
 ## 2. Thingiverse
 1. Sign in at thingiverse.com (or create an account; the Thingforge address works).
 2. Open **thingiverse.com/developers** › **Create an App** (thingiverse.com/apps/create). Read the **Developer's API License Agreement** (thingiverse.com/legal/api) and accept it: yours to accept.
-3. Fill in: name `Thingforge`, description as above, website `https://thingforge.app`, **Callback URL** `app.thingforge://oauth/thingiverse`, type **Web App** (the only one with OAuth; the "Desktop/Mobile" token types are the developer's own token, which can't ship).
+3. Fill in: name `Thingforge`, description as above, website `https://thingforge.app`, **Callback URL** `app.thingforge://oauth/thingiverse`, type **Web App** (the only one with OAuth; the "Desktop/Mobile" token types are the developer's own token, which can't ship). Thingforge has its registration already, so keep it: on 2026-12-25 the form looked as if it took only **Thing App**, with every other type grayed out.
 4. Copy the **Client ID** and **Client Secret** into your password manager. Client ID → `CATALOG_THINGIVERSE_CLIENT_ID = …` in the same file. The secret stays out of every repo.
 5. The app starts **unapproved: at most 10 users** can sign in. That's enough for you and testers. Before a public beta lists Thingiverse, press **Request approval** on the app's page (moderators take 1–3 business days, per their docs).
 6. Tell Claude "Thingiverse registered". Claude tests the implicit flow first: if it works, no broker is needed.
