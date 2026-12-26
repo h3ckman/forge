@@ -475,9 +475,9 @@ Small, and only after the SlicerKit release. Two fixes come before it (section 3
 |---|---|---|---|---|
 | 1 | The decisions in section 2 | Alex | [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132) | done |
 | 2 | The G-code check learns Prusa's start code (section 3) | an engineer in SlicerKit | [h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133) | in review: [h3ckman/SlicerKit#135](https://github.com/h3ckman/SlicerKit/pull/135) |
-| 3 | The calls every app needs (section 4), with SlicerKit's papers (B0) | the same engineer | [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134) | started 2026-12-26 |
+| 3 | The calls every app needs (section 4), with SlicerKit's papers (B0) | the same engineer | [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134) | in review: [h3ckman/SlicerKit#136](https://github.com/h3ckman/SlicerKit/pull/136) |
 | 4 | PrusaCore's settings (section 2) | Alex | SlicerKit#132 | waiting for Alex |
-| 5 | A0–A1: the risky parts | Engineer · PrusaCore | SlicerKit#132, until PrusaCore has issues | ready: it starts once Alex has trusted the repository in the Claude app |
+| 5 | A0–A1: the risky parts | Engineer · PrusaCore | SlicerKit#132, until PrusaCore has issues | started 2026-12-26 |
 | 6 | A2–A10: the core and its release | Engineer · PrusaCore; Alex sets the default branch (A10) | opened in PrusaCore after step 4 | not started |
 | 7 | B1–B7: the engine | Engineer · Prusa engine | SlicerKit#132 | not started |
 | 8 | B8: a real iPhone, the CORE One and the Ender-3 Pro | Alex | SlicerKit#132 | not started |
