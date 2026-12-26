@@ -175,7 +175,7 @@ An option, `DEPS_CORE_ONLY` in `deps/CMakeLists.txt`, turns `PrusaSlicer_deps_SE
 
 **Left out (23):** CLI11, CURL, Catch2, GLEW, Lua, OpenSSL, Paho, Pahocpp, SDL, Sol2, Trumpeloeil, hidapi, libspnav, matdb, sentry, wxWidgets, yamlCpp, yoga, z3, Tracy, OCCT, pugixml and EXPAT. The last two only read 3MF files.
 
-**GMP has to be 6.3.0, not PrusaSlicer's 6.2.1.** On arm64, 6.2.1 uses a processor register that [Apple reserves](https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms), and it crashes when CGAL needs exact numbers, which can be in the middle of a slice. OrcaSlicer [moved to 6.3.0 for this](https://github.com/OrcaSlicer/OrcaSlicer/pull/16686) on 2026-10-20. PrusaSlicer's `master` still names 6.2.1 on 2026-12-26. GMP's results are exact in both versions, so the G-code shouldn't change.
+**GMP is 6.3.0, not PrusaSlicer's 6.2.1.** On arm64, 6.2.1 uses a processor register that [Apple reserves](https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms), and it can crash when CGAL falls back to exact numbers. OrcaSlicer [moved to 6.3.0 for this](https://github.com/OrcaSlicer/OrcaSlicer/pull/16686) on 2026-10-20. PrusaSlicer's `master` still names 6.2.1 on 2026-12-26. As far as reading the code shows, a plain filament slice never needs those numbers; resin printing and cutting or joining meshes do. Start with 6.3.0 anyway: the fix costs nothing, and GMP's results are exact in both versions, so the G-code shouldn't change.
 
 The other versions stay PrusaSlicer's (section 11), because our G-code has to match its app's. List in the fork's issue which ones are behind their newest release, and any with a security notice.
 
