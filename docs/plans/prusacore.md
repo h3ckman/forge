@@ -292,7 +292,11 @@ iOS 17.0 and up, arm64. On iOS, compile out only the part of `src/libslic3r/src/
 
 **Two libraries point at Xcode on the Mac that built them.** NanoSVG's and heatshrink's CMake files name Apple's math library by its full path, `/Applications/Xcode.app/…`, and GitHub's Macs keep Xcode somewhere else. OrcaCore's `deps/relocate-package.cmake` turns such a path into the library's plain name: run it on both.
 
-**Other files name the build folder.** After step A1 those were 15 `.pc` files (12 in `lib/pkgconfig`, three in `share/pkgconfig`) and `bin/libpng16-config`. They're for other build tools, so leave them out, unless something in the package turns out to need one.
+**Other files name the build folder.** In step A1's simulator install, the fuller of the two, those are 20 `.pc` files (17 in `lib/pkgconfig`, three in `share/pkgconfig`), GMP's and MPFR's three `.la` files, and `bin/libpng16-config`. They're for other build tools, so leave them out, unless something in the package turns out to need one.
+
+**Two more places name folders of someone's Mac:**
+- `gmp.h` notes how GMP was built, with the path of Apple's SDK in it (`__GMP_CFLAGS`, line 2335). Take the path out.
+- libigl's `matlab` and `copyleft/comiso` folders each hold a file with such a path (`matlabinterface.h`, `nrosy.cpp`). The core uses neither folder, so leave both out. OrcaCore's packaging copies libigl whole.
 
 This step can start with the CORE One. Only its last check waits for step A5b.
 
@@ -311,6 +315,7 @@ This step can start with the CORE One. Only its last check waits for step A5b.
   |---|---|---|
   | CuraEngine: Scott Lenser and Ultimaker, and Thomas Rahm for the tree supports | AGPL-3.0 or later | `Arachne/`, `Fill/Lightning/`, `Feature/Interlocking/`, `Support/Tree*`, `MutablePolygon.cpp` (77 and 269), and four headers of the algorithm libraries: `Geometry/Geometry.hpp`, `PolygonsPointIndex.hpp`, `PolygonsSegmentIndex.hpp` and `VoronoiUtils.hpp` |
   | Arc Welder: Brad Hochgesang | AGPL-3.0 or later | `Geometry/ArcWelder.cpp` |
+  | [Bambu Studio](https://github.com/bambulab/BambuStudio/blob/master/LICENSE): Bambu Lab | AGPL-3.0 | `GCode/ConflictChecker.cpp` and `.hpp` (`7a82429cf6` names the four commits they came from) |
   | [Marlin](https://github.com/MarlinFirmware/Marlin/blob/2.1.x/Marlin/src/gcode/motion/G2_G3.cpp), based on Sprinter and Grbl | GPL-3.0 or later | in `libpgcode`: `ProcessorImpl.cpp` (speed at corners, 757–777; arcs, from 1127) and `TimeMachine.cpp` (40–92) |
   | Grbl, through [Prusa's firmware](https://github.com/prusa3d/Prusa-Firmware/blob/MK3/Firmware/motion_control.cpp): Simen Svale Skogsrud, Sungeun K. Jeon and Brad Hochgesang | GPL-3.0 or later | `ProcessorImpl.cpp` (arcs for other firmwares, from 1200) |
   | Math-PlanePath: Kevin Ryde | GPL-3.0 or later | `Fill/FillPlanePath.cpp` (182) |
@@ -319,7 +324,7 @@ This step can start with the CORE One. Only its last check waits for step A5b.
   | Boost.Polygon: Andrii Sydorchuk | BSL-1.0 | `VoronoiVisualUtils.hpp`, which `ParabolaUtils.cpp` uses |
   | prio_queue: Björn Fahller | BSL-1.0 | `MutablePriorityQueue.hpp` (204) |
 
-- **Smaller pieces name their source beside them.** Look at each, and give it a notice where its license asks for one: Catch2's timer (`Timer.hpp:34`), Boost's parser error (`FileParserError.hpp:12`), a formula from OpenCV (`LayerHeight.cpp:266`), Tomas Möller's triangle test (`AABBTreeIndirect.hpp:310`), and three from web pages that name no license here (`LegacyFormat.hpp:20`, `enum_bitmask.hpp:4` and `PNGReadWrite.cpp:106`). The search tree from libigl (`AABBTreeIndirect.hpp:4`) comes under libigl's own license. LLVM's and Boost.Filesystem's code in `utils.cpp` is for Windows and Linux: we don't compile it, but the source we publish has it.
+- **Smaller pieces name their source beside them.** Look at each, and give it a notice where its license asks for one: Catch2's timer (`Timer.hpp:34`), Boost's parser error (`FileParserError.hpp:12`), a formula from OpenCV (`LayerHeight.cpp:266`), Tomas Möller's triangle test (`AABBTreeIndirect.hpp:310`), a circle fit from a book (`Geometry/Circle.cpp:34`), and five from web pages that name no license here (`LegacyFormat.hpp:20`, `enum_bitmask.hpp:4`, `PNGReadWrite.cpp:106`, `Utils/JsonUtils.cpp:18` and `TriangleMesh.cpp:1022` of `slic3r-biz-algorithms`). The search tree from libigl (`AABBTreeIndirect.hpp:4`) comes under libigl's own license. LLVM's and Boost.Filesystem's code in `utils.cpp` is for Windows and Linux: we don't compile it, but the source we publish has it.
 - **How these lists were made:** by searching the nine libraries and step A5's files for "copyright", "adapted from", "ported from" and the like. Search again when the version moves.
 - **Bundled libraries whose folder has no license file:** admesh, ankerl, clipper, fast_float, glu-libtess, int128, libigl, localesutils, qoi, semver and the `stb_*` ones. localesutils is Prusa's own code (`5a1441f9b7`), so PrusaSlicer's `LICENSE` covers it.
 - **SlicerKit has most of the texts,** in `engines/orca/licenses/` and `engines/orca/Sources/SlicerKitOrca/Licenses/`. Check that the versions match. Alex's checkout is behind, so read them with `git -C ~/Development/SlicerKit show origin/main:<path>`. Marlin's and Grbl's copyright lines aren't there yet ([h3ckman/SlicerKit#143](https://github.com/h3ckman/SlicerKit/issues/143)): take them from the two files linked above.
