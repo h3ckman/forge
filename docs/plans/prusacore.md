@@ -296,11 +296,13 @@ iOS 17.0 and up, arm64. On iOS, compile out only the part of `src/libslic3r/src/
 
 **Two more places name folders of someone's Mac:**
 - `gmp.h` notes how GMP was built, with the path of Apple's SDK in it (`__GMP_CFLAGS`, line 2335). Take the path out.
-- libigl's `matlab` and `copyleft/comiso` folders each hold a file with such a path (`matlabinterface.h`, `nrosy.cpp`). The core uses neither folder, so leave both out. OrcaCore's packaging copies libigl whole.
+- libigl's `matlab` and `copyleft/comiso` folders each hold a file with such a path (`matlabinterface.h`, `nrosy.cpp`). The next point leaves both out.
+
+**Of libigl, pack only `igl/Hit.h`.** It's the one file of libigl that the core's headers include (`AABBTreeIndirect.hpp:20`). OrcaCore's packaging copies the whole folder. Here that would ship `igl/ply.h` too, whose own terms say "do not sell the software" (lines 21–38). Only a debug check calls its code (`igl/copyleft/cgal/propagate_winding_numbers.cpp`, 157–221), so a Release library shouldn't hold any of it.
 
 This step can start with the CORE One. Only its last check waits for step A5b.
 
-**Done when** a separate small project slices a 20 mm cube for the CORE One and one for the Ender-3 Pro, does it again after the package folder is moved, and links for the simulator; and no text file in the package names `/Applications/` or `/Users/`.
+**Done when** a separate small project slices a 20 mm cube for the CORE One and one for the Ender-3 Pro, does it again after the package folder is moved, and links for the simulator; no text file in the package names `/Applications/` or `/Users/`; and no library in it has a symbol of `igl::ply`.
 
 ### A8. The build script and its archives
 `build_core.sh`, with the same flags as Orca's. The archives are `PrusaCore-3.0.0-beta1-<platform>-<slice>.tar.xz`, each with a `.sha256`.
@@ -308,26 +310,33 @@ This step can start with the CORE One. Only its last check waits for step A5b.
 - **Every license,** from the exact version's own file. New here: the build fails when one is missing. Orca's script skips it in silence.
 - **Read these yourself:** GitHub can't name the license of CGAL, libjpeg-turbo, libpng, Qhull, NLopt, libdwarf-code, spdlog, zstd or c-blosc. And what it names is today's license: OpenVDB is Apache-2.0 there now, but [MPL-2.0 in the 11.0.0 we use](https://github.com/AcademySoftwareFoundation/openvdb/blob/v11.0.0/LICENSE).
 - **CGAL's `LICENSE.md` only points to the texts.** Copy `Installation/LICENSE` and the four beside it (`.GPL`, `.LGPL`, `.BSL` and `.RFL`).
-- **Pack PrusaSlicer's `AUTHORS.md` beside its `LICENSE`.** On 2026-08-31 it took its own copyright lines out of its source files and put the names in that file (`daa5132c8c`). OrcaCore's packaging copies only the license (`cmake/modules/OrcaCorePackage.cmake`, line 129).
+- **Pack PrusaSlicer's `AUTHORS.md` beside its `LICENSE`.** On 2026-08-31 the copyright lines went out of its source files, its own and other people's (`daa5132c8c`), and `AUTHORS.md` names the people instead. OrcaCore's packaging copies only the license (`cmake/modules/OrcaCorePackage.cmake`, line 129).
 - **Some of PrusaSlicer's own files hold other people's code,** and each of these needs a notice in the package:
 
   | Whose | License | Where |
   |---|---|---|
   | CuraEngine: Scott Lenser and Ultimaker, and Thomas Rahm for the tree supports | AGPL-3.0 or later | `Arachne/`, `Fill/Lightning/`, `Feature/Interlocking/`, `Support/Tree*`, `MutablePolygon.cpp` (77 and 269), and four headers of the algorithm libraries: `Geometry/Geometry.hpp`, `PolygonsPointIndex.hpp`, `PolygonsSegmentIndex.hpp` and `VoronoiUtils.hpp` |
   | Arc Welder: Brad Hochgesang | AGPL-3.0 or later | `Geometry/ArcWelder.cpp` |
-  | [Bambu Studio](https://github.com/bambulab/BambuStudio/blob/master/LICENSE): Bambu Lab | AGPL-3.0 | `GCode/ConflictChecker.cpp` and `.hpp` (`7a82429cf6` names the four commits they came from) |
-  | [Marlin](https://github.com/MarlinFirmware/Marlin/blob/2.1.x/Marlin/src/gcode/motion/G2_G3.cpp), based on Sprinter and Grbl | GPL-3.0 or later | in `libpgcode`: `ProcessorImpl.cpp` (speed at corners, 757–777; arcs, from 1127) and `TimeMachine.cpp` (40–92) |
+  | [Bambu Studio](https://github.com/bambulab/BambuStudio/blob/master/LICENSE): Bambu Lab ("BambuStudio 2023 manch1n") | AGPL-3.0 | `GCode/ConflictChecker.cpp` and `.hpp` (`7a82429cf6` names the four commits they came from) |
+  | [Marlin](https://github.com/MarlinFirmware/Marlin/blob/2.1.x/Marlin/src/gcode/motion/G2_G3.cpp), based on Sprinter and Grbl: MarlinFirmware, Camiel Gubbels and Erik van der Zalm | GPL-3.0 or later | in `libpgcode`: `ProcessorImpl.cpp` (speed at corners, 733–784; arcs, from 1127) and `TimeMachine.cpp` (40–92) |
   | Grbl, through [Prusa's firmware](https://github.com/prusa3d/Prusa-Firmware/blob/MK3/Firmware/motion_control.cpp): Simen Svale Skogsrud, Sungeun K. Jeon and Brad Hochgesang | GPL-3.0 or later | `ProcessorImpl.cpp` (arcs for other firmwares, from 1200) |
   | Math-PlanePath: Kevin Ryde | GPL-3.0 or later | `Fill/FillPlanePath.cpp` (182) |
   | MathGeoLib: Jukka Jylänki | Apache-2.0 | `Fill/FillAdaptive.cpp` (46) |
+  | [Fast-Quadric-Mesh-Simplification](https://github.com/sp4cerat/Fast-Quadric-Mesh-Simplification/blob/master/src.cmd/Simplify.h): Sven Forstmann | MIT | `QuadricEdgeCollapse.cpp` (28–64 and 375–386). Its notice went with a file that PrusaSlicer deleted (`f9bdde5603`) |
+  | [SmallVCM](https://github.com/SmallVCM/SmallVCM/blob/master/src/frame.hxx): Tomas Davidovic | MIT | `GCode/ModelVisibility.cpp` (34–99), which names no source |
+  | [Color conversion](https://gist.github.com/fairlight1337/4935ae72bcbcc1ba5c72): Jan Winkler | BSD-3-Clause | `Color.cpp` of `slic3r-biz-algorithms` (15–112), which names no source |
   | clonable_ptr: Sebastien Rombauts | MIT | `Config/Legacy/clonable_ptr.hpp` |
   | Boost.Polygon: Andrii Sydorchuk | BSL-1.0 | `VoronoiVisualUtils.hpp`, which `ParabolaUtils.cpp` uses |
   | prio_queue: Björn Fahller | BSL-1.0 | `MutablePriorityQueue.hpp` (204) |
 
-- **Smaller pieces name their source beside them.** Look at each, and give it a notice where its license asks for one: Catch2's timer (`Timer.hpp:34`), Boost's parser error (`FileParserError.hpp:12`), a formula from OpenCV (`LayerHeight.cpp:266`), Tomas Möller's triangle test (`AABBTreeIndirect.hpp:310`), a circle fit from a book (`Geometry/Circle.cpp:34`), and five from web pages that name no license here (`LegacyFormat.hpp:20`, `enum_bitmask.hpp:4`, `PNGReadWrite.cpp:106`, `Utils/JsonUtils.cpp:18` and `TriangleMesh.cpp:1022` of `slic3r-biz-algorithms`). The search tree from libigl (`AABBTreeIndirect.hpp:4`) comes under libigl's own license. LLVM's and Boost.Filesystem's code in `utils.cpp` is for Windows and Linux: we don't compile it, but the source we publish has it.
-- **How these lists were made:** by searching the nine libraries and step A5's files for "copyright", "adapted from", "ported from" and the like. Search again when the version moves.
+- **Smaller pieces name their source beside them:**
+  - **Three need a notice too:** [Catch2's timer](https://github.com/catchorg/Catch2/blob/v2.x/include/internal/catch_timer.cpp) (`Timer.hpp:34`; Two Blue Cubes Ltd, BSL-1.0), [Boost's parser error](https://github.com/boostorg/property_tree/blob/develop/include/boost/property_tree/detail/file_parser_error.hpp) (`FileParserError.hpp:12`; Marcin Kalicinski, BSL-1.0), and Tomas Möller's triangle test (`AABBTreeIndirect.hpp:310`; MIT in [the journal's code archive](https://github.com/erich666/jgt-code)).
+  - **One asks for credit:** two searches from cppreference.com (`libslic3r.h:183` and 195), under CC BY-SA 3.0.
+  - **The rest need nothing:** a formula from OpenCV (`LayerHeight.cpp:266`), a circle fit from a book (`Geometry/Circle.cpp:34`), line clipping that [its author lets anyone use](http://www.skytopia.com/project/articles/compsci/clipping.html) (`Geometry/Geometry.hpp:88` and 160), and five pieces from web pages that name no license here (`LegacyFormat.hpp:20`, `enum_bitmask.hpp:4`, `PNGReadWrite.cpp:106`, `Utils/JsonUtils.cpp:18`, and `TriangleMesh.cpp:1022` of `slic3r-biz-algorithms`).
+  - **Covered already:** the search tree from libigl (`AABBTreeIndirect.hpp:4`), by libigl's own license. LLVM's and Boost.Filesystem's code in `utils.cpp` is for Windows and Linux: we don't compile it, but the source we publish has it.
+- **How these lists were made:** by searching the nine libraries and step A5's files for "copyright", "credits", links, and "adapted", "ported", "copied", "taken", "borrowed" or "derived from", "based on" and "inspiration". Search again when the version moves. No search finds code that doesn't name its source: a reviewer knew SmallVCM and the color conversion by sight, so there may be more.
 - **Bundled libraries whose folder has no license file:** admesh, ankerl, clipper, fast_float, glu-libtess, int128, libigl, localesutils, qoi, semver and the `stb_*` ones. localesutils is Prusa's own code (`5a1441f9b7`), so PrusaSlicer's `LICENSE` covers it.
-- **SlicerKit has most of the texts,** in `engines/orca/licenses/` and `engines/orca/Sources/SlicerKitOrca/Licenses/`. Check that the versions match. Alex's checkout is behind, so read them with `git -C ~/Development/SlicerKit show origin/main:<path>`. Marlin's and Grbl's copyright lines aren't there yet ([h3ckman/SlicerKit#143](https://github.com/h3ckman/SlicerKit/issues/143)): take them from the two files linked above.
+- **SlicerKit has most of the texts,** in `engines/orca/licenses/` and `engines/orca/Sources/SlicerKitOrca/Licenses/`. Check that the versions match. Alex's checkout is behind, so read them with `git -C ~/Development/SlicerKit show origin/main:<path>`. Not there yet: Marlin, Grbl, the mesh simplifier, SmallVCM, the color conversion, and the three smaller pieces that need a notice ([h3ckman/SlicerKit#143](https://github.com/h3ckman/SlicerKit/issues/143)). Take those from the files linked above.
 
 **Done when** the script builds all three archives on the Mac, and removing one license file makes it fail.
 
