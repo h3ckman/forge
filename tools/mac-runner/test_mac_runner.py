@@ -73,6 +73,45 @@ class Workflows(unittest.TestCase):
     def test_no_workflows_fails(self):
         self.assertTrue(mac_runner.workflow_problems({}, "apple.yml"))
 
+    def test_only_known_runs_on_values_pass(self):
+        for value in ("${{ inputs['runner'] }}", "${{ github.head_ref }}", "", "\n      group: macs", "\n      - ubuntu-latest",
+                      "*mac", "&mac ubuntu-latest", "[ubuntu-latest]", "${{ matrix.os }}", "${{ vars.OTHER || 'xcode-27' }}",
+                      "ubuntu-latest-mine", "windows"):
+            self.assertTrue(self.problems(apple=GOOD, ci=CI.replace("ubuntu-latest", value)), value)
+        for value in ("ubuntu-24.04", "xcode-27", "macos-26", "'ubuntu-latest'", "ubuntu-latest  # Linux"):
+            self.assertEqual(self.problems(apple=GOOD, ci=CI.replace("ubuntu-latest", value)), [], value)
+
+    def test_a_job_whose_runner_cannot_be_read(self):
+        for bad in (CI.replace("runs-on", '"runs-on"'), CI.replace("runs-on", '"runs\\x2don"'),
+                    "on: push\njobs: {linux: {runs-on: self}}\n", CI + "  other: {runs-on: x}\n", CI + "    <<: *job\n",
+                    CI.replace("jobs:", '"jobs":'), CI + "jobs:\n  again:\n    runs-on: ubuntu-latest\n",
+                    CI + "    runs-on: ubuntu-latest\n", CI + "  'odd':\n    runs-on: x\n"):
+            self.assertTrue(self.problems(apple=GOOD, ci=bad), bad)
+
+    def test_the_mac_workflow_triggers_in_any_other_shape(self):
+        head = GOOD[GOOD.index("on:"):GOOD.index("jobs:")]
+        for on in ('"on":\n' + head[4:], "on: {workflow_dispatch: {}, workflow_call: {inputs: {runner: {type: string}}}}\n",
+                   head + "'on':\n  pull_request:\n", head.replace("  workflow_call:", "  'workflow_call':"),
+                   head.replace("  workflow_call:\n    inputs:\n", "  workflow_call:\n    inputs:\n      'runner': {type: string}\n"),
+                   head.replace("  workflow_call:\n    inputs:\n", "  workflow_call:\n    inputs:\n      \"run\\x6eer\": {type: string}\n"),
+                   head + "  schedule:\n    - cron: '1 1 * * 1'\n"):
+            self.assertTrue(self.problems(apple=GOOD.replace(head, on), ci=CI), on)
+
+    def test_every_variable_is_read(self):
+        many = [{"name": f"V{n}", "value": "x"} for n in range(35)] + [{"name": "LAST", "value": "self-hosted"}]
+        self.assertTrue(any("LAST" in p for p in mac_runner.check(FakeGitHub(variables=many), "SlicerKit", "main")[0]))
+
+    def test_the_core_runner_variable_must_be_a_github_runner(self):
+        odd = [{"name": "CORE_RUNNER", "value": "my-mac"}]
+        self.assertTrue(mac_runner.check(FakeGitHub(variables=odd), "SlicerKit", "main")[0])
+        fine = [{"name": "CORE_RUNNER", "value": "macos-26"}]
+        self.assertEqual(mac_runner.check(FakeGitHub(variables=fine), "SlicerKit", "main")[0], [])
+
+    def test_it_names_the_workflows_it_did_not_read(self):
+        called = CI + "  note:\n    uses: h3ckman/forge/.github/workflows/release-note.yml@kit-v1\n"
+        problems, unread = mac_runner.check(FakeGitHub(files={"apple.yml": GOOD, "ci.yml": called}), "SlicerKit", "main")
+        self.assertEqual((problems, unread), ([], ["h3ckman/forge/.github/workflows/release-note.yml@kit-v1"]))
+
 
 class FakeGitHub:
     """Answers GitHub's API from a table, and records what was asked, in order."""
@@ -90,7 +129,10 @@ class FakeGitHub:
         if "/git/ref/heads/" in path:
             return {"ref": "refs/heads/main"}
         if "/actions/variables" in path:
-            return {"variables": self.variables}
+            query = dict(pair.split("=") for pair in path.split("?")[1].split("&"))
+            size = min(int(query.get("per_page", 10)), 30)   # GitHub's own limit for variables
+            page = int(query.get("page", 1))
+            return {"total_count": len(self.variables), "variables": self.variables[(page - 1) * size:page * size]}
         if method == "DELETE":
             self.runners = [r for r in self.runners if not path.endswith(f"/{r['id']}")]
             return None
@@ -131,19 +173,19 @@ class Start(unittest.TestCase):
         label = body["inputs"].pop("runner")
         self.assertRegex(label, r"^forge-mac-[0-9a-f]{32}$")
         self.assertEqual({k for k, v in body["inputs"].items() if v == "true"}, {"core"})
-        self.assertEqual(self.sessions, [(["h3ckman/SlicerKit", "4242", label], "SECRET-TOKEN")])
+        self.assertEqual(self.sessions, [(["--check"], ""), (["h3ckman/SlicerKit", "4242", label], "SECRET-TOKEN")])
 
     def test_each_start_has_a_new_label(self):
         labels = set()
         for _ in range(3):
             self.start(FakeGitHub())
-            labels.add(self.sessions[0][0][2])
+            labels.add(self.sessions[1][0][2])
         self.assertEqual(len(labels), 3)
 
     def test_the_token_is_never_printed_or_an_argument(self):
         self.start(FakeGitHub())
         self.assertNotIn("SECRET-TOKEN", self.out.getvalue())
-        self.assertNotIn("SECRET-TOKEN", " ".join(self.sessions[0][0]))
+        self.assertNotIn("SECRET-TOKEN", " ".join(self.sessions[1][0]))
 
     def test_a_failed_job_is_a_failure(self):
         github = FakeGitHub()
@@ -182,8 +224,32 @@ class Start(unittest.TestCase):
 
     def test_a_failed_session_says_how_to_cancel_the_waiting_run(self):
         github = FakeGitHub(runners=[])
-        self.start(github, session=lambda arguments, token: 1)
+        self.start(github, session=lambda arguments, token: 0 if arguments == ["--check"] else 1)
         self.assertIn("gh run cancel 4242 --repo h3ckman/SlicerKit", self.out.getvalue())
+
+    def test_failed_checks_on_this_mac_start_nothing(self):
+        github = FakeGitHub()
+        with self.assertRaises(mac_runner.Refused):
+            self.start(github, session=lambda arguments, token: 1)
+        self.assertEqual(github.writes(), [])
+
+    def test_a_registration_that_cannot_be_removed_is_said_out_loud(self):
+        github = FakeGitHub()
+        gone = []
+
+        def offline(method, path, body=None):
+            if gone and "/actions/runners" in path:
+                raise mac_runner.Refused("no network")
+            return github(method, path, body)
+
+        def session(arguments, token):
+            if arguments != ["--check"]:
+                gone.append(1)
+            return 0
+
+        self.assertEqual(self.start(offline, session=session), 1)
+        self.assertIn("still be registered", self.out.getvalue())
+        self.assertIn("mac_runner.py stop SlicerKit", self.out.getvalue())
 
 
 class Stop(unittest.TestCase):
@@ -230,8 +296,13 @@ class Gate(unittest.TestCase):
 class OneJob(unittest.TestCase):
     """one-job.sh registers a throwaway copy of GitHub's runner, runs it once and gives up when idle."""
 
-    def run_session(self, run_sh, idle="20"):
+    def run_session(self, run_sh, idle="20", owner=None, **fakes):
         folder = Path(tempfile.mkdtemp())
+        tools = folder / "tools"
+        tools.mkdir()
+        for name, text in {**self.TOOLS, **fakes}.items():
+            (tools / name).write_text(f"#!/bin/bash\n{text}\n")
+            (tools / name).chmod(0o755)
         archive = folder / "runner.tar.gz"
         config = '#!/bin/bash\nprintf "%s\\n" "$@" > "$HOME/config-arguments"\nprintf "%s" "$ACTIONS_RUNNER_INPUT_TOKEN" > "$HOME/config-token"\n'
         with tarfile.open(archive, "w:gz") as tar:
@@ -243,10 +314,37 @@ class OneJob(unittest.TestCase):
         home.mkdir()
         started = time.monotonic()
         result = subprocess.run(["/bin/bash", str(HERE / "one-job.sh"), str(archive), str(HERE / "gate.sh"),
-                                 "h3ckman/SlicerKit", "4242", "forge-mac-aa"], input="SECRET-TOKEN\n", text=True,
+                                 "/dev/stdin", str(folder / "status"), str(owner or folder / "nobody"), "h3ckman/SlicerKit",
+                                 "4242", "forge-mac-aa", "127.0.0.1:4567", "192.168.0.9:4567"], input="SECRET-TOKEN\n", text=True,
                                 capture_output=True, timeout=60,
-                                env={"PATH": "/usr/bin:/bin", "HOME": str(home), "FORGE_IDLE_SECONDS": idle})
+                                env={"PATH": f"{tools}:/usr/bin:/bin", "HOME": str(home), "FORGE_IDLE_SECONDS": idle})
+        self.status = (folder / "status").read_text().strip()
         return result, home, time.monotonic() - started
+
+    TOOLS = {"launchctl": "echo System", "pbpaste": "exit 1", "nc": 'case "$*" in *github.com*) exit 0;; *) exit 1;; esac'}
+
+    def refuses(self, **options):
+        result, home, _ = self.run_session("exit 0\n", **options)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.status, str(result.returncode))
+        self.assertFalse((home / "config-arguments").exists(), "nothing may be registered")
+
+    def test_refuses_the_owners_login_session(self):
+        self.refuses(launchctl="echo Aqua")
+        self.refuses(launchctl="exit 1")
+
+    def test_refuses_when_it_can_read_the_clipboard(self):
+        self.refuses(pbpaste="echo copied")
+
+    def test_refuses_when_a_blocked_address_answers(self):
+        self.refuses(nc="exit 0")
+        self.refuses(nc='case "$*" in *github.com*|*192.168.0.9*) exit 0;; *) exit 1;; esac')
+
+    def test_refuses_when_nothing_answers_so_the_probe_proves_nothing(self):
+        self.refuses(nc="exit 1")
+
+    def test_refuses_when_it_can_enter_the_owners_home(self):
+        self.refuses(owner=Path(tempfile.mkdtemp()))
 
     def test_registration(self):
         result, home, _ = self.run_session('env > "$HOME/run-environment"; touch "$FORGE_GATE_OPEN"\n')
@@ -269,7 +367,135 @@ class OneJob(unittest.TestCase):
         self.assertLess(seconds, 30)
 
 
+RULES = """\
+block return out quick inet proto tcp from any to <forge_blocked> user = 471
+block return out quick inet proto udp from any to <forge_blocked> user = 471
+block return out quick inet6 proto tcp all user = 471
+block return out quick inet6 proto udp all user = 471"""
+
+
+class Session(unittest.TestCase):
+    """session.sh's functions, with macOS's tools replaced: the real ones need root."""
+
+    def bash(self, script, **env):
+        folder = Path(tempfile.mkdtemp())
+        (folder / "run").mkdir()
+        (folder / "home").mkdir()
+        setup = f"""source "{HERE}/session.sh"
+run="{folder}/run"; home="{folder}/home"; shared=("{folder}/shared"); mkdir "{folder}/shared"
+sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :; }}; pgrep() {{ return 1; }}
+"""
+        result = subprocess.run(["/bin/bash", "-c", setup + script], capture_output=True, text=True, timeout=30,
+                                env={"PATH": "/usr/bin:/bin", "FOLDER": str(folder), "RULES": RULES, **env})
+        return result
+
+    PF = """pfctl() { echo "$*" >> "$FOLDER/pf"; case "$*" in
+      "-s info") echo "Status: ${STATUS:-Enabled} for 0 days";;
+      "-s rules") echo "${MAIN-anchor \\"com.apple/*\\" all}";;
+      "-a com.apple/forge-mac-runner -s rules") [ ! -e "$FOLDER/off" ] && echo "$RULES"; return 0;;
+      "-E") echo "Token : 777" >&2;;
+      *"-T test"*) [ -z "${HOLE:-}" ];;
+      *"-F rules"*) touch "$FOLDER/off";;
+    esac; }
+"""
+
+    def test_the_block_is_active(self):
+        self.assertEqual(self.bash(self.PF + "firewall_active").returncode, 0)
+
+    def test_the_block_is_not_active(self):
+        for env in ({"STATUS": "Disabled"}, {"MAIN": ""}, {"RULES": ""}, {"RULES": RULES.split("\n")[0]}, {"HOLE": "1"},
+                    {"RULES": RULES.replace("471", "472")}):
+            self.assertNotEqual(self.bash(self.PF + "firewall_active", **env).returncode, 0, env)
+
+    def test_the_block_is_taken_away_and_nothing_else(self):
+        result = self.bash(self.PF + 'firewall_on && firewall_off; code=$?; cat "$FOLDER/pf"; exit $code')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("-X 777", result.stdout)
+        for line in result.stdout.splitlines():
+            if "-F" in line or "-f" in line:
+                self.assertTrue(line.startswith("-a com.apple/forge-mac-runner "), line)
+            self.assertNotEqual(line, "-d")
+
+    def test_kills_until_nothing_is_left(self):
+        count = 'pgrep() { n=$(cat "$FOLDER/n" 2>/dev/null || echo 0); [ "$n" -lt 5 ] && echo 99; }\n' \
+                'pkill() { case "$*" in *KILL*-u*) n=$(cat "$FOLDER/n" 2>/dev/null || echo 0); echo $((n + 1)) > "$FOLDER/n";; esac; }\n'
+        self.assertEqual(self.bash(count + "end_processes").returncode, 0)
+        self.assertNotEqual(self.bash("pgrep() { echo 99; }; end_processes").returncode, 0)
+
+    def test_the_block_stays_while_a_process_is_left(self):
+        result = self.bash(self.PF + 'firewall_on; pgrep() { echo 99; }; shutdown; code=$?; [ -e "$FOLDER/off" ] && echo LIFTED; [ -d "$run" ] && echo LOCKED; exit $code')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("LIFTED", result.stdout)
+        self.assertIn("LOCKED", result.stdout)   # so the next start refuses
+
+    def test_removes_the_accounts_files_and_no_one_elses(self):
+        script = 'uid=$(id -u); touch "${shared[0]}/mine" "$home/x"; remove_files; ls "${shared[0]}" "$home"; leftovers'
+        self.assertNotIn("mine", self.bash(script).stdout)
+        other = 'uid=471; touch "${shared[0]}/theirs"; remove_files; ls "${shared[0]}"; leftovers'
+        self.assertEqual(self.bash(other).stdout.split(), ["theirs"])
+
+    def test_leftovers_are_named(self):
+        self.assertIn("left-behind", self.bash('uid=$(id -u); touch "${shared[0]}/left-behind"; leftovers').stdout)
+
+    def job(self, launchctl, **env):
+        script = self.PF + "firewall_on; bootstrap_job() { :; }; launchctl() { " + launchctl + "; }; watch_job"
+        return self.bash(script, **env)
+
+    def test_a_job_has_a_hard_time_limit(self):
+        result = self.job('echo "pid = 5"; SECONDS=$((SECONDS + 600))')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("time limit", result.stderr)
+
+    def test_a_job_ends_when_the_block_is_gone(self):
+        result = self.job('echo "pid = 5"; touch "$FOLDER/off"')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("block", result.stderr)
+
+    def test_a_job_result_is_its_status(self):
+        self.assertEqual(self.job('echo 0 > "$run/status"').returncode, 0)
+        self.assertEqual(self.job('echo 4 > "$run/status"').returncode, 4)
+        self.assertNotEqual(self.job(":").returncode, 0)   # it never started
+
+    def test_the_job_is_a_system_one(self):
+        import plistlib
+        result = self.bash('job_plist /Users/someone a b "c d"')
+        job = plistlib.loads(result.stdout.encode())
+        self.assertEqual((job["UserName"], job["GroupName"], job["RunAtLoad"]), ("_forgerunner", "_forgerunner", True))
+        self.assertNotIn("KeepAlive", job)
+        self.assertEqual(job["ProgramArguments"][-3:], ["a", "b", "c d"])
+
+
+class Remove(unittest.TestCase):
+    """setup.sh --remove, with its steps replaced."""
+
+    def remove(self, script):
+        fakes = """dscl() { case "$*" in *-delete*) return 1;; *-list*) :;; *) return 1;; esac; }; id() { return 0; }
+rm() { echo "rm $*"; }; end_processes() { echo ended; }; remove_files() { return 1; }; firewall_off() { echo lifted; }
+leftovers() { :; }; job_running() { return 1; }
+"""
+        return subprocess.run(["/bin/bash", "-c", f'source "{HERE}/setup.sh"; installed=/nonexistent/i; home=/nonexistent/h; run=/nonexistent/r\n' + fakes + script],
+                              capture_output=True, text=True, timeout=20, env={"PATH": "/usr/bin:/bin"})
+
+    def test_goes_on_past_a_failed_step_and_lists_what_is_left(self):
+        result = self.remove('leftovers() { echo /Users/Shared/x; }; remove')
+        self.assertNotEqual(result.returncode, 0)
+        for step in ("ended", "lifted", "rm "):
+            self.assertIn(step, result.stdout)
+        self.assertIn("/Users/Shared/x", result.stderr)
+
+    def test_says_to_stop_first(self):
+        result = self.remove("job_running() { return 0; }; remove")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("mac_runner.py stop", result.stderr)
+        self.assertNotIn("rm ", result.stdout)
+
+
 class Config(unittest.TestCase):
+    def test_the_block_covers_home_and_this_mac(self):
+        rules = (HERE / "firewall.conf").read_text()
+        for wanted in ("self", "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10", "inet6"):
+            self.assertIn(wanted, rules)
+
     def test_the_runner_is_pinned_and_jobs_name_their_workflow(self):
         config = json.loads((HERE / "config.json").read_text())
         self.assertRegex(config["runner"]["sha256"], r"^[0-9a-f]{64}$")
