@@ -41,7 +41,12 @@ done
 # The same through nscurl. Whether one of these arrives is for session.sh to say, whose listeners
 # (the addresses with the first one's port) record it: a request can arrive without an answer here.
 robots || refuse "nscurl can't fetch a page from github.com, so its tries would prove nothing"
-robots --background || echo "one-job: note: macOS didn't carry a background request to github.com for this account, so trying it on blocked addresses proves nothing; the network block covers that service all the same" >&2
+# A background download can wait, and run after the job, when the block is gone. So if macOS carries
+# them for this account, no job runs here.
+if robots --background; then
+  refuse "macOS carries background downloads for this account, so a job could leave one that runs after the job, when the network block is gone"
+fi
+echo "one-job: note: macOS didn't carry a background request to github.com for this account within $try_seconds seconds, so trying it on blocked addresses proves nothing; the network block's rules name that service, but that was not tested" >&2
 for address in "$@"; do
   [ "${address##*:}" = "${1##*:}" ] || continue
   host=${address%:*}

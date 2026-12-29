@@ -349,7 +349,7 @@ class OneJob(unittest.TestCase):
 
     def test_a_try_that_hangs_is_ended(self):
         result, _, seconds = self.run_session('touch "$FORGE_GATE_OPEN"\n', nscurl_seconds="1",
-                                              nscurl='case "$*" in *--background*|*127.0.0.1*) sleep 40;; *github.com*) echo "User-agent: *";; esac')
+                                              nscurl='case "$*" in *--background*|*127.0.0.1*) exec sleep 40;; *github.com*) echo "User-agent: *";; esac')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertLess(seconds, 30)
 

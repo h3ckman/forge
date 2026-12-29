@@ -51,7 +51,7 @@ It registers nothing with GitHub, and nothing starts at login.
 
 ## The first time
 1. Turn the VPN off: one that changes the firewall can hide the block.
-2. Turn the printer off, or make sure it's idle.
+2. Turn the printer off, and leave it off until the after-job test below is done.
 3. Copy a harmless word. The clipboard check can't tell an empty clipboard from one it can't read.
 4. Note the firewall's state, and compare it after set-up and after the first job. The `Status` line should be the same:
 ```bash
@@ -59,6 +59,13 @@ sudo pfctl -s info
 ```
 5. Run set-up, and read what its checks print.
 6. During a first job, press Ctrl-C once; during another, run `stop` from a second window. `status` should say `off` each time.
+7. Do the after-job test: can a request that a job leaves behind arrive once the block is gone?
+   - A SlicerKit session makes a test branch whose `core` job asks for a background download from port 47102 on this Mac's home-network address.
+   - Before starting that branch, listen on the port in a second window, and leave it open until an hour after the job:
+```bash
+nc -k -l 47102
+```
+   - Nothing printed: no request arrived in that hour. Anything printed: start no more jobs, and leave the printer off until that's fixed.
 
 ## What keeps strangers out
 The repos are public, and GitHub advises against this kind of runner for public repos, because a pull request can carry its own workflow ([secure use](https://docs.github.com/en/actions/reference/security/secure-use)). So:
@@ -74,7 +81,8 @@ The repos are public, and GitHub advises against this kind of runner for public 
 - it can neither read nor enter Alex's home folder;
 - it runs in the system's session, not the desktop's, and reads nothing from the clipboard;
 - it reaches github.com, but not test ports on this Mac, or the router if it has an open one; both answer an administrator at that moment;
-- no request it sends with `nscurl`, directly or as a background download, arrives at the test ports. If macOS doesn't carry background downloads for this account at all, the check says that this try proves nothing, and goes on: the rules cover that service either way;
+- no request it sends with `nscurl`, directly or as a background download, arrives at the test ports;
+- macOS doesn't carry a background download from github.com for this account. If it does, no job runs, since a job could leave one behind that runs after it, when the block is gone. No switch turns that off. If it doesn't, the start goes on and says that the background tries prove nothing: the block's rules name that service, but that wasn't tested. A try waits only about 10 seconds, so a later request would be missed;
 - the block's rules are exactly the expected ones, and nothing is left from an earlier job.
 
-**What's left:** a job can use the internet, and can read what every account on the Mac can, such as installed apps. The block goes by which account opened a connection, so of the macOS services that might act for the account, it covers only background downloads; looking up names isn't covered, and nor is a ping. A background download a job asked for might also wait and be tried again after the job, when the block is gone; nobody has tested that. It runs the branch's code and whatever that downloads, so start only branches you'd build yourself. If a flaw got a job past the gate, the separate account is what protects Alex's files.
+**What's left:** a job can use the internet, and can read what every account on the Mac can, such as installed apps. The block goes by which account opened a connection, so of the macOS services that might act for the account, its rules name only the one for background downloads, and that hasn't been tested; looking up names isn't covered, and nor is a ping. If macOS is slow to carry a background download, the start's try misses it, and one that a job left behind could run after the block is gone. The after-job test above looks for that. It runs the branch's code and whatever that downloads, so start only branches you'd build yourself. If a flaw got a job past the gate, the separate account is what protects Alex's files.
