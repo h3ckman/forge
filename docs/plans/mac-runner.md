@@ -1,6 +1,6 @@
 # Plan: trusted Mac CI on a managed runner ([h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376))
 
-**Status:** parked (Alex, 2026-12-23: "I'm not ready to pay for a dedicated managed runner"). He had chosen Blacksmith (option A) that day, and the trial's third run passed every check but one known flake. What stays set up and how to restart: *Parked*, below · **Updated:** 2026-12-23
+**Status:** parked (Alex, 2026-12-23: "I'm not ready to pay for a dedicated managed runner"). He had chosen Blacksmith (option A) that day, and the trial's third run passed every check but one known flake. What stays set up and how to restart: *Parked*, below. Since 2026-12-29, Alex's own Mac is planned as an optional runner, apart from this plan: [`local-mac-runner.md`](local-mac-runner.md) · **Updated:** 2026-12-29
 
 **Goal:** the Forge repos' trusted Mac jobs run on a faster managed macOS runner that's affordable, capped and safe for secrets, while pull requests from forks stay on GitHub's free runner. Switching vendor or going back to GitHub is one variable. The decision on the Mac runner ([D-72](../decisions/D-72-managed-mac-runner.md)) holds what Alex chose; this plan holds the evidence, the interfaces, the trial and the move.
 
@@ -270,7 +270,7 @@ Alex's Gemini analysis of macOS runners, kept with Manager · Forge's briefs out
 | Tenki, Depot, Buildkite, CircleCI | Not checked; Depot's runners need an organization | [Depot docs](https://depot.dev/docs/github-actions/overview) |
 | GitHub larger runners $0.102, M2 Pro, not free on public repos, Team or Enterprise | Price, hardware and billing: yes. The plan requirement isn't stated on the pages read | [runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing), [larger runners](https://docs.github.com/en/actions/reference/runners/larger-runners) |
 | Avoid cloud and bare-metal Macs at this volume | Agree, and Alex ruled them out | Alex, 2026-12-23 |
-| Tart on your own Mac | No: Alex ruled out his own hardware, and the decision on Mac CI (D-70) rules out a self-hosted runner in a public repo | D-70, alternative 4 |
+| Tart on your own Mac | No: Alex ruled out his own hardware, and the decision on Mac CI (D-70) rules out a self-hosted runner in a public repo. Changed on 2026-12-29, for an optional runner that's off by default ([`local-mac-runner.md`](local-mac-runner.md)) | D-70, alternative 4 |
 | Keep Linux checks on free Linux; cancel stale runs; `paths-ignore` | Already so (D-70, the `concurrency` groups in `apple.yml`) | forge-ios `apple.yml` |
 | `HOMEBREW_NO_AUTO_UPDATE`, single destination, `-skipPackagePluginValidation` | Belongs to the CI-budget work | [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377) |
 | Select Xcode by path (`/Applications/Xcode_16.2.app`) | No: by version (section 3) | Blacksmith's default sits under `/Volumes/…` ([probe](https://github.com/RanduSoft/blacksmith-xcode-check)) |

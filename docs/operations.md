@@ -13,6 +13,7 @@ _Status: proposed (2026-12-09). Where things run, how they're secured, and what 
 - Moonraker: API key for the app; `trusted_clients` limited to the LAN and Tailscale range; CORS limited to local and Tailscale hostnames.
 - Hub: revocable device tokens (phone, Mac helper); job sandbox (no network, temp dir, timeouts, memory caps, non-root); LLM and APNs keys in `.env` or Docker secrets, on the hub only, never in the app binary.
 - iOS: secrets in the Keychain only; ATS allows local networking only; HTTPS for Tailscale names; Local Network permission; iCloud container entitlement; security-scoped bookmarks for a chosen folder.
+- Alex's Mac as a GitHub runner: off by default, one hand-started job at a time in an account of its own, never a pull request's ([`guides/mac-runner.md`](guides/mac-runner.md)).
 - Public repos: secret scanning in pre-commit + CI; local-only config for signing and network details (D-14).
 
 ## Failure modes and safety
