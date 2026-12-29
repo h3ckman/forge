@@ -130,7 +130,7 @@ class Start(unittest.TestCase):
         self.assertEqual(body["ref"], "main")
         label = body["inputs"].pop("runner")
         self.assertRegex(label, r"^forge-mac-[0-9a-f]{32}$")
-        self.assertEqual({k for k, v in body["inputs"].items() if v is True}, {"core"})
+        self.assertEqual({k for k, v in body["inputs"].items() if v == "true"}, {"core"})
         self.assertEqual(self.sessions, [(["h3ckman/SlicerKit", "4242", label], "SECRET-TOKEN")])
 
     def test_each_start_has_a_new_label(self):
