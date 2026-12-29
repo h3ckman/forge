@@ -1,6 +1,6 @@
 # Your Mac as an optional GitHub runner
 
-_Status: written, not set up yet ([plan](../plans/local-mac-runner.md), [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376))._
+_Status: written; set-up's checks ran on this Mac on 2026-12-29, and it isn't set up yet ([plan](../plans/local-mac-runner.md), [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376))._
 
 When GitHub has no free Mac, this runs one chosen Mac job on Alex's Mac. It's off unless someone starts it, it does one job, and then it's off again. The decision: [D-70](../decisions/D-70-mac-ci-for-releases-weekly-and-dispatch.md). The scripts: `tools/mac-runner/`.
 
@@ -43,7 +43,7 @@ sudo ./tools/mac-runner/setup.sh --remove
 2. It makes a hidden account, `_forgerunner`, with its home in `/var/forge-runner`.
 3. It puts the scripts in `/usr/local/libexec/forge-mac-runner`, where only an administrator can change them.
 
-**What may stay for good:** macOS gives every account a temporary folder under `/private/var/folders`, and protects it so that even an administrator may not be able to delete it. After `--remove`, the runner account's folder may still be there, with up to four folders in it (`0`, `C`, `T` and `X`). They're empty, except that macOS may keep protected folders of its own in `0` and `C`, such as `com.apple.nsurlsessiond`. Set-up says this before it makes anything, `--remove` names whatever stayed, and neither stops a later set-up.
+**What may stay for good:** macOS gives every account a temporary folder under `/private/var/folders`, and protects it so that even an administrator may not be able to delete it. After `--remove`, the runner account's folder may still be there, with up to four folders in it (`0`, `C`, `T` and `X`). They're empty, except that macOS may keep protected folders of its own in `0` and `C`, such as `com.apple.nsurlsessiond`. Set-up says this before it makes anything, `--remove` names whatever stayed, and neither stops a later set-up. Each set-up may leave another such folder.
 
 Then it runs the checks every start runs, lists every one that fails, and undoes everything if any did. If the account can read or enter Alex's home folder, it says so; closing the folder to other accounts is Alex's step.
 
@@ -53,21 +53,13 @@ It registers nothing with GitHub, and nothing starts at login.
 
 ## The first time
 1. Turn the VPN off: one that changes the firewall can hide the block.
-2. Turn the printer off, and leave it off until the after-job test below is done.
-3. Copy a harmless word. The clipboard check can't tell an empty clipboard from one it can't read.
-4. Note the firewall's state, and compare it after set-up and after the first job. The `Status` line should be the same:
+2. Copy a harmless word. The clipboard check can't tell an empty clipboard from one it can't read.
+3. Note the firewall's state, and compare it after set-up and after the first job. The `Status` line should be the same:
 ```bash
 sudo pfctl -s info
 ```
-5. Run set-up from Apple's Terminal app, and read what its checks print. If macOS asks whether Terminal may administer your computer, click Allow: after a Deny, set-up can make the account but can't delete it.
-6. During a first job, press Ctrl-C once; during another, run `stop` from a second window. `status` should say `off` each time.
-7. Do the after-job test: can a request that a job leaves behind arrive once the block is gone?
-   - A SlicerKit session makes a test branch whose `core` job asks for a background download from port 47102 on this Mac's home-network address.
-   - Before starting that branch, listen on the port in a second window, and leave it open until an hour after the job:
-```bash
-nc -k -l 47102
-```
-   - Nothing printed: no request arrived in that hour. Anything printed: start no more jobs, and leave the printer off until that's fixed.
+4. Run set-up from Apple's Terminal app, and read what its checks print. If macOS asks whether Terminal may administer your computer, click Allow: after a Deny, set-up can make the account but can't delete it.
+5. During a first job, press Ctrl-C once; during another, run `stop` from a second window. `status` should say `off` each time.
 
 ## What keeps strangers out
 The repos are public, and GitHub advises against this kind of runner for public repos, because a pull request can carry its own workflow ([secure use](https://docs.github.com/en/actions/reference/security/secure-use)). So:
@@ -86,7 +78,8 @@ The repos are public, and GitHub advises against this kind of runner for public 
 - it runs in the system's session, not the desktop's, and reads nothing from the clipboard;
 - it reaches github.com, but not test ports on this Mac, or the router if it has an open one; both answer an administrator at that moment;
 - no request it sends with `nscurl`, directly or as a background download, arrives at the test ports;
-- macOS doesn't carry a background download from github.com for this account. If it does, no job runs, since a job could leave one behind that runs after it, when the block is gone. No switch turns that off. If it doesn't, the start goes on and says that the background tries prove nothing: the block's rules name that service, but that wasn't tested. A try waits only about 10 seconds, so a later request would be missed;
 - the block's rules are exactly the expected ones, and nothing is left from an earlier job.
 
-**What's left:** a job can use the internet, and can read what every account on the Mac can, such as installed apps. The block goes by which account opened a connection, so of the macOS services that might act for the account, its rules name only the one for background downloads, and that hasn't been tested; looking up names isn't covered, and nor is a ping. If macOS is slow to carry a background download, the start's try misses it, and one that a job left behind could run after the block is gone. The after-job test above looks for that. It runs the branch's code and whatever that downloads, so start only branches you'd build yourself. If a flaw got a job past the gate, the separate account is what protects Alex's files.
+**What Alex accepted (2026-12-29, [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376)):** macOS carries background downloads for the runner's account, so a job could leave a request that runs after the job, when the network block is gone. It could then reach the home network, the printer included, and this Mac's own services. Set-up and every start print a note about it and go on. Nothing else about the checks is relaxed: a request that gets past the block while a job runs still ends the job. If macOS doesn't carry the test download within about 10 seconds, the note says instead that the background tries prove nothing.
+
+**What's left:** a job can use the internet, and can read what every account on the Mac can, such as installed apps. The block goes by which account opened a connection, so of the macOS services that might act for the account, its rules name only the one for background downloads; looking up names isn't covered, and nor is a ping. It runs the branch's code and whatever that downloads, so start only branches you'd build yourself. If a flaw got a job past the gate, the separate account is what protects Alex's files.

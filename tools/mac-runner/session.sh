@@ -337,6 +337,16 @@ problem() {
   [ -n "$checking" ] || exit 2
 }
 
+# Clears what an earlier job left, unless one of its processes is still there to use it.
+clear_before() {
+  local left
+  end_processes || { problem "a process of $user is left from before and can't be ended, so nothing was deleted"; return 0; }
+  remove_files
+  left=$(leftovers 2>&1)
+  [ -z "$left" ] || problem "something of $user is left from before:
+$left"
+}
+
 finish() {
   local code=$?
   if [ "$code" = 0 ] && [ -n "$failures" ]; then code=2; fi
@@ -344,6 +354,8 @@ finish() {
   if { [ "$code" != 0 ] || [ -n "$checking" ]; } && [ -s "$run/log" ]; then
     echo "session: the end of the runner's log:" >&2
     tail -n 60 "$run/log" | LC_ALL=C tr -cd '[:print:]\n' >&2
+  else   # the checks' notes, which come before anything the job writes
+    grep -m 2 '^one-job: note: ' "$run/log" 2>/dev/null | LC_ALL=C tr -cd '[:print:]\n' >&2
   fi
   # one-job.sh may have refused before it opened the pipe, which leaves this one waiting for ever.
   if [ -n "$writer" ]; then kill "$writer" 2>/dev/null; wait "$writer" 2>/dev/null; fi
@@ -356,7 +368,7 @@ main() {
   [ "$(id -u)" = 0 ] || { echo "session: needs sudo" >&2; exit 2; }
   [ "$(id -u "$user" 2>/dev/null)" = "$uid" ] || { echo "session: $user isn't set up; run setup.sh" >&2; exit 2; }
   umask 022
-  local token='' owner_home pid left _
+  local token='' owner_home pid _
   if [ "${1:-}" = --end ]; then
     if pid=$(session_pid); then
       kill -TERM "$pid"
@@ -384,11 +396,7 @@ main() {
   trap 'exit 130' INT TERM HUP
   echo $$ > "$run/pid"
   [ "$(id -u _nsurlsessiond 2>/dev/null)" = "$carrier" ] || problem "_nsurlsessiond isn't user $carrier here, so firewall.conf's rules miss it"
-  end_processes || problem "a process of $user is left from before and can't be ended"
-  remove_files
-  left=$(leftovers 2>&1)
-  [ -z "$left" ] || problem "something of $user is left from before:
-$left"
+  clear_before
   firewall_on || problem "the network block isn't active, so nothing may start"
   probes > "$run/probes" || problem "can't set up all of the test of the network block"
   mkfifo -m 600 "$run/token"
