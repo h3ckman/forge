@@ -296,7 +296,7 @@ class Gate(unittest.TestCase):
 class OneJob(unittest.TestCase):
     """one-job.sh registers a throwaway copy of GitHub's runner, runs it once and gives up when idle."""
 
-    def run_session(self, run_sh, idle="20", owner=None, **fakes):
+    def run_session(self, run_sh, idle="20", owner=None, nscurl_seconds="10", **fakes):
         folder = Path(tempfile.mkdtemp())
         tools = folder / "tools"
         tools.mkdir()
@@ -317,11 +317,35 @@ class OneJob(unittest.TestCase):
                                  "/dev/stdin", str(folder / "status"), str(owner or folder / "nobody"), "h3ckman/SlicerKit",
                                  "4242", "forge-mac-aa", "127.0.0.1:4567", "192.168.0.9:4567"], input="SECRET-TOKEN\n", text=True,
                                 capture_output=True, timeout=60,
-                                env={"PATH": f"{tools}:/usr/bin:/bin", "HOME": str(home), "FORGE_IDLE_SECONDS": idle})
+                                env={"PATH": f"{tools}:/usr/bin:/bin", "HOME": str(home), "FORGE_IDLE_SECONDS": idle, "FORGE_TRY_SECONDS": nscurl_seconds})
         self.status = (folder / "status").read_text().strip()
         return result, home, time.monotonic() - started
 
-    TOOLS = {"launchctl": "echo System", "pbpaste": "exit 1", "nc": 'case "$*" in *github.com*) exit 0;; *) exit 1;; esac'}
+    TOOLS = {"launchctl": "echo System", "pbpaste": "exit 1", "nc": 'case "$*" in *github.com*) exit 0;; *) exit 1;; esac',
+             "nscurl": 'echo "$*" >> "$HOME/nscurl"; case "$*" in *github.com*) echo "User-agent: *";; *) exit 1;; esac'}
+
+    def test_tries_the_blocked_addresses_with_nscurl_both_ways(self):
+        result, home, _ = self.run_session('touch "$FORGE_GATE_OPEN"\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        tries = [line for line in (home / "nscurl").read_text().splitlines() if "github.com" not in line]
+        for address in ("127.0.0.1:4567", "192.168.0.9:4567"):
+            ways = {"--background" in line for line in tries if address in line}
+            self.assertEqual(ways, {True, False}, address)
+
+    def test_refuses_when_nscurl_reaches_nothing_so_its_tries_prove_nothing(self):
+        self.refuses(nscurl="exit 1")
+
+    def test_says_so_when_the_background_try_proves_nothing(self):
+        result, _, _ = self.run_session('touch "$FORGE_GATE_OPEN"\n',
+                                        nscurl='case "$*" in *--background*) exit 1;; *github.com*) echo "User-agent: *";; esac')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("proves nothing", result.stderr)
+
+    def test_a_try_that_hangs_is_ended(self):
+        result, _, seconds = self.run_session('touch "$FORGE_GATE_OPEN"\n', nscurl_seconds="1",
+                                              nscurl='case "$*" in *github.com*) echo "User-agent: *";; *) sleep 40;; esac')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(seconds, 30)
 
     def refuses(self, **options):
         result, home, _ = self.run_session("exit 0\n", **options)
@@ -369,7 +393,11 @@ class OneJob(unittest.TestCase):
 
 RULES = """\
 block return out quick inet proto tcp from any to <forge_blocked> user = 471
+block return out quick inet proto tcp from any to <forge_blocked> user = 242
 block return out quick inet proto udp from any to <forge_blocked> user = 471
+block return out quick inet proto udp from any to <forge_blocked> user = 242
+block return out quick inet6 proto tcp from any to <forge_blocked> user = 242
+block return out quick inet6 proto udp from any to <forge_blocked> user = 242
 block return out quick inet6 proto tcp all user = 471
 block return out quick inet6 proto udp all user = 471"""
 
@@ -402,9 +430,15 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
     def test_the_block_is_active(self):
         self.assertEqual(self.bash(self.PF + "firewall_active").returncode, 0)
 
+    def test_the_order_of_the_rules_does_not_matter(self):
+        # They all only block, and pfctl orders them its own way.
+        self.assertEqual(self.bash(self.PF + "firewall_active", RULES="\n".join(sorted(RULES.split("\n")))).returncode, 0)
+
     def test_the_block_is_not_active(self):
         for env in ({"STATUS": "Disabled"}, {"MAIN": ""}, {"RULES": ""}, {"RULES": RULES.split("\n")[0]}, {"HOLE": "1"},
-                    {"RULES": RULES.replace("471", "472")}):
+                    {"RULES": RULES.replace("471", "472")},
+                    {"RULES": "\n".join(rule for rule in RULES.split("\n") if "242" not in rule)},
+                    {"RULES": RULES + "\npass out quick all user = 242"}):
             self.assertNotEqual(self.bash(self.PF + "firewall_active", **env).returncode, 0, env)
 
     def test_the_block_is_taken_away_and_nothing_else(self):
@@ -450,6 +484,40 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
         result = self.job('echo "pid = 5"; touch "$FOLDER/off"')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("block", result.stderr)
+
+    def test_a_request_that_got_past_the_block_ends_everything(self):
+        result = self.job('echo "pid = 5"; echo GET > "$run/hits"')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("past the network block", result.stderr)
+        result = self.job('echo GET > "$run/hits"; echo 0 > "$run/status"')
+        self.assertNotEqual(result.returncode, 0)
+
+    TOKEN = 'mkfifo "$run/token"; token=SECRET; bootstrap_job; '
+
+    def test_no_token_after_a_request_got_past_the_block(self):
+        self.assertIn("got:SECRET", self.bash(self.TOKEN + 'echo "got:$(cat "$run/token")"').stdout)
+        self.assertIn("got:\n", self.bash(self.TOKEN + 'echo GET > "$run/hits"; echo "got:$(cat "$run/token")"').stdout)
+
+    def test_finishing_ends_the_process_that_holds_the_token(self):
+        result = self.bash(self.TOKEN + 'echo "writer:$writer"; shutdown() { kill -0 "$writer" 2>/dev/null && echo ALIVE; return 0; }; finish')
+        self.assertRegex(result.stdout, r"writer:\d+")
+        self.assertNotIn("ALIVE", result.stdout)
+
+    def test_a_listener_has_to_record_before_it_counts(self):
+        fakes = 'route() { echo "interface: en0"; }; ipconfig() { echo 192.168.0.9; }; close() { close_listeners; }\n'
+        records = 'nc() { case "$*" in *"-l "*) :;; *-z*) return 0;; *) cat >> "$run/hits";; esac; }\n'
+        good = self.bash(fakes + records + 'probes; echo "code:$?"; [ -s "$run/hits" ] && echo DIRTY')
+        self.assertIn("code:0", good.stdout)
+        self.assertNotIn("DIRTY", good.stdout)   # root's own tries don't count as hits
+        for address in ("127.0.0.1", "::1", "192.168.0.9"):
+            self.assertIn(address + ":47101", good.stdout)
+        deaf = 'nc() { cat > /dev/null < /dev/null; }\n'
+        self.assertNotIn("code:0", self.bash(fakes + deaf + 'probes; echo "code:$?"').stdout)
+
+    def test_a_block_that_stays_says_what_clears_it(self):
+        result = self.bash("firewall_off() { return 1; }; shutdown")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("restart the Mac", result.stderr)
 
     def test_a_job_result_is_its_status(self):
         self.assertEqual(self.job('echo 0 > "$run/status"').returncode, 0)
@@ -498,7 +566,8 @@ leftovers() { :; }; job_running() { return 1; }
 class Config(unittest.TestCase):
     def test_the_block_covers_home_and_this_mac(self):
         rules = (HERE / "firewall.conf").read_text()
-        for wanted in ("self", "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10", "inet6"):
+        for wanted in ("self", "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10", "inet6",
+                       "self:network", "::1", "fc00::/7", "fe80::/10", "ff00::/8", "242"):
             self.assertIn(wanted, rules)
 
     def test_the_runner_is_pinned_and_jobs_name_their_workflow(self):
