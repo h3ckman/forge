@@ -14,6 +14,7 @@ set -euo pipefail
 archive=$1 gate=$2 token_file=$3 status_file=$4 owner_home=$5 repository=$6 run_id=$7 label=$8
 shift 8
 idle=${FORGE_IDLE_SECONDS:-600}
+try_seconds=${FORGE_TRY_SECONDS:-10}
 runner=
 finish() {
   local code=$?
@@ -22,6 +23,9 @@ finish() {
 }
 trap finish EXIT
 refuse() { echo "one-job: refused: $1" >&2; exit 2; }
+# macOS's own way to the network, and with --background, through a service that isn't this account.
+try_url() { perl -e 'alarm shift; exec @ARGV or exit 127' "$try_seconds" nscurl -m 5 "$@" < /dev/null 2>/dev/null || true; }
+robots() { [[ "$(try_url "$@" https://github.com/robots.txt | tr '[:upper:]' '[:lower:]')" == *user-agent* ]]; }
 answers() { nc -z -G 3 -w 3 "${1%:*}" "${1##*:}" > /dev/null 2>&1; }
 
 [ ! -r "$owner_home" ] && [ ! -x "$owner_home" ] || refuse "this account can read or enter $owner_home"
@@ -33,6 +37,17 @@ answers github.com:443 || refuse "github.com can't be reached"
 [ $# -gt 0 ] || refuse "no blocked address to try"
 for address in "$@"; do
   if answers "$address"; then refuse "this account can reach $address, which the network block should stop"; fi
+done
+# The same through nscurl. Whether one of these arrives is for session.sh to say, whose listeners
+# (the addresses with the first one's port) record it: a request can arrive without an answer here.
+robots || refuse "nscurl can't fetch a page from github.com, so its tries would prove nothing"
+robots --background || echo "one-job: note: macOS didn't carry a background request to github.com for this account, so trying it on blocked addresses proves nothing; the network block covers that service all the same" >&2
+for address in "$@"; do
+  [ "${address##*:}" = "${1##*:}" ] || continue
+  host=${address%:*}
+  case $host in *:*) host="[$host]" ;; esac
+  try_url "http://$host:${address##*:}/" > /dev/null
+  try_url --background "http://$host:${address##*:}/" > /dev/null
 done
 if [ "$repository" = check ]; then exit 0; fi
 

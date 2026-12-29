@@ -17,10 +17,13 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 here=/usr/local/libexec/forge-mac-runner
 user=_forgerunner
 uid=471   # firewall.conf's rules name this number too
+carrier=242   # _nsurlsessiond, macOS's background downloads; in firewall.conf too
 home=/var/forge-runner
 run=/var/run/forge-mac-runner
 service=app.thingforge.mac-runner
 anchor=com.apple/forge-mac-runner   # macOS's own /etc/pf.conf evaluates com.apple/*
+checking=
+writer=
 limit=2700   # seconds; SlicerKit's core job stops at 30 minutes by itself
 probe_port=47101
 # The places any account can write to. Only this account's own files are removed there.
@@ -29,14 +32,19 @@ shared=(/Users/Shared /private/tmp /private/var/tmp /private/var/folders /privat
 # --- The network block
 
 firewall_active() {
+  # Compared sorted: they all only block, so their order doesn't matter, and pfctl has its own.
   local expected="block return out quick inet proto tcp from any to <forge_blocked> user = $uid
 block return out quick inet proto udp from any to <forge_blocked> user = $uid
+block return out quick inet proto tcp from any to <forge_blocked> user = $carrier
+block return out quick inet proto udp from any to <forge_blocked> user = $carrier
+block return out quick inet6 proto tcp from any to <forge_blocked> user = $carrier
+block return out quick inet6 proto udp from any to <forge_blocked> user = $carrier
 block return out quick inet6 proto tcp all user = $uid
 block return out quick inet6 proto udp all user = $uid"
   [[ "$(pfctl -s info 2>/dev/null)" == *"Status: Enabled"* ]] &&
     [[ "$(pfctl -s rules 2>/dev/null)" == *'anchor "com.apple/*"'* ]] &&
-    [ "$(pfctl -a "$anchor" -s rules 2>/dev/null)" = "$expected" ] &&
-    pfctl -a "$anchor" -t forge_blocked -T test 127.0.0.1 10.0.0.1 100.64.0.1 169.254.0.1 172.16.0.1 192.168.0.1 224.0.0.251 > /dev/null 2>&1
+    [ "$(pfctl -a "$anchor" -s rules 2>/dev/null | sort)" = "$(sort <<< "$expected")" ] &&
+    pfctl -a "$anchor" -t forge_blocked -T test 127.0.0.1 10.0.0.1 100.64.0.1 169.254.0.1 172.16.0.1 192.168.0.1 224.0.0.251 ::1 fd00::1 fe80::1 ff02::fb > /dev/null 2>&1
 }
 
 firewall_on() {
@@ -99,7 +107,7 @@ shutdown() {
   remove_files
   local left
   left=$(leftovers 2>&1)
-  if ! firewall_off; then echo "session: the network block for $user couldn't be taken away; try mac_runner.py stop" >&2; return 1; fi
+  if ! firewall_off; then echo "session: the network block for $user couldn't be taken away; try mac_runner.py stop, or restart the Mac, which clears the rules" >&2; return 1; fi
   rm -rf "$run"
   [ -z "$left" ] || { printf 'session: still here after clearing up:\n%s\n' "$left" >&2; return 1; }
 }
@@ -147,15 +155,20 @@ PLIST
 
 # Prints the addresses the account must not reach. Each one answers root now, so that a refused
 # connection shows the block at work: this Mac's own, and the router's, over the home network.
+# This Mac's listeners also record what they're sent in $run/hits, for a request that some macOS
+# service carries for the account: one-job.sh can't see that arrive, and watch_job can.
 probes() {
   local interface address gateway port
   interface=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
   gateway=$(route -n get default 2>/dev/null | awk '/gateway:/ {print $2}')
   for address in 127.0.0.1 ::1 $(ipconfig getifaddr "$interface" 2>/dev/null); do
-    nc -d -k -l "$address" "$probe_port" > /dev/null 2>&1 &
+    nc -d -k -l "$address" "$probe_port" >> "$run/hits" 2>/dev/null &
     echo $! >> "$run/listeners"
     for _ in {1..20}; do nc -z -G 1 -w 1 "$address" "$probe_port" > /dev/null 2>&1 && break; sleep 0.1; done
-    nc -z -G 1 -w 1 "$address" "$probe_port" > /dev/null 2>&1 || return 1
+    echo "from root" | nc -G 1 -w 1 "$address" "$probe_port" > /dev/null 2>&1
+    for _ in {1..20}; do [ ! -s "$run/hits" ] || break; sleep 0.1; done
+    [ -s "$run/hits" ] || return 1
+    : > "$run/hits"
     echo "$address:$probe_port"
   done
   for port in 53 80 443; do
@@ -173,8 +186,12 @@ bootstrap_job() {
     [ "$tries" -lt 10 ] || return 1
     sleep 1
   done
-  # The pipe hands the token over once one-job.sh's checks have passed; the listeners go then too.
-  if [ -n "$token" ]; then { printf '%s\n' "$token" > "$run/token"; close_listeners; } & fi
+  # The pipe opens once one-job.sh's own checks have passed. It gets the token only if no request
+  # got past the block either; the listeners go then too.
+  if [ -n "$token" ]; then
+    { [ -s "$run/hits" ] || printf '%s\n' "$token"; close_listeners; } > "$run/token" &
+    writer=$!
+  fi
 }
 
 job_status() {
@@ -185,11 +202,14 @@ job_status() {
 }
 
 watch_job() {
-  local began=$SECONDS missing=0 status
+  local began=$SECONDS missing=0 status ended
   bootstrap_job || { echo "session: launchd didn't take the job" >&2; return 1; }
   while :; do
     firewall_active || { echo "session: the network block is gone, so the job was ended" >&2; return 1; }
-    if status=$(job_status); then return "$status"; fi
+    # The status first: a request sent before it was written has been recorded by now.
+    if status=$(job_status); then ended=1; else ended=; fi
+    [ ! -s "$run/hits" ] || { echo "session: a request got past the network block, so the job was ended" >&2; return 1; }
+    [ -z "$ended" ] || return "$status"
     [ $((SECONDS - began)) -lt "$limit" ] || { echo "session: the job reached its time limit of $limit seconds and was ended" >&2; return 1; }
     launchctl print "system/$service" > "$run/state" 2>/dev/null
     if grep -q 'pid = ' "$run/state"; then missing=0; else missing=$((missing + 1)); fi
@@ -201,10 +221,12 @@ watch_job() {
 finish() {
   local code=$?
   trap '' INT TERM HUP
-  if [ "$code" != 0 ] && [ -s "$run/log" ]; then
+  if { [ "$code" != 0 ] || [ -n "$checking" ]; } && [ -s "$run/log" ]; then
     echo "session: the end of the runner's log:" >&2
     tail -n 20 "$run/log" | LC_ALL=C tr -cd '[:print:]\n' >&2
   fi
+  # one-job.sh may have refused before it opened the pipe, which leaves this one waiting for ever.
+  if [ -n "$writer" ]; then kill "$writer" 2>/dev/null; wait "$writer" 2>/dev/null; fi
   close_listeners
   shutdown || code=5
   exit "$code"
@@ -213,6 +235,7 @@ finish() {
 main() {
   [ "$(id -u)" = 0 ] || { echo "session: needs sudo" >&2; exit 2; }
   [ "$(id -u "$user" 2>/dev/null)" = "$uid" ] || { echo "session: $user isn't set up; run setup.sh" >&2; exit 2; }
+  [ "$(id -u _nsurlsessiond 2>/dev/null)" = "$carrier" ] || { echo "session: _nsurlsessiond isn't user $carrier here, so firewall.conf's rules miss it" >&2; exit 2; }
   umask 022
   local token='' owner_home pid _
   if [ "${1:-}" = --end ]; then
@@ -225,7 +248,8 @@ main() {
   fi
   if [ "${1:-}" = --check ] && [ $# = 1 ]; then
     set -- check 0 check
-    limit=120
+    checking=1
+    limit=240
   elif [[ $# = 3 && "$1" =~ ^h3ckman/[A-Za-z0-9._-]+$ && "$2" =~ ^[0-9]+$ && "$3" =~ ^forge-mac-[0-9a-f]{32}$ ]]; then
     IFS= read -r token || true
     [ -n "$token" ] || { echo "session: no registration token on standard input" >&2; exit 2; }

@@ -49,13 +49,24 @@ It registers nothing with GitHub, and nothing starts at login.
 
 **Updating:** GitHub stops giving jobs to a runner more than 63 days behind a new version ([self-hosted runners](https://docs.github.com/en/actions/reference/runners/self-hosted-runners)). Change the version, address, size and checksum in `config.json`, then remove and set up again. The same goes after any change to the scripts; `start` says so.
 
+## The first time
+1. Turn the VPN off: one that changes the firewall can hide the block.
+2. Turn the printer off, or make sure it's idle.
+3. Copy a harmless word. The clipboard check can't tell an empty clipboard from one it can't read.
+4. Note the firewall's state, and compare it after set-up and after the first job. The `Status` line should be the same:
+```bash
+sudo pfctl -s info
+```
+5. Run set-up, and read what its checks print.
+6. During a first job, press Ctrl-C once; during another, run `stop` from a second window. `status` should say `off` each time.
+
 ## What keeps strangers out
 The repos are public, and GitHub advises against this kind of runner for public repos, because a pull request can carry its own workflow ([secure use](https://docs.github.com/en/actions/reference/security/secure-use)). So:
 1. **Off by default,** and one job per start.
 2. **A random label for each start.** It's visible on the run's public page while the job waits, so it isn't the only lock.
 3. **The gate:** before the first step, it checks the run's number, repo and trigger against the run just started by hand, and kills any other job.
 4. **A separate account,** outside Alex's login session: the job is a temporary launchd job of the system, not of the desktop.
-5. **A network block:** while a job runs, the account can reach public IPv4 addresses only. This Mac's own services, the home network (the printer too), Tailscale and all of IPv6 are blocked. The rules sit in a place of their own in the Mac's firewall (pf), which is on for that time, and they go away after the job without touching any other rule.
+5. **A network block:** while a job runs, the account can reach public IPv4 addresses only. This Mac's own services, the home network (the printer too), Tailscale and all of IPv6 are blocked. macOS's background-download service (`_nsurlsessiond`), which a job might ask to carry a request, can't reach this Mac or private addresses in that time either. Its internet downloads go on, since Alex's apps use it too. The rules sit in a place of their own in the Mac's firewall (pf), which is on for that time, and they go away after the job without touching any other rule.
 6. **Clearing up:** after every job, the account's processes, crontab and files go, in the shared folders too. If anything is left, the next start refuses. If a process is left, the block stays.
 7. **No secrets** but the run's own token, and no signing, TestFlight or release job.
 
@@ -63,6 +74,7 @@ The repos are public, and GitHub advises against this kind of runner for public 
 - it can neither read nor enter Alex's home folder;
 - it runs in the system's session, not the desktop's, and reads nothing from the clipboard;
 - it reaches github.com, but not test ports on this Mac, or the router if it has an open one; both answer an administrator at that moment;
+- no request it sends with `nscurl`, directly or as a background download, arrives at the test ports. If macOS doesn't carry background downloads for this account at all, the check says that this try proves nothing, and goes on: the rules cover that service either way;
 - the block's rules are exactly the expected ones, and nothing is left from an earlier job.
 
-**What's left:** a job can use the internet, and can read what every account on the Mac can, such as installed apps. The block goes by which account opened a connection, so it doesn't cover what a macOS service does on the account's behalf: looking up names is one, and downloads macOS runs in the background may be another. It also doesn't stop a ping. It runs the branch's code and whatever that downloads, so start only branches you'd build yourself. If a flaw got a job past the gate, the separate account is what protects Alex's files.
+**What's left:** a job can use the internet, and can read what every account on the Mac can, such as installed apps. The block goes by which account opened a connection, so of the macOS services that might act for the account, it covers only background downloads; looking up names isn't covered, and nor is a ping. A background download a job asked for might also wait and be tried again after the job, when the block is gone; nobody has tested that. It runs the branch's code and whatever that downloads, so start only branches you'd build yourself. If a flaw got a job past the gate, the separate account is what protects Alex's files.

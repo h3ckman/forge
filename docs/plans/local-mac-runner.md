@@ -1,6 +1,6 @@
 # Plan: Alex's Mac as an optional runner ([h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376))
 
-**Status:** in progress (started 2026-12-29); the outside review's six changes are made; waiting for its second reading and Alex's yes to the set-up · **Updated:** 2026-12-29
+**Status:** in progress (started 2026-12-29); two rounds of outside review are answered; waiting for the third reading and Alex's yes to the set-up · **Updated:** 2026-12-29
 
 **Goal:** when GitHub has no free Mac, one command runs one chosen Mac job on Alex's Mac. It's off the rest of the time, and no pull request's job can reach it. Alex asked for it on 2026-12-29: "configure my local mac to be an optional github mac runner when set then we can settle some of these failed runs on the fly when we need to." That changes two earlier rulings, for an optional runner only ([D-70](../decisions/D-70-mac-ci-for-releases-weekly-and-dispatch.md), [D-72](../decisions/D-72-managed-mac-runner.md)). How to use it: [`guides/mac-runner.md`](../guides/mac-runner.md).
 
@@ -8,7 +8,7 @@
 | # | Step | Where | State |
 |---|---|---|---|
 | 1 | The script, its gate, tests, this plan and the decisions | forge | in review |
-| 2 | A review by someone who didn't write it | forge | first round done, second to come |
+| 2 | A review by someone who didn't write it | forge | two rounds done, a third reading to come |
 | 3 | SlicerKit's change, below | SlicerKit, its own pull request | not started |
 | 4 | Alex's yes, then he runs `setup.sh` | this Mac | not started |
 | 5 | One manual run of SlicerKit's `core` job on `main`: its tests on macOS, and the package and the sample built for the iOS Simulator | this Mac | not started |
@@ -23,7 +23,7 @@
 | What a refusal does | It kills the runner's worker | A gate that only fails isn't enough: GitHub's runner still runs `if: always()` steps after it ([StepsRunner.cs, 2.339.1](https://github.com/actions/runner/blob/v2.339.1/src/Runner.Worker/StepsRunner.cs)) |
 | Which account it runs as | A separate hidden one, `_forgerunner`, with no password or administrator rights | As Alex, a job could read what he can: his projects, documents, keys and signed-in tools |
 | How the job is started | A temporary launchd job in the system's domain | `sudo -u` changes the account but can leave the job in Alex's login session, with the clipboard in reach |
-| What it can reach | Public IPv4 addresses only, by temporary firewall rules for that account | A bad dependency could otherwise talk to the printer or to services on this Mac. If a build turns out to need localhost, we say so; we don't open it |
+| What it can reach | Public IPv4 addresses only, by temporary firewall rules for that account. macOS's background-download service can't reach private addresses in that time either | A bad dependency could otherwise talk to the printer or to services on this Mac. If a build turns out to need localhost, we say so; we don't open it |
 | How long it can run | 45 minutes, enforced on this Mac | With the network down, GitHub can't stop it |
 | What stays afterwards | Nothing: the account's processes and files are cleared, and the next start refuses if anything is left | GitHub leaves cleaning a reused machine to its owner ([self-hosted runners](https://docs.github.com/en/actions/reference/runners/self-hosted-runners)) |
 
