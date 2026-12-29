@@ -335,10 +335,16 @@ class OneJob(unittest.TestCase):
     def test_refuses_when_nscurl_reaches_nothing_so_its_tries_prove_nothing(self):
         self.refuses(nscurl="exit 1")
 
-    def test_refuses_when_macos_carries_background_downloads_for_the_account(self):
-        # A job could queue one that runs after the job, when the block is gone.
-        self.refuses(nscurl='case "$*" in *github.com*) echo "User-agent: *";; *) exit 1;; esac')
-        self.assertIn("after the job", self.stderr)
+    def test_background_downloads_are_a_note_not_a_refusal(self):
+        for repository in ("check", "h3ckman/SlicerKit"):
+            result, home, _ = self.run_session('touch "$FORGE_GATE_OPEN"\n', repository=repository,
+                                               nscurl='case "$*" in *github.com*) echo "User-agent: *";; *) exit 1;; esac')
+            self.assertEqual((result.returncode, self.status), (0, "0"), result.stderr)
+            self.assertIn("one-job: note: macOS carries background downloads", result.stderr)
+            self.assertIn("after the job", result.stderr)
+            self.assertIn("https://github.com/h3ckman/forge/issues/376", result.stderr)
+            self.assertNotIn("refused", result.stderr)
+            self.assertEqual((home / "config-arguments").exists(), repository != "check")
 
     def test_says_so_when_the_background_try_proves_nothing(self):
         result, _, _ = self.run_session('touch "$FORGE_GATE_OPEN"\n',
@@ -387,6 +393,7 @@ class OneJob(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         for failure in ("which session", "can't be reached", "nscurl can't fetch"):
             self.assertIn(failure, result.stderr)
+        self.assertNotIn("didn't carry", result.stderr)   # nscurl reached nothing, so that says nothing
 
     def test_a_check_passes_without_a_token(self):
         result, home, _ = self.run_session("exit 0\n", repository="check")
@@ -484,6 +491,21 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("LIFTED", result.stdout)
         self.assertIn("LOCKED", result.stdout)   # so the next start refuses
+
+    def test_a_check_deletes_nothing_while_a_process_is_left(self):
+        script = 'uid=$(id -u); checking=1; touch "$home/x" "${shared[0]}/x"; %s; clear_before; ls "$home" "${shared[0]}"; echo "failures:$failures"'
+        result = self.bash(script % "pgrep() { echo 99; }")
+        self.assertEqual(result.stdout.split().count("x"), 2, result.stderr)
+        self.assertIn("failures:1", result.stdout)
+        result = self.bash(script % ":")
+        self.assertEqual(result.stdout.split().count("x"), 0, result.stderr)
+
+    def test_a_job_that_worked_still_shows_the_checks_notes(self):
+        log = 'shutdown() { return 0; }; printf "one-job: note: NOTED\\nother output\\n" > "$run/log"; true; finish'
+        result = self.bash(log)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("NOTED", result.stderr)
+        self.assertNotIn("other output", result.stderr)
 
     def test_removes_the_accounts_files_and_no_one_elses(self):
         script = 'uid=$(id -u); touch "${shared[0]}/mine" "$home/x"; remove_files; ls "${shared[0]}" "$home"; leftovers'
