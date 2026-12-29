@@ -1,16 +1,16 @@
 # Plan: Alex's Mac as an optional runner ([h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376))
 
-**Status:** in progress (started 2026-12-29); three rounds of outside review are answered; waiting for the last reading and Alex's yes to the set-up · **Updated:** 2026-12-29
+**Status:** in progress (started 2026-12-29); the first real set-up failed and is fixed; waiting for a review of the fix and a second try · **Updated:** 2026-12-29
 
 **Goal:** when GitHub has no free Mac, one command runs one chosen Mac job on Alex's Mac. It's off the rest of the time, and no pull request's job can reach it. Alex asked for it on 2026-12-29: "configure my local mac to be an optional github mac runner when set then we can settle some of these failed runs on the fly when we need to." That changes two earlier rulings, for an optional runner only ([D-70](../decisions/D-70-mac-ci-for-releases-weekly-and-dispatch.md), [D-72](../decisions/D-72-managed-mac-runner.md)). How to use it: [`guides/mac-runner.md`](../guides/mac-runner.md).
 
 ## Steps, in order
 | # | Step | Where | State |
 |---|---|---|---|
-| 1 | The script, its gate, tests, this plan and the decisions | forge | in review |
-| 2 | A review by someone who didn't write it | forge | three rounds done, a last reading to come |
+| 1 | The script, its gate, tests, this plan and the decisions | forge | done ([h3ckman/forge#422](https://github.com/h3ckman/forge/pull/422)) |
+| 2 | A review by someone who didn't write it | forge | done for the first version; the fix to set-up needs one |
 | 3 | SlicerKit's change, below | SlicerKit, its own pull request | not started |
-| 4 | Alex's yes, then he runs `setup.sh` | this Mac | not started |
+| 4 | Alex's yes, then he runs `setup.sh` | this Mac | tried on 2026-12-29: it stopped and nothing is left; again once the fix is on `main` |
 | 5 | One manual run of SlicerKit's `core` job on `main`: its tests on macOS, and the package and the sample built for the iOS Simulator | this Mac | not started |
 | 6 | More jobs and repos, each in its own pull request | below | later |
 

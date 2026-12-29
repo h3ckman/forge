@@ -15,13 +15,46 @@ source "$source_folder/session.sh"
 installed=$here
 fail() { echo "setup: $1" >&2; exit 1; }
 
+# Asks the directory itself: id can go on giving an old answer for a while.
+exists() { [[ "$(dscl . -read "$1" RecordName 2>&1)" != *eDSRecordNotFound* ]]; }
+
+delete_record() {   # prints why it's still there
+  local why
+  exists "$1" || return 0
+  why=$(dscl . -delete "$1" 2>&1)
+  dscacheutil -flushcache 2>/dev/null
+  exists "$1" || return 0
+  echo "$1: ${why:-dscl gave no reason}"
+  echo "(if macOS asks whether this app may administer your computer, it needs Allow; after a Deny, run --remove from Apple's Terminal app)"
+}
+
+make_account() {
+  # A group of its own: in staff, like people's accounts, it could read what they share with staff.
+  dscl . -create "/Groups/$user" PrimaryGroupID "$uid"
+  dscl . -create "/Users/$user" UniqueID "$uid"
+  dscl . -create "/Users/$user" PrimaryGroupID "$uid"
+  dscl . -create "/Users/$user" RealName "Forge Mac runner"
+  dscl . -create "/Users/$user" NFSHomeDirectory "$home"
+  dscl . -create "/Users/$user" UserShell /usr/bin/false
+  dscl . -create "/Users/$user" IsHidden 1
+  dscl . -create "/Users/$user" Password '*'
+  # The rest of macOS can take a moment to know a new account.
+  local _
+  for _ in {1..60}; do
+    dscacheutil -flushcache
+    if [ "$(id -u "$user" 2>/dev/null)" = "$uid" ] && [ "$(id -gn "$user" 2>/dev/null)" = "$user" ]; then return 0; fi
+    sleep 0.5
+  done
+  fail "macOS doesn't know the new account $user after 30 seconds"
+}
+
 # Every step runs, whatever the one before it did; what's left is listed at the end.
 remove() {
   if job_running; then
     echo "setup: a job is running here; first: ./tools/mac-runner/mac_runner.py stop <repo>" >&2
     return 1
   fi
-  local left='' path
+  local left='' path record why
   if end_processes; then
     remove_files
     left=$(leftovers 2>&1)
@@ -30,13 +63,12 @@ the network block (pf anchor $anchor)"
   else
     left="processes of $user, and the network block, which stays while they run"
   fi
-  dscl . -delete "/Users/$user" 2>/dev/null
-  dscl . -delete "/Groups/$user" 2>/dev/null
+  for record in "/Users/$user" "/Groups/$user"; do
+    why=$(delete_record "$record")
+    [ -z "$why" ] || left="$left
+$why"
+  done
   rm -rf "$home" "$installed" "$run"
-  if id "$user" > /dev/null 2>&1; then left="$left
-the account $user"; fi
-  if dscl . -read "/Groups/$user" > /dev/null 2>&1; then left="$left
-the group $user"; fi
   for path in "$home" "$installed" "$run"; do
     [ ! -e "$path" ] || left="$left
 $path"
@@ -60,7 +92,7 @@ main() {
     exit 0
   fi
   [ $# = 0 ] || fail "usage: sudo $0 [--remove]"
-  if id "$user" > /dev/null 2>&1 || [ -e "$installed" ] || [ -e "$home" ]; then fail "already set up; to start over: sudo $0 --remove"; fi
+  if exists "/Users/$user" || [ -e "$installed" ] || [ -e "$home" ]; then fail "already set up; to start over: sudo $0 --remove"; fi
   [ -z "$(dscl . -list /Users UniqueID | awk -v id="$uid" '$2 == id')" ] || fail "user number $uid is taken"
   [ -z "$(dscl . -list /Groups PrimaryGroupID | awk -v id="$uid" '$2 == id')" ] || fail "group number $uid is taken"
 
@@ -72,15 +104,7 @@ main() {
   [ "$(shasum -a 256 "$download/runner.tar.gz" | cut -d ' ' -f 1)" = "$(value sha256)" ] || fail "the download's checksum isn't the one config.json names"
 
   trap undo EXIT
-  # A group of its own: in staff, like people's accounts, it could read what they share with staff.
-  dscl . -create "/Groups/$user" PrimaryGroupID "$uid"
-  dscl . -create "/Users/$user" UniqueID "$uid"
-  dscl . -create "/Users/$user" PrimaryGroupID "$uid"
-  dscl . -create "/Users/$user" RealName "Forge Mac runner"
-  dscl . -create "/Users/$user" NFSHomeDirectory "$home"
-  dscl . -create "/Users/$user" UserShell /usr/bin/false
-  dscl . -create "/Users/$user" IsHidden 1
-  dscl . -create "/Users/$user" Password '*'
+  make_account
   install -d -o "$user" -g "$user" -m 700 "$home"
   install -d -o root -g wheel -m 755 "$(dirname "$installed")" "$installed"
   install -o root -g wheel -m 755 "$source_folder"/{gate.sh,one-job.sh,session.sh} "$installed"

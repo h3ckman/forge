@@ -478,7 +478,7 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
         self.assertIn("left-behind", self.bash('uid=$(id -u); touch "${shared[0]}/left-behind"; leftovers').stdout)
 
     # What find says about a folder that macOS keeps even from root.
-    CLOSED = 'mkdir -m "${MODE:-700}" "${shared[0]}/closed"; find() { echo "find: ${shared[0]}/closed: ${SAYS:-Operation not permitted}" >&2; return 1; }\n'
+    CLOSED = 'mkdir -m "${MODE:-700}" "${shared[0]}/closed"; find() { [ "$1" = "${shared[0]}" ] || return 0; echo "find: ${shared[0]}/closed: ${SAYS:-Operation not permitted}" >&2; return 1; }\n'
 
     def test_a_folder_macos_keeps_from_everyone_is_not_a_leftover(self):
         self.assertEqual(self.bash("uid=471\n" + self.CLOSED + "leftovers 2>&1").stdout, "")

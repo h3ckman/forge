@@ -85,10 +85,32 @@ end_processes() {
 # Only once no process of the account is left: nothing can then swap a folder for a link.
 remove_files() {
   crontab -u "$user" -r 2>/dev/null
-  find "$home" "${shared[@]}" -xdev -user "$uid" -exec chflags -h nouchg {} + 2>/dev/null
+  # macOS marks each account's own temporary folder sunlnk, "can't be deleted"; root may clear that.
+  find "$home" "${shared[@]}" -xdev -user "$uid" -exec chflags -h nouchg,nosunlnk {} + 2>/dev/null
   find "$home" -xdev -mindepth 1 -delete 2>/dev/null
   find "${shared[@]}" -xdev -user "$uid" -delete 2>/dev/null
   return 0   # leftovers says what's still there
+}
+
+# Reads find's errors, and passes on each one that could hide something of the account. The shared
+# places hold folders that macOS keeps even from root. Some it won't even describe: those open only
+# to Apple's own programs. The others must belong to someone else and be closed to the account.
+unexplained() {
+  local line path about
+  while IFS= read -r line; do
+    path=${line#find: }
+    case $path in
+      *": No such file or directory")   # deleted while find was looking
+        path=${path%: *}
+        if [ ! -e "$path" ] && [ ! -L "$path" ]; then continue; fi ;;
+      *": Operation not permitted")
+        path=${path%: *}
+        about=$(stat -f '%u %Lp' "$path" 2>/dev/null) || about='other 700'
+        if [ "${about% *}" != "$uid" ] && (( (8#${about#* } & 8#022) == 0 )) &&
+          [ "$(stat -f %u "$(dirname "$path")" 2>/dev/null || echo "$uid")" != "$uid" ]; then continue; fi ;;
+    esac
+    printf '%s\n' "$line"
+  done
 }
 
 leftovers() {
@@ -96,7 +118,9 @@ leftovers() {
   if crontab -u "$user" -l > /dev/null 2>&1; then echo "the crontab of $user"; fi
   [ ! -d "$home" ] || find "$home" -xdev -mindepth 1
   local folder
-  for folder in "${shared[@]}"; do [ ! -d "$folder" ] || find "$folder" -xdev -user "$uid"; done
+  for folder in "${shared[@]}"; do
+    [ ! -d "$folder" ] || { find "$folder" -xdev -user "$uid" 2>&1 >&3 | unexplained >&2; } 3>&1
+  done
 }
 
 shutdown() {

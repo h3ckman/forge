@@ -57,7 +57,7 @@ It registers nothing with GitHub, and nothing starts at login.
 ```bash
 sudo pfctl -s info
 ```
-5. Run set-up, and read what its checks print.
+5. Run set-up from Apple's Terminal app, and read what its checks print. If macOS asks whether Terminal may administer your computer, click Allow: after a Deny, set-up can make the account but can't delete it.
 6. During a first job, press Ctrl-C once; during another, run `stop` from a second window. `status` should say `off` each time.
 7. Do the after-job test: can a request that a job leaves behind arrive once the block is gone?
    - A SlicerKit session makes a test branch whose `core` job asks for a background download from port 47102 on this Mac's home-network address.
@@ -74,7 +74,7 @@ The repos are public, and GitHub advises against this kind of runner for public 
 3. **The gate:** before the first step, it checks the run's number, repo and trigger against the run just started by hand, and kills any other job.
 4. **A separate account,** outside Alex's login session: the job is a temporary launchd job of the system, not of the desktop.
 5. **A network block:** while a job runs, the account can reach public IPv4 addresses only. This Mac's own services, the home network (the printer too), Tailscale and all of IPv6 are blocked. macOS's background-download service (`_nsurlsessiond`), which a job might ask to carry a request, can't reach this Mac or private addresses in that time either. Its internet downloads go on, since Alex's apps use it too. The rules sit in a place of their own in the Mac's firewall (pf), which is on for that time, and they go away after the job without touching any other rule.
-6. **Clearing up:** after every job, the account's processes, crontab and files go, in the shared folders too. If anything is left, the next start refuses. If a process is left, the block stays.
+6. **Clearing up:** after every job, the account's processes, crontab and files go, in the shared folders too. If anything is left, the next start refuses. If a process is left, the block stays. macOS keeps some folders closed even to an administrator; the search passes over one only if it's someone else's and the account couldn't write in it, or if macOS won't even say whose it is, which leaves it open only to Apple's own programs.
 7. **No secrets** but the run's own token, and no signing, TestFlight or release job.
 
 **Checked at every start,** as the runner's account and before anything is registered; one failure stops it:
