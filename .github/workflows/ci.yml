@@ -16,7 +16,8 @@
 # required check reads the newest result (h3ckman/forge#377).
 # - docs: the docs check and the kit check, from the reusable docs-check.yml (other repos' branches
 #   still call it).
-# - tests: the docs check's tests, tools/github's, and the weekly run's offline tests.
+# - tests: the docs check's tests, tools/github's, the optional Mac runner's (tools/mac-runner, with
+#   GitHub and sudo faked), and the weekly run's offline tests.
 # - kit tests: the kit's own suite, tools/claude/test.sh, on every pull request and push to main, as
 #   the Kit release workflow runs it (h3ckman/forge#324); it takes about a minute here.
 # - spec: every schema in spec/ is valid, every example validates, and every catalog/ item maps to a
@@ -82,6 +83,8 @@ jobs:
         run: python3 -m unittest discover tools/docs/tests -v
       - name: tools/github's tests
         run: python3 -m unittest discover -s tools/github -v
+      - name: The optional Mac runner's tests
+        run: python3 -m unittest discover -s tools/mac-runner -v
       - name: The weekly run's offline tests
         run: tools/claude/weekly/test.sh -v
 

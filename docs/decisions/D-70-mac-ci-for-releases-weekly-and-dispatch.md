@@ -1,6 +1,6 @@
 # D-70 · Mac CI runs for releases, weekly and on demand, not on every PR
 
-**Status:** Decided (Alex, 2026-12-20); forge-ios's exception amended (Alex, 2026-12-23: "Agreed", [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)) · **Updated:** 2026-12-23
+**Status:** Decided (Alex, 2026-12-20); forge-ios's exception amended (Alex, 2026-12-23: "Agreed", [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)); an optional runner on Alex's Mac added (Alex, 2026-12-29: "configure my local mac to be an optional github mac runner", [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376)), not set up yet · **Updated:** 2026-12-29
 
 **Why:**
 - GitHub's macOS runners cost nothing for these public repos, but they're scarce and small. On 2026-12-20, OrcaCore lost two jobs to "not acquired by Runner" ([run 50647321943](https://github.com/h3ckman/OrcaCore/actions/runs/50647321943)).
@@ -11,6 +11,7 @@
 **Decision:**
 - **One `apple.yml` per Apple repo holds every Mac job.** It runs on dispatch, from `weekly.yml` every Monday on `main`, and inside releases: `release.yml` calls `apple.yml` before it builds or publishes. Mac jobs never run on PR pushes or merges, except forge-ios's below.
 - **One exception, forge-ios's Mac tests** (amended 2026-12-23): they run on every push to a pull request into `main`, drafts included, as its required check `App / required`, on GitHub's free runner. The job stops at the first failure, and a new push cancels the run still going. Until 2026-12-23 the job ran once, when a PR became reviewable; the CI budget plan ([`plans/ci-budget.md`](../plans/ci-budget.md)) has why it changed.
+- **Alex's Mac is an optional runner** (added 2026-12-29), off by default. One command runs one job that Alex or a session starts by hand, on a branch of our own repo. Never a pull request's job, a release, signing or TestFlight. Every other job stays on GitHub's Macs. How it's kept safe: [`guides/mac-runner.md`](../guides/mac-runner.md).
 - **PRs run Linux checks.** Before "ready", the engineer runs on the Mac the Apple checks the change touches. The PR body lists each command, its result and the Xcode version.
 - **Pin and Dependabot bump PRs** get one dispatched Mac run before they merge.
 - **The same Xcode everywhere:** CI uses GitHub's `xcode-27` image, named in each workflow, and the Mac matches it.
@@ -24,7 +25,7 @@
 | 1. Mac CI for releases, weekly and dispatch (chosen) | Apple-only breakage shows up later than merge (see Consequences) |
 | 2. No Mac CI at all: local checks post a required status, and releases are built on the Mac | Releases need a clean, repeatable build. It needs new machinery (a status script, a guard, ruleset changes), and the Mac has little free disk |
 | 3. macOS on `main`, tags and an opt-in `macos` label ([forge#286](https://github.com/h3ckman/forge/issues/286)'s first design) | Still a Mac run on every merge, plus label logic to maintain |
-| 4. A self-hosted runner on Alex's Mac | In a public repo, any PR could run code on it. SlicerKit's [`docs/ci.md`](https://github.com/h3ckman/SlicerKit/blob/main/docs/ci.md) already rules it out |
+| 4. A standing self-hosted runner on Alex's Mac (the optional one above is off between jobs) | In a public repo, any PR could run code on it. SlicerKit's [`docs/ci.md`](https://github.com/h3ckman/SlicerKit/blob/main/docs/ci.md) already rules it out |
 | 5. Keep today's setup | Scarce runners on every push and merge, and 34 files to maintain |
 
 **Consequences:**
