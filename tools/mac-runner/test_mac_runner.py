@@ -318,11 +318,11 @@ class OneJob(unittest.TestCase):
                                  "4242", "forge-mac-aa", "127.0.0.1:4567", "192.168.0.9:4567"], input="SECRET-TOKEN\n", text=True,
                                 capture_output=True, timeout=60,
                                 env={"PATH": f"{tools}:/usr/bin:/bin", "HOME": str(home), "FORGE_IDLE_SECONDS": idle, "FORGE_TRY_SECONDS": nscurl_seconds})
-        self.status = (folder / "status").read_text().strip()
+        self.status, self.stderr = (folder / "status").read_text().strip(), result.stderr
         return result, home, time.monotonic() - started
 
     TOOLS = {"launchctl": "echo System", "pbpaste": "exit 1", "nc": 'case "$*" in *github.com*) exit 0;; *) exit 1;; esac',
-             "nscurl": 'echo "$*" >> "$HOME/nscurl"; case "$*" in *github.com*) echo "User-agent: *";; *) exit 1;; esac'}
+             "nscurl": 'echo "$*" >> "$HOME/nscurl"; case "$*" in *--background*) exit 1;; *github.com*) echo "User-agent: *";; *) exit 1;; esac'}
 
     def test_tries_the_blocked_addresses_with_nscurl_both_ways(self):
         result, home, _ = self.run_session('touch "$FORGE_GATE_OPEN"\n')
@@ -335,15 +335,21 @@ class OneJob(unittest.TestCase):
     def test_refuses_when_nscurl_reaches_nothing_so_its_tries_prove_nothing(self):
         self.refuses(nscurl="exit 1")
 
+    def test_refuses_when_macos_carries_background_downloads_for_the_account(self):
+        # A job could queue one that runs after the job, when the block is gone.
+        self.refuses(nscurl='case "$*" in *github.com*) echo "User-agent: *";; *) exit 1;; esac')
+        self.assertIn("after the job", self.stderr)
+
     def test_says_so_when_the_background_try_proves_nothing(self):
         result, _, _ = self.run_session('touch "$FORGE_GATE_OPEN"\n',
                                         nscurl='case "$*" in *--background*) exit 1;; *github.com*) echo "User-agent: *";; esac')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("proves nothing", result.stderr)
+        self.assertIn("not tested", result.stderr)
 
     def test_a_try_that_hangs_is_ended(self):
         result, _, seconds = self.run_session('touch "$FORGE_GATE_OPEN"\n', nscurl_seconds="1",
-                                              nscurl='case "$*" in *github.com*) echo "User-agent: *";; *) sleep 40;; esac')
+                                              nscurl='case "$*" in *--background*|*127.0.0.1*) sleep 40;; *github.com*) echo "User-agent: *";; esac')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertLess(seconds, 30)
 
