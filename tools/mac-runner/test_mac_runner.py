@@ -296,7 +296,7 @@ class Gate(unittest.TestCase):
 class OneJob(unittest.TestCase):
     """one-job.sh registers a throwaway copy of GitHub's runner, runs it once and gives up when idle."""
 
-    def run_session(self, run_sh, idle="20", owner=None, nscurl_seconds="10", **fakes):
+    def run_session(self, run_sh, idle="20", owner=None, nscurl_seconds="10", repository="h3ckman/SlicerKit", **fakes):
         folder = Path(tempfile.mkdtemp())
         tools = folder / "tools"
         tools.mkdir()
@@ -314,7 +314,7 @@ class OneJob(unittest.TestCase):
         home.mkdir()
         started = time.monotonic()
         result = subprocess.run(["/bin/bash", str(HERE / "one-job.sh"), str(archive), str(HERE / "gate.sh"),
-                                 "/dev/stdin", str(folder / "status"), str(owner or folder / "nobody"), "h3ckman/SlicerKit",
+                                 "/dev/stdin", str(folder / "status"), str(owner or folder / "nobody"), repository,
                                  "4242", "forge-mac-aa", "127.0.0.1:4567", "192.168.0.9:4567"], input="SECRET-TOKEN\n", text=True,
                                 capture_output=True, timeout=60,
                                 env={"PATH": f"{tools}:/usr/bin:/bin", "HOME": str(home), "FORGE_IDLE_SECONDS": idle, "FORGE_TRY_SECONDS": nscurl_seconds})
@@ -375,6 +375,23 @@ class OneJob(unittest.TestCase):
 
     def test_refuses_when_it_can_enter_the_owners_home(self):
         self.refuses(owner=Path(tempfile.mkdtemp()))
+
+    def test_a_check_lists_every_failure_and_registers_nothing(self):
+        result, home, _ = self.run_session("exit 0\n", repository="check", owner=Path(tempfile.mkdtemp()), launchctl="echo Aqua",
+                                           pbpaste="echo copied", nc="exit 0", nscurl='echo "User-agent: *"')
+        self.assertNotEqual(result.returncode, 0)
+        for failure in ("read or enter", "Aqua", "clipboard", "127.0.0.1:4567", "192.168.0.9:4567", "after the job"):
+            self.assertIn(failure, result.stderr)
+        self.assertFalse((home / "config-arguments").exists())
+        result, _, _ = self.run_session("exit 0\n", repository="check", launchctl="exit 1", nc="exit 1", nscurl="exit 1")
+        self.assertNotEqual(result.returncode, 0)
+        for failure in ("which session", "can't be reached", "nscurl can't fetch"):
+            self.assertIn(failure, result.stderr)
+
+    def test_a_check_passes_without_a_token(self):
+        result, home, _ = self.run_session("exit 0\n", repository="check")
+        self.assertEqual((result.returncode, self.status), (0, "0"), result.stderr)
+        self.assertFalse((home / "config-arguments").exists())
 
     def test_registration(self):
         result, home, _ = self.run_session('env > "$HOME/run-environment"; touch "$FORGE_GATE_OPEN"\n')
@@ -480,11 +497,95 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
     # What find says about a folder that macOS keeps even from root.
     CLOSED = 'mkdir -m "${MODE:-700}" "${shared[0]}/closed"; find() { [ "$1" = "${shared[0]}" ] || return 0; echo "find: ${shared[0]}/closed: ${SAYS:-Operation not permitted}" >&2; return 1; }\n'
 
+    # macOS's three answers: described, refused, or some other error.
+    STAT = """stat() { case "$*" in
+      *refused*) echo "stat: x: stat: Operation not permitted" >&2; return 1;;
+      *denied*) echo "stat: x: stat: Permission denied" >&2; return 1;;
+      *"%u %Lp"*) echo "0 ${MODE:-700}";; */own*) echo "$uid";; *) echo 0;; esac; }
+"""
+
+    def closed(self, name, **env):
+        find = f'find() {{ [ "$1" = "${{shared[0]}}" ] || return 0; echo "find: ${{shared[0]}}/{name}: Operation not permitted" >&2; return 1; }}\n'
+        return self.bash("uid=471\n" + self.STAT + find + "leftovers 2>&1", **env).stdout
+
     def test_a_folder_macos_keeps_from_everyone_is_not_a_leftover(self):
-        self.assertEqual(self.bash("uid=471\n" + self.CLOSED + "leftovers 2>&1").stdout, "")
+        self.assertEqual(self.closed("theirs"), "")
+        self.assertEqual(self.closed("refused"), "")
         gone = self.CLOSED + 'rmdir "${shared[0]}/closed"; leftovers 2>&1'
-        self.assertEqual(self.bash("uid=471\n" + gone).stdout, "")
         self.assertEqual(self.bash("uid=471\n" + gone, SAYS="No such file or directory").stdout, "")
+
+    def test_a_folder_that_cannot_be_described_for_another_reason_is_a_leftover(self):
+        self.assertIn("denied", self.closed("denied"))
+        self.assertIn("theirs", self.closed("theirs", MODE="722"))
+        self.assertIn("own", self.closed("own/refused"))   # its parent is the account's
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS's own stat")
+    def test_macos_own_stat_gives_those_answers(self):
+        self.assertEqual(self.bash("uid=471\n" + self.CLOSED + "leftovers 2>&1").stdout, "")
+        self.assertIn("no", self.bash('refused "$FOLDER/missing" || echo no; refused "$FOLDER" || echo no').stdout)
+
+    # The temporary folder macOS makes for an account, which even root may not be able to delete.
+    OWN = """uid=$(id -u); folders="${shared[0]}"; own="$folders/zz/own"; mkdir -p "$own"/{0,C,T,X}
+xattr() { echo "${TAG-folders}"; }
+find() { command find "$@" | grep -v -e refused -e theirs -e denied -e '/zz$' | grep -v -x -F "$folders"
+  for item in "$own"/*/refused "$own"/*/denied; do [ ! -e "$item" ] || echo "find: $item: Operation not permitted" >&2; done; }
+""" + STAT
+
+    def own(self, script="", **env):
+        left = self.bash(self.OWN + script + "\nleftovers 2>&1", **env).stdout
+        return left, self.bash(self.OWN + script + "\nkept 2>&1", **env).stdout
+
+    def test_an_accounts_empty_temporary_folder_may_stay(self):
+        left, kept = self.own()
+        self.assertEqual(left, "")
+        self.assertIn("/zz/own", kept)
+
+    def test_folders_macos_protects_in_it_may_stay_and_are_named(self):
+        left, kept = self.own('touch "$own/0/refused" "$own/C/refused"')
+        self.assertEqual(left, "")
+        self.assertIn("/own/0/refused", kept)
+        self.assertIn("/own/C/refused", kept)
+
+    def test_anything_else_in_it_is_a_leftover(self):
+        for script in ('touch "$own/C/x"', 'touch "$own/T/x"', 'mkdir "$own/Y"', 'touch "$own/T/refused"', 'touch "$own/C/denied"',
+                       'touch "$own/C/theirs"', 'touch "$own/refused"', 'rmdir "$own/0"; ln -s /tmp "$own/0"', 'mkdir "$own/C/.hidden"'):
+            left, _ = self.own(script)
+            self.assertIn("/zz/own", left, script)
+        self.assertIn("/zz/own", self.own(TAG="")[0])
+
+    def test_a_failed_delete_says_why(self):
+        script = 'find() { case "$*" in *-delete*) echo "find: -delete: rmdir($own): Operation not permitted" >&2;; *) command find "$@";; esac; }; remove_files'
+        self.assertIn("rmdir", self.own(script)[1])
+
+    def test_a_search_that_fails_without_a_word_is_a_leftover(self):
+        self.assertNotEqual(self.bash("find() { return 1; }; leftovers 2>&1").stdout, "")
+
+    def test_only_status_1_from_pgrep_means_no_process(self):
+        broken = "pgrep() { return 3; }; "
+        self.assertNotEqual(self.bash(broken + "end_processes").returncode, 0)
+        self.assertIn("process", self.bash(broken + "leftovers 2>&1").stdout)
+        result = self.bash(self.PF + "firewall_on; " + broken + 'shutdown; [ -e "$FOLDER/off" ] && echo LIFTED')
+        self.assertNotIn("LIFTED", result.stdout)
+
+    def test_a_check_goes_on_past_a_failure_and_still_fails(self):
+        fakes = "shutdown() { return 0; }; "
+        result = self.bash(fakes + 'checking=1; problem "one"; problem "two"; true; finish')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("one", result.stderr)
+        self.assertIn("two", result.stderr)
+        result = self.bash(fakes + 'problem "one"; echo WENT-ON')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("WENT-ON", result.stdout)
+
+    def test_a_check_waits_for_the_rest_after_a_request_got_through_or_the_block_went(self):
+        late = """n=0; launchctl() { n=$((n + 1)); echo "pid = 5"; [ "$n" -lt 3 ] || { touch "$FOLDER/last"; echo 0 > "$run/status"; }; }
+shutdown() { return 0; }; bootstrap_job() { :; }; checking=1; """
+        for trouble, says in (('firewall_active() { return 0; }; echo GET > "$run/hits"', "past the network block"),
+                              ("firewall_active() { return 1; }", "block")):
+            result = self.bash(late + trouble + '; watch_job; [ -e "$FOLDER/last" ] && echo LAST >&2; finish')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("LAST", result.stderr)
+            self.assertEqual(result.stderr.count(says), 1, result.stderr)
 
     def test_a_closed_folder_the_account_could_have_used_is_a_leftover(self):
         self.assertIn("closed", self.bash("uid=$(id -u)\n" + self.CLOSED + "leftovers 2>&1").stdout)
@@ -539,7 +640,10 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
         for address in ("127.0.0.1", "::1", "192.168.0.9"):
             self.assertIn(address + ":47101", good.stdout)
         deaf = 'nc() { cat > /dev/null < /dev/null; }\n'
-        self.assertNotIn("code:0", self.bash(fakes + deaf + 'probes; echo "code:$?"').stdout)
+        result = self.bash(fakes + deaf + 'probes; echo "code:$?"')
+        self.assertNotIn("code:0", result.stdout)
+        for address in ("127.0.0.1", "::1", "192.168.0.9"):   # each one is named
+            self.assertIn(address, result.stderr)
 
     def test_a_block_that_stays_says_what_clears_it(self):
         result = self.bash("firewall_off() { return 1; }; shutdown")
@@ -573,7 +677,7 @@ class Remove(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         fakes = """dscl() { case "$*" in *-delete*) return 1;; *-list*) :;; *) return 1;; esac; }; id() { return 0; }
 rm() { echo "rm $*"; }; end_processes() { echo ended; }; remove_files() { return 1; }; firewall_off() { echo lifted; }
-leftovers() { :; }; job_running() { return 1; }
+leftovers() { :; }; kept() { :; }; job_running() { return 1; }
 """
         return subprocess.run(["/bin/bash", "-c", f'source "{HERE}/setup.sh"; installed=/nonexistent/i; home=/nonexistent/h; run=/nonexistent/r\n' + fakes + script],
                               capture_output=True, text=True, timeout=20, env={"PATH": "/usr/bin:/bin", "FOLDER": folder.name, **env})
@@ -607,6 +711,22 @@ dscl() { case "$*" in
     def test_a_deleted_account_is_gone_even_while_macos_remembers_it(self):
         result = self.remove(self.ACCOUNT + "remove", DENIED="")   # id still finds it
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_what_macos_keeps_is_said_and_is_no_failure(self):
+        result = self.remove(self.ACCOUNT + 'kept() { echo "macOS keeps /x"; }; remove', DENIED="")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("macOS keeps /x", result.stdout + result.stderr)
+
+    def test_a_leftover_group_means_remove_first(self):
+        group = 'dscl() { case "$*" in *-read*/Groups/*) return 0;; *) echo "DS Error: -14136 (eDSRecordNotFound)" >&2; return 56;; esac; }; '
+        result = self.remove(group + "nothing_there")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--remove", result.stderr)
+
+    def test_says_first_what_may_stay_on_the_mac(self):
+        text = (HERE / "setup.sh").read_text()
+        main = text[text.index("main() {"):]
+        self.assertLess(main.index("/private/var/folders"), main.index("curl "))
 
     LOOKUP = """dscl() { echo "$*" >> "$FOLDER/dscl"; }; dscacheutil() { echo x >> "$FOLDER/n"; }; sleep() { :; }
 id() { [ "$(wc -l < "$FOLDER/n")" -ge "$SLOW" ] || return 1; case "$1" in -u) echo 471;; *) echo _forgerunner;; esac; }
