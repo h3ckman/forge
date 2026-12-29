@@ -477,6 +477,27 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
     def test_leftovers_are_named(self):
         self.assertIn("left-behind", self.bash('uid=$(id -u); touch "${shared[0]}/left-behind"; leftovers').stdout)
 
+    # What find says about a folder that macOS keeps even from root.
+    CLOSED = 'mkdir -m "${MODE:-700}" "${shared[0]}/closed"; find() { echo "find: ${shared[0]}/closed: ${SAYS:-Operation not permitted}" >&2; return 1; }\n'
+
+    def test_a_folder_macos_keeps_from_everyone_is_not_a_leftover(self):
+        self.assertEqual(self.bash("uid=471\n" + self.CLOSED + "leftovers 2>&1").stdout, "")
+        gone = self.CLOSED + 'rmdir "${shared[0]}/closed"; leftovers 2>&1'
+        self.assertEqual(self.bash("uid=471\n" + gone).stdout, "")
+        self.assertEqual(self.bash("uid=471\n" + gone, SAYS="No such file or directory").stdout, "")
+
+    def test_a_closed_folder_the_account_could_have_used_is_a_leftover(self):
+        self.assertIn("closed", self.bash("uid=$(id -u)\n" + self.CLOSED + "leftovers 2>&1").stdout)
+        self.assertIn("closed", self.bash("uid=471\n" + self.CLOSED + "leftovers 2>&1", MODE="777").stdout)
+
+    def test_any_other_error_while_looking_is_a_leftover(self):
+        self.assertIn("Input/output error", self.bash("uid=471\n" + self.CLOSED + "leftovers 2>&1", SAYS="Input/output error").stdout)
+        self.assertIn("No such file", self.bash("uid=471\n" + self.CLOSED + "leftovers 2>&1", SAYS="No such file or directory").stdout)
+
+    def test_clears_the_mark_macos_puts_on_an_accounts_temporary_folder(self):
+        result = self.bash('find() { echo "$*" >> "$FOLDER/find"; }; remove_files; cat "$FOLDER/find"')
+        self.assertIn("chflags -h nouchg,nosunlnk", result.stdout)
+
     def job(self, launchctl, **env):
         script = self.PF + "firewall_on; bootstrap_job() { :; }; launchctl() { " + launchctl + "; }; watch_job"
         return self.bash(script, **env)
@@ -547,13 +568,15 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
 class Remove(unittest.TestCase):
     """setup.sh --remove, with its steps replaced."""
 
-    def remove(self, script):
+    def remove(self, script, **env):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
         fakes = """dscl() { case "$*" in *-delete*) return 1;; *-list*) :;; *) return 1;; esac; }; id() { return 0; }
 rm() { echo "rm $*"; }; end_processes() { echo ended; }; remove_files() { return 1; }; firewall_off() { echo lifted; }
 leftovers() { :; }; job_running() { return 1; }
 """
         return subprocess.run(["/bin/bash", "-c", f'source "{HERE}/setup.sh"; installed=/nonexistent/i; home=/nonexistent/h; run=/nonexistent/r\n' + fakes + script],
-                              capture_output=True, text=True, timeout=20, env={"PATH": "/usr/bin:/bin"})
+                              capture_output=True, text=True, timeout=20, env={"PATH": "/usr/bin:/bin", "FOLDER": folder.name, **env})
 
     def test_goes_on_past_a_failed_step_and_lists_what_is_left(self):
         result = self.remove('leftovers() { echo /Users/Shared/x; }; remove')
@@ -567,6 +590,34 @@ leftovers() { :; }; job_running() { return 1; }
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("mac_runner.py stop", result.stderr)
         self.assertNotIn("rm ", result.stdout)
+
+    ACCOUNT = """touch "$FOLDER/account"
+dscl() { case "$*" in
+  *-delete*/Users/*) [ -z "$DENIED" ] || { echo "<dscl_cmd> DS Error: -14120 (eDSPermissionError)" >&2; return 40; }; command rm "$FOLDER/account";;
+  *-read*/Users/*) [ -e "$FOLDER/account" ] || { echo "<dscl_cmd> DS Error: -14136 (eDSRecordNotFound)" >&2; return 56; };;
+  *-read*) echo "<dscl_cmd> DS Error: -14136 (eDSRecordNotFound)" >&2; return 56;; esac; }
+"""
+
+    def test_says_why_the_account_stays(self):
+        result = self.remove(self.ACCOUNT + "remove", DENIED="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("eDSPermissionError", result.stderr)
+        self.assertIn("Allow", result.stderr)
+
+    def test_a_deleted_account_is_gone_even_while_macos_remembers_it(self):
+        result = self.remove(self.ACCOUNT + "remove", DENIED="")   # id still finds it
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    LOOKUP = """dscl() { echo "$*" >> "$FOLDER/dscl"; }; dscacheutil() { echo x >> "$FOLDER/n"; }; sleep() { :; }
+id() { [ "$(wc -l < "$FOLDER/n")" -ge "$SLOW" ] || return 1; case "$1" in -u) echo 471;; *) echo _forgerunner;; esac; }
+: > "$FOLDER/n"; make_account
+"""
+
+    def test_waits_until_macos_knows_the_account(self):
+        self.assertEqual(self.remove(self.LOOKUP, SLOW="4").returncode, 0)
+        result = self.remove(self.LOOKUP, SLOW="9999")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("doesn't know", result.stderr)
 
 
 class Config(unittest.TestCase):
