@@ -456,6 +456,11 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
         self.assertEqual(self.job('echo 4 > "$run/status"').returncode, 4)
         self.assertNotEqual(self.job(":").returncode, 0)   # it never started
 
+    def test_loading_waits_for_the_last_job_to_unload(self):
+        fake = 'launchctl() { n=$(cat "$FOLDER/n" 2>/dev/null || echo 0); echo $((n + 1)) > "$FOLDER/n"; [ "$n" -ge "$BUSY" ]; }; token=; bootstrap_job'
+        self.assertEqual(self.bash(fake, BUSY="3").returncode, 0)
+        self.assertNotEqual(self.bash(fake, BUSY="99").returncode, 0)
+
     def test_the_job_is_a_system_one(self):
         import plistlib
         result = self.bash('job_plist /Users/someone a b "c d"')

@@ -10,7 +10,7 @@
 start starts the repo's Mac workflow by hand for one job, with a one-time random label as its runner
 input, registers this Mac under that label for one job, and turns it off again when the job ends.
 Alex runs start and stop: they ask for his password, and start gets a registration token, which is
-never printed or saved. check says whether any workflow, as merged, could send a pull request's job here.
+never printed or saved. check says whether every job in the workflows, as merged, asks for a runner it knows.
 Set-up and the reasons: docs/guides/mac-runner.md.
 """
 import argparse, base64, filecmp, json, re, secrets, shutil, subprocess, sys, time
@@ -23,6 +23,12 @@ OWNER = "h3ckman"
 PREFIX = "forge-mac-"
 OUR_LABELS = re.compile(r"self-hosted|" + PREFIX)
 FREE_GB = 20
+CLEAN_UP_FAILED = 5   # session.sh's exit status
+# The runs-on values a workflow may use: GitHub's own Macs and Linux machines, by name or by variable,
+# and, in the Mac workflow, the input a start fills in.
+GITHUB_RUNNER = re.compile(r"(ubuntu|macos)-(latest|\d+(\.\d+)?)|xcode-\d+")
+BY_VARIABLE = "${{ vars.CORE_RUNNER || 'xcode-27' }}"
+BY_INPUT = "${{ inputs.runner || vars.CORE_RUNNER || 'xcode-27' }}"
 
 
 class Refused(Exception):
@@ -33,7 +39,10 @@ def github(method, path, body=None):
     command = ["gh", "api", "--method", method, "-H", "X-GitHub-Api-Version: 2026-03-10", path]
     if body is not None:
         command += ["--input", "-"]
-    done = subprocess.run(command, input=None if body is None else json.dumps(body), capture_output=True, text=True)
+    try:
+        done = subprocess.run(command, input=None if body is None else json.dumps(body), capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        raise Refused(f"GitHub didn't answer {method} {path}") from None
     if done.returncode:
         raise Refused(f"GitHub refused {method} {path}: {done.stderr.strip()}")
     return json.loads(done.stdout) if done.stdout.strip() else None
@@ -45,44 +54,113 @@ def settings(repo):
     return CONFIG["repos"][repo]
 
 
-def section(text, name, indent):
-    """The lines under a YAML key at that indent, up to the next key as shallow. Enough for our own files."""
-    match = re.search(rf"^ {{{indent}}}{name}:.*\n((?:(?: {{{indent + 1},}}.*)?\n)*)", text + "\n", re.MULTILINE)
-    return match.group(1) if match else ""
+class Unreadable(Exception):
+    """A workflow is written in a way this reader doesn't know, so nothing can be said about it."""
 
 
-def workflow_problems(files, mac_workflow):
-    """Why a job of a pull request could reach this Mac, from the workflow files' text; [] when none could."""
+def entries(lines, indent):
+    """The keys at that indent, each with its value and the lines under it. Our workflows use plain
+    keys and two-space steps; anything else (quoted or merged keys, lists, inline maps) is Unreadable."""
+    found = {}
+    for line in lines:
+        if len(line) - len(line.lstrip(" ")) > indent and found:
+            found[key][1].append(line)
+            continue
+        match = re.fullmatch(rf" {{{indent}}}([A-Za-z_][\w-]*):(?: +(.*))?", line)
+        if not match or match.group(1) in found:
+            raise Unreadable(f"can't read the line '{line.strip()}'")
+        key = match.group(1)
+        found[key] = ((match.group(2) or "").strip(), [])
+    return found
+
+
+def under(parent, key, indent):
+    """The entries under a key that holds nothing else."""
+    if key not in parent:
+        raise Unreadable(f"has no plain '{key}:'")
+    value, lines = parent[key]
+    if value:
+        raise Unreadable(f"can't read '{key}: {value}'")
+    return entries(lines, indent)
+
+
+def read_workflow(text):
+    lines = [re.sub(r"(^|\s)#.*", "", line).rstrip() for line in text.splitlines()]
+    return entries([line for line in lines if line], 0)
+
+
+def trigger_problems(top):
+    """The Mac workflow's triggers: by hand, or called by a workflow that can't pass a runner on."""
+    triggers = under(top, "on", 2)
+    problems = [f"starts on {name}" for name in triggers if name not in ("workflow_dispatch", "workflow_call")]
+    if "runner" not in under(under(triggers, "workflow_dispatch", 4), "inputs", 6):
+        problems.append("has no runner input on its manual start")
+    if "workflow_call" in triggers:
+        called = under(triggers, "workflow_call", 4)
+        if "inputs" in called and "runner" in under(called, "inputs", 6):
+            problems.append("offers the runner input to workflows that call it")
+    return problems
+
+
+def workflow_problems(files, mac_workflow, unread=None):
+    """Why a job could ask for this Mac other than by a start, from the workflow files' text; [] when
+    every job asks for a runner this knows. Called workflows of other repos are added to unread."""
     if mac_workflow not in files:
         return [f"{mac_workflow} not found"]
     problems = []
     for name, text in sorted(files.items()):
-        text = re.sub(r"(^|\s)#.*", "", text)
-        if OUR_LABELS.search(text):
-            problems.append(f"{name} names a self-hosted label; only a start's one-time label may reach this Mac")
-        if name != mac_workflow:
-            if "inputs.runner" in text:
-                problems.append(f"{name} reads the runner input; only {mac_workflow} may")
-            continue
-        if "inputs.runner" not in text:
-            problems.append(f"{name} doesn't read the runner input, so its jobs can't run here")
-        if "pull_request" in text:
-            problems.append(f"{name} reads the runner input and mentions a pull request trigger")
-        if re.search(r"^\s*runner:", section(section(text, "on", 0), "workflow_call", 2), re.MULTILINE):
-            problems.append(f"{name} offers the runner input to workflows that call it")
+        try:
+            top = read_workflow(text)
+            if OUR_LABELS.search("\n".join(line for _, lines in top.values() for line in lines)):
+                problems.append(f"{name} names a self-hosted label; only a start's one-time label may reach this Mac")
+            reads_input = False
+            for job in (jobs := under(top, "jobs", 2)):
+                keys = under(jobs, job, 4)
+                if ("runs-on" in keys) == ("uses" in keys):
+                    raise Unreadable(f"job {job} doesn't have one of runs-on and uses")
+                if "uses" in keys:
+                    called = keys["uses"][0]
+                    if not (called.startswith("./.github/workflows/") and called.split("/")[-1] in files) and unread is not None:
+                        unread.append(called)
+                    continue
+                wanted, more = keys["runs-on"]
+                if name == mac_workflow and not more and wanted == BY_INPUT:
+                    reads_input = True
+                elif more or not (GITHUB_RUNNER.fullmatch(wanted.strip("'\"")) or wanted == BY_VARIABLE):
+                    problems.append(f"{name}: job {job} runs on '{wanted or 'a list or group'}', which isn't a runner this knows")
+            if name == mac_workflow:
+                if not reads_input:
+                    problems.append(f"{name} doesn't read the runner input, so its jobs can't run here")
+                else:
+                    problems += [f"{name} {problem}" for problem in trigger_problems(top)]
+        except Unreadable as reason:
+            problems.append(f"{name}: {reason}")
     return problems
 
 
 def check(api, repo, ref):
+    """(problems, the called workflows it didn't read)."""
     base = f"repos/{OWNER}/{repo}"
     listing = api("GET", f"{base}/contents/.github/workflows?ref={ref}")
     files = {f["name"]: base64.b64decode(api("GET", f"{base}/contents/{f['path']}?ref={ref}")["content"]).decode()
              for f in listing if f["name"].endswith((".yml", ".yaml"))}
-    problems = workflow_problems(files, settings(repo)["workflow"])
-    for variable in api("GET", f"{base}/actions/variables?per_page=30")["variables"]:
+    unread = []
+    problems = workflow_problems(files, settings(repo)["workflow"], unread)
+    variables, page = [], 1
+    while True:
+        answer = api("GET", f"{base}/actions/variables?per_page=30&page={page}")
+        variables += answer["variables"]
+        if len(variables) >= answer["total_count"]:
+            break
+        if not answer["variables"]:
+            raise Refused(f"GitHub listed {len(variables)} of {repo}'s {answer['total_count']} variables")
+        page += 1
+    for variable in variables:
         if OUR_LABELS.search(variable["value"]):
             problems.append(f"the repository variable {variable['name']} names a self-hosted label")
-    return problems
+        elif variable["name"] == "CORE_RUNNER" and not GITHUB_RUNNER.fullmatch(variable["value"]):
+            problems.append(f"the repository variable CORE_RUNNER is '{variable['value']}', which isn't a runner this knows")
+    return problems, sorted(set(unread))
 
 
 def our_runners(api, repo):
@@ -98,12 +176,27 @@ def remove_runners(api, repo, name=None):
 
 def outdated_files():
     """The installed files that are missing or differ from this checkout's."""
-    return [name for name in ("gate.sh", "one-job.sh", "session.sh", "config.json")
+    return [name for name in ("gate.sh", "one-job.sh", "session.sh", "firewall.conf", "config.json")
             if not (INSTALLED / name).is_file() or not filecmp.cmp(HERE / name, INSTALLED / name, shallow=False)]
 
 
 def run_session(arguments, token):
-    return subprocess.run(["sudo", str(INSTALLED / "session.sh"), *arguments], input=token + "\n", text=True).returncode
+    process = subprocess.Popen(["sudo", str(INSTALLED / "session.sh"), *arguments], stdin=subprocess.PIPE, text=True)
+    try:
+        process.stdin.write(token + "\n")
+        process.stdin.close()
+    except BrokenPipeError:
+        pass   # it refused before it read the token, and its exit status says so
+    while True:
+        try:
+            return process.wait()
+        except KeyboardInterrupt:
+            pass   # Ctrl-C reaches session.sh too, which ends the job; wait until it has cleared up
+
+
+def end_session():
+    if run_session(["--end"], ""):
+        raise Refused("not everything was cleared up; the lines above say what's left")
 
 
 def start(api, repo, job, ref, session=run_session, authorize=lambda: subprocess.run(["sudo", "-v"], check=True),
@@ -120,7 +213,7 @@ def start(api, repo, job, ref, session=run_session, authorize=lambda: subprocess
     base = f"repos/{OWNER}/{repo}"
     workflow = f"{base}/actions/workflows/{repo_settings['workflow']}"
     api("GET", f"{base}/git/ref/heads/{ref}")
-    problems = check(api, repo, ref)
+    problems, _ = check(api, repo, ref)
     if problems:
         raise Refused("the workflows aren't safe for this Mac: " + "; ".join(problems))
     if our_runners(api, repo):
@@ -129,20 +222,28 @@ def start(api, repo, job, ref, session=run_session, authorize=lambda: subprocess
         if run["status"] != "completed":
             raise Refused(f"a run started by hand on {ref} isn't finished, and this one would cancel it: {run['html_url']}")
     authorize()
+    if session(["--check"], ""):
+        raise Refused("this Mac's own checks didn't pass; the lines above say why")
 
     label = PREFIX + secrets.token_hex(16)
     run = api("POST", f"{workflow}/dispatches", {"ref": ref, "inputs": {**repo_settings["jobs"][job], "runner": label}})
     run_id = str(run["workflow_run_id"])
     print(f"{repo}'s {job} job on {ref}, on this Mac: {run['html_url']}", file=out)
-    passed = False
+    code, removed = None, False
     try:
         token = api("POST", f"{base}/actions/runners/registration-token")["token"]
-        passed = session([f"{OWNER}/{repo}", run_id, label], token) == 0
+        code = session([f"{OWNER}/{repo}", run_id, label], token)
     finally:
-        remove_runners(api, repo, label)
-        if not passed:
-            print(f"The job didn't run here. This Mac is off again. To drop the waiting run: gh run cancel {run_id} --repo {OWNER}/{repo}", file=out)
-    if not passed:
+        try:
+            remove_runners(api, repo, label)
+            removed = True
+        except Refused as reason:
+            print(f"This Mac may still be registered with {repo} ({reason}). Once GitHub answers: ./tools/mac-runner/mac_runner.py stop {repo}", file=out)
+        if code == CLEAN_UP_FAILED:
+            print(f"Not everything was cleared up on this Mac: ./tools/mac-runner/mac_runner.py stop {repo}", file=out)
+        elif code != 0:
+            print(f"The job didn't finish here. If its run is still waiting: gh run cancel {run_id} --repo {OWNER}/{repo}", file=out)
+    if code != 0 or not removed:
         return 1
     for _ in range(24):   # GitHub closes the run a few seconds after its last job
         result = api("GET", f"{base}/actions/runs/{run_id}")
@@ -154,10 +255,12 @@ def start(api, repo, job, ref, session=run_session, authorize=lambda: subprocess
     return 1
 
 
-def stop(api, repo, end_session=lambda: subprocess.run(["sudo", str(INSTALLED / "session.sh"), "--end"], check=True), out=sys.stdout):
+def stop(api, repo, end_session=end_session, out=sys.stdout):
     settings(repo)
-    end_session()
-    remove_runners(api, repo)
+    try:
+        end_session()
+    finally:
+        remove_runners(api, repo)
     print(f"Off: nothing runs here, and {repo} has no runner on this Mac.", file=out)
 
 
@@ -181,8 +284,11 @@ def main():
             runners = our_runners(github, arguments.repo)
             print(f"on: {runners[0]['name']} is {runners[0]['status']}" if runners else "off")
             return 0
-        problems = check(github, arguments.repo, arguments.ref)
-        print("\n".join(problems) or f"ok: no pull request job in {arguments.repo}'s workflows on {arguments.ref} can reach this Mac")
+        problems, unread = check(github, arguments.repo, arguments.ref)
+        print("\n".join(problems) or f"ok: every job in {arguments.repo}'s own workflows on {arguments.ref} asks for one of GitHub's "
+              "runners, or for the one-time label a start gives it")
+        for called in unread:
+            print(f"not read, since it's another repo's: {called}")
         return 1 if problems else 0
     except Refused as reason:
         print(f"mac_runner: {reason}", file=sys.stderr)

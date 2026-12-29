@@ -1,17 +1,43 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# One job on this Mac, as the runner's own account (session.sh starts it): unpacks a fresh copy of
-# GitHub's runner, registers it for one job (--ephemeral) with a one-time label and no default
-# labels, and runs it behind gate.sh. It gives up when no job passes the gate in FORGE_IDLE_SECONDS.
-# Usage: one-job.sh <runner archive> <gate.sh> <owner/repo> <run id> <label>, the registration token
-# on standard input, so it's never an argument, a file of ours or output.
-# Exit status: 0 a job passed the gate and the runner ended; anything else, none did.
+# One job on this Mac, as the runner's own account, started by session.sh through launchd. It first
+# checks, as that account, that the account is shut in, then unpacks a fresh copy of GitHub's runner,
+# registers it for one job (--ephemeral) with a one-time label and no default labels, and runs it
+# behind gate.sh. It gives up when no job passes the gate in FORGE_IDLE_SECONDS.
+# Usage: one-job.sh <runner archive> <gate.sh> <token file> <status file> <owner's home>
+#                   <owner/repo | check> <run id> <label> <host:port that must not answer>...
+# The registration token is read from the token file, a pipe, so it's never an argument, saved or
+# printed. "check" instead of a repo stops after the checks, before the token is read.
+# The status file gets the exit status: 0 a job passed the gate and the runner ended (or the checks
+# passed); anything else, none did.
 set -euo pipefail
-archive=$1 gate=$2 repository=$3 run_id=$4 label=$5
+archive=$1 gate=$2 token_file=$3 status_file=$4 owner_home=$5 repository=$6 run_id=$7 label=$8
+shift 8
 idle=${FORGE_IDLE_SECONDS:-600}
-IFS= read -r token
-[ -n "$token" ] || { echo "one-job: no registration token on standard input" >&2; exit 2; }
+runner=
+finish() {
+  local code=$?
+  [ -z "$runner" ] || kill -KILL -- "-$runner" 2>/dev/null || true
+  echo "$code" > "$status_file"
+}
+trap finish EXIT
+refuse() { echo "one-job: refused: $1" >&2; exit 2; }
+answers() { nc -z -G 3 -w 3 "${1%:*}" "${1##*:}" > /dev/null 2>&1; }
 
+[ ! -r "$owner_home" ] && [ ! -x "$owner_home" ] || refuse "this account can read or enter $owner_home"
+domain=$(launchctl managername) || refuse "launchctl can't say which session this is"
+[ "$domain" = System ] || refuse "this runs in the $domain session, not the system's"
+[ -z "$(pbpaste 2>/dev/null || true)" ] || refuse "this account can read the clipboard"
+# Something must answer, or "nothing answered" below would prove nothing.
+answers github.com:443 || refuse "github.com can't be reached"
+[ $# -gt 0 ] || refuse "no blocked address to try"
+for address in "$@"; do
+  if answers "$address"; then refuse "this account can reach $address, which the network block should stop"; fi
+done
+if [ "$repository" = check ]; then exit 0; fi
+
+IFS= read -r token < "$token_file" || true
+[ -n "$token" ] || refuse "no registration token"
 work=$(mktemp -d "$HOME/job.XXXXXX")
 tar -xzf "$archive" -C "$work"
 cd "$work"
@@ -24,7 +50,6 @@ export FORGE_RUN_ID=$run_id FORGE_REPOSITORY=$repository FORGE_GATE_OPEN=$work/g
 set -m   # the runner gets a process group of its own, to end it whole
 ./run.sh < /dev/null &
 runner=$!
-trap 'kill -KILL -- "-$runner" 2>/dev/null || true' EXIT
 waited=0
 while kill -0 "$runner" 2>/dev/null && [ ! -e "$FORGE_GATE_OPEN" ]; do
   if [ "$waited" -ge "$idle" ]; then
