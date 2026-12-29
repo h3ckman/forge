@@ -48,6 +48,12 @@ make_account() {
   fail "macOS doesn't know the new account $user after 30 seconds"
 }
 
+nothing_there() {
+  if exists "/Users/$user" || exists "/Groups/$user" || [ -e "$installed" ] || [ -e "$home" ]; then
+    fail "it, or part of it, is already set up; to start over: sudo $0 --remove"
+  fi
+}
+
 # Every step runs, whatever the one before it did; what's left is listed at the end.
 remove() {
   if job_running; then
@@ -73,12 +79,13 @@ $why"
     [ ! -e "$path" ] || left="$left
 $path"
   done
+  kept
   [ -z "$left" ] || { printf 'setup: still here:\n%s\n' "$left" >&2; return 1; }
 }
 
 undo() {
   rm -rf "$download"
-  if remove; then echo "setup: stopped, and everything it made is gone" >&2; fi
+  if remove; then echo "setup: stopped, and everything it made is gone, except what macOS keeps, if named above" >&2; fi
   exit 1
 }
 
@@ -88,13 +95,15 @@ main() {
   [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] || fail "run it with sudo, from your own account"
   if [ "${1:-}" = --remove ]; then
     remove || exit 1
-    echo "setup: the runner, its account and its files are gone"
+    echo "setup: the runner, its account and its files are gone, except what macOS keeps, if named above"
     exit 0
   fi
   [ $# = 0 ] || fail "usage: sudo $0 [--remove]"
-  if exists "/Users/$user" || [ -e "$installed" ] || [ -e "$home" ]; then fail "already set up; to start over: sudo $0 --remove"; fi
+  nothing_there
   [ -z "$(dscl . -list /Users UniqueID | awk -v id="$uid" '$2 == id')" ] || fail "user number $uid is taken"
   [ -z "$(dscl . -list /Groups PrimaryGroupID | awk -v id="$uid" '$2 == id')" ] || fail "group number $uid is taken"
+
+  echo "setup: before anything is made: macOS gives the new account a temporary folder under /private/var/folders, and may not let anyone delete it. After --remove, that folder may stay on this Mac, empty except for folders that macOS protects."
 
   value() { plutil -extract "runner.$1" raw "$source_folder/config.json"; }
   download=$(mktemp -d)

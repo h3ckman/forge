@@ -25,7 +25,7 @@
 | How the job is started | A temporary launchd job in the system's domain | `sudo -u` changes the account but can leave the job in Alex's login session, with the clipboard in reach |
 | What it can reach | Public IPv4 addresses only, by temporary firewall rules for that account. The rules name macOS's background-download service too, and no job runs if macOS carries downloads for that account | A bad dependency could otherwise talk to the printer or to services on this Mac. If a build turns out to need localhost, we say so; we don't open it |
 | How long it can run | 45 minutes, enforced on this Mac | With the network down, GitHub can't stop it |
-| What stays afterwards | Nothing: the account's processes and files are cleared, and the next start refuses if anything is left | GitHub leaves cleaning a reused machine to its owner ([self-hosted runners](https://docs.github.com/en/actions/reference/runners/self-hosted-runners)) |
+| What stays afterwards | Nothing of the job's: the account's processes and files are cleared, and the next start refuses if anything is left. The empty temporary folder macOS makes for the account may stay, since macOS protects it ([the guide](../guides/mac-runner.md), *Set it up, or take it away*) | GitHub leaves cleaning a reused machine to its owner ([self-hosted runners](https://docs.github.com/en/actions/reference/runners/self-hosted-runners)) |
 
 ## What's different from GitHub's Macs
 - **Xcode** is at `/Applications/Xcode.app`, not `/Applications/Xcode_27.2.app`. It's the same version, 27.2 (27B52).

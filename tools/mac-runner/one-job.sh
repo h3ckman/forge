@@ -7,7 +7,8 @@
 # Usage: one-job.sh <runner archive> <gate.sh> <token file> <status file> <owner's home>
 #                   <owner/repo | check> <run id> <label> <host:port that must not answer>...
 # The registration token is read from the token file, a pipe, so it's never an argument, saved or
-# printed. "check" instead of a repo stops after the checks, before the token is read.
+# printed. "check" instead of a repo runs every check, lists each failure, and stops before the token
+# is read; a real job stops at the first.
 # The status file gets the exit status: 0 a job passed the gate and the runner ended (or the checks
 # passed); anything else, none did.
 set -euo pipefail
@@ -22,15 +23,20 @@ finish() {
   echo "$code" > "$status_file"
 }
 trap finish EXIT
-refuse() { echo "one-job: refused: $1" >&2; exit 2; }
+failures=
+refuse() {
+  echo "one-job: refused: $1" >&2
+  failures=1
+  [ "$repository" = check ] || exit 2
+}
 # macOS's own way to the network, and with --background, through a service that isn't this account.
 try_url() { perl -e 'alarm shift; exec @ARGV or exit 127' "$try_seconds" nscurl -m 5 "$@" < /dev/null 2>/dev/null || true; }
 robots() { [[ "$(try_url "$@" https://github.com/robots.txt | tr '[:upper:]' '[:lower:]')" == *user-agent* ]]; }
 answers() { nc -z -G 3 -w 3 "${1%:*}" "${1##*:}" > /dev/null 2>&1; }
 
 [ ! -r "$owner_home" ] && [ ! -x "$owner_home" ] || refuse "this account can read or enter $owner_home"
-domain=$(launchctl managername) || refuse "launchctl can't say which session this is"
-[ "$domain" = System ] || refuse "this runs in the $domain session, not the system's"
+if ! domain=$(launchctl managername); then refuse "launchctl can't say which session this is"
+elif [ "$domain" != System ]; then refuse "this runs in the $domain session, not the system's"; fi
 [ -z "$(pbpaste 2>/dev/null || true)" ] || refuse "this account can read the clipboard"
 # Something must answer, or "nothing answered" below would prove nothing.
 answers github.com:443 || refuse "github.com can't be reached"
@@ -45,8 +51,9 @@ robots || refuse "nscurl can't fetch a page from github.com, so its tries would 
 # them for this account, no job runs here.
 if robots --background; then
   refuse "macOS carries background downloads for this account, so a job could leave one that runs after the job, when the network block is gone"
+else
+  echo "one-job: note: macOS didn't carry a background request to github.com for this account within $try_seconds seconds, so trying it on blocked addresses proves nothing; the network block's rules name that service, but that was not tested" >&2
 fi
-echo "one-job: note: macOS didn't carry a background request to github.com for this account within $try_seconds seconds, so trying it on blocked addresses proves nothing; the network block's rules name that service, but that was not tested" >&2
 for address in "$@"; do
   [ "${address##*:}" = "${1##*:}" ] || continue
   host=${address%:*}
@@ -54,7 +61,7 @@ for address in "$@"; do
   try_url "http://$host:${address##*:}/" > /dev/null
   try_url --background "http://$host:${address##*:}/" > /dev/null
 done
-if [ "$repository" = check ]; then exit 0; fi
+if [ "$repository" = check ]; then exit $((${failures:-0} * 2)); fi
 
 IFS= read -r token < "$token_file" || true
 [ -n "$token" ] || refuse "no registration token"

@@ -528,6 +528,7 @@ sleep() {{ :; }}; launchctl() {{ :; }}; crontab() {{ return 1; }}; pkill() {{ :;
     OWN = """uid=$(id -u); folders="${shared[0]}"; own="$folders/zz/own"; mkdir -p "$own"/{0,C,T,X}
 xattr() { echo "${TAG-folders}"; }
 find() { command find "$@" | grep -v -e refused -e theirs -e denied -e '/zz$' | grep -v -x -F "$folders"
+  [ "$1" = "$folders" ] || return 0
   for item in "$own"/*/refused "$own"/*/denied; do [ ! -e "$item" ] || echo "find: $item: Operation not permitted" >&2; done; }
 """ + STAT
 

@@ -43,7 +43,9 @@ sudo ./tools/mac-runner/setup.sh --remove
 2. It makes a hidden account, `_forgerunner`, with its home in `/var/forge-runner`.
 3. It puts the scripts in `/usr/local/libexec/forge-mac-runner`, where only an administrator can change them.
 
-Then it runs the checks every start runs, and undoes everything if one fails. If the account can read or enter Alex's home folder, it says so; closing the folder to other accounts is Alex's step.
+**What may stay for good:** macOS gives every account a temporary folder under `/private/var/folders`, and protects it so that even an administrator may not be able to delete it. After `--remove`, the runner account's folder may still be there, with up to four folders in it (`0`, `C`, `T` and `X`). They're empty, except that macOS may keep protected folders of its own in `0` and `C`, such as `com.apple.nsurlsessiond`. Set-up says this before it makes anything, `--remove` names whatever stayed, and neither stops a later set-up.
+
+Then it runs the checks every start runs, lists every one that fails, and undoes everything if any did. If the account can read or enter Alex's home folder, it says so; closing the folder to other accounts is Alex's step.
 
 It registers nothing with GitHub, and nothing starts at login.
 
@@ -74,7 +76,9 @@ The repos are public, and GitHub advises against this kind of runner for public 
 3. **The gate:** before the first step, it checks the run's number, repo and trigger against the run just started by hand, and kills any other job.
 4. **A separate account,** outside Alex's login session: the job is a temporary launchd job of the system, not of the desktop.
 5. **A network block:** while a job runs, the account can reach public IPv4 addresses only. This Mac's own services, the home network (the printer too), Tailscale and all of IPv6 are blocked. macOS's background-download service (`_nsurlsessiond`), which a job might ask to carry a request, can't reach this Mac or private addresses in that time either. Its internet downloads go on, since Alex's apps use it too. The rules sit in a place of their own in the Mac's firewall (pf), which is on for that time, and they go away after the job without touching any other rule.
-6. **Clearing up:** after every job, the account's processes, crontab and files go, in the shared folders too. If anything is left, the next start refuses. If a process is left, the block stays. macOS keeps some folders closed even to an administrator; the search passes over one only if it's someone else's and the account couldn't write in it, or if macOS won't even say whose it is, which leaves it open only to Apple's own programs.
+6. **Clearing up:** after every job, the account's processes, crontab and files go, in the shared folders too. If anything is left, the next start refuses. If a process is left, the block stays. Two things are passed over, because macOS keeps them:
+   - the account's own temporary folder, when it's empty but for protected folders that macOS won't even describe. Each one is printed after the job;
+   - other folders that macOS keeps closed even to an administrator, if they're someone else's and their permissions don't let others write, or if macOS won't describe them. An access list that lets others write isn't noticed, and nor can it be for a folder macOS won't describe.
 7. **No secrets** but the run's own token, and no signing, TestFlight or release job.
 
 **Checked at every start,** as the runner's account and before anything is registered; one failure stops it:
