@@ -66,8 +66,10 @@ class Tart:
         version = json.loads((HERE / "config.json").read_text(encoding="utf-8"))["tart"]["version"]
         self.program = Path(program or SUPPORT / f"tart-{version}/tart.app/Contents/MacOS/tart")
         # Tart starts the first softnet on its PATH. Without TART_NO_AUTO_PRUNE it may delete images when space is short.
+        # TART_HOME is setup.sh's folder, whatever the caller's says.
         self.environment = {"PATH": f"{softnet_folder}:/usr/bin:/bin:/usr/sbin:/sbin", "TART_NO_AUTO_PRUNE": "1",
-                            **{name: os.environ[name] for name in ("HOME", "USER", "LOGNAME", "TMPDIR", "TART_HOME") if name in os.environ}}
+                            "TART_HOME": str(Path.home() / ".tart"),
+                            **{name: os.environ[name] for name in ("HOME", "USER", "LOGNAME", "TMPDIR") if name in os.environ}}
 
     def _open(self, arguments, **options):
         # A group of its own, so that Ctrl-C reaches only mac_runner.py, which then ends things in order.

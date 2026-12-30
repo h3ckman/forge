@@ -349,7 +349,7 @@ free_gb() { echo "${FREE:-300}"; }
 
     def test_the_record_goes_before_the_tools(self):
         self.whole("set_up")
-        result = self.whole('rm() { case "$*" in "-rf $support") return 1;; esac; command rm "$@"; }\ntake_away')
+        result = self.whole('rm() { [ "$1$2" != "-rf$support" ] || return 1; command rm "$@"; }\ntake_away')
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(self.support.exists())
         self.assertFalse((self.support / "made").exists())

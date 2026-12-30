@@ -18,7 +18,7 @@ source_folder=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root_folder=/usr/local/libexec/forge-mac-runner
 settings=/Library/Preferences/SystemConfiguration/com.apple.InternetSharing.default.plist
 support="$HOME/Library/Application Support/forge-mac-runner"
-tart_home=${TART_HOME:-$HOME/.tart}
+tart_home="$HOME/.tart"   # the only Tart folder this uses, whatever TART_HOME says
 tab=$'\t'
 newline=$'\n'
 spare_gb=20   # stays free for builds
@@ -125,7 +125,7 @@ partial_folder() { echo "$tart_home/tmp/$(md5 -q -s "$1")"; }
 as_root() { sudo /bin/bash -p "$source_folder/setup.sh" --as-root "$@"; }
 
 # Adds a line to $support/made, before the thing it names is made; --remove works from it. A line is
-# <image or excluded>, a tab, a Tart folder and, for an image, a tab and its name.
+# "image", a tab and its name, or "excluded" for a Time Machine exclusion that set-up added.
 record() {
   local lines=''
   if [ -e "$support/made" ]; then lines=$(cat "$support/made") || complain "can't read $support/made" || return 1; fi
@@ -180,7 +180,7 @@ set_up() {
   done
   unpack "$(download tart)" "$support/tart-$(value tart version)" tart.app/Contents/MacOS/tart || return 1
   unpack "$(download softnet)" "$support/softnet-$(value softnet version)" softnet || return 1
-  record "image$tab$tart_home$tab$image" || return 1
+  record "image$tab$image" || return 1
   if [ ! -e "$(image_folder "$image")/config.json" ]; then
     needed=$(($(value image disk_gb) + spare_gb))
     free=$(($(free_gb) + $(used_gb || true) + 0))
@@ -194,7 +194,7 @@ set_up() {
   # The image can be downloaded again, so it stays out of backups. An exclusion from before isn't ours to remove.
   excluded "$tart_home" || {
     [ $? = 1 ] || complain "Time Machine doesn't say whether it backs up $tart_home" || return 1
-    record "excluded$tab$tart_home" || return 1
+    record excluded || return 1
     tmutil addexclusion "$tart_home" || complain "couldn't leave $tart_home out of Time Machine" || return 1
   }
   if [ ! -e "$(image_folder "$image")/config.json" ]; then
@@ -212,60 +212,50 @@ softnet_ready() {
 # Everything is checked and named before anything goes. Copies are named forge-mac-<label>, and the
 # ones with a build cache forge-mac-prepared-<repo>.
 take_away() {
-  local IFS=$newline tart_home lines='' line homes='' names name image doomed='' left=0
+  local IFS=$newline lines='' line names='' name doomed=''
   if [ ! -e "$support" ] && [ ! -e "$root_folder" ]; then say "nothing to remove"; return 0; fi
+  if [ -L "$tart_home" ] && [ ! -e "$tart_home" ]; then
+    complain "$tart_home links to a folder that isn't there; if it's on another disk, plug that in"
+    return 1
+  fi
   if [ -e "$support/made" ]; then lines=$(cat "$support/made") || complain "can't read $support/made" || return 1; fi
-  for line in $lines; do
-    tart_home=${line#*"$tab"}
-    tart_home=${tart_home%%"$tab"*}
-    has_line "$homes" "$tart_home" || homes="$homes$newline$tart_home"
+  if [ -n "$lines" ] && [ -e "$tart_home" ]; then   # without the folder, someone deleted what was in it
+    [ -x "$(tart_program)" ] || complain "Tart isn't in $support, so its virtual Macs can't be listed; run $0 first" || return 1
+    names=$(tart list --quiet) || complain "Tart can't list its virtual Macs" || return 1   # this also clears a stopped download
+  fi
+  for name in $names; do
+    case $name in
+      forge-mac-prepared-*) doomed="$doomed$newline$name" ;;
+      forge-mac-*)
+        complain "a run has a virtual Mac here; first: ./tools/mac-runner/mac_runner.py stop <repo>"
+        return 1
+        ;;
+      *) if has_line "$lines" "image$tab$name"; then doomed="$doomed$newline$name"; fi ;;
+    esac
   done
-  [ -z "$homes" ] || [ -x "$(tart_program)" ] || complain "Tart isn't in $support, so its virtual Macs can't be listed; run $0 first" || return 1
-
-  for tart_home in $homes; do
-    if [ ! -d "$tart_home" ]; then
-      [ -d "$(dirname "$tart_home")" ] || complain "$tart_home isn't there; if it's on another disk, plug that in" || return 1
-      continue   # someone deleted it, and what was in it
-    fi
-    names=$(tart list --quiet) || complain "Tart can't list its virtual Macs in $tart_home" || return 1   # this also clears a stopped download
-    for name in $names; do
-      case $name in
-        forge-mac-prepared-*) doomed="$doomed$newline$tart_home$tab$name" ;;
-        forge-mac-*)
-          complain "a run has a virtual Mac here; first: ./tools/mac-runner/mac_runner.py stop <repo>"
-          return 1
-          ;;
-        *) if has_line "$lines" "image$tab$tart_home$tab$name"; then doomed="$doomed$newline$tart_home$tab$name"; fi ;;
-      esac
-    done
-    for line in $lines; do
-      image=${line##*"$tab"}
-      [ "$line" = "image$tab$tart_home$tab$image" ] || continue
-      [ ! -e "$(partial_folder "$image")" ] || complain "$image is still downloading; stop that first" || return 1
-    done
+  for line in $lines; do
+    [ "$line" != excluded ] || continue
+    [ ! -e "$(partial_folder "${line#*"$tab"}")" ] || complain "${line#*"$tab"} is still downloading; stop that first" || return 1
   done
   say "this goes: Softnet, $support"
-  for line in $doomed; do say "this goes: ${line#*"$tab"}, in ${line%%"$tab"*}"; done
+  for name in $doomed; do say "this goes: $name, in $tart_home"; done
+  [ -n "$lines" ] || say "set-up recorded no image, so any image in $tart_home stays"
 
   if [ -e "$root_folder" ]; then
     say "your password is for taking Softnet away"
     as_root remove || return 1
   fi
-  for line in $doomed; do
-    tart_home=${line%%"$tab"*}
-    name=${line#*"$tab"}
+  for name in $doomed; do
     tart delete "$name" < /dev/null
     ! listed "$name" || complain "$name is still here" || return 1
   done
-  for tart_home in $homes; do
-    if [ -d "$tart_home" ] && has_line "$lines" "excluded$tab$tart_home"; then
-      if excluded "$tart_home"; then tmutil removeexclusion "$tart_home"; fi
-      excluded "$tart_home"
-      [ $? = 1 ] || complain "Time Machine still leaves $tart_home out, or doesn't say" || left=1
-    fi
-  done
-  [ "$left" = 0 ] || return 1
-  rm -rf "$support" || return 1
+  if [ -e "$tart_home" ] && has_line "$lines" excluded; then
+    if excluded "$tart_home"; then tmutil removeexclusion "$tart_home"; fi
+    excluded "$tart_home"
+    [ $? = 1 ] || complain "Time Machine still leaves $tart_home out, or doesn't say" || return 1
+  fi
+  # The record first: all it names is gone, and without the tools it would ask for a new set-up.
+  rm -f "$support/made" && rm -rf "$support" || return 1
   say "gone. The Tart folder itself stays."
 }
 
