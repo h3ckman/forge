@@ -40,7 +40,7 @@ Each rung is useful on its own; stop at any rung.
 |---|---|---|
 | 1. Unblock | Klipper + Moonraker + Fluidd on the Pi (set up from the Mac by `infra/pi`), Tailscale, desktop slicer upload, Mobileraker (+ Companion) on the phone. No more SD cards; remote monitoring and notifications. | Setup scripts only (an evening) |
 | 2. Control app | Native app: status, webcam, tunes, macros, files, upload/print; projects in iCloud Drive; save models from links (Discover v1). | iOS |
-| 3. Slice on the phone | SlicerKit (our engine-neutral Swift package) with the OrcaSlicer engine package, published first (G1), slices on device: plate, profiles, slice, G-code preview, print, provenance. PrusaSlicer joins after G2. Discover's Featured list shows fit and print time for your printer. | iOS + SlicerKit |
+| 3. Slice on the phone | SlicerKit (our engine-neutral Swift package) with the OrcaSlicer engine package, published first (G1), slices on device: plate, profiles, slice, G-code preview, print, provenance. PrusaSlicer joins as a second slicer (G2, passed 2026-12-29). Discover's Featured list shows fit and print time for your printer. | iOS + SlicerKit |
 | 4. Notifications | forge-hub joins Moonraker as an agent → Lock Screen Live Activities and alerts. | iOS + hub |
 | 5. Scan-to-print | Guided capture on the phone; Mac reconstructs detailed parts; repaired, scaled mesh → slice → print. One photo to a rough decorative model on the device (Alex, 2026-12-22). | iOS + Mac helper + hub |
 | 6. Describe-to-print | Generators filled in on device (Thingforge's on-device model or Apple's); free-form requests through Claude + OpenSCAD on the hub if you opt in; tweak sliders; slice; print. | iOS (+ hub + LLM, opt-in) |

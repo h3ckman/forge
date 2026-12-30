@@ -6,7 +6,7 @@ Sizes: **S** ≈ an evening · **M** ≈ a few sessions · **L** ≈ a multi-wee
 | Gate | What's true | Unblocks |
 |---|---|---|
 | **G1** | SlicerKit 0.1.0 with its OrcaSlicer engine is published on GitHub: tags, the engine binary attached to the release, DocC online, the sample app building from the releases (D-31, SlicerKit SK-26) | Phase 2b |
-| **G2** | The SlicerKit release that adds SlicerKitPrusa is published, and both engines pass SlicerKit's conformance kit in one app | Phase 2c in Thingforge |
+| **G2** | The SlicerKit release that adds SlicerKitPrusa is published, and both engines pass SlicerKit's conformance kit in one app. Passed 2026-12-29 with SlicerKit 0.8.0 | Phase 2c in Thingforge |
 | **Beta** | Thingforge public beta on TestFlight: the beta bar in D-43 (import → slice on device → preview → send through Moonraker or OctoPrint, or export → Printer tab → projects with slice records), with Discover, Create and AI as they are, as Thingforge (D-58) | Maker launch (D-43) |
 | **Store** | A free App Store release with Orca on device (D-38, confirmed by Alex 2026-12-10) | Store launch |
 | **Own engine in the store** | Our own engine (AGPL-3.0 or commercial, D-32) passes the scoreboard's bar for everyday prints and becomes the store build's on-device engine; a paid store build becomes possible (D-32, D-38) | Paid build |
@@ -137,15 +137,16 @@ Goal: STL → sliced on the iPhone or iPad → printing, with provenance, built 
 **Exit:** an STL from Files is printing within a minute of taps on the iPhone and on the iPad, no desktop involved; device G-code matches desktop Orca of the same version with the same profile, apart from timestamps (SlicerKit's golden tests).
 
 ## Phase 2c: A second slicer (M, after G2)
-Goal: PrusaSlicer beside OrcaSlicer; people pick per plate and compare (D-27). SlicerKitPrusa's work (SlicerKit M2) starts after G1 (question 14) and runs alongside Phases 3–4.
-- [ ] The SlicerKit release that adds SlicerKitPrusa published ([plan](plans/prusacore.md), [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132)) → **G2**; spike S12 (two engines in one app: symbol isolation, app size, launch time) passed
+Goal: PrusaSlicer beside OrcaSlicer; people pick per plate and compare (D-27). The first part comes before the first TestFlight build (Alex, 2026-12-29) and is in review: [h3ckman/forge-ios#499](https://github.com/h3ckman/forge-ios/pull/499) adds the product, the slicer menu on the plate, switching with a note on what changed, and hides what a slicer can't do. Its boxes get ticked when it merges.
+- [x] The SlicerKit release that adds SlicerKitPrusa published: [0.8.0](https://github.com/h3ckman/SlicerKit/releases/tag/0.8.0), 2026-12-29 ([plan](plans/prusacore.md), [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132)) → **G2**
+- [ ] Spike S12 (two engines in one app): the symbols stay apart and the app's size is measured (103.3 MB of download at worst, forge-ios `docs/app/size.md`). Left: launch time
 - [ ] The app asks SlicerKit what a printer starts with, which printer matches a saved one, and what a profile comes with, instead of guessing from OrcaSlicer's names; a test keeps slicers' names and settings out of the app's code ([plan](plans/prusacore.md), section 4, [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134))
 - [ ] Add the `SlicerKitPrusa` product (the SlicerKit release from G2)
 - [ ] Slicer picker: default in Settings › Slicing, **Slicer** row in the inspector; each slicer with version and license
 - [ ] Switching slicers: common settings carried over; matching printer and nearest process picked from the other slicer's profiles; the carry-over sheet shows what carried, what didn't, and what was picked
 - [ ] Capabilities: hide what the current slicer lacks, with a note
 - [ ] Compare across slicers on iPad: the same plate, sliced one after the other, side by side
-- [ ] The Ender-3 Pro in PrusaSlicer's first version, converted from Prusa's older settings (Alex, 2026-12-26; [plan](plans/prusacore.md), step A5b)
+- [x] The Ender-3 Pro in PrusaSlicer's first version, converted from Prusa's older settings (Alex, 2026-12-26; [plan](plans/prusacore.md), step A5b)
 
 **Exit:** the same STL sliced by both engines on the iPhone and the iPad; switching keeps the plate and the common settings; every result says which slicer made it.
 

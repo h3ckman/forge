@@ -1,6 +1,6 @@
 # Plan: PrusaSlicer's core, built the way OrcaCore is ([h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132))
 
-**Status:** accepted, and started (Alex, 2026-12-26) · **Updated:** 2026-12-26
+**Status:** in progress. The fork and SlicerKit's engine are released (SlicerKit 0.8.0, 2026-12-29), and the app is in review ([h3ckman/forge-ios#499](https://github.com/h3ckman/forge-ios/pull/499)). Left: the app's merge, a real iPhone and two test prints. Section 11 has each step · **Updated:** 2026-12-29
 
 **Goal:** Thingforge can slice with PrusaSlicer's core on the iPhone and iPad, beside OrcaSlicer's. The core comes from Alex's fork, [h3ckman/PrusaCore](https://github.com/h3ckman/PrusaCore), built and published the way [h3ckman/OrcaCore](https://github.com/h3ckman/OrcaCore) builds and publishes Orca's.
 
@@ -14,7 +14,7 @@ This plan is how.
 **Three parts, in order.** A is the fork, B is SlicerKit's engine, C is the app. A and B are one engineer session each, because they are two repos. C is small.
 
 ## 1. What's there today
-Read on 2026-12-26, and checked again by the engineer the same day (step A0). File names are PrusaCore's, at `e45e1e9d08`, unless another repo is named.
+This is where the work started. Read on 2026-12-26, and checked again by the engineer the same day (step A0). File names are PrusaCore's, at `e45e1e9d08`, unless another repo is named.
 
 | Thing | State |
 |---|---|
@@ -57,7 +57,7 @@ Read on 2026-12-26, and checked again by the engineer the same day (step A0). Fi
 ## 2. Alex's part
 ### Decisions (Alex, 2026-12-26)
 1. **It starts now.** PrusaCore also takes OrcaCore's terms for outside contributors: a sign-off line on each commit (the DCO, [D-23](../decisions/D-23-license-boundaries.md)).
-2. **Which printers: Prusa's own, and the Ender-3 Pro** ("Now"). Prusa's come with 3.0. The Ender's settings come from the repo Alex picked, [PrusaSlicer-settings](https://github.com/prusa3d/PrusaSlicer-settings). They're in PrusaSlicer's old format, so they get converted (step A5b), and a print on Alex's Ender checks them (step B8). PrusaCore's first release waits for the conversion, and SlicerKit's for the print.
+2. **Which printers: Prusa's own, and the Ender-3 Pro** ("Now"). Prusa's come with 3.0. The Ender's settings come from the repo Alex picked, [PrusaSlicer-settings](https://github.com/prusa3d/PrusaSlicer-settings). They're in PrusaSlicer's old format, so they get converted (step A5b), and a print on Alex's Ender checks them (step B8). PrusaCore's first release waited for the conversion. SlicerKit's didn't wait for the print (Alex, 2026-12-28: "Release doesn't wait on a test print.").
 3. **Prints made one object at a time: we warn, and slice anyway** ("the user should just visually check"). 3.0 doesn't check that the print head clears a finished object (section 3). Orca's engine does, and stops only when it finds a clash. That stays as it is.
 4. **Downloads: yes,** the 30 source packages in section 12. Prusa's Mac app is on Alex's Mac already. It's 3.0.0-beta1, the version we compare with.
 5. **GitHub's Macs: yes.** One run saves the built libraries for later, then one run per release. A full run is three builds; Orca's took about two hours on 2026-12-20 ([run](https://github.com/h3ckman/OrcaCore/actions/runs/50647321943)). GitHub [deletes saved libraries](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) that no run has used for a week, so a release that comes later than that builds them all again.
@@ -67,15 +67,9 @@ Read on 2026-12-26, and checked again by the engineer the same day (step A0). Fi
 ### Settings only Alex can change
 **Done on 2026-12-26:** the fork's general settings and both protections (`core/*` branches, `core-v*` tags). They read the same as OrcaCore's.
 
-**Left, for step A10.** Nothing before it waits for these two:
-1. **Turn workflows on** (GitHub's automatic jobs), on [PrusaCore's Actions page](https://github.com/h3ckman/PrusaCore/actions). GitHub [runs nothing on a fork](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflows-in-forked-repositories) until its owner does that, and our own release job needs it.
-2. **Make the reviewed branch the default.** Step A10 has the command.
+**Done since:** workflows (GitHub's automatic jobs) are on, and `core/version_3.0.0-beta1` is the default branch (2026-12-27).
 
-**PrusaSlicer's own 12 workflows can stay as they are.** They came with the fork, and they can't do anything here: each one only calls workflows in two Prusa repos that aren't public, and a public repo [can't use those](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#access-to-reusable-workflows). Once workflows are on, four of them start on every push (`build_flatpak`, `build_osx`, `build_windows`, `clang_format`) and one on every tag (`get_release_flatpak_manifest`). They should fail at once, without using a machine. If their failure emails become a nuisance, this switches off those five and leaves our own `core.yml` on:
-```bash
-for f in build_flatpak build_osx build_windows clang_format get_release_flatpak_manifest; do gh api -X PUT repos/h3ckman/PrusaCore/actions/workflows/$f.yml/disable; done
-```
-It's [GitHub's own call](https://docs.github.com/en/rest/actions/workflows#disable-a-workflow), and works only once GitHub lists them. For OrcaCore that was seconds after its first pushes, not before. PrusaCore had no pushes on 2026-12-26, so there was nothing to switch off yet.
+**PrusaSlicer's own 12 workflows are off** ([h3ckman/PrusaCore#10](https://github.com/h3ckman/PrusaCore/issues/10)). They came with the fork, and they can't do anything here: each one calls workflows in two Prusa repos that aren't public. Only our own `core.yml` is on.
 
 ## 3. Four things to know before writing code
 Three are missing from 3.0, and one is a gap of ours. Each has a test that's written before the code (step B3).
@@ -109,9 +103,9 @@ When a plate prints one object at a time, the print head can hit an object that'
 ### Our own G-code check refuses Prusa's files
 Thingforge checks every sliced file with SlicerKit's `GCodeGuard`, and a file that fails can't be printed or exported. In SlicerKit 0.6.0, which the app uses, that check refuses CORE One files because of two things in the printer's own start code. With a 0.4 mm nozzle or a smaller one, the purge line is thicker than the check allows. And for plastics that need a warm chamber, the head waits 9 mm off the bed, whatever the nozzle. That came from running the check on two files written by hand from the profile.
 
-- **Fixed on SlicerKit's `main`** (2026-12-26, [h3ckman/SlicerKit#135](https://github.com/h3ckman/SlicerKit/pull/135)): start code has limits of its own, and the print itself is checked as strictly as before. The app gets it with SlicerKit's next release.
+- **Fixed in SlicerKit 0.7.0** ([h3ckman/SlicerKit#135](https://github.com/h3ckman/SlicerKit/pull/135)): start code has limits of its own, and the print itself is checked as strictly as before.
 - **Two stay refused for now:** the CORE One INDX, and an XL with several tools. They purge far more in one spot, and the INDX does it in the middle of a print too. That's [h3ckman/SlicerKit#137](https://github.com/h3ckman/SlicerKit/issues/137). Until it's done, step B5 leaves them out.
-- **Still open:** a real slice for the CORE One has to pass, in PLA and in ASA ([h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133)). Step B3 tests that.
+- **Real slices for the CORE One pass,** in PLA and in ASA ([h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133)).
 
 ## 4. One layer for every app
 Every app has to make the same calls, whichever slicer is behind them, so that no app fills up with code for one slicer (Alex, 2026-12-26). That layer is SlicerKit, and a second slicer is its first real test. Slicing works that way already. What's still missing is listed below, with the step that adds it.
@@ -137,7 +131,7 @@ Every app has to make the same calls, whichever slicer is behind them, so that n
 | switches to the other slicer | `carried(to:)`, which reports what changed on the way |
 | previews, exports or prints the result | GCodeKit's `GCodeDocument` and `GCodeGuard` |
 
-**What's missing today** (the app's `main` at `5bb958b94b`):
+**What was missing on 2026-12-26** (the app's `main` at `5bb958b94b`). SlicerKit 0.7.0 and 0.8.0 have its part of all of these, and the app's part is in [h3ckman/forge-ios#499](https://github.com/h3ckman/forge-ios/pull/499), except the pictures ([h3ckman/forge-ios#485](https://github.com/h3ckman/forge-ios/issues/485)):
 - **Three choices the app makes by OrcaSlicer's names.** [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134) moves them into SlicerKit, before the engine's tests are written (step B3):
   - *what a printer starts with:* the app looks for "0.20mm standard", but a CORE One starts with "0.20mm BALANCED". The guess is wrong for Orca too: 63 of the 120 Creality printers get a print setting made for another one ([h3ckman/SlicerKit#138](https://github.com/h3ckman/SlicerKit/issues/138));
   - *which of the slicer's printers a saved one is:* with no match, the app takes the first in the list ([h3ckman/forge-ios#481](https://github.com/h3ckman/forge-ios/issues/481));
@@ -332,7 +326,7 @@ This step can start with the CORE One. Only its last check waits for step A5b.
 - **Smaller pieces name their source beside them:**
   - **Three need a notice too:** [Catch2's timer](https://github.com/catchorg/Catch2/blob/v2.x/include/internal/catch_timer.cpp) (`Timer.hpp:34`; Two Blue Cubes Ltd, BSL-1.0), [Boost's parser error](https://github.com/boostorg/property_tree/blob/develop/include/boost/property_tree/detail/file_parser_error.hpp) (`FileParserError.hpp:12`; Marcin Kalicinski, BSL-1.0), and Tomas Möller's triangle test (`AABBTreeIndirect.hpp:310`; MIT in [the journal's code archive](https://github.com/erich666/jgt-code)).
   - **One asks for credit:** two searches from cppreference.com (`libslic3r.h:183` and 195), under CC BY-SA 3.0.
-  - **The rest need nothing:** a formula from OpenCV (`LayerHeight.cpp:266`), a circle fit from a book (`Geometry/Circle.cpp:34`), line clipping that [its author lets anyone use](http://www.skytopia.com/project/articles/compsci/clipping.html) (`Geometry/Geometry.hpp:88` and 160), and five pieces from web pages that name no license here (`LegacyFormat.hpp:20`, `enum_bitmask.hpp:4`, `PNGReadWrite.cpp:106`, `Utils/JsonUtils.cpp:18`, and `TriangleMesh.cpp:1022` of `slic3r-biz-algorithms`).
+  - **The rest need nothing:** a formula from OpenCV (`LayerHeight.cpp:266`), a circle fit from a book (`Geometry/Circle.cpp:34`), line clipping that [its author lets anyone use](http://www.skytopia.com/project/articles/compsci/clipping.html) (`Geometry/Geometry.hpp:88` and 160), and pieces from web pages. Those turned out to need care: PrusaCore's `licenses/prusaslicer-web-pages.txt` credits seven, one of them under CC BY-SA 4.0, and three have no license at all. We write our own code in their place ([h3ckman/PrusaCore#4](https://github.com/h3ckman/PrusaCore/issues/4)).
   - **Covered already:** the search tree from libigl (`AABBTreeIndirect.hpp:4`), by libigl's own license. LLVM's and Boost.Filesystem's code in `utils.cpp` is for Windows and Linux: we don't compile it, but the source we publish has it.
 - **How these lists were made:** by searching the nine libraries and step A5's files for "copyright", "credits", links, and "adapted", "ported", "copied", "taken", "borrowed" or "derived from", "based on" and "inspiration". Search again when the version moves. No search finds code that doesn't name its source: a reviewer knew SmallVCM and the color conversion by sight, so there may be more.
 - **Bundled libraries whose folder has no license file:** admesh, ankerl, clipper, fast_float, glu-libtess, int128, libigl, localesutils, qoi, semver and the `stb_*` ones. localesutils is Prusa's own code (`5a1441f9b7`), so PrusaSlicer's `LICENSE` covers it.
@@ -369,7 +363,9 @@ The issue form is OrcaCore's `core_build.yml`. It takes the place of Prusa's bug
 4. Step A7's test runs on that run's archives, which GitHub keeps for a week. They come from another Mac, so this is the first proof that the package works away from Alex's.
 5. Then comes the tag, `core-v3.0.0-beta1-r1`. A release tag can't be moved or deleted, so a release that needs a fix becomes `-r2`.
 
-**Done when** the release has its three archives, each with a checksum and every license, and the package test of step A7 passes with a published archive.
+
+
+**Done:** [`core-v3.0.0-beta1-r1`](https://github.com/h3ckman/PrusaCore/releases/tag/core-v3.0.0-beta1-r1) on 2026-12-27, and [`-r2`](https://github.com/h3ckman/PrusaCore/releases/tag/core-v3.0.0-beta1-r2) on 2026-12-29, which leaves out the desktop app's preview to save memory.
 
 ## 6. Part B: SlicerKit's engine
 **Result:** `SlicerKitPrusa` beside `SlicerKitOrca`, passing the same tests.
@@ -454,7 +450,7 @@ The order of calls is load, `init_print`, `update`, `slice`. Read it in `src/sli
 SlicerKit lists printers with a nozzle size, and profiles that name the printers they fit. 3.0 has 17 printers and 10 nozzles, and a condition on each profile instead of a list. Step A5b adds one printer, in the same form.
 - **One entry per printer and nozzle,** such as the CORE One with 0.4 and with 0.4 HF (high flow), which are different nozzles. No filament changer (MMU) at first: the entries in `vendor.yaml` that have one stay out. The CORE One INDX isn't in the list, and the XL has one tool, until the G-code check takes their files (section 3).
 - **The sheet is the one that the printer's own entry names** (under `printer_config` in `vendor.yaml`), for every nozzle. All 32 entries name one, and PrusaSlicer uses it too (`HwConfigEvaluator.cpp:122`). Never the first sheet that fits: that's the cold one, and with it Prusament PLA would get a bed at 30 °C instead of 60.
-- **The nozzle a printer is sold with comes first.** A plain and a high-flow 0.4 mm nozzle both fit a printer saved with "0.4", and SlicerKit takes the first in the list. So the list starts with the nozzle in the printer's own entry: high flow for the CORE One, One L, Oak and INDX, the MK4S, the MK3.9S and the XL+; plain for the rest, the MK4 included. Prusa's own help page says the [CORE One comes with a high-flow one](https://help.prusa3d.com/article/core-one-glossary_980046). The wrong one matters: with Prusament PLA the high-flow settings print at 230 °C and up to 24 mm³/s, the plain ones at 225 °C and 15, and the file makes the printer check which nozzle it has (`M862.1`). SlicerKit's two calls for finding a printer give one each (`Carry.swift`), so this step adds one that gives every printer that fits, and the app can ask (Part C).
+- **The nozzle a printer is sold with comes first.** A plain and a high-flow 0.4 mm nozzle both fit a printer saved with "0.4". SlicerKit doesn't pick one for the person: `matchingPrinter` gives no answer when several fit, and the app asks. The list starts with the nozzle in the printer's own entry: high flow for the CORE One, One L, Oak and INDX, the MK4S, the MK3.9S and the XL+; plain for the rest, the MK4 included. Prusa's own help page says the [CORE One comes with a high-flow one](https://help.prusa3d.com/article/core-one-glossary_980046). The wrong one matters: with Prusament PLA the high-flow settings print at 230 °C and up to 24 mm³/s, the plain ones at 225 °C and 15, and the file makes the printer check which nozzle it has (`M862.1`). SlicerKit's two calls for finding a printer give one each (`Carry.swift`), so this step adds one that gives every printer that fits, and the app can ask (Part C).
 - **Names people type.** The app saves a printer's model as its owner typed it, without a make, and `matchingPrinter(vendor:model:nozzleDiameter:)` finds it by name. So the shim reports Prusa's make as `Prusa`, and the model by its everyday name: `CORE One`, `MK4S` or `XL+`, not `COREONE` or `XLP`. The Ender-3 Pro's make is `Creality`, Orca's word for it, because SlicerKit only moves a printer to one of the same make (`Carry.swift`). A test finds the right printer for `CORE One`, `Prusa CORE One`, `CORE One+`, `MINI+`, `XL` and `XL+`; the last two are different printers.
 - **Five printers go by two names,** with one profile for both (`vendor.yaml`): CORE One and One+, CORE One L and L+, MINI and MINI+, MK3S and MK3S+, MK3.5 and MK3.5S. SlicerKit counts the "+" once [h3ckman/SlicerKit#136](https://github.com/h3ckman/SlicerKit/pull/136) is in, because an XL+ isn't an XL. So the catalog gets one more optional field, a model's other names, and `matchingPrinter` looks at those too. It comes with the bed's size and the pictures, in [h3ckman/SlicerKit#140](https://github.com/h3ckman/SlicerKit/issues/140) (section 4). 3.0's profiles have the bed as `bed_shape` and `max_print_height`.
 - **Flexible filament:** Prusa calls its generic one `Generic FLEX`, while the brands' own say TPU. Asked for TPU, a CORE One has to get the generic one, with a test.
@@ -505,7 +501,15 @@ The files for step B8 come from this app. It can share a G-code file already, bu
 **Done when** the release is out, and a new project can add `SlicerKitPrusa` from it and slice.
 
 ## 7. Part C: the app
-Small, and only after the SlicerKit release. Three fixes come before it: the G-code check accepts Prusa's start code (done, [h3ckman/SlicerKit#135](https://github.com/h3ckman/SlicerKit/pull/135)), the app says when no slicer it carries knows a printer ([h3ckman/forge-ios#481](https://github.com/h3ckman/forge-ios/issues/481)), and the plate shows the bed of the printer it slices for ([h3ckman/forge-ios#488](https://github.com/h3ckman/forge-ios/issues/488)).
+**In review: [h3ckman/forge-ios#499](https://github.com/h3ckman/forge-ios/pull/499)** ([h3ckman/forge-ios#497](https://github.com/h3ckman/forge-ios/issues/497) and [h3ckman/forge-ios#498](https://github.com/h3ckman/forge-ios/issues/498)). It comes before the first TestFlight build (Alex, 2026-12-29), where this plan first put it after. Three fixes came first, and all are in: the G-code check accepts Prusa's start code ([h3ckman/SlicerKit#135](https://github.com/h3ckman/SlicerKit/pull/135)), the app says when no slicer it carries knows a printer ([h3ckman/forge-ios#481](https://github.com/h3ckman/forge-ios/issues/481)), and the plate shows the bed of the printer it slices for ([h3ckman/forge-ios#488](https://github.com/h3ckman/forge-ios/issues/488)).
+
+**Decided while building it:**
+- **Which slicer a new plate starts with:** the one that knows its printer, and OrcaSlicer when both do.
+- **Choosing the slicer** is an Apple menu on the plate, shown when both know its printer. It came in the same change, so no version of the app carries a slicer nobody can pick. Comparing two slicers stays on the [roadmap](../roadmap.md), Phase 2c.
+- **Too big for memory:** the app warns, saves the plate and lets the person slice anyway, with either slicer.
+- **A printer with no starting print setting:** the app asks, and never makes one up.
+
+What it had to cover:
 - **First, the app's own guesses go** (section 4): `ProfileMatching.swift` and `EngineSlicer.swift` call SlicerKit instead. Do it with Orca's engine alone, before the second one goes in, so that a change in what a plate starts with shows up by itself. The filament may change: the app picks it by name today, and Orca's profile may name another. By my count, two Creality printers will have no starting print setting (the K2 and K2 Pro with a 0.2 mm nozzle), so the app asks for one; 28 name no filament that exists, and get theirs by material.
 - **A test guards the rule,** beside `GlossaryLintTests.swift`, which reads the source the same way. It fails when a file other than `SlicerEngines.swift` imports a slicer, when app code compares with a slicer's name, or when it holds one of a slicer's own setting names, taken from that slicer's schema. Names that SlicerKit uses too, such as `layer_height`, don't count. The license list and the problem report do name slicers; they're the test's exceptions, each with its reason.
 - **The engine:** add it in `App/Sources/Slicing/SlicerEngines.swift`. That file holds one engine today, and the whole app takes its default from there: the plate, the G-code check and the license notices. The engine also gets a size line in `tools/app-size/config.json`.
@@ -517,8 +521,7 @@ Small, and only after the SlicerKit release. Three fixes come before it: the G-c
 - **Hide what a slicer can't do.** SlicerKit lists each slicer's abilities (`descriptor.capabilities`), and the app never looks at them today.
 - **Two nozzles of one size:** when a printer has two that fit, the app asks once which one is in it, and saves the answer with the printer (step B5).
 - **A kept plate remembers its slicer.** Today it keeps the names of its three profiles (`KeptPlates.swift`), which mean nothing to another slicer. Plates kept before this are Orca's.
-- **Pictures:** the app asks the slicer for none today, so the CORE One's screen would have nothing to show. [h3ckman/forge-ios#485](https://github.com/h3ckman/forge-ios/issues/485) fixes that for both engines.
-- **Choosing the slicer** on the plate is Phase 2c on the [roadmap](../roadmap.md), with its own design. Until that's in, nobody can pick the second slicer, so the two go out in the same version of the app.
+- **Pictures:** the app asks the slicer for none today, so the CORE One's screen would have nothing to show. [h3ckman/forge-ios#485](https://github.com/h3ckman/forge-ios/issues/485) fixes that for both engines, after the beta.
 
 **Done when** the app's own slicing test (`EngineSmokeTests.swift`) slices the 20 mm cube with both engines, through the same code, on an iPhone and an iPad, each result says which slicer made it, and the test of the rule passes.
 
@@ -543,18 +546,18 @@ Small, and only after the SlicerKit release. Three fixes come before it: the G-c
 | The Ender-3 Pro's converted settings are wrong somewhere | The script compares every setting with the source (A5b), and Alex prints with it before SlicerKit's release (B8). The app's G-code check also runs on the file, but it stops a temperature only past 300 °C for the nozzle and 120 °C for the bed |
 | 3.0's beta slices something wrong | The comparison (B6) shows where we differ from Prusa's app, not where Prusa's app is wrong. The app labels it a beta until 3.0 is stable |
 | Disk: about 8 GB for the build, on a Mac that needs 20 GB free | The engineer checks before each build |
-| The app grows, to about 107 MB of download at worst if the second engine is as big as Orca's | B7 measures it, and Alex sees the number before the app takes the engine |
+| The app grows: 103.3 MB of download at worst with both engines (2026-12-29), past our 100 MB warning and under the 200 MB limit | Alex sees the number before the app takes the engine |
 
 **How long:** steps A0 and A1 took the engineer under half an hour (2026-12-26). There's no estimate for the rest. For comparison, OrcaCore's first iOS build was committed in a day (2026-12-10), and its releases had settled by 2026-12-12. This one has more libraries and more to cut away.
 
 ## 10. How we'll know it's done
-- [ ] PrusaCore has a release with an archive for each platform, its checksum and every license.
-- [ ] `SlicerKitPrusa` passes SlicerKit's conformance kit.
-- [ ] Its G-code matches PrusaSlicer 3.0.0-beta1's on the same cases, apart from the differences written down.
-- [ ] Its files pass the app's G-code check: the CORE One's in PLA and in ASA, and the Ender-3 Pro's in PLA.
-- [ ] A plate printed one object at a time is sliced with a warning when it has more than one, and the warning names the objects.
-- [ ] A failed internal check fails the job, and the app stays open.
-- [ ] One app slices with both engines, and each framework exports only its own entry point.
+- [x] PrusaCore has a release with an archive for each platform, its checksum and every license.
+- [x] `SlicerKitPrusa` passes SlicerKit's conformance kit.
+- [x] Its G-code matches PrusaSlicer 3.0.0-beta1's on the same cases, apart from the differences written down.
+- [x] Its files pass the app's G-code check: the CORE One's in PLA and in ASA, and the Ender-3 Pro's in PLA.
+- [x] A plate printed one object at a time is sliced with a warning when it has more than one, and the warning names the objects.
+- [x] A failed internal check fails the job, and the app stays open. Four checks still end the app, in functions that can't report an error ([h3ckman/PrusaCore#5](https://github.com/h3ckman/PrusaCore/issues/5)).
+- [x] One app slices with both engines, and each framework exports only its own entry point.
 - [ ] Both slicers go through the same code in the app, and a test fails when app code names a slicer or one of its settings.
 - [ ] Alex has printed a part on the CORE One and one on the Ender-3 Pro, from files this engine made.
 
@@ -563,18 +566,18 @@ Small, and only after the SlicerKit release. Three fixes come before it: the G-c
 |---|---|---|---|---|
 | 1 | The decisions in section 2 | Alex | [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132) | done |
 | 2 | The G-code check learns Prusa's start code (section 3) | an engineer in SlicerKit | [h3ckman/SlicerKit#133](https://github.com/h3ckman/SlicerKit/issues/133) | done 2026-12-26: [h3ckman/SlicerKit#135](https://github.com/h3ckman/SlicerKit/pull/135) |
-| 3 | The calls every app needs (section 4), with SlicerKit's papers (B0) | the same engineer | [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134) | in review: [h3ckman/SlicerKit#136](https://github.com/h3ckman/SlicerKit/pull/136), which will also fix a bug for the beta ([h3ckman/SlicerKit#138](https://github.com/h3ckman/SlicerKit/issues/138)) |
-| 3b | How big each printer's bed is, and which pictures its screen wants (section 4) | an engineer in SlicerKit | [h3ckman/SlicerKit#140](https://github.com/h3ckman/SlicerKit/issues/140) | not started; on Alex's word. The beta needs the bed |
+| 3 | The calls every app needs (section 4), with SlicerKit's papers (B0) | the same engineer | [h3ckman/SlicerKit#134](https://github.com/h3ckman/SlicerKit/issues/134) | done 2026-12-27: [h3ckman/SlicerKit#136](https://github.com/h3ckman/SlicerKit/pull/136), in SlicerKit 0.7.0. It also fixed [h3ckman/SlicerKit#138](https://github.com/h3ckman/SlicerKit/issues/138) |
+| 3b | How big each printer's bed is, and which pictures its screen wants (section 4) | an engineer in SlicerKit | [h3ckman/SlicerKit#140](https://github.com/h3ckman/SlicerKit/issues/140) | done 2026-12-27, in SlicerKit 0.7.0 |
 | 4 | PrusaCore's settings (section 2) | Alex | SlicerKit#132 | done 2026-12-26 |
 | 5 | A0–A1: the risky parts | Engineer · PrusaCore | SlicerKit#132 | done 2026-12-26: [every one builds](https://github.com/h3ckman/SlicerKit/issues/132#issuecomment-8105252563) |
-| 6 | A2–A9: the core, built and packaged on Alex's Mac | Engineer · PrusaCore | [h3ckman/PrusaCore#1](https://github.com/h3ckman/PrusaCore/issues/1) | started 2026-12-26, on Alex's word |
-| 7 | A10: the review, GitHub's build and the release | Engineer · PrusaCore; Alex turns workflows on (section 2) and sets the default branch | the same | after step 6; Alex said go on 2026-12-26 |
-| 8 | B1–B7: the engine | Engineer · Prusa engine | SlicerKit#132 | not started |
-| 9 | B8: a real iPhone, the CORE One and the Ender-3 Pro | Alex | SlicerKit#132 | not started |
-| 10 | B9–B10: GitHub's builds, papers, release | Engineer · Prusa engine; Alex's OK for the release | SlicerKit#132 | not started |
-| 11 | Part C: the app, after the first TestFlight build | an engineer in forge-ios | opened there when it starts | not started |
+| 6 | A2–A9: the core, built and packaged on Alex's Mac | Engineer · PrusaCore | [h3ckman/PrusaCore#1](https://github.com/h3ckman/PrusaCore/issues/1) | done 2026-12-27 |
+| 7 | A10: the review, GitHub's build and the release | Engineer · PrusaCore; Alex turns workflows on (section 2) and sets the default branch | the same | done: [r1](https://github.com/h3ckman/PrusaCore/releases/tag/core-v3.0.0-beta1-r1) 2026-12-27, [r2](https://github.com/h3ckman/PrusaCore/releases/tag/core-v3.0.0-beta1-r2) 2026-12-29 |
+| 8 | B1–B7: the engine | Engineer · Prusa engine | [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132) | done 2026-12-28: [h3ckman/SlicerKit#154](https://github.com/h3ckman/SlicerKit/pull/154) |
+| 9 | B8: a real iPhone, the CORE One and the Ender-3 Pro | Alex | [h3ckman/SlicerKit#132](https://github.com/h3ckman/SlicerKit/issues/132) | set aside by Alex, 2026-12-28. The release and the app don't wait for it |
+| 10 | B9–B10: GitHub's builds, papers, release | Engineer · Prusa engine; Alex's OK for the release | [h3ckman/SlicerKit#159](https://github.com/h3ckman/SlicerKit/issues/159) | released 2026-12-29: [SlicerKit 0.8.0](https://github.com/h3ckman/SlicerKit/releases/tag/0.8.0), from Alex's Mac. Left: one run of GitHub's Mac jobs, the scoreboard and the docs site |
+| 11 | Part C: the app, before the first TestFlight build (Alex, 2026-12-29) | Engineer · App on 0.8.0 | [h3ckman/forge-ios#498](https://github.com/h3ckman/forge-ios/issues/498) | in review: [h3ckman/forge-ios#499](https://github.com/h3ckman/forge-ios/pull/499) |
 
-Steps 2, 3 and 3b don't wait for PrusaCore, and all three are done before B3. Steps 6 and 8 overlap: once the Mac build of step A7 works, the engine can be written against the fork's folder.
+**Found on the way, still open:** an estimate that can't be canceled ([h3ckman/SlicerKit#164](https://github.com/h3ckman/SlicerKit/issues/164)), an engine that can hang when it starts ([h3ckman/SlicerKit#171](https://github.com/h3ckman/SlicerKit/issues/171)), an estimate that's too low with a short infill anchor ([h3ckman/SlicerKit#173](https://github.com/h3ckman/SlicerKit/issues/173)), and two places in PrusaSlicer's own code that hold memory or can't be stopped ([h3ckman/PrusaCore#8](https://github.com/h3ckman/PrusaCore/issues/8), [h3ckman/PrusaCore#9](https://github.com/h3ckman/PrusaCore/issues/9)).
 
 ## 12. What decision 4 downloads
 Read from PrusaSlicer's own recipes at `e45e1e9d08`, except GMP, which comes from OrcaCore's (step A2). Each recipe holds the file's exact address and a checksum, which the build compares. A size with ≤ is the unpacked size, added up from the repository's file list, because the server states none for that archive.
