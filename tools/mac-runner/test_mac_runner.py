@@ -4,7 +4,7 @@
 GitHub, Tart, this Mac and the clock are faked. gate.sh and guest.sh run for real, with stand-ins for
 the network and GitHub's runner, so nothing is registered, downloaded, started or deleted.
 """
-import contextlib, io, json, os, re, subprocess, sys, tempfile, time, unittest, unittest.mock
+import contextlib, io, json, os, re, socket, subprocess, sys, tempfile, time, unittest, unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -461,9 +461,12 @@ class Start(Case):
     def test_a_job_handed_over_at_the_last_moment_is_not_cut_off(self):
         github = FakeGitHub(takes_job=False, busy=True)
         tart = FakeTart(self.clock, job_seconds=20 * 60)
-        tart.on_call = lambda arguments: setattr(github, "takes_job", self.clock.now() > 1000 + 15 * 60)
+
+        def later(arguments):   # GitHub shows the job after 15 minutes, and removes the runner itself after 20
+            github.takes_job, github.busy = self.clock.now() > 1000 + 15 * 60, self.clock.now() < 1000 + 20 * 60
+        tart.on_call = later
         self.after(0, github, self.mac(tart))
-        self.assertGreater(self.clock.now() - 1000, 20 * 60)
+        self.assertGreaterEqual(self.clock.now() - 1000, 20 * 60)
 
     def test_a_runner_without_a_job_is_taken_back_before_its_copy_goes(self):
         github = FakeGitHub(takes_job=False)
@@ -662,6 +665,63 @@ class Gate(unittest.TestCase):
             self.assertFalse(step_ran, changes)
             self.assertFalse(opened, changes)
             self.assertEqual(code, -9, changes)
+
+
+class RealMac(unittest.TestCase):
+    """The Mac class itself, with setup.sh's folders moved to scratch ones."""
+
+    def setUp(self):
+        folder = Path(tempfile.mkdtemp())
+        for name, value in (("SUPPORT", folder), ("SOFTNET", folder / "softnet")):
+            patch = unittest.mock.patch.object(virtual_mac, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.mac = virtual_mac.Mac(mac_runner.CONFIG, IMAGE)
+
+    def test_the_listener_counts_every_way_in(self):
+        for family, address in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+            for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+                with self.mac.listener() as (port, hits), socket.socket(family, kind) as visitor:
+                    self.assertEqual(hits(), 0)
+                    visitor.connect((address, port))
+                    visitor.send(b"x")
+                    time.sleep(0.1)
+                    self.assertEqual(hits(), 1)
+
+    def test_one_run_at_a_time(self):
+        with self.mac.one_at_a_time():
+            with self.assertRaises(Failed), self.mac.one_at_a_time():
+                pass
+        with self.mac.one_at_a_time():
+            pass
+
+    def test_a_mac_without_setup_says_what_is_missing(self):
+        said = " ".join(self.mac.problems())
+        for wanted in ("GitHub's runner", "Softnet isn't installed", "Tart isn't at"):
+            self.assertIn(wanted, said)
+
+    def test_softnet_must_be_the_administrators_and_the_right_one(self):
+        virtual_mac.SOFTNET.write_text("x")
+        self.mac.archive.parent.mkdir()
+        self.mac.archive.write_text("x")
+        self.assertIn("administrator rights", " ".join(self.mac.problems()))
+        real = os.stat(virtual_mac.SOFTNET)
+        as_root = os.stat_result((0o104755, *real[1:4], 0, *real[5:]))
+        with unittest.mock.patch.object(type(virtual_mac.SOFTNET), "stat", return_value=as_root):
+            self.assertIn("isn't the one config.json names", " ".join(self.mac.problems()))
+
+    def test_only_home_addresses_that_answer_count(self):
+        with socket.create_server(("127.0.0.1", 0)) as open_port, socket.create_server(("127.0.0.1", 0)) as closed:
+            here, gone = (f"127.0.0.1|{s.getsockname()[1]}" for s in (open_port, closed))
+            closed.close()
+            (virtual_mac.SUPPORT / "home-addresses").write_text(f"{here}\n{gone}\n")
+            with unittest.mock.patch.object(virtual_mac.subprocess, "run", return_value=unittest.mock.Mock(stdout="")):
+                self.assertEqual(self.mac.home_addresses(), [here])
+
+    def test_notes_come_back(self):
+        self.assertIsNone(self.mac.prepared("forge-ios"))
+        self.mac.note_prepared("forge-ios", {"image": IMAGE})
+        self.assertEqual(self.mac.prepared("forge-ios"), {"version": 1, "image": IMAGE})
 
 
 class Guest(unittest.TestCase):

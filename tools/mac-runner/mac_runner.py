@@ -1,29 +1,37 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""This Mac as an optional GitHub runner: off, until one command runs one job on it (forge D-70).
+"""One GitHub job at a time in a throwaway virtual Mac on this Mac: off, until one command starts one (forge D-70).
 
     tools/mac-runner/mac_runner.py start SlicerKit core [--ref <branch>]
     tools/mac-runner/mac_runner.py stop SlicerKit
     tools/mac-runner/mac_runner.py status SlicerKit
     tools/mac-runner/mac_runner.py check SlicerKit [--ref <branch>]
+    tools/mac-runner/mac_runner.py prepare forge-ios
 
-start starts the repo's Mac workflow by hand for one job, with a one-time random label as its runner
-input, registers this Mac under that label for one job, and turns it off again when the job ends.
-Alex runs start and stop: they ask for his password, and start gets a registration token, which is
-never printed or saved. check says whether every job in the workflows, as merged, asks for a runner it knows.
+start copies the pinned virtual Mac, checks from inside the copy that it can't reach the home network
+or this Mac, starts the repo's Mac workflow by hand for one job with a one-time random label as its
+runner input, runs that job in the copy, and deletes the copy, whatever happened. Nothing asks for a
+password. GitHub's single-use runner pass is never printed, saved or an argument.
+stop deletes what a crash left, or ends a run. status lists what's there. check says whether every job
+in the workflows, as merged, asks for a runner it knows, and whether this Mac is ready. prepare builds
+the app's main once in a copy and keeps it, so that its jobs start with a warm build cache.
 Set-up and the reasons: docs/guides/mac-runner.md.
 """
-import argparse, base64, filecmp, json, re, secrets, shutil, subprocess, sys, time
+import argparse, base64, contextlib, json, re, secrets, signal, subprocess, sys
 from pathlib import Path
 
+from virtual_mac import Copy, Failed, Mac, copies, delete, leftovers
+
 HERE = Path(__file__).resolve().parent
-INSTALLED = Path("/usr/local/libexec/forge-mac-runner")
 CONFIG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
+IMAGE = f"{CONFIG['image']['name']}@{CONFIG['image']['digest']}"
 OWNER = "h3ckman"
 PREFIX = "forge-mac-"
 OUR_LABELS = re.compile(r"self-hosted|" + PREFIX)
-FREE_GB = 20
-CLEAN_UP_FAILED = 5   # session.sh's exit status
+PREPARED = PREFIX + "prepared-"
+IDLE = 10 * 60        # seconds for a job to arrive
+LIMIT = 45 * 60       # and for all of it
+FROZEN = 5 * 60       # without a sign of life
 # The runs-on values a workflow may use: GitHub's own Macs and Linux machines, by name or by variable,
 # and, in the Mac workflow, the input a start fills in.
 GITHUB_RUNNER = re.compile(r"(ubuntu|macos)-(latest|\d+(\.\d+)?)|xcode-\d+")
@@ -169,47 +177,93 @@ def our_runners(api, repo):
 
 
 def remove_runners(api, repo, name=None):
-    for runner in our_runners(api, repo):
-        if name in (None, runner["name"]):
-            api("DELETE", f"repos/{OWNER}/{repo}/actions/runners/{runner['id']}")
+    """How many there were. GitHub refuses to remove one that has a job."""
+    ours = [r for r in our_runners(api, repo) if name in (None, r["name"])]
+    for runner in ours:
+        api("DELETE", f"repos/{OWNER}/{repo}/actions/runners/{runner['id']}")
+    return len(ours)
 
 
-def outdated_files():
-    """The installed files that are missing or differ from this checkout's."""
-    return [name for name in ("gate.sh", "one-job.sh", "session.sh", "firewall.conf", "config.json")
-            if not (INSTALLED / name).is_file() or not filecmp.cmp(HERE / name, INSTALLED / name, shallow=False)]
-
-
-def run_session(arguments, token):
-    process = subprocess.Popen(["sudo", str(INSTALLED / "session.sh"), *arguments], stdin=subprocess.PIPE, text=True)
+@contextlib.contextmanager
+def uninterrupted():
+    """Ctrl-C waits: cleaning up halfway would leave a copy behind."""
+    kinds = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+    before = [signal.signal(kind, signal.SIG_IGN) for kind in kinds]
     try:
-        process.stdin.write(token + "\n")
-        process.stdin.close()
-    except BrokenPipeError:
-        pass   # it refused before it read the token, and its exit status says so
+        yield
+    finally:
+        for kind, handler in zip(kinds, before):
+            signal.signal(kind, handler)
+
+
+def new_name():
+    return PREFIX + secrets.token_hex(16)
+
+
+def source_for(mac, repo):
+    """The repo's prepared copy, if it was made from the image config.json names; otherwise the image."""
+    note = mac.prepared(repo)
+    prepared = PREPARED + repo
+    return prepared if note and note["image"] == IMAGE and prepared in copies(mac.tart) else IMAGE
+
+
+def delete_leftovers(mac, out):
+    for name in leftovers(mac.tart):
+        print(f"Deleting {name}, which an earlier run left.", file=out)
+        delete(mac.tart, name)
+
+
+def had_job(api, base, run_id, label):
+    return any(job.get("runner_name") == label for job in api("GET", f"{base}/actions/runs/{run_id}/jobs?per_page=100")["jobs"])
+
+
+def watch(api, repo, run_id, label, copy, runner):
+    """Waits until the runner ends. Raises Failed when the time is up, the copy froze or no job came."""
+    clock = copy.clock
+    began = asked = seen = clock.now()
+    job = False
+    while runner.poll() is None:
+        now = clock.now()
+        if now - began >= LIMIT:
+            raise Failed(f"stopped after {LIMIT // 60} minutes")
+        if now - asked >= 60:
+            asked = now
+            if copy.alive():
+                seen = clock.now()
+            elif clock.now() - seen >= FROZEN:
+                raise Failed(f"the virtual Mac froze: no sign of life for {FROZEN // 60} minutes")
+            with contextlib.suppress(Refused):   # GitHub out of reach doesn't end a job
+                job = job or had_job(api, f"repos/{OWNER}/{repo}", run_id, label)
+                # GitHub removes the runner only if it has no job. If one was just handed over, that goes on.
+                if not job and now - began >= IDLE and remove_runners(api, repo, label):
+                    raise Failed(f"no job came in {IDLE // 60} minutes")
+        clock.sleep(2)
+
+
+def result(api, base, run_id, label, clock):
+    """What GitHub says of the run, not what the runner's exit status says; None if it isn't finished in 30 seconds."""
+    deadline, run, job = clock.now() + 30, {"status": None}, None
     while True:
-        try:
-            return process.wait()
-        except KeyboardInterrupt:
-            pass   # Ctrl-C reaches session.sh too, which ends the job; wait until it has cleared up
+        with contextlib.suppress(Refused):
+            job = had_job(api, base, run_id, label)
+            run = api("GET", f"{base}/actions/runs/{run_id}")
+        if (job and run["status"] == "completed") or clock.now() >= deadline:
+            break
+        clock.sleep(5)
+    if job is False:
+        raise Failed("the runner ended without having had a job. GitHub may no longer accept its version, "
+                     f"{CONFIG['runner']['version']}: put the newest in config.json and run setup.sh")
+    return run["conclusion"] if run["status"] == "completed" else None
 
 
-def end_session():
-    if run_session(["--end"], ""):
-        raise Refused("not everything was cleared up; the lines above say what's left")
-
-
-def start(api, repo, job, ref, session=run_session, authorize=lambda: subprocess.run(["sudo", "-v"], check=True),
-          installed=outdated_files, free_gb=lambda: shutil.disk_usage(Path.home()).free / 1e9, out=sys.stdout):
+def start(api, mac, repo, job, ref, out=sys.stdout):
     repo_settings = settings(repo)
     if job not in repo_settings["jobs"]:
         raise Refused(f"{job} isn't a job this Mac runs for {repo}; config.json has {', '.join(repo_settings['jobs'])}")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", ref) or ".." in ref or ref.startswith(("refs/", "pull/")):
         raise Refused(f"'{ref}' isn't the name of a branch in {repo}")
-    if free_gb() < FREE_GB:
-        raise Refused(f"a build needs {FREE_GB} GB free, and this Mac has {free_gb():.0f}")
-    if installed():
-        raise Refused(f"not set up, or older than this checkout ({', '.join(installed())}): run setup.sh (docs/guides/mac-runner.md)")
+    if mac.problems():
+        raise Refused("this Mac isn't ready: " + "; ".join(mac.problems()))
     base = f"repos/{OWNER}/{repo}"
     workflow = f"{base}/actions/workflows/{repo_settings['workflow']}"
     api("GET", f"{base}/git/ref/heads/{ref}")
@@ -221,76 +275,193 @@ def start(api, repo, job, ref, session=run_session, authorize=lambda: subprocess
     for run in api("GET", f"{workflow}/runs?branch={ref}&event=workflow_dispatch&per_page=20")["workflow_runs"]:
         if run["status"] != "completed":
             raise Refused(f"a run started by hand on {ref} isn't finished, and this one would cancel it: {run['html_url']}")
-    authorize()
-    if session(["--check"], ""):
-        raise Refused("this Mac's own checks didn't pass; the lines above say why")
 
-    label = PREFIX + secrets.token_hex(16)
-    run = api("POST", f"{workflow}/dispatches", {"ref": ref, "inputs": {**repo_settings["jobs"][job], "runner": label}})
-    run_id = str(run["workflow_run_id"])
-    print(f"{repo}'s {job} job on {ref}, on this Mac: {run['html_url']}", file=out)
-    code, removed = None, False
-    try:
-        token = api("POST", f"{base}/actions/runners/registration-token")["token"]
-        code = session([f"{OWNER}/{repo}", run_id, label], token)
-    finally:
+    with mac.one_at_a_time():
+        delete_leftovers(mac, out)
+        label = new_name()
+        copy = Copy(mac, label, source_for(mac, repo))
+        run_id = conclusion = None
+        registered, clean = False, True
         try:
-            remove_runners(api, repo, label)
-            removed = True
-        except Refused as reason:
-            print(f"This Mac may still be registered with {repo} ({reason}). Once GitHub answers: ./tools/mac-runner/mac_runner.py stop {repo}", file=out)
-        if code == CLEAN_UP_FAILED:
-            print(f"Not everything was cleared up on this Mac: ./tools/mac-runner/mac_runner.py stop {repo}", file=out)
-        elif code != 0:
-            print(f"The job didn't finish here. If its run is still waiting: gh run cancel {run_id} --repo {OWNER}/{repo}", file=out)
-    if code != 0 or not removed:
-        return 1
-    for _ in range(24):   # GitHub closes the run a few seconds after its last job
-        result = api("GET", f"{base}/actions/runs/{run_id}")
-        if result["status"] == "completed":
-            print(f"Result: {result['conclusion']}. This Mac is off again.", file=out)
-            return 0 if result["conclusion"] == "success" else 1
-        time.sleep(5)
-    print("This Mac is off again. The run isn't finished yet; its page has the result.", file=out)
-    return 1
+            print("Starting a throwaway virtual Mac…", file=out)
+            copy.boot()
+            copy.install_runner(CONFIG["runner"]["sha256"])
+            copy.check_network()
+            run = api("POST", f"{workflow}/dispatches", {"ref": ref, "inputs": {**repo_settings["jobs"][job], "runner": label}})
+            run_id = str(run["workflow_run_id"])
+            log = mac.logs / f"{repo}-{run_id}.log"
+            print(f"{repo}'s {job} job on {ref}, in the virtual Mac: {run['html_url']}\nThe runner's log: {log}", file=out)
+            registered = True   # from here on, even without an answer, GitHub may know the runner
+            runner_pass = api("POST", f"{base}/actions/runners/generate-jitconfig",
+                              {"name": label, "runner_group_id": 1, "labels": [label], "work_folder": "_work"})["encoded_jit_config"]
+            watch(api, repo, run_id, label, copy, copy.run_job(run_id, f"{OWNER}/{repo}", runner_pass, log))
+            conclusion = result(api, base, run_id, label, mac.clock)
+            print(f"Result: {conclusion or 'not known yet; the page above will have it'}.", file=out)
+        except (Failed, Refused) as reason:
+            print(f"Failed: {reason}.", file=out)
+        except KeyboardInterrupt:
+            print("Stopped by hand.", file=out)
+        finally:
+            with uninterrupted():
+                try:
+                    copy.delete()
+                except Failed as reason:
+                    clean = False
+                    print(f"{reason}. To try again: ./tools/mac-runner/mac_runner.py stop {repo}", file=out)
+                if registered:
+                    try:
+                        remove_runners(api, repo, label)
+                    except Refused as reason:
+                        clean = False
+                        print(f"This Mac may still be registered with {repo} ({reason}). Once GitHub answers: ./tools/mac-runner/mac_runner.py stop {repo}", file=out)
+                if run_id and not conclusion:
+                    print(f"If the run is still waiting: gh run cancel {run_id} --repo {OWNER}/{repo}", file=out)
+                if clean:
+                    print("The virtual Mac is deleted, and this Mac is off again.", file=out)
+    return 0 if conclusion == "success" and clean else 1
 
 
-def stop(api, repo, end_session=end_session, out=sys.stdout):
-    settings(repo)
+def prepare(api, mac, repo, out=sys.stdout):
+    """Builds the repo's main in a copy and keeps that, in place of the old one once it's whole."""
+    if repo not in CONFIG["prepared"]:
+        raise Refused(f"{repo} has no build to prepare; config.json has {', '.join(CONFIG['prepared'])}")
+    if mac.problems():
+        raise Refused("this Mac isn't ready: " + "; ".join(mac.problems()))
+    commit = api("GET", f"repos/{OWNER}/{repo}/git/ref/heads/main")["object"]["sha"]
+    with mac.one_at_a_time():
+        delete_leftovers(mac, out)
+        copy, kept, old = Copy(mac, new_name(), IMAGE), PREPARED + repo, new_name()
+        code = 1
+        try:
+            print(f"Building {repo}'s main at {commit[:7]} in a copy of the virtual Mac…", file=out)
+            copy.boot()
+            copy.check_network()
+            script = f"/private/tmp/prepare-{repo}.sh"
+            copy.upload((HERE / f"prepare-{repo}.sh").read_bytes(), script)
+            copy.step("building", "prepare", script, commit, seconds=60 * 60)
+            copy.shut_down()
+            with uninterrupted():
+                swap(mac.tart, copy.name, kept, old)
+                mac.note_prepared(repo, {"image": IMAGE, "commit": commit, "made": mac.clock.now()})
+            print(f"Ready: {repo}'s jobs start from this build.", file=out)
+            code = 0
+        except Failed as reason:
+            print(f"Failed: {reason}. A prepared copy from before stays as it was.", file=out)
+        except KeyboardInterrupt:
+            print("Stopped by hand. A prepared copy from before stays as it was.", file=out)
+        finally:
+            with uninterrupted():
+                for name, process in ((copy.name, copy.process), (old, None)):
+                    if name in copies(mac.tart):
+                        delete(mac.tart, name, process)
+    return code
+
+
+def swap(tart, new, kept, old):
+    """Gives a new copy the kept name. If that fails, the old one gets its name back."""
+    def rename(a, b):
+        done = tart.call("rename", a, b, seconds=30)
+        if done.code != 0:
+            raise Failed(f"couldn't rename {a} to {b}: {done.out.strip() or 'no answer'}")
+    had = kept in copies(tart)
+    if had:
+        rename(kept, old)
     try:
-        end_session()
-    finally:
-        remove_runners(api, repo)
-    print(f"Off: nothing runs here, and {repo} has no runner on this Mac.", file=out)
+        rename(new, kept)
+    except Failed:
+        if had:
+            rename(old, kept)
+        raise
+
+
+def stop(api, mac, repo, out=sys.stdout):
+    settings(repo)
+    with uninterrupted():
+        try:
+            left = []
+            for name in leftovers(mac.tart):
+                try:
+                    delete(mac.tart, name)
+                except Failed as reason:
+                    left.append(str(reason))
+            if left:
+                raise Failed("; ".join(left))
+        finally:
+            remove_runners(api, repo)
+    print(f"Off: no run's virtual Mac is here, and {repo} has no runner on this Mac.", file=out)
+
+
+def status(api, mac, repo, out=sys.stdout):
+    settings(repo)
+    for runner in our_runners(api, repo):
+        print(f"GitHub has the runner {runner['name']}: {runner['status']}", file=out)
+    here = {name: state for name, state in copies(mac.tart).items() if name.startswith(PREFIX)}
+    for name, state in here.items():
+        print(f"{name}: {state}" + (", kept for its build cache" if name.startswith(PREPARED) else ""), file=out)
+    if not leftovers(mac.tart):
+        print("off: no run's virtual Mac is here", file=out)
+
+
+def report(api, mac, repo, ref, out=sys.stdout):
+    problems, unread = check(api, repo, ref)
+    print("\n".join(problems) or f"ok: every job in {repo}'s own workflows on {ref} asks for one of GitHub's "
+          "runners, or for the one-time label a start gives it", file=out)
+    for called in unread:
+        print(f"not read, since it's another repo's: {called}", file=out)
+    this_mac = list(mac.problems())
+    with contextlib.suppress(Failed):   # a Tart that can't list is in problems() already
+        this_mac += [f"{name} is here: a run is going, or one crashed (mac_runner.py stop {repo})" for name in leftovers(mac.tart)]
+    print("\n".join(this_mac) or "ok: this Mac is ready", file=out)
+    newest = api("GET", "repos/actions/runner/releases/latest")["tag_name"].lstrip("v")
+    if newest != CONFIG["runner"]["version"]:
+        print(f"note: GitHub's newest runner is {newest}, and config.json has {CONFIG['runner']['version']}. GitHub may refuse "
+              "one that's 63 days behind", file=out)
+    for name in CONFIG["prepared"]:
+        note = mac.prepared(name)
+        if note:
+            days = int((mac.clock.now() - note["made"]) // 86400)
+            stale = "" if note["image"] == IMAGE else ", from another image, so it isn't used: run prepare"
+            print(f"{name}'s prepared copy: main at {note['commit'][:7]}, {days} days old{stale}", file=out)
+        else:
+            print(f"{name} has no prepared copy, so its builds start without a cache", file=out)
+    return 1 if problems or this_mac else 0
+
+
+def parse(arguments=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=("start", "stop", "status", "check", "prepare"))
+    parser.add_argument("repo")
+    parser.add_argument("job", nargs="?", help="start only")
+    parser.add_argument("--ref", help="start and check only: a branch of the repo itself (default: main)")
+    parsed = parser.parse_args(arguments)
+    if (parsed.command == "start") != (parsed.job is not None):
+        parser.error("start takes a repo and a job; the others take a repo")
+    if parsed.ref is not None and parsed.command not in ("start", "check"):
+        parser.error(f"{parsed.command} takes no --ref")
+    return parsed
+
+
+def interrupt(*_):
+    raise KeyboardInterrupt
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("start", "stop", "status", "check"))
-    parser.add_argument("repo")
-    parser.add_argument("job", nargs="?", help="start only")
-    parser.add_argument("--ref", default="main", help="a branch of the repo itself (default: main)")
-    arguments = parser.parse_args()
-    if (arguments.command == "start") != (arguments.job is not None):
-        parser.error("start takes a repo and a job; the others take a repo")
+    arguments = parse()
+    # A closed Terminal window or a kill ends a run the way Ctrl-C does.
+    for kind in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(kind, interrupt)
     try:
+        mac = Mac(CONFIG, IMAGE)
+        ref = "main" if arguments.ref is None else arguments.ref
         if arguments.command == "start":
-            return start(github, arguments.repo, arguments.job, arguments.ref)
-        if arguments.command == "stop":
-            stop(github, arguments.repo)
-            return 0
-        if arguments.command == "status":
-            settings(arguments.repo)
-            runners = our_runners(github, arguments.repo)
-            print(f"on: {runners[0]['name']} is {runners[0]['status']}" if runners else "off")
-            return 0
-        problems, unread = check(github, arguments.repo, arguments.ref)
-        print("\n".join(problems) or f"ok: every job in {arguments.repo}'s own workflows on {arguments.ref} asks for one of GitHub's "
-              "runners, or for the one-time label a start gives it")
-        for called in unread:
-            print(f"not read, since it's another repo's: {called}")
-        return 1 if problems else 0
-    except Refused as reason:
+            return start(github, mac, arguments.repo, arguments.job, ref)
+        if arguments.command == "prepare":
+            return prepare(github, mac, arguments.repo)
+        if arguments.command == "check":
+            return report(github, mac, arguments.repo, ref)
+        {"stop": stop, "status": status}[arguments.command](github, mac, arguments.repo)
+        return 0
+    except (Refused, Failed) as reason:
         print(f"mac_runner: {reason}", file=sys.stderr)
         return 1
 
