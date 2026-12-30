@@ -210,7 +210,7 @@ class FakeTart:
     def step(self, arguments):
         if arguments[0] != "exec":
             return arguments[0]
-        known = [a for a in arguments if a in ("ready", "lock-down", "install", "network", "run", "alive", "prepare", "shut-down")]
+        known = [a for a in arguments if a in ("ready", "lock-down", "in-english", "install", "network", "run", "alive", "prepare", "shut-down")]
         return known[0] if known else "upload"
 
     def call(self, *arguments, seconds, stdin=None):
@@ -396,7 +396,7 @@ class Start(Case):
     # --- The copy is always deleted
 
     def test_any_step_that_fails_or_hangs_ends_it_before_github_hears_of_it(self):
-        for step in ("clone", "set", "ready", "upload", "lock-down", "install", "network"):
+        for step in ("clone", "set", "ready", "upload", "lock-down", "in-english", "install", "network"):
             for how in ("hangs", "fails"):
                 with self.subTest(step=step, how=how):
                     github = FakeGitHub()
@@ -778,6 +778,14 @@ install_runner "$HOME/archive" right "$HOME/gate" """
         self.assertEqual(self.guest(script, SUM="right").returncode, 0)
         self.assertEqual([p.name for p in (self.folder / "actions-runner").iterdir()], ["run.sh"])
         self.assertNotEqual(self.guest(script, SUM="wrong").returncode, 0)
+
+    def test_the_copy_and_its_simulators_are_in_english(self):
+        fakes = 'defaults() { echo "defaults $*" >> "$FOLDER/did"; }; xcrun() { echo "xcrun $*" >> "$FOLDER/did"; [ -z "$STUCK" ]; }; '
+        result = self.guest(fakes + "in_english", STUCK="")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.folder / "did").read_text().splitlines(),
+                         ["defaults write -g AppleLanguages -array en", "xcrun simctl shutdown all", "xcrun simctl erase all"])
+        self.assertNotEqual(self.guest(fakes + "in_english", STUCK="1").returncode, 0)
 
     def test_a_remote_login_that_stays_on_is_an_error(self):
         fakes = "sudo() { :; }; sleep() { :; }; "
