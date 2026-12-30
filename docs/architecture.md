@@ -5,7 +5,7 @@ _Status: proposed (2026-12-09). Decisions referenced as D-xx live in `decisions/
 Components, package boundaries, and the contracts between them. The rest of the architecture: [`flows.md`](flows.md) (how the pieces work together, step by step), [`data-layout.md`](data-layout.md) (what Forge writes in a project folder), [`operations.md`](operations.md) (deployment, security, failure modes, spikes).
 
 ## Principles
-1. **Reuse engines, own the glue.** Klipper/Moonraker, slicer engines (OrcaSlicer, later PrusaSlicer, through SlicerKit), OpenSCAD, and Apple frameworks do the heavy lifting.
+1. **Reuse engines, own the glue.** Klipper/Moonraker, slicer engines (OrcaSlicer and PrusaSlicer, through SlicerKit), OpenSCAD, and Apple frameworks do the heavy lifting.
 2. **On device and private by default (D-24).** Capture, model creation, slicing, preview, and project editing happen on the iPhone or iPad, even offline. Only printing needs the network (LAN or Tailscale to Moonraker). The hub, the Mac helper, and cloud models are opt-in helpers. The Pi stays light so Klipper's timing never suffers.
 3. **Any printer, through connectors (D-39).** The app talks to printers through `PrinterKit` connectors and shows what their capabilities allow: export for every printer, Moonraker (stock Klipper printers or a Pi), OctoPrint, PrusaLink, and more. On Klipper, the hub joins Moonraker as an agent.
 4. **Adapters at every seam:** `PrinterConnection` + capability protocols (one connector per printer API, D-39), `SlicingEngine` (SlicerKit's protocol: one package per slicer; Orca CLI for hub estimates), `LLMProvider`, `CADEngine`, `ProjectLocation` (chosen folder, iCloud folder, or on device).
@@ -77,7 +77,7 @@ Discover · Create · Projects · Printer plus Search, a tab bar that becomes a 
 - SwiftData is only an index and can be rebuilt from the folders.
 
 ### SlicerKit and the engine packages (external, D-21, D-27)
-Its own repo (`~/Development/SlicerKit`: the core plus `engines/orca`, later `engines/prusa`) and design (SlicerKit's `docs/design/overview.md`, `docs/design/api.md` and `docs/engines.md`). Forge uses their **published releases** (D-31) and sees only the Swift API:
+Its own repo (`~/Development/SlicerKit`: the core plus `engines/orca` and `engines/prusa`) and design (SlicerKit's `docs/design/overview.md`, `docs/design/api.md` and `docs/engines.md`). Forge uses their **published releases** (D-31) and sees only the Swift API:
 ```swift
 import SlicerKit
 

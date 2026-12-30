@@ -31,7 +31,7 @@ Each repo has a `/kickoff` skill (`.claude/skills/kickoff/SKILL.md`) that runs t
 | 5 | forge-ios | Phase 1: packages (portable ones included), tokens, and `spec/` in `forge-ios`; app skeleton, Moonraker client, projects, adaptive shell with Discover · Create · Projects · Printer + Search in `forge-ios` | Runs alongside 3–6 |
 | 6 | SlicerKit | M1, then publish 0.1.0 with the OrcaSlicer engine (Alex approves the release) | **G1** |
 | 7 | forge-ios | Phase 2b: slicing in the app, against the published packages | After G1 |
-| 8 | SlicerKit (`engines/prusa`) | M2, then publish 0.2.0 with the PrusaSlicer engine | **G2** |
+| 8 | SlicerKit (`engines/prusa`) | M2, then publish the PrusaSlicer engine (0.8.0, 2026-12-29) | **G2** |
 | 9 | forge-ios | Slicer picker and cross-engine Compare | After G2 |
 | 10 | SlicerKit (native) | Spike S15 (native engine N0), only if Alex says go (question 15) | After G1 |
 | 11 | All | Phases 3–5; SlicerKit M3–M4; cross-platform spikes S12–S14 | — |
