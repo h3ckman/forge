@@ -1,127 +1,206 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# Sets this Mac up as an optional GitHub runner, or takes it all away. Alex runs it, with sudo, from
-# a clean main:
-#   sudo ./tools/mac-runner/setup.sh            install
-#   sudo ./tools/mac-runner/setup.sh --remove   undo (first: mac_runner.py stop <repo>)
-# Install: downloads the runner config.json pins and checks its size and checksum; makes a hidden
-# account, _forgerunner, that has no password and isn't an administrator; copies the scripts,
-# root-owned, to /usr/local/libexec/forge-mac-runner; and runs the checks every start runs
-# (session.sh --check). If anything fails, it takes away what it made.
-# It registers nothing with GitHub and starts nothing, now or at login.
+# Gets this Mac ready to run a chosen GitHub job in a throwaway virtual Mac, or takes it all away.
+# Alex runs it, without sudo; it asks for his password once:
+#   ./tools/mac-runner/setup.sh            install, or finish an install that stopped
+#   ./tools/mac-runner/setup.sh --remove   undo, the 94 GB image included
+# config.json pins every download. The password is for one file: Softnet, which keeps a virtual Mac
+# away from the home network and this Mac, needs administrator rights to start. So a copy goes in a
+# folder only an administrator can change, and gets those rights after its fingerprint is checked.
+# Each run of Softnet changes one entry of this Mac's network settings, "bootpd": how long virtual
+# machines keep an address. The settings are saved first, and --remove puts that entry back.
+# Nothing is registered with GitHub, and nothing starts now or at login.
 source_folder=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-# shellcheck source=tools/mac-runner/session.sh
-source "$source_folder/session.sh"
-installed=$here
-fail() { echo "setup: $1" >&2; exit 1; }
+root_folder=/usr/local/libexec/forge-mac-runner
+settings=/Library/Preferences/SystemConfiguration/com.apple.InternetSharing.default.plist
+support="$HOME/Library/Application Support/forge-mac-runner"
+tart_home=${TART_HOME:-$HOME/.tart}
+spare_gb=20   # stays free for builds
+say() { echo "setup: $1"; }
+complain() { echo "setup: $1" >&2; return 1; }
+sum() { shasum -a 256 "$1" | cut -d ' ' -f 1; }
 
-# Asks the directory itself: id can go on giving an old answer for a while.
-exists() { [[ "$(dscl . -read "$1" RecordName 2>&1)" != *eDSRecordNotFound* ]]; }
+# --- With the password: these run as root, from "setup.sh --as-root"
 
-delete_record() {   # prints why it's still there
-  local why
-  exists "$1" || return 0
-  why=$(dscl . -delete "$1" 2>&1)
-  dscacheutil -flushcache 2>/dev/null
-  exists "$1" || return 0
-  echo "$1: ${why:-dscl gave no reason}"
-  echo "(if macOS asks whether this app may administer your computer, it needs Allow; after a Deny, run --remove from Apple's Terminal app)"
-}
+# A real folder that belongs to root and that no one else can change.
+trusted() { [ -n "$(find "$1" -maxdepth 0 -type d -user 0 ! -perm -g+w ! -perm -o+w 2>/dev/null)" ]; }
 
-make_account() {
-  # A group of its own: in staff, like people's accounts, it could read what they share with staff.
-  dscl . -create "/Groups/$user" PrimaryGroupID "$uid"
-  dscl . -create "/Users/$user" UniqueID "$uid"
-  dscl . -create "/Users/$user" PrimaryGroupID "$uid"
-  dscl . -create "/Users/$user" RealName "Forge Mac runner"
-  dscl . -create "/Users/$user" NFSHomeDirectory "$home"
-  dscl . -create "/Users/$user" UserShell /usr/bin/false
-  dscl . -create "/Users/$user" IsHidden 1
-  dscl . -create "/Users/$user" Password '*'
-  # The rest of macOS can take a moment to know a new account.
-  local _
-  for _ in {1..60}; do
-    dscacheutil -flushcache
-    if [ "$(id -u "$user" 2>/dev/null)" = "$uid" ] && [ "$(id -gn "$user" 2>/dev/null)" = "$user" ]; then return 0; fi
-    sleep 0.5
+# install_as_root <Softnet's file> <its SHA-256>
+install_as_root() {
+  local folder new="$root_folder/softnet.new"
+  for folder in "$(dirname "$root_folder")" "$root_folder"; do
+    trusted "$(dirname "$folder")" || complain "$(dirname "$folder") isn't a folder that only an administrator can change" || return 1
+    [ -e "$folder" ] || install -d -o root -g wheel -m 755 "$folder" || return 1
+    trusted "$folder" || complain "$folder isn't a folder that only an administrator can change" || return 1
   done
-  fail "macOS doesn't know the new account $user after 30 seconds"
-}
-
-nothing_there() {
-  if exists "/Users/$user" || exists "/Groups/$user" || [ -e "$installed" ] || [ -e "$home" ]; then
-    fail "it, or part of it, is already set up; to start over: sudo $0 --remove"
-  fi
-}
-
-# Every step runs, whatever the one before it did; what's left is listed at the end.
-remove() {
-  if job_running; then
-    echo "setup: a job is running here; first: ./tools/mac-runner/mac_runner.py stop <repo>" >&2
+  save_settings || return 1
+  install -o root -g wheel -m 600 "$1" "$new" || return 1
+  if [ "$(sum "$new")" != "$2" ]; then
+    rm -f "$new"
+    complain "Softnet's fingerprint isn't the one config.json names, so it got no rights"
     return 1
   fi
-  local left='' path record why
-  if end_processes; then
-    remove_files
-    left=$(leftovers 2>&1)
-    firewall_off || left="$left
-the network block (pf anchor $anchor)"
-  else
-    left="processes of $user, and the network block, which stays while they run"
-  fi
-  for record in "/Users/$user" "/Groups/$user"; do
-    why=$(delete_record "$record")
-    [ -z "$why" ] || left="$left
-$why"
-  done
-  rm -rf "$home" "$installed" "$run"
-  for path in "$home" "$installed" "$run"; do
-    [ ! -e "$path" ] || left="$left
-$path"
-  done
-  kept
-  [ -z "$left" ] || { printf 'setup: still here:\n%s\n' "$left" >&2; return 1; }
+  mv -f "$new" "$root_folder/softnet" && give_rights "$root_folder/softnet"
 }
 
-undo() {
-  rm -rf "$download"
-  if remove; then echo "setup: stopped, and everything it made is gone, except what macOS keeps, if named above" >&2; fi
-  exit 1
+# Whoever starts this file runs it as root.
+give_rights() {
+  if chmod 4755 "$1" && [ -u "$1" ]; then return 0; fi
+  complain "$1 didn't get administrator rights"
+}
+
+# Once only: after Softnet has run, the settings are no longer the ones from before.
+save_settings() {
+  if [ -e "$root_folder/settings-before.plist" ] || [ -e "$root_folder/no-settings-before" ]; then return 0; fi
+  [ ! -e "$root_folder/softnet" ] || complain "Softnet is in $root_folder, but the network settings from before it aren't" || return 1
+  if [ -e "$settings" ]; then
+    cp -p "$settings" "$root_folder/settings-before.plist.new" && mv "$root_folder/settings-before.plist.new" "$root_folder/settings-before.plist"
+  else
+    install -m 644 /dev/null "$root_folder/no-settings-before"
+  fi
+}
+
+# Puts back the one entry that Softnet writes, so that later changes by anyone else stay.
+restore_settings() {
+  local before="$root_folder/settings-before.plist" entry="$root_folder/bootpd.plist" edit=/usr/libexec/PlistBuddy
+  [ -e "$before" ] || [ -e "$root_folder/no-settings-before" ] || complain "the network settings from before weren't saved" || return 1
+  if [ ! -e "$settings" ]; then
+    [ ! -e "$before" ] || cp -p "$before" "$settings"
+    return
+  fi
+  plutil -lint -s "$settings" || return 1
+  if plutil -extract bootpd xml1 -o /dev/null "$settings" > /dev/null 2>&1; then
+    "$edit" -c "Delete :bootpd" "$settings" || return 1
+  fi
+  if [ -e "$before" ]; then
+    if plutil -extract bootpd xml1 -o "$entry" "$before" > /dev/null 2>&1; then
+      "$edit" -c "Add :bootpd dict" -c "Merge $entry :bootpd" "$settings" > /dev/null || return 1
+    fi
+  elif [ "$(plutil -convert json -o - "$settings")" = "{}" ]; then
+    rm "$settings"
+  fi
+}
+
+remove_as_root() {
+  [ -e "$root_folder" ] || return 0
+  rm -f "$root_folder/softnet" "$root_folder/softnet.new" || return 1
+  restore_settings || complain "couldn't put the network settings back; $root_folder keeps the ones from before" || return 1
+  rm -rf "$root_folder"
+}
+
+# --- Without it
+
+value() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]][sys.argv[3]])' "$source_folder/config.json" "$1" "$2"; }
+free_gb() { df -g "$HOME" | awk 'NR == 2 { print $4 }'; }
+# Without this setting, Tart may delete other images when space is short.
+tart() { TART_NO_AUTO_PRUNE=1 "$support/tart-$(value tart version)/tart.app/Contents/MacOS/tart" "$@"; }
+# Fails only if Tart answers without that name; if Tart doesn't answer, everything stops.
+listed() {
+  local names
+  names=$(tart list --quiet) || { complain "Tart can't list its virtual Macs"; exit 1; }
+  grep -q -x -F -- "$1" <<< "$names"
+}
+as_root() { sudo /bin/bash "$source_folder/setup.sh" --as-root "$@"; }
+
+matches() { [ -f "$1" ] && [ "$(wc -c < "$1" | tr -d ' ')" = "$2" ] && [ "$(sum "$1")" = "$3" ]; }
+
+# fetch <address> <file> <size> <SHA-256>
+fetch() {
+  if matches "$2" "$3" "$4"; then return 0; fi
+  if curl -fsSL -o "$2.new" "$1" && matches "$2.new" "$3" "$4"; then mv -f "$2.new" "$2"; return; fi
+  rm -f "$2.new"
+  complain "$1 didn't arrive, or isn't the file config.json names"
+}
+
+# Where a download is kept, by its name in config.json.
+download() {
+  case $1 in
+    runner) echo "$support/downloads/$(basename "$(value runner url)")" ;;
+    *) echo "$support/downloads/$1-$(value "$1" version).tar.gz" ;;
+  esac
+}
+
+# unpack <archive> <folder> <a file it must hold>
+unpack() {
+  [ ! -e "$2/$3" ] || return 0
+  rm -rf "$2" "$2.new"
+  if mkdir -p "$2.new" && tar -xzf "$1" -C "$2.new" && [ -e "$2.new/$3" ] && mv "$2.new" "$2"; then return 0; fi
+  complain "couldn't unpack $1"
+}
+
+image() { echo "$(value image name)@$(value image digest)"; }
+
+set_up() {
+  local name image needed
+  image=$(image) || return 1
+  mkdir -p "$support/downloads" "$tart_home" || return 1
+  for name in tart softnet runner; do
+    fetch "$(value $name url)" "$(download $name)" "$(value $name size)" "$(value $name sha256)" || return 1
+  done
+  unpack "$(download tart)" "$support/tart-$(value tart version)" tart.app/Contents/MacOS/tart || return 1
+  unpack "$(download softnet)" "$support/softnet-$(value softnet version)" softnet || return 1
+  if ! listed "$image"; then
+    needed=$(($(value image disk_gb) + spare_gb))
+    [ "$(free_gb)" -ge "$needed" ] || complain "the image needs $needed GB free, and this Mac has $(free_gb)" || return 1
+  fi
+
+  say "your password is for Softnet, the filter that keeps a virtual Mac off your network"
+  as_root install "$support/softnet-$(value softnet version)/softnet" "$(value softnet binary_sha256)" || complain "Softnet isn't installed" || return 1
+  # The image can be downloaded again, so it stays out of backups.
+  tmutil addexclusion "$tart_home" || complain "couldn't leave $tart_home out of Time Machine" || return 1
+  if ! listed "$image"; then
+    say "downloading the virtual Mac, 77 GB; if it stops, run this again"
+    tart pull "$image" || return 1
+    listed "$image" || complain "Tart doesn't list $image" || return 1
+  fi
+  say "ready, and off. Nothing is registered with GitHub."
+}
+
+# Copies are named forge-mac-<label>, and the ones with a build cache forge-mac-prepared-<repo>.
+take_away() {
+  local names='' name
+  if [ -x "$support/tart-$(value tart version)/tart.app/Contents/MacOS/tart" ]; then
+    names=$(tart list --quiet) || complain "Tart can't list its virtual Macs" || return 1
+    if grep '^forge-mac-' <<< "$names" | grep -q -v '^forge-mac-prepared-'; then
+      complain "a run has a virtual Mac here; first: ./tools/mac-runner/mac_runner.py stop <repo>"
+      return 1
+    fi
+    names=$(grep -x -e 'forge-mac-prepared-.*' -e "$(image)" <<< "$names")
+  elif [ -n "$(find "$tart_home" -mindepth 2 -maxdepth 2 -not -name '.*' 2>/dev/null | head -n 1)" ]; then
+    complain "Tart isn't in $support, so its virtual Macs can't be listed; run $0 first"
+    return 1
+  fi
+  say "your password is for taking Softnet away"
+  as_root remove || return 1
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    tart delete "$name" < /dev/null
+    ! listed "$name" || complain "$name is still here" || return 1
+  done <<< "$names"
+  [ ! -e "$tart_home" ] || tmutil removeexclusion "$tart_home"
+  rm -rf "$support" || return 1
+  say "gone: the tools, Softnet, the virtual Macs and their image. $tart_home itself stays."
 }
 
 main() {
-  set -euo pipefail
-  [ "$(uname)" = Darwin ] || fail "this is for a Mac"
-  [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] || fail "run it with sudo, from your own account"
-  if [ "${1:-}" = --remove ]; then
-    remove || exit 1
-    echo "setup: the runner, its account and its files are gone, except what macOS keeps, if named above"
-    exit 0
+  [ "$(uname)" = Darwin ] || complain "this is for a Mac" || return 1
+  if [ "${1:-}" = --as-root ]; then
+    [ "$(id -u)" = 0 ] || complain "--as-root is for setup.sh itself" || return 1
+    PATH=/usr/bin:/bin:/usr/sbin:/sbin
+    umask 022
+    case "$2:$#" in
+      install:4) install_as_root "$3" "$4" ;;
+      remove:2) remove_as_root ;;
+      *) return 2 ;;
+    esac
+    return
   fi
-  [ $# = 0 ] || fail "usage: sudo $0 [--remove]"
-  nothing_there
-  [ -z "$(dscl . -list /Users UniqueID | awk -v id="$uid" '$2 == id')" ] || fail "user number $uid is taken"
-  [ -z "$(dscl . -list /Groups PrimaryGroupID | awk -v id="$uid" '$2 == id')" ] || fail "group number $uid is taken"
-
-  echo "setup: before anything is made: macOS gives the new account a temporary folder under /private/var/folders, and may not let anyone delete it. After --remove, that folder may stay on this Mac, empty except for folders that macOS protects."
-
-  value() { plutil -extract "runner.$1" raw "$source_folder/config.json"; }
-  download=$(mktemp -d)
-  trap 'rm -rf "$download"' EXIT
-  curl -fsSL -o "$download/runner.tar.gz" "$(value url)"
-  [ "$(stat -f %z "$download/runner.tar.gz")" = "$(value size)" ] || fail "the download's size isn't the one config.json names"
-  [ "$(shasum -a 256 "$download/runner.tar.gz" | cut -d ' ' -f 1)" = "$(value sha256)" ] || fail "the download's checksum isn't the one config.json names"
-
-  trap undo EXIT
-  make_account
-  install -d -o "$user" -g "$user" -m 700 "$home"
-  install -d -o root -g wheel -m 755 "$(dirname "$installed")" "$installed"
-  install -o root -g wheel -m 755 "$source_folder"/{gate.sh,one-job.sh,session.sh} "$installed"
-  install -o root -g wheel -m 644 "$source_folder"/{config.json,firewall.conf} "$installed"
-  install -o root -g wheel -m 644 "$download/runner.tar.gz" "$installed/actions-runner.tar.gz"
-  "$installed/session.sh" --check || fail "the checks every start runs didn't pass here"
-  trap 'rm -rf "$download"' EXIT
-  echo "setup: ready, and off. Nothing is registered with GitHub."
+  [ "$(id -u)" != 0 ] || complain "run it without sudo; it asks for your password itself" || return 1
+  case "$*" in
+    "") set_up ;;
+    --remove) take_away ;;
+    *) complain "usage: $0 [--remove]" ;;
+  esac
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi

@@ -19,16 +19,19 @@ class Setup(unittest.TestCase):
         self.binary.write_text("softnet itself")
         self.sum = hashlib.sha256(b"softnet itself").hexdigest()
 
-    # install without the owner, which only root can set; Tart keeps its list in a file.
+    # install without the owner, which only root can set. The fake Tart keeps its list in a file.
     FAKES = """
 install() { local rest=(); while [ $# -gt 0 ]; do case $1 in -o|-g) shift 2;; *) rest+=("$1"); shift;; esac; done; command install "${rest[@]}"; }
 trusted() { [ -d "$1" ]; }
 tmutil() { echo "tmutil $*" >> "$FOLDER/log"; }
 sudo() { echo "sudo $*" >> "$FOLDER/log"; [ -z "$NO_SUDO" ] || return 1; }
-tart() { echo "tart $* prune=$TART_NO_AUTO_PRUNE" >> "$FOLDER/log"; case $1 in
-  list) cat "$FOLDER/list" 2>/dev/null; return 0;;
+give_rights() { echo "rights $*" >> "$FOLDER/log"; }
+"""
+    TART = """#!/bin/bash
+echo "tart $* prune=$TART_NO_AUTO_PRUNE" >> "$FOLDER/log"; case $1 in
+  list) cat "$FOLDER/list" 2>/dev/null; [ -z "$DEAF" ];;
   pull) echo "$2" >> "$FOLDER/list";;
-  delete) [ -n "$STUCK" ] || { grep -v -x -F -- "$2" "$FOLDER/list" > "$FOLDER/l"; mv "$FOLDER/l" "$FOLDER/list"; };; esac; }
+  delete) [ -n "$STUCK" ] || { grep -v -x -F -- "$2" "$FOLDER/list" > "$FOLDER/l"; mv "$FOLDER/l" "$FOLDER/list"; };; esac
 """
 
     def bash(self, script, **env):
@@ -36,7 +39,7 @@ tart() { echo "tart $* prune=$TART_NO_AUTO_PRUNE" >> "$FOLDER/log"; case $1 in
                  f'tart_home="{self.folder}/tart-home"\n' + self.FAKES)
         return subprocess.run(["/bin/bash", "-c", setup + script], capture_output=True, text=True, timeout=30,
                               env={"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(self.folder), "FOLDER": str(self.folder),
-                                   "NO_SUDO": "", "STUCK": "", **env})
+                                   "NO_SUDO": "", "STUCK": "", "DEAF": "", **env})
 
     def log(self):
         log = self.folder / "log"
@@ -51,14 +54,18 @@ tart() { echo "tart $* prune=$TART_NO_AUTO_PRUNE" >> "$FOLDER/log"; case $1 in
         result = self.install()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / "softnet").read_text(), "softnet itself")
-        self.assertEqual((self.root / "softnet").stat().st_mode & 0o7777, 0o4755)
+        self.assertEqual(self.log(), f"rights {self.root}/softnet\n")
+
+    def test_rights_that_did_not_take_are_an_error(self):
+        script = f'source "{HERE}/setup.sh"; chmod() {{ :; }}; give_rights "$1"'
+        self.assertNotEqual(subprocess.run(["/bin/bash", "-c", script, "_", str(self.binary)], capture_output=True).returncode, 0)
 
     def test_another_softnet_gets_nothing(self):
-        result = self.install(expected="0" * 64, script='chmod() { echo "chmod $*" >> "$FOLDER/log"; }')
+        result = self.install(expected="0" * 64, script="")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("fingerprint", result.stderr)
         self.assertEqual([p.name for p in self.root.iterdir() if p.name.startswith("softnet")], [])
-        self.assertNotIn("chmod", self.log())
+        self.assertNotIn("rights", self.log())
 
     def test_refuses_a_folder_someone_else_could_change(self):
         result = self.install(script="trusted() { return 1; }")
@@ -147,8 +154,12 @@ tart() { echo "tart $* prune=$TART_NO_AUTO_PRUNE" >> "$FOLDER/log"; case $1 in
 
     def whole(self, script, **env):
         self.support.joinpath("downloads").mkdir(parents=True, exist_ok=True)
+        program = self.folder / "t/tart.app/Contents/MacOS/tart"
+        program.parent.mkdir(parents=True, exist_ok=True)
+        program.write_text(self.TART)
+        program.chmod(0o755)
         fakes = """fetch() { case $2 in *tart*) mkdir -p "$(dirname "$2")"; tar -czf "$2" -C "$FOLDER/t" .;; *softnet*) tar -czf "$2" -C "$FOLDER" softnet;; esac; }
-mkdir -p "$FOLDER/t/tart.app/Contents/MacOS"; touch "$FOLDER/t/tart.app/Contents/MacOS/tart"; free_gb() { echo "${FREE:-300}"; }
+free_gb() { echo "${FREE:-300}"; }
 """
         return self.bash(fakes + script, **env)
 
@@ -194,6 +205,21 @@ mkdir -p "$FOLDER/t/tart.app/Contents/MacOS"; touch "$FOLDER/t/tart.app/Contents
         self.assertIn("mac_runner.py stop", result.stderr)
         self.assertEqual(self.log().count("sudo "), 1)
         self.assertNotIn("tart delete", self.log())
+
+    def test_remove_without_tart(self):
+        (self.folder / "tart-home/cache").mkdir(parents=True)
+        self.assertEqual(self.whole("take_away").returncode, 0)
+        (self.folder / "tart-home/cache/OCIs").mkdir()
+        result = self.whole("take_away")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Tart isn't", result.stderr)
+
+    def test_a_tart_that_cannot_list_stops_everything(self):
+        self.whole("set_up")
+        result = self.whole("take_away", DEAF="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("tart delete", self.log())
+        self.assertEqual(self.log().count("sudo "), 1)
 
     def test_a_delete_that_did_not_work_is_an_error(self):
         self.whole("set_up")
