@@ -285,6 +285,7 @@ class Copy:
         self.await_desktop()
         self.upload((HERE / "guest.sh").read_bytes(), GUEST)
         self.step("turning off remote login and screen sharing", "lock-down", seconds=60)
+        self.step("setting its language", "in-english", seconds=180)
 
     def await_desktop(self):
         """Simulators need a desktop that's signed in, and the image's helper runs as part of it."""

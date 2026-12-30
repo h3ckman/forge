@@ -25,6 +25,7 @@ Check the repo's workflows and this Mac:
 ```
 - **Keep the lid open** and the Mac plugged in and awake until the job ends.
 - **It refuses to start** with under 20 GB free, while another run or `prepare` is going, when a hand-started run on that branch isn't finished (it would cancel it), or when `check` finds a problem.
+- **The virtual Mac and its simulators are set to English only.** With the image's own 34 languages, iOS draws every line of text taller, and the app's pictures don't match.
 - **It ends a job after 45 minutes,** or after 5 minutes without a sign of life from the virtual Mac.
 - **It gives up** after 10 minutes without a job. Whenever it has no result, it prints the command that drops the waiting run.
 - **Ctrl-C** ends the run and deletes the copy.

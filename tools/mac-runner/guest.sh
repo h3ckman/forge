@@ -19,6 +19,14 @@ lock_down() {
   complain "remote login or screen sharing is still on"
 }
 
+# The image prefers 34 languages, and its simulators have the same list. iOS then makes every line of text
+# tall enough for all their scripts, Thai and Arabic too, so screens differ from pictures made in English.
+in_english() {
+  defaults write -g AppleLanguages -array en || return 1
+  xcrun simctl shutdown all
+  xcrun simctl erase all || complain "the simulators can't be wiped"   # a wiped one takes the Mac's languages
+}
+
 # network <this Mac's test port> <host|port that must not answer>...
 network() {
   local port=$1 gateway interface address host reached
@@ -70,6 +78,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   shift
   case $step in
     lock-down) lock_down ;;
+    in-english) in_english ;;
     network) network "$@" ;;
     install) install_runner "$@" ;;
     run) run "$@" ;;
