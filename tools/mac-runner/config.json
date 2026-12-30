@@ -5,6 +5,25 @@
     "size": 87173018,
     "sha256": "7858ee3f0b31047857e4d2a5ab1858ac57dc585152033cc3c806434376826962"
   },
+  "tart": {
+    "version": "2.43.0",
+    "url": "https://github.com/openai/tart/releases/download/2.43.0/tart.tar.gz",
+    "size": 23602304,
+    "sha256": "5816bc7d7c292bea1255a0f6a394d3765b07fe776ed899cf8e8de4459a2c1411"
+  },
+  "softnet": {
+    "version": "0.26.0",
+    "url": "https://github.com/openai/softnet/releases/download/0.26.0/softnet.tar.gz",
+    "size": 6585957,
+    "sha256": "8469759f9cdfaaba52a150b629877985129308461702bc074c3ad7727837db82",
+    "binary_sha256": "2ea5572268f814317bc3944d1352032f1f4dafe00bfe453eefc64e9dc32627a3"
+  },
+  "image": {
+    "name": "ghcr.io/cirruslabs/macos-golden-gate-xcode",
+    "digest": "sha256:d7641b1d985fd53fbac071c663bf249007b9b387e16b7d576144588acb1d93f9",
+    "disk_gb": 94
+  },
+  "prepared": ["forge-ios"],
   "repos": {
     "SlicerKit": {
       "workflow": "apple.yml",

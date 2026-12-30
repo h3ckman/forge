@@ -1,8 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: MPL-2.0
-# The gate on this Mac's runner: GitHub's runner calls it before a job's first step
+# The gate on the runner in a throwaway virtual Mac: GitHub's runner calls it before a job's first step
 # (ACTIONS_RUNNER_HOOK_JOB_STARTED). It lets one job through, from the run mac_runner.py start just
-# started by hand: FORGE_RUN_ID and FORGE_REPOSITORY come from one-job.sh, the GITHUB_ values from
+# started by hand: FORGE_RUN_ID and FORGE_REPOSITORY come from guest.sh, the GITHUB_ values from
 # GitHub, and a workflow's own env: reaches neither.
 # A refusal kills the runner's worker, this script's parent. Failing isn't enough: the runner still
 # runs a job's `if: always()` steps after a failed gate (actions/runner 2.339.1, StepsRunner.cs).

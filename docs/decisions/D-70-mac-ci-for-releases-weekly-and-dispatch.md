@@ -1,6 +1,6 @@
 # D-70 · Mac CI runs for releases, weekly and on demand, not on every PR
 
-**Status:** Decided (Alex, 2026-12-20); forge-ios's exception amended (Alex, 2026-12-23: "Agreed", [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)); an optional runner on Alex's Mac added (Alex, 2026-12-29: "configure my local mac to be an optional github mac runner", [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376)), not set up yet · **Updated:** 2026-12-29
+**Status:** Decided (Alex, 2026-12-20); forge-ios's exception amended (Alex, 2026-12-23: "Agreed", [h3ckman/forge#377](https://github.com/h3ckman/forge/issues/377)); an optional runner on Alex's Mac added (Alex, 2026-12-29: "configure my local mac to be an optional github mac runner", [h3ckman/forge#376](https://github.com/h3ckman/forge/issues/376)), in throwaway virtual Macs (Alex, 2026-12-29: "Yes, build it"), not set up yet · **Updated:** 2026-12-29
 
 **Why:**
 - GitHub's macOS runners cost nothing for these public repos, but they're scarce and small. On 2026-12-20, OrcaCore lost two jobs to "not acquired by Runner" ([run 50647321943](https://github.com/h3ckman/OrcaCore/actions/runs/50647321943)).
@@ -11,7 +11,7 @@
 **Decision:**
 - **One `apple.yml` per Apple repo holds every Mac job.** It runs on dispatch, from `weekly.yml` every Monday on `main`, and inside releases: `release.yml` calls `apple.yml` before it builds or publishes. Mac jobs never run on PR pushes or merges, except forge-ios's below.
 - **One exception, forge-ios's Mac tests** (amended 2026-12-23): they run on every push to a pull request into `main`, drafts included, as its required check `App / required`, on GitHub's free runner. The job stops at the first failure, and a new push cancels the run still going. Until 2026-12-23 the job ran once, when a PR became reviewable; the CI budget plan ([`plans/ci-budget.md`](../plans/ci-budget.md)) has why it changed.
-- **Alex's Mac is an optional runner** (added 2026-12-29), off by default. One command runs one job that Alex or a session starts by hand, on a branch of our own repo. Never a pull request's job, a release, signing or TestFlight. Every other job stays on GitHub's Macs. How it's kept safe: [`guides/mac-runner.md`](../guides/mac-runner.md).
+- **Alex's Mac is an optional runner** (added 2026-12-29), off by default. One command runs one job that Alex or a session starts by hand, on a branch of our own repo, in a fresh copy of a virtual Mac that's deleted afterwards. Picture tests always use the virtual Mac's graphics (Alex, 2026-12-29). Never a pull request's job, a release, signing or TestFlight. Every other job stays on GitHub's Macs. How it's kept safe: [`guides/mac-runner.md`](../guides/mac-runner.md).
 - **PRs run Linux checks.** Before "ready", the engineer runs on the Mac the Apple checks the change touches. The PR body lists each command, its result and the Xcode version.
 - **Pin and Dependabot bump PRs** get one dispatched Mac run before they merge.
 - **The same Xcode everywhere:** CI uses GitHub's `xcode-27` image, named in each workflow, and the Mac matches it.
