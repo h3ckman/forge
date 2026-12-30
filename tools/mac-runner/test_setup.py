@@ -18,7 +18,7 @@ class Setup(unittest.TestCase):
         self.settings = self.folder / "sharing.plist"
         self.binary = self.folder / "softnet"
         self.binary.write_text("softnet itself")
-        self.home = self.folder / "tart-home"
+        self.home = self.folder / ".tart"
         self.list = self.home / "list"
         self.cached = self.home / "cache/OCIs" / CONFIG["image"]["name"] / CONFIG["image"]["digest"]
         self.partial = self.home / "tmp" / hashlib.md5(IMAGE.encode()).hexdigest()
@@ -47,8 +47,7 @@ if [ "$1" != pull ] && [ -z "$PULLING" ]; then rm -rf "$TART_HOME/tmp"; fi; case
 """
 
     def bash(self, script, **env):
-        setup = (f'source "{HERE}/setup.sh"\nroot_folder="{self.root}"; support="{self.support}"; settings="{self.settings}"; '
-                 f'tart_home="{self.home}"\n' + self.FAKES)
+        setup = (f'source "{HERE}/setup.sh"\nroot_folder="{self.root}"; support="{self.support}"; settings="{self.settings}"\n' + self.FAKES)
         return subprocess.run(["/bin/bash", "-c", setup + script], capture_output=True, text=True, timeout=30,
                               env={"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(self.folder), "FOLDER": str(self.folder),
                                    "NO_SUDO": "", "STUCK": "", "DEAF": "", "NO_TMUTIL": "", "NO_REMOVE": "", "NO_PULL": "", "PULLING": "", **env})
@@ -322,21 +321,47 @@ free_gb() { echo "${FREE:-300}"; }
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.list.read_text(), "")
 
-    def test_remove_finds_another_tart_home(self):
-        other = self.folder / "another home"
-        self.assertEqual(self.whole(f'tart_home="{other}"\nset_up').returncode, 0)
+    def test_the_callers_tart_home_is_ignored(self):
+        other = self.folder / "other"
+        self.assertEqual(self.whole("set_up", TART_HOME=str(other)).returncode, 0)
+        self.assertEqual(self.list.read_text(), IMAGE + "\n")
+        self.assertEqual(self.whole("take_away", TART_HOME=str(other)).returncode, 0)
+        self.assertEqual(self.list.read_text(), "")
+        self.assertFalse(other.exists())
+
+    def test_a_tart_folder_that_someone_deleted_is_gone(self):
+        self.whole("set_up")
+        self.home.rename(self.folder / "elsewhere")
         result = self.whole("take_away")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((other / "list").read_text(), "")
+        self.assertFalse(self.home.exists())
+        self.assertFalse(self.support.exists())
 
-    def test_a_tart_home_on_a_disk_that_is_not_there(self):
-        other = self.folder / "disk/tart"
-        self.assertEqual(self.whole(f'tart_home="{other}"\nset_up').returncode, 0)
-        (self.folder / "disk").rename(self.folder / "unplugged")
+    def test_a_tart_folder_that_links_to_nothing_stops_removal(self):
+        self.whole("set_up")
+        self.home.rename(self.folder / "disk")
+        self.home.symlink_to(self.folder / "unplugged")
         result = self.whole("take_away")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn(str(other), result.stderr)
+        self.assertIn("links to", result.stderr)
         self.assertTrue(self.support.exists())
+        self.assertEqual(self.log().count("sudo "), 1)
+
+    def test_the_record_goes_before_the_tools(self):
+        self.whole("set_up")
+        result = self.whole('rm() { case "$*" in "-rf $support") return 1;; esac; command rm "$@"; }\ntake_away')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(self.support.exists())
+        self.assertFalse((self.support / "made").exists())
+
+    def test_remove_without_a_record_says_what_stays(self):
+        self.support.mkdir()
+        self.home.mkdir()
+        self.list.write_text(IMAGE + "\n")
+        result = self.whole("take_away")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("any image in", result.stdout)
+        self.assertEqual(self.list.read_text(), IMAGE + "\n")
 
     def test_an_image_that_was_already_there_goes_too(self):
         self.cached.mkdir(parents=True)

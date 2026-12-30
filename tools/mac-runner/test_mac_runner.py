@@ -620,11 +620,12 @@ class RealTart(unittest.TestCase):
         self.assertFalse((folder / "late").exists())
 
     def test_its_surroundings(self):
-        with unittest.mock.patch.dict(os.environ, {"GH_TOKEN": "x"}):
+        with unittest.mock.patch.dict(os.environ, {"GH_TOKEN": "x", "TART_HOME": "/elsewhere"}):
             out = self.tart("env")[0].call("x", seconds=10).out
         self.assertIn("TART_NO_AUTO_PRUNE=1", out)
         self.assertRegex(out, r"(?m)^PATH=/softnet-folder:")
         self.assertNotIn("GH_TOKEN", out)
+        self.assertIn(f"TART_HOME={Path.home()}/.tart\n", out)
 
     def test_the_log_hides_the_pass(self):
         tart, folder = self.tart('read -r pass; echo "got $pass"; echo done')
